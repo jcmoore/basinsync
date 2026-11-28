@@ -8,4 +8,3 @@ fn lex_roundtrip_i64() {
     let n = lexidecimal::encode_i128(v as i128, &mut buf);
     assert!(lexidecimal::decode_i128(&buf[..n]) == Ok(v as i128));
 }
-

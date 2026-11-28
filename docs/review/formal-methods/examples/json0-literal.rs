@@ -23,4 +23,3 @@ fn json0_literal_round_trip() {
         _ => panic!("a literal's spelling must read back as that literal"),
     }
 }
-
