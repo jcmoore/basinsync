@@ -1,0 +1,773 @@
+{
+  "id": "review-quint",
+  "title": "Quint: exploring basinsync protocol steps",
+  "description": "Learn state, actions, invariants, witnesses, simulation, and bounded verification through a small runnable model and the archived cleanroom specifications.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Ava (Premium)",
+  "words_per_minute": 150,
+  "narration_type": "Locally synthesized narration; archived verification results are identified as archived, not rerun.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync",
+      "pr": 5,
+      "head": "a1c5027e2eb99673053595cd0efc13b3f12f9bb2"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261124-claude-r6",
+      "head": "936affd1ed6c616cc0124fc124500d9c186e3756"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261123-claude-codec1",
+      "head": "470717377de796dc81c185ef45e5f7bb3827f998"
+    }
+  ],
+  "scope": [
+    "Teaching excerpts are labeled separately from upstream definitions.",
+    "The miniature Quint model omits sentinels, ETags, retries, crashes, and compaction.",
+    "Archived Kani and Apalache reports are not new proof runs in this PR."
+  ],
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Which sequence of protocol steps could break a promise?",
+      "term": "Protocol model",
+      "definition": "A model keeps selected facts and allowed changes, rather than executing the whole server.",
+      "items": [
+        [
+          "Familiar promise",
+          "Success follows durable publication"
+        ],
+        [
+          "Question",
+          "Can an allowed sequence violate it?"
+        ]
+      ],
+      "call": "Model the order of steps before inspecting a trace",
+      "takeaway": "This lesson assumes basinsync, not prior model-checking knowledge.",
+      "narration": "You know the rule that a server must publish before acknowledging a commit. The difficult cases involve several steps and racing servers. Quint lets us write a small model of those possibilities. We will first use one object position and two writers, then connect the notation to the larger Epilogue, Timeline, and Heap models in the cleanroom archive.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Keep only the facts needed for the first question.",
+      "term": "Abstraction",
+      "definition": "An abstraction keeps selected details and deliberately leaves others out.",
+      "items": [
+        [
+          "owner",
+          "none, A, or B"
+        ],
+        [
+          "acked",
+          "Set of acknowledged writers"
+        ]
+      ],
+      "call": "One position · two writers · atomic publication",
+      "takeaway": "The abstraction boundary is part of the model.",
+      "narration": "Our teaching model tracks the owner of one stored position and the writers already acknowledged. It omits byte encodings, ETags, sentinels, retries, crashes, and compaction. Owner represents the result of an atomic conditional publication. This is a deliberate simplification, not a replacement for the full Epilogue model. Those missing mechanisms return when we inspect the archive.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "A state is one snapshot of the modeled facts.",
+      "term": "var · Set",
+      "definition": "var declares changing state. A set is a collection without duplicate elements.",
+      "items": [
+        [
+          "Snapshot",
+          "owner = A; acked = {A}"
+        ]
+      ],
+      "call": "Declarations describe state; actions describe changes",
+      "takeaway": "The local example contains the complete miniature model.",
+      "narration": "These two declarations name the model's changing state. Owner is text, and acked is a set of text names. A snapshot might say owner A and acked containing A. The program is not yet doing anything: declarations say which facts a state contains. Other types in the full models include maps and records for objects, servers, and requests.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "var owner: str\nvar acked: Set[str]",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Initialization chooses the starting snapshot.",
+      "term": "Prime · all",
+      "definition": "A prime marks a next-state value. all combines conditions that must hold together.",
+      "items": [
+        [
+          "Start",
+          "No owner and no acknowledgement"
+        ]
+      ],
+      "call": "owner' means the next value of owner",
+      "takeaway": "Read each assignment as a statement about the next snapshot.",
+      "narration": "Initialization says the next owner is none and the next acknowledged set is empty. The prime is read as next, not as a derivative or a database quotation mark. All joins the assignments into one starting-state condition. An action describes an allowed relationship between the current snapshot and the next one; it is not a network call by itself.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "action init = all {\n  owner' = \"none\",\n  acked' = Set()\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "A guarded action models a conditional publication.",
+      "term": "Guard",
+      "definition": "A guard is a condition that must be true before an action is allowed.",
+      "items": [
+        [
+          "Guard",
+          "Position is unclaimed"
+        ],
+        [
+          "Update",
+          "Record the winning writer"
+        ]
+      ],
+      "call": "publish(\"A\") models a successful conditional publication",
+      "takeaway": "An occupied position disables this action.",
+      "narration": "Publish A can occur only when owner is none. That first line is the guard. The remaining lines make A the next owner and preserve the acknowledged set. In this miniature model the conditional storage operation is atomic: either this step is allowed or it is not. The full archived model expands the more detailed request and ETag sequence.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "action publish(s: str): bool = all {\n  owner == \"none\",\n  owner' = s,\n  acked' = acked,\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Unchanged state must be stated as well.",
+      "term": "Frame condition",
+      "definition": "A frame condition specifies which state stays unchanged during an action.",
+      "items": [
+        [
+          "Changed",
+          "owner"
+        ],
+        [
+          "Preserved",
+          "acked"
+        ]
+      ],
+      "call": "acked' = acked",
+      "takeaway": "A state transition includes both changes and preserved facts.",
+      "narration": "The assignment acked next equals acked says publication does not acknowledge anyone yet. It is an explicit statement about what stays unchanged. When reading a larger action, account for every state variable: some change and some remain the same. An accidentally unconstrained or incorrectly updated variable can change what the model permits.",
+      "code": [
+        {
+          "label": "The frame condition in put",
+          "text": "acked' = acked",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Acknowledgement is a separate guarded step.",
+      "term": "Union",
+      "definition": "Union adds the elements of one set to another set.",
+      "items": [
+        [
+          "Before",
+          "owner = A; acked = {}"
+        ],
+        [
+          "After ack A",
+          "owner = A; acked = {A}"
+        ]
+      ],
+      "call": "Publish first, then enable acknowledgement",
+      "takeaway": "The guard is a reviewable statement of the required ordering.",
+      "narration": "The acknowledgement action requires owner to equal the writer being confirmed. It preserves owner and adds that writer to the acknowledged set. Separating publication and acknowledgement lets us ask about their order. The guard expresses the promise in this abstraction: a writer cannot be acknowledged merely because it requested a write or prepared a response.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "action ack(s: str): bool = all {\n  owner == s,\n  owner' = owner,\n  acked' = acked.union(Set(s)),\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Nondeterminism describes the choices we allow.",
+      "term": "nondet · any",
+      "definition": "nondet chooses a permitted value; any chooses an enabled alternative action.",
+      "items": [
+        [
+          "Choice",
+          "Writer A or B"
+        ],
+        [
+          "Alternative",
+          "put or ack, if its guard allows it"
+        ]
+      ],
+      "call": "Explore choices of writer and next enabled action",
+      "takeaway": "Scheduling choices are part of the modeled behavior.",
+      "narration": "The step rule allows either writer to try a publication or an acknowledgement. Nondeterminism means the model leaves the choice open so a simulator or checker can explore it. It does not mean the server must use randomness. A disabled action cannot advance the model. Different allowed choices create different interleavings of the writers' steps.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "action step = any {\n  nondet s = SERVERS.oneOf()\n  publish(s),\n  nondet s = SERVERS.oneOf()\n  ack(s),\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "A trace is a sequence of state snapshots.",
+      "term": "Trace",
+      "definition": "A trace records one allowed execution, step by step.",
+      "items": [
+        [
+          "0 · init",
+          "owner none; acked {}"
+        ],
+        [
+          "1 · publish A",
+          "owner A; acked {}"
+        ],
+        [
+          "2 · ack A",
+          "owner A; acked {A}"
+        ]
+      ],
+      "call": "The state after each step should follow from its guard and assignments",
+      "takeaway": "A trace demonstrates a path, not every path.",
+      "narration": "Follow one trace. Initialization leaves the position empty. A publishes, so owner becomes A. B's successful-put action is now disabled. A can then be acknowledged. In the small model, failed network requests are not separate actions, so a disabled B put does not itself record a 412 or 503. The archived model contains those protocol details.",
+      "route": [
+        "Conditional publication",
+        "Acknowledgement"
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "An invariant is a condition required in every reachable state.",
+      "term": "Invariant · forall",
+      "definition": "An invariant must keep holding. forall means every element must satisfy the condition.",
+      "items": [
+        [
+          "Invariant",
+          "Every acknowledged writer owns the stored position"
+        ]
+      ],
+      "call": "durable = acked.forall(s => owner == s)",
+      "takeaway": "Safety and eventual progress are different questions.",
+      "narration": "Our invariant says every acknowledged writer is the stored owner. Forall reads as for every writer in the acknowledged set. The condition is checked after initialization and along explored steps. It is a safety property: it forbids a bad state. It does not promise that any writer will eventually succeed, which would be a different kind of requirement.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "val durable = acked.forall(s => owner == s)",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "An empty acknowledged set makes the condition trivially true.",
+      "term": "Vacuity",
+      "definition": "A statement can pass because the interesting situation never occurs.",
+      "items": [
+        [
+          "Safety question",
+          "Can an acknowledged writer be wrong?"
+        ],
+        [
+          "Reachability question",
+          "Can any writer be acknowledged?"
+        ]
+      ],
+      "call": "Check that the intended behavior can actually happen",
+      "takeaway": "A useful model needs meaningful reachable behaviors.",
+      "narration": "At initialization nobody has been acknowledged, so the condition holds without testing a successful acknowledgement. A broken model that never enables ack could keep the invariant true forever. We therefore also ask whether an acknowledged state can be reached. This is a reachability question, and it prevents a reassuring result from coming only from an uninteresting model.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        },
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "A witness answers whether a desired state is reachable.",
+      "term": "Witness",
+      "definition": "A witness is a trace that reaches the condition being sought.",
+      "items": [
+        [
+          "Local witness",
+          "init → put A → ack A"
+        ],
+        [
+          "Archive convention",
+          "Violate a no-event-yet condition to show reachability"
+        ]
+      ],
+      "call": "A witness trace and a safety counterexample serve different purposes",
+      "takeaway": "Expected violations must be labeled.",
+      "narration": "The local success test explicitly publishes and acknowledges A, then checks the invariant. The archived specs also use inverted witness conditions: for example, no lost race yet. A reported violation of that particular condition demonstrates a lost race was reached. That is expected witness success, not necessarily a protocol bug. Read the condition before interpreting a failure banner.",
+      "code": [
+        {
+          "label": "Executable local trace test",
+          "text": "run success = init\n  .then(publish(\"A\"))\n  .then(ack(\"A\"))\n  .expect(durable)",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        },
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Simulation samples paths; bounded verification checks a horizon.",
+      "term": "Simulation · bounded verification",
+      "definition": "Simulation chooses executions. Bounded verification checks possible executions within stated bounds.",
+      "items": [
+        [
+          "typecheck",
+          "Check notation and types"
+        ],
+        [
+          "run",
+          "Sample executions"
+        ],
+        [
+          "verify",
+          "Check a stated bounded horizon"
+        ]
+      ],
+      "call": "Report the method, domains, depth, seed, and result",
+      "takeaway": "A sampled no-violation result is not exhaustive verification.",
+      "narration": "Quint run samples traces and can find an invariant violation quickly. No violation in those samples is useful evidence, not proof about every path. Quint verify uses a model checker to check the stated model over a bounded number of steps. Record both the finite domains and the depth. Type checking only establishes that the specification is well formed and typed.",
+      "links": [
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Remove the acknowledgement guard to create a deliberate bug.",
+      "term": "Mutation",
+      "definition": "A mutation deliberately changes a rule to test whether the property notices.",
+      "items": [
+        [
+          "Changed rule",
+          "The owner-equals-writer guard is gone"
+        ]
+      ],
+      "call": "init → badAck A → invariant violation",
+      "takeaway": "This is an intentional bad rule, not a new basinsync finding.",
+      "narration": "This bad acknowledgement action preserves the stored owner but adds a writer without checking publication. It is a deliberate mutation of the teaching model. From initialization it can acknowledge A while owner is still none. Our invariant should reject that state. This checks whether the property can detect the exact ordering error we intended to forbid.",
+      "code": [
+        {
+          "label": "Deliberate mutation in the local model",
+          "text": "action badAck(s: str): bool = all {\n  owner' = owner,\n  acked' = acked.union(Set(s)),\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "Read a counterexample as a concrete broken story.",
+      "term": "Counterexample",
+      "definition": "A counterexample is an allowed trace that violates the selected property.",
+      "items": [
+        [
+          "State 0",
+          "owner none; acked {}"
+        ],
+        [
+          "State 1",
+          "owner none; acked {A}"
+        ],
+        [
+          "Why false",
+          "owner is not A"
+        ]
+      ],
+      "call": "The trace explains how the invariant becomes false",
+      "takeaway": "Keep the seed and trace beside a reported simulation failure.",
+      "narration": "For the mutation, the broken story is short: the position starts empty, then A is acknowledged anyway. Compare that with the good trace. The important fact is the state change, not the length of the tool's output. The included commands reproduce a simulator counterexample and the deterministic mutation test; their recorded results are separate from the archived model-checking reports.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "The full Epilogue model restores the omitted mechanisms.",
+      "term": "Refinement of detail",
+      "definition": "A richer model represents more protocol facts and more possible steps.",
+      "items": [
+        [
+          "Small model",
+          "One atomic successful publication"
+        ],
+        [
+          "Archived model",
+          "The detailed request and recovery sequence"
+        ]
+      ],
+      "call": "Inspect state variables, action guards, and inv_ackedDurable together",
+      "takeaway": "The richer abstraction still has explicit limits and assumptions.",
+      "narration": "The r6 Epilogue model has object kinds, per-server phases, observed ETags, and counter margins. It models conditional writes, reads after 412, retries, crashes, restart, and compaction. Its acknowledged-durable invariant checks the writer, bytes, and ETag, with a tombstone case. Follow that exact rule instead of transferring the tiny owner invariant directly to the full protocol.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "A reachable surprise need not violate the main safety claim.",
+      "term": "In-progress state",
+      "definition": "An in-progress publication has not yet earned a successful acknowledgement.",
+      "items": [
+        [
+          "Read",
+          "B observes empty ETag"
+        ],
+        [
+          "Interleave",
+          "A writes with the same ETag"
+        ],
+        [
+          "Conditional write",
+          "B can still match that ETag"
+        ]
+      ],
+      "call": "r6 gap SG-E1: in-progress overwrite differs from acknowledged overwrite",
+      "takeaway": "This is the archive's observation, not a newly rerun proof.",
+      "narration": "The archived gap log records a subtle ETag interleaving. A writer reads an empty sentinel, another publishes bytes with the same empty-reference ETag, and the first writer's If Match can overwrite that in-progress object. The archive distinguishes this witness from its acknowledged-commit invariant. Treat it as a revision-specific modeling observation and inspect the stated assumptions before making a broader protocol claim.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "The Timeline model separates prepared work from durable answers.",
+      "term": "Prepared prefix",
+      "definition": "A prepared prefix can include earlier accepted work that is not yet durable.",
+      "items": [
+        [
+          "Preparation",
+          "Use the prepared prefix"
+        ],
+        [
+          "Acknowledgement",
+          "Wait for the required durable history"
+        ]
+      ],
+      "call": "Small domains + stated depth + named invariant",
+      "takeaway": "Read the Timeline abstractions before interpreting the result.",
+      "narration": "The Timeline model represents two servers, two Flows, small request domains, and a two-batch non-durable pipeline. It checks viewpoint preparation, ordered publication, answers, crash, and recovery at that abstraction level. Its acknowledgement invariant relates reported success to published history. The archived bounded check reaches five steps; longer sampled traces exercise deeper behavior. Neither result should silently become an unbounded server guarantee.",
+      "links": [
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "The Heap model makes destructive ordering visible.",
+      "term": "Reclamation safety",
+      "definition": "A reclamation invariant protects allocations that are still retained or reachable.",
+      "items": [
+        [
+          "Required order",
+          "Confirm old presence before deleting young"
+        ],
+        [
+          "Forbidden state",
+          "Needed revision absent from both generations"
+        ]
+      ],
+      "call": "Inspect inv_reclamationSafety and the destructive actions",
+      "takeaway": "A mutation check shows the property is sensitive to this error.",
+      "narration": "The Heap model keeps a small fixed graph and tracks reservations, revisions, retention, sweeping, promotion, and signs. The archived mutation checks include deleting young before an old copy exists. That breaks a safety condition because a still-needed allocation can disappear from both generations. The model makes the ordering explicit, while its assumptions and unmodeled reclamation work remain part of the review.",
+      "links": [
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "A trace adapter connects model actions to implementation behavior.",
+      "term": "Model-based testing",
+      "definition": "Model-based testing executes model-generated steps against code and compares corresponding observations.",
+      "items": [
+        [
+          "Model trace",
+          "Chosen actions and parameters"
+        ],
+        [
+          "Adapter",
+          "Drive Rust and map observations"
+        ],
+        [
+          "Comparison",
+          "State after each step"
+        ]
+      ],
+      "call": "Quint trace → adapter → Rust protocol machine → compare",
+      "takeaway": "This driver is not a live S3 integration test.",
+      "narration": "Quint Connect does not automatically prove the server implements the model. The r6 adapter maps each Epilogue action to the Rust sequence-write machine and compares modeled object and server state, acknowledgements, and responses after each step. The driver simulates bucket responses. Review that mapping and simulation boundary, because the adapter decides which implementation behavior is actually exercised.",
+      "route": [
+        "Quint actions",
+        "Rust state machine"
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue trace adapter",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/crates/mbt/tests/epilogue.rs"
+        },
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "Keep archived verification claims beside their bounds.",
+      "term": "Evidence scope",
+      "definition": "A result names the model revision, toolchain, input domains, horizon, and property.",
+      "items": [
+        [
+          "Archive",
+          "Pinned r6 models and recorded commands"
+        ],
+        [
+          "This PR",
+          "A small executable teaching example"
+        ]
+      ],
+      "call": "Do not merge sampled, bounded, and implementation evidence into one claim",
+      "takeaway": "The guide links the exact reports and local reproduction commands.",
+      "narration": "The r6 report records Quint zero point thirty-three point one and Apalache zero point sixty-two point four. Its bounded no-violation horizons are six steps for Epilogue, five for Timeline, and six for Heap. It separately reports longer simulations and expected witness violations. These are archived results. Our new miniature example has its own local type checks, trace tests, and simulator runs.",
+      "links": [
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "Review the promise, the allowed steps, and the bridge to code.",
+      "term": "Review checklist",
+      "definition": "Check model assumptions, reachable behaviors, invariants, bounds, and implementation mapping.",
+      "items": [
+        [
+          "CDDL",
+          "Message shapes"
+        ],
+        [
+          "Kani",
+          "Selected Rust-code properties"
+        ],
+        [
+          "Quint",
+          "Modeled protocol transitions"
+        ]
+      ],
+      "call": "Use each result for the question it actually checked",
+      "takeaway": "The review guide links every example and its pinned source.",
+      "narration": "Start with one promise you recognize from basinsync. Find the state that represents it, the actions that can change that state, and the invariant that should protect it. Check witnesses, mutation results, and the limits of the exploration. Finally inspect the adapter. Together, CDDL, Kani, Quint, and integration tests answer different questions about the same system.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        },
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        },
+        {
+          "label": "r6 Epilogue trace adapter",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/crates/mbt/tests/epilogue.rs"
+        }
+      ]
+    }
+  ]
+}

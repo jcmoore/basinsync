@@ -9,6 +9,7 @@
 [diy/0zg6/261112-commit-marker-edges-with-node-promotion]: <diy/0zg6/261112-commit-marker-edges-with-node-promotion/README.md>
 [diy/0zg7/261118-shallow-basin-backup-nodes]: <diy/0zg7/261118-shallow-basin-backup-nodes/README.md>
 [diy/0zg8/261119-observability]: <diy/0zg8/261119-observability/README.md>
+[index]: <review/formal-methods/index.html>
 [lexidecimal]: <glossary/lexidecimal.md>
 [message-schemas]: <message-schemas.md>
 [object-keys]: <object-keys.md>
@@ -52,3 +53,7 @@ Inspect request publication and background progress with
 
 Audit storage layouts in the *object-key reference*[~][object-keys], and stored
 messages against the *message schemas*[~][message-schemas].
+
+Review the *CDDL, Kani, and Quint explainers*[~][index] alongside the cleanroom
+changes. They use basinsync examples to introduce the notations, state the scope
+of each check, and link to pinned cleanroom evidence.

@@ -1,0 +1,47 @@
+{
+  "cddl": {
+    "schema": "message-shape.cddl",
+    "valid_invalid_cases": 6,
+    "result": "pass"
+  },
+  "quint": {
+    "version": "0.33.1",
+    "backend": "typescript",
+    "seed": 4242,
+    "typecheck": "pass",
+    "tests": [
+      "success",
+      "mutation"
+    ],
+    "tests_result": "2 passing",
+    "safe_simulation": {
+      "invariant": "durable",
+      "max_steps": 12,
+      "max_samples": 1000,
+      "result": "no violation found in sampled traces"
+    },
+    "deliberate_mutation": {
+      "step": "unsafeStep",
+      "invariant": "durable",
+      "max_steps": 4,
+      "max_samples": 100,
+      "result": "expected invariant violation",
+      "counterexample": [
+        {
+          "owner": "none",
+          "acked": []
+        },
+        {
+          "owner": "none",
+          "acked": [
+            "A"
+          ]
+        }
+      ]
+    },
+    "not_run": [
+      "Kani",
+      "Apalache bounded verification"
+    ]
+  }
+}

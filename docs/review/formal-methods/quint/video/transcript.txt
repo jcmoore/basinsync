@@ -1,0 +1,68 @@
+Quint: exploring basinsync protocol steps
+Locally synthesized narration; archived verification results are identified as archived, not rerun.
+
+1 · Start with a familiar question
+You know the rule that a server must publish before acknowledging a commit. The difficult cases involve several steps and racing servers. Quint lets us write a small model of those possibilities. We will first use one object position and two writers, then connect the notation to the larger Epilogue, Timeline, and Heap models in the cleanroom archive.
+
+1 · Start with a familiar question
+Our teaching model tracks the owner of one stored position and the writers already acknowledged. It omits byte encodings, ETags, sentinels, retries, crashes, and compaction. Owner represents the result of an atomic conditional publication. This is a deliberate simplification, not a replacement for the full Epilogue model. Those missing mechanisms return when we inspect the archive.
+
+1 · Start with a familiar question
+These two declarations name the model's changing state. Owner is text, and acked is a set of text names. A snapshot might say owner A and acked containing A. The program is not yet doing anything: declarations say which facts a state contains. Other types in the full models include maps and records for objects, servers, and requests.
+
+1 · Start with a familiar question
+Initialization says the next owner is none and the next acknowledged set is empty. The prime is read as next, not as a derivative or a database quotation mark. All joins the assignments into one starting-state condition. An action describes an allowed relationship between the current snapshot and the next one; it is not a network call by itself.
+
+1 · Start with a familiar question
+Publish A can occur only when owner is none. That first line is the guard. The remaining lines make A the next owner and preserve the acknowledged set. In this miniature model the conditional storage operation is atomic: either this step is allowed or it is not. The full archived model expands the more detailed request and ETag sequence.
+
+1 · Start with a familiar question
+The assignment acked next equals acked says publication does not acknowledge anyone yet. It is an explicit statement about what stays unchanged. When reading a larger action, account for every state variable: some change and some remain the same. An accidentally unconstrained or incorrectly updated variable can change what the model permits.
+
+2 · Read and execute the rules
+The acknowledgement action requires owner to equal the writer being confirmed. It preserves owner and adds that writer to the acknowledged set. Separating publication and acknowledgement lets us ask about their order. The guard expresses the promise in this abstraction: a writer cannot be acknowledged merely because it requested a write or prepared a response.
+
+2 · Read and execute the rules
+The step rule allows either writer to try a publication or an acknowledgement. Nondeterminism means the model leaves the choice open so a simulator or checker can explore it. It does not mean the server must use randomness. A disabled action cannot advance the model. Different allowed choices create different interleavings of the writers' steps.
+
+2 · Read and execute the rules
+Follow one trace. Initialization leaves the position empty. A publishes, so owner becomes A. B's successful-put action is now disabled. A can then be acknowledged. In the small model, failed network requests are not separate actions, so a disabled B put does not itself record a 412 or 503. The archived model contains those protocol details.
+
+2 · Read and execute the rules
+Our invariant says every acknowledged writer is the stored owner. Forall reads as for every writer in the acknowledged set. The condition is checked after initialization and along explored steps. It is a safety property: it forbids a bad state. It does not promise that any writer will eventually succeed, which would be a different kind of requirement.
+
+2 · Read and execute the rules
+At initialization nobody has been acknowledged, so the condition holds without testing a successful acknowledgement. A broken model that never enables ack could keep the invariant true forever. We therefore also ask whether an acknowledged state can be reached. This is a reachability question, and it prevents a reassuring result from coming only from an uninteresting model.
+
+2 · Read and execute the rules
+The local success test explicitly publishes and acknowledges A, then checks the invariant. The archived specs also use inverted witness conditions: for example, no lost race yet. A reported violation of that particular condition demonstrates a lost race was reached. That is expected witness success, not necessarily a protocol bug. Read the condition before interpreting a failure banner.
+
+2 · Read and execute the rules
+Quint run samples traces and can find an invariant violation quickly. No violation in those samples is useful evidence, not proof about every path. Quint verify uses a model checker to check the stated model over a bounded number of steps. Record both the finite domains and the depth. Type checking only establishes that the specification is well formed and typed.
+
+2 · Read and execute the rules
+This bad acknowledgement action preserves the stored owner but adds a writer without checking publication. It is a deliberate mutation of the teaching model. From initialization it can acknowledge A while owner is still none. Our invariant should reject that state. This checks whether the property can detect the exact ordering error we intended to forbid.
+
+3 · Review the evidence and its limits
+For the mutation, the broken story is short: the position starts empty, then A is acknowledged anyway. Compare that with the good trace. The important fact is the state change, not the length of the tool's output. The included commands reproduce a simulator counterexample and the deterministic mutation test; their recorded results are separate from the archived model-checking reports.
+
+3 · Review the evidence and its limits
+The r6 Epilogue model has object kinds, per-server phases, observed ETags, and counter margins. It models conditional writes, reads after 412, retries, crashes, restart, and compaction. Its acknowledged-durable invariant checks the writer, bytes, and ETag, with a tombstone case. Follow that exact rule instead of transferring the tiny owner invariant directly to the full protocol.
+
+3 · Review the evidence and its limits
+The archived gap log records a subtle ETag interleaving. A writer reads an empty sentinel, another publishes bytes with the same empty-reference ETag, and the first writer's If Match can overwrite that in-progress object. The archive distinguishes this witness from its acknowledged-commit invariant. Treat it as a revision-specific modeling observation and inspect the stated assumptions before making a broader protocol claim.
+
+3 · Review the evidence and its limits
+The Timeline model represents two servers, two Flows, small request domains, and a two-batch non-durable pipeline. It checks viewpoint preparation, ordered publication, answers, crash, and recovery at that abstraction level. Its acknowledgement invariant relates reported success to published history. The archived bounded check reaches five steps; longer sampled traces exercise deeper behavior. Neither result should silently become an unbounded server guarantee.
+
+3 · Review the evidence and its limits
+The Heap model keeps a small fixed graph and tracks reservations, revisions, retention, sweeping, promotion, and signs. The archived mutation checks include deleting young before an old copy exists. That breaks a safety condition because a still-needed allocation can disappear from both generations. The model makes the ordering explicit, while its assumptions and unmodeled reclamation work remain part of the review.
+
+3 · Review the evidence and its limits
+Quint Connect does not automatically prove the server implements the model. The r6 adapter maps each Epilogue action to the Rust sequence-write machine and compares modeled object and server state, acknowledgements, and responses after each step. The driver simulates bucket responses. Review that mapping and simulation boundary, because the adapter decides which implementation behavior is actually exercised.
+
+3 · Review the evidence and its limits
+The r6 report records Quint zero point thirty-three point one and Apalache zero point sixty-two point four. Its bounded no-violation horizons are six steps for Epilogue, five for Timeline, and six for Heap. It separately reports longer simulations and expected witness violations. These are archived results. Our new miniature example has its own local type checks, trace tests, and simulator runs.
+
+3 · Review the evidence and its limits
+Start with one promise you recognize from basinsync. Find the state that represents it, the actions that can change that state, and the invariant that should protect it. Check witnesses, mutation results, and the limits of the exploration. Finally inspect the adapter. Together, CDDL, Kani, Quint, and integration tests answer different questions about the same system.

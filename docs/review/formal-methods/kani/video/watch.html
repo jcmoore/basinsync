@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kani: reading codec proof claims</title><style>
+:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:1280px;margin:32px auto;padding:0 20px}h1{font-size:1.4rem;font-weight:500}video{display:block;width:100%;aspect-ratio:16/9;background:#17181c}p{line-height:1.5}a,button{color:inherit}button{font:inherit;background:transparent;border:0;text-align:left;text-decoration:underline;padding:8px 0}ol{padding-left:24px}
+</style></head><body><h1>Kani: reading codec proof claims</h1><p id="video-details">8:34 · 1080p · synthetic narration · 3 chapters</p><p>Learn symbolic inputs, assumptions, assertions, unwinding, and proof scope through the actual basinsync codec harnesses.</p>
+<video controls preload="metadata"><source src="explainer.mp4" type="video/mp4"><track src="captions.vtt" kind="captions" srclang="en" label="English"><a href="explainer.mp4">Open the MP4</a></video>
+<p>Captions are visible in the picture. Narration uses a locally synthesized voice.</p>
+<nav aria-label="Video chapters"><ol><li><button data-start="0.0">0:00 · 1 · Start with a familiar question</button></li><li><button data-start="146.2">2:26 · 2 · Read and execute the rules</button></li><li><button data-start="333.2">5:33 · 3 · Review the evidence and its limits</button></li></ol></nav>
+<p><a href="transcript.txt">Transcript</a> · <a href="captions.srt">SRT captions</a> · <a href="narration.json">Editable scene source</a> · <a href="../README.md">Review guide</a></p>
+<script>document.querySelector('nav').addEventListener('click',event=>{const b=event.target.closest('button[data-start]');if(!b)return;const v=document.querySelector('video');v.currentTime=Number(b.dataset.start);v.play().catch(()=>{});});</script>
+</body></html>
