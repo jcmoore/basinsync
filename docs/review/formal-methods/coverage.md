@@ -131,28 +131,28 @@ The *machine-readable manifest*[~][manifest] records source hashes, line ranges,
 *Complete pinned text*[~][s002] · `f7a8eb5dd2cc7eceec307c1d443b3217566d2b89`
 
 - `module epilogue` (lines 11–11) → *quint-epilogue-r6, slides 6*[~][quint-epilogue-r6] (identical source).
-- `Declarations` (lines 12–16) → *quint-epilogue-core, slides 6*[~][quint-epilogue-core].
-- `Declarations` (lines 19–26) → *quint-epilogue-core, slides 7*[~][quint-epilogue-core].
-- `isMarker` (lines 28–28) → *quint-epilogue-core, slides 8*[~][quint-epilogue-core].
-- `isSentinel` (lines 29–29) → *quint-epilogue-core, slides 9*[~][quint-epilogue-core].
-- `published` (lines 30–30) → *quint-epilogue-core, slides 10*[~][quint-epilogue-core].
-- `publishedCount` (lines 31–31) → *quint-epilogue-core, slides 11*[~][quint-epilogue-core].
-- `recovered` (lines 33–33) → *quint-epilogue-core, slides 12*[~][quint-epilogue-core].
-- `init` (lines 35–41) → *quint-epilogue-core, slides 13*[~][quint-epilogue-core].
-- `commit` (lines 44–63) → *quint-epilogue-core, slides 14, 15*[~][quint-epilogue-core].
-- `recover` (lines 66–72) → *quint-epilogue-core, slides 16*[~][quint-epilogue-core].
-- `placeSentinel` (lines 75–84) → *quint-epilogue-core, slides 17*[~][quint-epilogue-core].
-- `step` (lines 86–95) → *quint-epilogue-core, slides 18*[~][quint-epilogue-core].
-- `gapless` (lines 100–100) → *quint-epilogue-core, slides 19*[~][quint-epilogue-core].
-- `ackedDurable` (lines 102–102) → *quint-epilogue-core, slides 20*[~][quint-epilogue-core].
-- `publishedAcked` (lines 104–104) → *quint-epilogue-core, slides 21*[~][quint-epilogue-core].
-- `nextBounded` (lines 106–106) → *quint-epilogue-core, slides 22*[~][quint-epilogue-core].
-- `sentinelsTrail` (lines 108–108) → *quint-epilogue-core, slides 23*[~][quint-epilogue-core].
-- `safety` (lines 109–109) → *quint-epilogue-core, slides 24*[~][quint-epilogue-core].
-- `witnessRaceLost` (lines 112–112) → *quint-epilogue-core, slides 25*[~][quint-epilogue-core].
-- `witnessSentinelReplaced` (lines 113–113) → *quint-epilogue-core, slides 26*[~][quint-epilogue-core].
-- `witnessFull` (lines 114–114) → *quint-epilogue-core, slides 27*[~][quint-epilogue-core].
-- `witnessBothWritersWin` (lines 115–116) → *quint-epilogue-core, slides 28*[~][quint-epilogue-core].
+- `Declarations` (lines 12–16) → *quint-epilogue-core, slides 12*[~][quint-epilogue-core].
+- `Declarations` (lines 19–26) → *quint-epilogue-core, slides 17*[~][quint-epilogue-core].
+- `isMarker` (lines 28–28) → *quint-epilogue-core, slides 19*[~][quint-epilogue-core].
+- `isSentinel` (lines 29–29) → *quint-epilogue-core, slides 20*[~][quint-epilogue-core].
+- `published` (lines 30–30) → *quint-epilogue-core, slides 22*[~][quint-epilogue-core].
+- `publishedCount` (lines 31–31) → *quint-epilogue-core, slides 23*[~][quint-epilogue-core].
+- `recovered` (lines 33–33) → *quint-epilogue-core, slides 25*[~][quint-epilogue-core].
+- `init` (lines 35–41) → *quint-epilogue-core, slides 29*[~][quint-epilogue-core].
+- `commit` (lines 44–63) → *quint-epilogue-core, slides 32, 34*[~][quint-epilogue-core].
+- `recover` (lines 66–72) → *quint-epilogue-core, slides 35*[~][quint-epilogue-core].
+- `placeSentinel` (lines 75–84) → *quint-epilogue-core, slides 36*[~][quint-epilogue-core].
+- `step` (lines 86–95) → *quint-epilogue-core, slides 39*[~][quint-epilogue-core].
+- `gapless` (lines 100–100) → *quint-epilogue-core, slides 42*[~][quint-epilogue-core].
+- `ackedDurable` (lines 102–102) → *quint-epilogue-core, slides 43*[~][quint-epilogue-core].
+- `publishedAcked` (lines 104–104) → *quint-epilogue-core, slides 44*[~][quint-epilogue-core].
+- `nextBounded` (lines 106–106) → *quint-epilogue-core, slides 45*[~][quint-epilogue-core].
+- `sentinelsTrail` (lines 108–108) → *quint-epilogue-core, slides 47*[~][quint-epilogue-core].
+- `safety` (lines 109–109) → *quint-epilogue-core, slides 48*[~][quint-epilogue-core].
+- `witnessRaceLost` (lines 112–112) → *quint-epilogue-core, slides 50*[~][quint-epilogue-core].
+- `witnessSentinelReplaced` (lines 113–113) → *quint-epilogue-core, slides 51*[~][quint-epilogue-core].
+- `witnessFull` (lines 114–114) → *quint-epilogue-core, slides 52*[~][quint-epilogue-core].
+- `witnessBothWritersWin` (lines 115–116) → *quint-epilogue-core, slides 53*[~][quint-epilogue-core].
 
 ## 261121-claude-core · `specs/heap.qnt`
 

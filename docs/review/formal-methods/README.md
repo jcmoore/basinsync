@@ -93,7 +93,7 @@ shares an explanation. Complete snapshots retain source comments and provenance.
   invariants, witnesses, and concrete trace tests. The r6 editions are the natural
   starting point; earlier rebuilds make abstraction differences visible.
 
-The library contains 30 videos and 1,273 numbered slides. The source walkthroughs
+The library contains 30 videos and 1,298 numbered slides. The source walkthroughs
 are intended for selective review: search for the definition under review and
 open its numbered slide or corresponding video position. A full sequential tour
 is optional. All notation is introduced before the actual definitions rely on it.

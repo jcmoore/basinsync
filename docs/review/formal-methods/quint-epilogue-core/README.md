@@ -5,13 +5,19 @@
 
 # Quint: Epilogue model · core
 
-Compare all six cleanroom models of conditional publication, failures, recovery, and tombstones.
+Follow one conditional-write example through the core cleanroom model. The opening
+introduces a model, map, lookup, set, and membership test on separate slides, with
+concrete positions and messages beside each expression. Later notation appears
+immediately before the genuine source that needs it. No earlier Quint video is
+required; familiarity with basinsync is assumed.
 
-Open the *numbered source slides*[~][slides] or the *narrated video*[~][watch].
-Each actual definition is identified by branch and source line. Use the
-*coverage index*[~][coverage] to locate an occurrence or compare variants.
+Open the *54 numbered slides*[~][slides] or the *narrated video*[~][watch].
+The first six slides are the initial pacing-review checkpoint. Each genuine
+definition retains its branch and source-line links. The complete executable
+source remains mapped in the *coverage index*[~][coverage].
 
-The *editable narration*[~][narration] includes explanations and provenance.
-Narration is locally synthesized. Captions occupy a reserved top lane.
-Kani and Apalache evidence remains archived; these recordings claim no new
-proof or unbounded verification result.
+The *editable narration*[~][narration] records this single-video iteration.
+Other videos and shared production guidance retain their previous versions.
+Narration is locally synthesized. Captions occupy a reserved top lane; every
+slide shows its number and total. Kani and Apalache evidence remains archived;
+this media revision claims no new protocol-checker result.
