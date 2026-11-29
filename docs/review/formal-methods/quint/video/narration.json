@@ -91,6 +91,117 @@
       ]
     },
     {
+      "title": "A map pairs each key with one value.",
+      "term": "Map",
+      "definition": "A map is a lookup table.",
+      "narration": "Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching map: table",
+          "language": "text",
+          "text": "KEY    VALUE\n0      \"x\"\n1      \"y\""
+        }
+      ],
+      "call": "A map is a lookup table.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-map",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "keys gives a set of distinct keys.",
+      "term": "Set",
+      "definition": "A set contains members without duplicate entries.",
+      "narration": "Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Map",
+          "language": "text",
+          "text": "0 → \"x\"\n1 → \"y\""
+        },
+        {
+          "label": "Set of its keys",
+          "language": "text",
+          "text": "table.keys()\n\nResult: Set(0, 1)"
+        }
+      ],
+      "call": "A set contains members without duplicate entries.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-set",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A type names the kind of value allowed.",
+      "term": "Type",
+      "definition": "int is an integer, str is text, and bool is true or false.",
+      "narration": "A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Concrete values and types",
+          "language": "text",
+          "text": "0       : int\n\"x\"     : str\ntrue    : bool"
+        },
+        {
+          "label": "Reading a declaration",
+          "language": "text",
+          "text": "value: type\n\nName the value, then its allowed kind."
+        }
+      ],
+      "call": "int is an integer, str is text, and bool is true or false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-types",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "var declares a fact that may change.",
+      "term": "var · map type",
+      "definition": "int -> str means integer keys paired with text values.",
+      "narration": "Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint declaration",
+          "language": "text",
+          "text": "var table: int -> str"
+        },
+        {
+          "label": "One possible value",
+          "language": "text",
+          "text": "0 → \"x\"\n1 → \"y\""
+        }
+      ],
+      "call": "int -> str means integer keys paired with text values.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-var",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
       "chapter_id": "1",
       "chapter": "1 · Start with a familiar question",
       "title": "A state is one snapshot of the modeled facts.",
@@ -104,7 +215,7 @@
       ],
       "call": "Declarations describe state; actions describe changes",
       "takeaway": "The local example contains the complete miniature model.",
-      "narration": "These two declarations name the model's changing state. Owner is text, and acked is a set of text names. A snapshot might say owner A and acked containing A. The program is not yet doing anything: declarations say which facts a state contains. Other types in the full models include maps and records for objects, servers, and requests.",
+      "narration": "These two declarations name the model's changing state. Owner is text, and acked is a set of text names. A snapshot might say owner A and acked containing A. The program is not yet doing anything: declarations say which facts a state contains.",
       "code": [
         {
           "label": "From the local teaching model",
@@ -122,6 +233,151 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
         }
       ]
+    },
+    {
+      "title": "An action describes a before-and-after pair.",
+      "term": "action",
+      "definition": "It states which changes are allowed in one model step.",
+      "narration": "An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Before",
+          "language": "text",
+          "text": "Position 0: absent"
+        },
+        {
+          "label": "After",
+          "language": "text",
+          "text": "Position 0: \"x\""
+        }
+      ],
+      "call": "It states which changes are allowed in one model step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-action",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A model step may combine several real events.",
+      "term": "Atomic step",
+      "definition": "Other modeled actions cannot interrupt inside one action.",
+      "narration": "Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Combined model step",
+          "language": "text",
+          "text": "Before → [write + record reply] → after"
+        },
+        {
+          "label": "Separated model steps",
+          "language": "text",
+          "text": "Before → write → intermediate state\n                 → reply → after"
+        }
+      ],
+      "call": "Other modeled actions cannot interrupt inside one action.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-atomic",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A guard must permit the step.",
+      "term": "Guard",
+      "definition": "A false guard disables that action in the current state.",
+      "narration": "This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching guard",
+          "language": "text",
+          "text": "position < 4"
+        },
+        {
+          "label": "Two before-states",
+          "language": "text",
+          "text": "position = 0 → true  → permitted\nposition = 4 → false → disabled"
+        }
+      ],
+      "call": "A false guard disables that action in the current state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-guard",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A prime names the next value.",
+      "term": "Prime",
+      "definition": "table is current; table' is after this step.",
+      "narration": "The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an HTTP PUT request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching next-state equation",
+          "language": "text",
+          "text": "table' = table.put(0, \"x\")"
+        },
+        {
+          "label": "Concrete change",
+          "language": "text",
+          "text": "Before: position 0 absent\nAfter:  position 0 → \"x\""
+        }
+      ],
+      "call": "table is current; table' is after this step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-prime",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "all requires the group to hold together.",
+      "term": "all",
+      "definition": "Every listed requirement must hold in the same step.",
+      "narration": "A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching excerpt",
+          "language": "text",
+          "text": "all {\n  table' = table.put(0, \"x\"),\n  confirmed' = true,\n}"
+        },
+        {
+          "label": "Both required",
+          "language": "text",
+          "text": "Next table: 0 → \"x\"\nNext confirmed flag: true"
+        }
+      ],
+      "call": "Every listed requirement must hold in the same step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-all",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
     },
     {
       "chapter_id": "1",
@@ -155,6 +411,64 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
         }
       ]
+    },
+    {
+      "title": "Equality asks whether the values match.",
+      "term": "== · !=",
+      "definition": "== means equal; != means not equal.",
+      "narration": "Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching comparisons",
+          "language": "text",
+          "text": "\"x\" == \"x\" → true\n\"x\" == \"y\" → false\n\"x\" != \"y\" → true"
+        },
+        {
+          "label": "A content check",
+          "language": "text",
+          "text": "Stored message == acknowledged message"
+        }
+      ],
+      "call": "== means equal; != means not equal.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-equality",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A self-equation preserves one component.",
+      "term": "Unchanged state",
+      "definition": "table' = table keeps the same table in the next state.",
+      "narration": "An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching equations",
+          "language": "text",
+          "text": "table' = table\nlostRace' = true"
+        },
+        {
+          "label": "Outcome",
+          "language": "text",
+          "text": "Saved messages unchanged.\nLost-race observation recorded."
+        }
+      ],
+      "call": "table' = table keeps the same table in the next state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-preserve",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
     },
     {
       "chapter_id": "1",
@@ -231,6 +545,35 @@
       ]
     },
     {
+      "title": "union combines set members without duplicates.",
+      "term": "union",
+      "definition": "Keep a member if it belongs to either input set.",
+      "narration": "Union combines set members without duplicates. Suppose A has already been acknowledged and the next update includes A and B. The union contains A and B, with A still appearing only once. This is a calculated collection of observations; it is not an additional object-storage namespace.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(\"A\").union(Set(\"A\", \"B\"))"
+        },
+        {
+          "label": "Result",
+          "language": "text",
+          "text": "Set(\"A\", \"B\")"
+        }
+      ],
+      "call": "Keep a member if it belongs to either input set.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-union",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
       "chapter_id": "2",
       "chapter": "2 · Read and execute the rules",
       "title": "Acknowledgement is a separate guarded step.",
@@ -266,6 +609,64 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
         }
       ]
+    },
+    {
+      "title": "nondet leaves an allowed choice open.",
+      "term": "nondet · oneOf",
+      "definition": "Different paths may choose different allowed members.",
+      "narration": "Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint choice",
+          "language": "text",
+          "text": "nondet writer = Set(\"A\", \"B\").oneOf()"
+        },
+        {
+          "label": "Alternative paths",
+          "language": "text",
+          "text": "Path 1: writer = \"A\"\nPath 2: writer = \"B\""
+        }
+      ],
+      "call": "Different paths may choose different allowed members.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-nondet",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "any permits an enabled alternative.",
+      "term": "any",
+      "definition": "At least one alternative must hold; all need not occur.",
+      "narration": "Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching alternatives",
+          "language": "text",
+          "text": "any {\n  commit(writer, message),\n  recover(writer),\n}"
+        },
+        {
+          "label": "One possible path",
+          "language": "text",
+          "text": "Start → commit A → recover B"
+        }
+      ],
+      "call": "At least one alternative must hold; all need not occur.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-any",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
     },
     {
       "chapter_id": "2",
@@ -343,6 +744,93 @@
       ]
     },
     {
+      "title": "Give each candidate a temporary name.",
+      "term": "=>",
+      "definition": "The name before => is used in the calculation after it.",
+      "narration": "This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching predicate",
+          "language": "text",
+          "text": "p => p < 2"
+        },
+        {
+          "label": "Try concrete candidates",
+          "language": "text",
+          "text": "p = 0 → 0 < 2 → true\np = 2 → 2 < 2 → false"
+        }
+      ],
+      "call": "The name before => is used in the calculation after it.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-lambda",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "forall requires every member to pass.",
+      "term": "forall",
+      "definition": "One failing member makes the whole answer false.",
+      "narration": "For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(0, 1).forall(p => p < 2)"
+        },
+        {
+          "label": "Evaluate",
+          "language": "text",
+          "text": "0 < 2 → true\n1 < 2 → true\n\nEvery member passes → true"
+        }
+      ],
+      "call": "One failing member makes the whole answer false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-forall",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "An invariant should survive every allowed step.",
+      "term": "Invariant",
+      "definition": "An acknowledged message must remain stored at its position.",
+      "narration": "An invariant is a promise about all states the model can reach. If a client has been told that x was saved at zero, the required stored content must agree with that promise. A state where the acknowledged x has become a different saved message breaks it. We will now read the edition’s exact formulas and assumptions.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Promise holds",
+          "language": "text",
+          "text": "Acknowledged: position 0 → \"x\"\nStored:       position 0 → \"x\""
+        },
+        {
+          "label": "Promise fails",
+          "language": "text",
+          "text": "Acknowledged: position 0 → \"x\"\nStored:       position 0 → \"y\""
+        }
+      ],
+      "call": "A promise intended to hold in every reachable state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-invariant",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
       "chapter_id": "2",
       "chapter": "2 · Read and execute the rules",
       "title": "An invariant is a condition required in every reachable state.",
@@ -410,6 +898,93 @@
       ]
     },
     {
+      "title": "run specifies one concrete test path.",
+      "term": "run · then",
+      "definition": "then puts the actions in the shown order.",
+      "narration": "A run block describes a particular test, rather than every possible execution. Then sequences its steps. This teaching path initializes, saves x with writer A, and recovers writer B. The genuine tests use their actual action names and parameters. One successful run does not establish the invariant for every allowed path.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching path",
+          "language": "text",
+          "text": "init\n  .then(commit(\"A\", \"x\"))\n  .then(recover(\"B\"))"
+        },
+        {
+          "label": "Order",
+          "language": "text",
+          "text": "Initialize → A writes → B recovers"
+        }
+      ],
+      "call": "then puts the actions in the shown order.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-run",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "expect checks an observation at that point.",
+      "term": "expect",
+      "definition": "The test fails if the stated observation is false.",
+      "narration": "Expect attaches an observation to a concrete path. After saving a message, this teaching test asks whether position zero is present. The question must be true at that point for the test to pass. It does not silently add a missing action or change storage to make the observation true.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching test ending",
+          "language": "text",
+          "text": ".expect(table.keys().contains(0))"
+        },
+        {
+          "label": "Concrete observation",
+          "language": "text",
+          "text": "Position 0 present → pass\nPosition 0 absent  → fail"
+        }
+      ],
+      "call": "The test fails if the stated observation is false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-expect",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "A witness seeks an interesting reachable scenario.",
+      "term": "Witness",
+      "definition": "Seek a concrete path that reaches a lost race.",
+      "narration": "A witness asks whether an interesting scenario is reachable. To find a lost race, the model can claim that no race has been lost, then seek a path making that claim false. A failure of that intentionally restrictive claim supplies the wanted example. It is different from breaking the safety promise protecting acknowledged work.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Safety question",
+          "language": "text",
+          "text": "Safety: acknowledged work is durable.\n\nWant that promise to remain true."
+        },
+        {
+          "label": "Witness question",
+          "language": "text",
+          "text": "Witness: no race has been lost.\n\nSeek a race making this false."
+        }
+      ],
+      "call": "Here we try to falsify an intentionally restrictive claim.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-witness",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
       "chapter_id": "2",
       "chapter": "2 · Read and execute the rules",
       "title": "A witness answers whether a desired state is reachable.",
@@ -449,6 +1024,93 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
         }
       ]
+    },
+    {
+      "title": "Simulation samples concrete paths.",
+      "term": "Simulation",
+      "definition": "A sampled safe path does not cover paths that were not sampled.",
+      "narration": "Simulation runs concrete allowed paths through the model. One sample may let writer A publish first; another may let B go first. A sampled bad state can reveal a problem. Finding no bad state in those samples does not establish every possible path. These two paths are illustrations of the method, not newly reported checker runs.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Illustrative sample 1",
+          "language": "text",
+          "text": "A publishes → A is acknowledged"
+        },
+        {
+          "label": "Illustrative sample 2",
+          "language": "text",
+          "text": "B publishes → B is acknowledged"
+        }
+      ],
+      "call": "A sampled safe path does not cover paths that were not sampled.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-simulation",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "Bounded verification checks a stated horizon.",
+      "term": "Bounded verification",
+      "definition": "Keep the model domains, property, and step limit attached.",
+      "narration": "A model checker analyzes permitted transitions rather than only the paths a simulation happened to sample. Bounded verification asks the stated question through a chosen number of steps. A finished no-violation result at depth two does not make a claim about step three. The actual report must also name the model revision and its input domains.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Illustrative horizon",
+          "language": "text",
+          "text": "Initial state → step 1 → step 2"
+        },
+        {
+          "label": "Outside this horizon",
+          "language": "text",
+          "text": "Step 3 and later\nneed separate evidence."
+        }
+      ],
+      "call": "Keep the model domains, property, and step limit attached.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-boundedcheck",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "Type checking checks the notation’s value kinds.",
+      "term": "Type checking",
+      "definition": "A well-typed model can still permit a bad protocol behavior.",
+      "narration": "Type checking checks whether expressions use compatible kinds of value. A text owner can hold writer A, but assigning the integer seven is a type mismatch. Passing that check does not establish the ordering promise. A perfectly well-typed action could still acknowledge a writer before storage, which requires a behavioral check to detect.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching declaration",
+          "language": "text",
+          "text": "var owner: str"
+        },
+        {
+          "label": "Type examples",
+          "language": "text",
+          "text": "owner' = \"A\"  → compatible type\nowner' = 7    → type mismatch"
+        }
+      ],
+      "call": "A well-typed model can still permit a bad protocol behavior.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-typecheck",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
     },
     {
       "chapter_id": "2",
@@ -770,6 +1432,35 @@
       ]
     },
     {
+      "title": "pure val names a fixed value.",
+      "term": "pure val",
+      "definition": "The named value does not depend on changing state.",
+      "narration": "Pure val gives a name to a fixed value. In this small example, ACTORS contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint declaration",
+          "language": "text",
+          "text": "pure val ACTORS = Set(\"A\", \"B\")"
+        },
+        {
+          "label": "Meaning",
+          "language": "text",
+          "text": "ACTORS always contains A and B."
+        }
+      ],
+      "call": "The named value does not depend on changing state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-pure",
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model"
+    },
+    {
       "chapter_id": "4",
       "chapter": "4 · Complete teaching model",
       "title": "Complete publication teaching model · 1/3",
@@ -836,6 +1527,35 @@
       ]
     },
     {
+      "title": "not reverses a Boolean answer.",
+      "term": "not",
+      "definition": "true becomes false; false becomes true.",
+      "narration": "Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching calculation",
+          "language": "text",
+          "text": "present = true  → not(present) = false\npresent = false → not(present) = true"
+        },
+        {
+          "label": "Storage question",
+          "language": "text",
+          "text": "not(keys.contains(position))\n\nRequire the key to be absent."
+        }
+      ],
+      "call": "true becomes false; false becomes true.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-not",
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model"
+    },
+    {
       "chapter_id": "4",
       "chapter": "4 · Complete teaching model",
       "title": "Complete publication teaching model · 3/3",
@@ -869,5 +1589,10 @@
       ]
     }
   ],
-  "output_fps": 10
+  "output_fps": 10,
+  "teaching_revision": {
+    "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
+    "reference": "quint-epilogue-core",
+    "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
+  }
 }

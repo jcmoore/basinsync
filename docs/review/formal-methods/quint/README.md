@@ -71,3 +71,9 @@ simulation boundary are part of the review. It is not a live S3 test.
 
 The complete runnable teaching model now appears at the end of the slide deck.
 Use the *source coverage map*[~][coverage] for every full cleanroom model edition.
+
+## Teaching pace
+
+New notation is introduced beside a small concrete example before the genuine
+source that uses it. Source text and historical assumptions remain unchanged.
+The slide viewer shows the matching spoken explanation and exact source links.

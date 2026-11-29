@@ -8,10 +8,43 @@ You know the rule that a server must publish before acknowledging a commit. The 
 Our teaching model tracks the owner of one stored position and the writers already acknowledged. It omits byte encodings, ETags, sentinels, retries, crashes, and compaction. Owner represents the result of an atomic conditional publication. This is a deliberate simplification, not a replacement for the full Epilogue model. Those missing mechanisms return when we inspect the archive.
 
 1 · Start with a familiar question
-These two declarations name the model's changing state. Owner is text, and acked is a set of text names. A snapshot might say owner A and acked containing A. The program is not yet doing anything: declarations say which facts a state contains. Other types in the full models include maps and records for objects, servers, and requests.
+Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.
+
+1 · Start with a familiar question
+Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.
+
+1 · Start with a familiar question
+A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.
+
+1 · Start with a familiar question
+Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.
+
+1 · Start with a familiar question
+These two declarations name the model's changing state. Owner is text, and acked is a set of text names. A snapshot might say owner A and acked containing A. The program is not yet doing anything: declarations say which facts a state contains.
+
+1 · Start with a familiar question
+An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.
+
+1 · Start with a familiar question
+Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.
+
+1 · Start with a familiar question
+This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.
+
+1 · Start with a familiar question
+The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an HTTP PUT request.
+
+1 · Start with a familiar question
+A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.
 
 1 · Start with a familiar question
 Initialization says the next owner is none and the next acknowledged set is empty. The prime is read as next, not as a derivative or a database quotation mark. All joins the assignments into one starting-state condition. An action describes an allowed relationship between the current snapshot and the next one; it is not a network call by itself.
+
+1 · Start with a familiar question
+Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.
+
+1 · Start with a familiar question
+An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries.
 
 1 · Start with a familiar question
 Publish A can occur only when owner is none. That first line is the guard. The remaining lines make A the next owner and preserve the acknowledged set. In this miniature model the conditional storage operation is atomic: either this step is allowed or it is not. The full archived model expands the more detailed request and ETag sequence.
@@ -20,7 +53,16 @@ Publish A can occur only when owner is none. That first line is the guard. The r
 The assignment acked next equals acked says publication does not acknowledge anyone yet. It is an explicit statement about what stays unchanged. When reading a larger action, account for every state variable: some change and some remain the same. An accidentally unconstrained or incorrectly updated variable can change what the model permits.
 
 2 · Read and execute the rules
+Union combines set members without duplicates. Suppose A has already been acknowledged and the next update includes A and B. The union contains A and B, with A still appearing only once. This is a calculated collection of observations; it is not an additional object-storage namespace.
+
+2 · Read and execute the rules
 The acknowledgement action requires owner to equal the writer being confirmed. It preserves owner and adds that writer to the acknowledged set. Separating publication and acknowledgement lets us ask about their order. The guard expresses the promise in this abstraction: a writer cannot be acknowledged merely because it requested a write or prepared a response.
+
+2 · Read and execute the rules
+Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.
+
+2 · Read and execute the rules
+Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.
 
 2 · Read and execute the rules
 The step rule allows either writer to try a publication or an acknowledgement. Nondeterminism means the model leaves the choice open so a simulator or checker can explore it. It does not mean the server must use randomness. A disabled action cannot advance the model. Different allowed choices create different interleavings of the writers' steps.
@@ -29,13 +71,40 @@ The step rule allows either writer to try a publication or an acknowledgement. N
 Follow one trace. Initialization leaves the position empty. A publishes, so owner becomes A. B's successful-put action is now disabled. A can then be acknowledged. In the small model, failed network requests are not separate actions, so a disabled B put does not itself record a 412 or 503. The archived model contains those protocol details.
 
 2 · Read and execute the rules
+This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.
+
+2 · Read and execute the rules
+For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.
+
+2 · Read and execute the rules
+An invariant is a promise about all states the model can reach. If a client has been told that x was saved at zero, the required stored content must agree with that promise. A state where the acknowledged x has become a different saved message breaks it. We will now read the edition’s exact formulas and assumptions.
+
+2 · Read and execute the rules
 Our invariant says every acknowledged writer is the stored owner. Forall reads as for every writer in the acknowledged set. The condition is checked after initialization and along explored steps. It is a safety property: it forbids a bad state. It does not promise that any writer will eventually succeed, which would be a different kind of requirement.
 
 2 · Read and execute the rules
 At initialization nobody has been acknowledged, so the condition holds without testing a successful acknowledgement. A broken model that never enables ack could keep the invariant true forever. We therefore also ask whether an acknowledged state can be reached. This is a reachability question, and it prevents a reassuring result from coming only from an uninteresting model.
 
 2 · Read and execute the rules
+A run block describes a particular test, rather than every possible execution. Then sequences its steps. This teaching path initializes, saves x with writer A, and recovers writer B. The genuine tests use their actual action names and parameters. One successful run does not establish the invariant for every allowed path.
+
+2 · Read and execute the rules
+Expect attaches an observation to a concrete path. After saving a message, this teaching test asks whether position zero is present. The question must be true at that point for the test to pass. It does not silently add a missing action or change storage to make the observation true.
+
+2 · Read and execute the rules
+A witness asks whether an interesting scenario is reachable. To find a lost race, the model can claim that no race has been lost, then seek a path making that claim false. A failure of that intentionally restrictive claim supplies the wanted example. It is different from breaking the safety promise protecting acknowledged work.
+
+2 · Read and execute the rules
 The local success test explicitly publishes and acknowledges A, then checks the invariant. The archived specs also use inverted witness conditions: for example, no lost race yet. A reported violation of that particular condition demonstrates a lost race was reached. That is expected witness success, not necessarily a protocol bug. Read the condition before interpreting a failure banner.
+
+2 · Read and execute the rules
+Simulation runs concrete allowed paths through the model. One sample may let writer A publish first; another may let B go first. A sampled bad state can reveal a problem. Finding no bad state in those samples does not establish every possible path. These two paths are illustrations of the method, not newly reported checker runs.
+
+2 · Read and execute the rules
+A model checker analyzes permitted transitions rather than only the paths a simulation happened to sample. Bounded verification asks the stated question through a chosen number of steps. A finished no-violation result at depth two does not make a claim about step three. The actual report must also name the model revision and its input domains.
+
+2 · Read and execute the rules
+Type checking checks whether expressions use compatible kinds of value. A text owner can hold writer A, but assigning the integer seven is a type mismatch. Passing that check does not establish the ordering promise. A perfectly well-typed action could still acknowledge a writer before storage, which requires a behavioral check to detect.
 
 2 · Read and execute the rules
 Quint run samples traces and can find an invariant violation quickly. No violation in those samples is useful evidence, not proof about every path. Quint verify uses a model checker to check the stated model over a bounded number of steps. Record both the finite domains and the depth. Type checking only establishes that the specification is well formed and typed.
@@ -68,10 +137,16 @@ The r6 report records Quint zero point thirty-three point one and Apalache zero 
 Start with one promise you recognize from basinsync. Find the state that represents it, the actions that can change that state, and the invariant that should protect it. Check witnesses, mutation results, and the limits of the exploration. Finally inspect the adapter. Together, CDDL, Kani, Quint, and integration tests answer different questions about the same system.
 
 4 · Complete teaching model
+Pure val gives a name to a fixed value. In this small example, ACTORS contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.
+
+4 · Complete teaching model
 This is the complete runnable teaching model used earlier. Publish requires an empty owner, ack requires the same owner, and durable quantifies over every acknowledged writer. The deliberately bad acknowledgment drops the owner guard. The two run tests exercise the successful path and the expected mutation failure. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.
 
 4 · Complete teaching model
 Continue the same definition. The next-state assignments here update owner, acked. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.
+
+4 · Complete teaching model
+Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.
 
 4 · Complete teaching model
 Continue the same definition. The next-state assignments here update owner, acked. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.

@@ -54,3 +54,9 @@ From this guide's folder, run:
 ```sh
 cargo run --manifest-path ../examples/cddl-check/Cargo.toml -- ../examples/message-shape.cddl
 ```
+
+## Teaching pace
+
+New notation is introduced beside a small concrete example before the genuine
+source that uses it. Source text and historical assumptions remain unchanged.
+The slide viewer shows the matching spoken explanation and exact source links.

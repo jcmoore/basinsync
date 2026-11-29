@@ -1,126 +1,333 @@
 1
-00:00:00,800 --> 00:00:04,287
-A schema names the allowed fields and types of a message.
+00:00:00,800 --> 00:00:04,857
+This lesson connects basinsync messages to their allowed shapes.
 
 2
-00:00:04,467 --> 00:00:08,815
-The introductory CDDL lesson explains the full notation.
+00:00:05,037 --> 00:00:11,820
+We will begin with one field and one concrete value, then introduce notation only where the
+actual rules
 
 3
-00:00:08,995 --> 00:00:18,496
-Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and
-bstr means bytes.
+00:00:12,000 --> 00:00:12,795
+need it.
 
 4
-00:00:18,676 --> 00:00:23,244
-A question mark makes a field optional; a slash chooses an alternative.
+00:00:12,975 --> 00:00:16,150
+Each genuine rule keeps its source label.
 
 5
-00:00:23,424 --> 00:00:26,998
-Null is an explicit value, not an omitted key.
+00:00:16,330 --> 00:00:22,918
+A shape check describes decoded values; it does not replace the real request or stored byte
+format.
 
 6
-00:00:27,178 --> 00:00:29,780
-Closed maps reject additional keys.
+00:00:24,600 --> 00:00:27,287
+A saved message needs an agreed shape.
 
 7
-00:00:31,400 --> 00:00:38,197
-A map entry written star text arrow value permits any number of text-keyed entries of that
-value type.
+00:00:27,467 --> 00:00:31,349
+A schema states which fields and value types are allowed.
 
 8
-00:00:38,377 --> 00:00:45,046
-An array with plus has at least one element; an array listing one bstr requires exactly one.
+00:00:31,529 --> 00:00:35,353
+CDDL is the notation used for that agreement here.
 
 9
-00:00:45,226 --> 00:00:50,080
-Dot size constrains length, and dot regexp constrains a text spelling.
+00:00:35,533 --> 00:00:40,821
+In this small teaching shape, t string means text, so label may contain DATA.
 
 10
-00:00:50,260 --> 00:00:54,653
-A tag preserves a type distinction such as bigint versus plain integer.
+00:00:41,001 --> 00:00:46,689
+The rule describes a value after decoding; it is not another message for the client to
+upload.
 
 11
-00:00:54,833 --> 00:01:00,016
-A generic definition has named parameters supplied by angle-bracket arguments.
+00:00:48,300 --> 00:00:52,078
+Encoding turns values into bytes according to a format.
 
 12
-00:01:00,196 --> 00:01:06,445
-These are shape checks; digest correctness and numeric relations still need semantic
-validation.
+00:00:52,258 --> 00:00:55,607
+Decoding reads those bytes back into values.
 
 13
-00:01:08,100 --> 00:01:15,336
+00:00:55,787 --> 00:00:58,705
+The schema checks the resulting fields and types.
+
+14
+00:00:58,885 --> 00:01:03,220
+It does not replace the actual stored format with its own notation.
+
+15
+00:01:03,400 --> 00:01:10,184
+A readable teaching map on screen is therefore not an instruction to upload that map as new
+wire text.
+
+16
+00:01:11,800 --> 00:01:14,904
+A Viewpoint can be an arbitrary-size integer.
+
+17
+00:01:15,084 --> 00:01:21,949
+The schema’s bigint alias names that typed value, rather than ordinary text containing
+decimal digits.
+
+18
+00:01:22,129 --> 00:01:27,166
+In this teaching display, bigint zero means the integer zero with that type.
+
+19
+00:01:27,346 --> 00:01:35,224
+The wire format and validator mapping supply its actual representation; the CDDL rule
+describes the decoded
+
+20
+00:01:35,404 --> 00:01:36,349
+value.
+
+21
+00:01:38,000 --> 00:01:40,013
+Read the field from left to right.
+
+22
+00:01:40,193 --> 00:01:41,580
+Label is its name.
+
+23
+00:01:41,760 --> 00:01:44,805
+The colon says what kind of value may appear there.
+
+24
+00:01:44,985 --> 00:01:49,522
+T string means text, so the example value DATA is allowed.
+
+25
+00:01:49,702 --> 00:01:52,503
+Braces enclose the map of named fields.
+
+26
+00:01:52,683 --> 00:01:56,553
+The schema name note lets another rule refer to this shape.
+
+27
+00:01:58,200 --> 00:02:01,654
+Uint permits ordinary nonnegative integer values.
+
+28
+00:02:01,834 --> 00:02:04,439
+Zero is allowed and four is allowed.
+
+29
+00:02:04,619 --> 00:02:06,222
+Negative one is not.
+
+30
+00:02:06,402 --> 00:02:13,141
+This type rule says nothing by itself about an upper protocol limit or whether a count
+agrees with a message
+
+31
+00:02:13,321 --> 00:02:14,010
+length.
+
+32
+00:02:14,190 --> 00:02:20,174
+Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
+
+33
+00:02:21,800 --> 00:02:24,057
+An array can have fixed positions.
+
+34
+00:02:24,237 --> 00:02:28,527
+This teaching command has a text route first and a byte body second.
+
+35
+00:02:28,707 --> 00:02:32,495
+Swapping the items changes their roles and fails the rule.
+
+36
+00:02:32,675 --> 00:02:34,978
+Omitting the body also fails.
+
+37
+00:02:35,158 --> 00:02:41,839
+Read the actual command tuple in order; the notation does not label its values with map
+field names.
+
+38
+00:02:43,500 --> 00:02:47,078
+A bulk manifest needs at least one end offset.
+
+39
+00:02:47,258 --> 00:02:49,607
+Plus permits one or more entries.
+
+40
+00:02:49,787 --> 00:02:54,085
+The array containing twenty-four passes, while the empty array fails.
+
+41
+00:02:54,265 --> 00:02:57,470
+The values must still have the declared type.
+
+42
+00:02:57,650 --> 00:03:04,225
+Strictly increasing offsets and agreement with actual event boundaries are separate semantic
+requirements.
+
+43
+00:03:05,900 --> 00:03:13,136
 The bulk manifest names the lowest covered Milestone, the starting coordinate, and one or
 more cumulative
 
-14
-00:01:15,516 --> 00:01:16,517
+44
+00:03:13,316 --> 00:03:14,317
 event ends.
 
-15
-00:01:16,697 --> 00:01:23,599
+45
+00:03:14,497 --> 00:03:21,399
 Unsigned integer type rejects negative ends, but strict increasing order, byte boundaries,
 and agreement
 
-16
-00:01:23,779 --> 00:01:27,649
+46
+00:03:21,579 --> 00:03:25,449
 with the actual feed need semantic checks beyond this shape rule.
 
-17
-00:01:29,300 --> 00:01:35,684
+47
+00:03:27,100 --> 00:03:31,691
+This small closed map requires the label field and allows no others.
+
+48
+00:03:31,871 --> 00:03:33,707
+The first value passes.
+
+49
+00:03:33,887 --> 00:03:37,099
+The empty map fails because label is missing.
+
+50
+00:03:37,279 --> 00:03:40,336
+Adding an unnamed extra field also fails.
+
+51
+00:03:40,516 --> 00:03:46,882
+This prevents a decoder from silently accepting a message shape that the agreed contract
+does not describe.
+
+52
+00:03:48,500 --> 00:03:52,690
+Null is a value that explicitly says no value is available.
+
+53
+00:03:52,870 --> 00:03:55,707
+Here parent is still a required field.
+
+54
+00:03:55,887 --> 00:03:59,107
+A map with parent null contains that field and passes.
+
+55
+00:03:59,287 --> 00:04:01,773
+An empty map omits it and fails.
+
+56
+00:04:01,953 --> 00:04:06,649
+This differs from a question mark, which permits the key itself to be absent.
+
+57
+00:04:08,300 --> 00:04:10,045
+The slash makes a choice.
+
+58
+00:04:10,225 --> 00:04:12,227
+Parent can be text or null.
+
+59
+00:04:12,407 --> 00:04:17,895
+The examples with a digest label and with null both pass; the integer seven does not.
+
+60
+00:04:18,075 --> 00:04:20,041
+The field is still required.
+
+61
+00:04:20,221 --> 00:04:25,252
+A type choice does not make it optional and does not permit arbitrary other values.
+
+62
+00:04:26,900 --> 00:04:30,932
+The star permits any number of matching entries, including none.
+
+63
+00:04:31,112 --> 00:04:37,135
+T string before the arrow describes each key; t string after it describes each value.
+
+64
+00:04:37,315 --> 00:04:40,019
+The label owner with value Ada passes.
+
+65
+00:04:40,199 --> 00:04:42,244
+A numeric value does not.
+
+66
+00:04:42,424 --> 00:04:47,642
+This is a map of text labels, not permission for arbitrary nested objects.
+
+67
+00:04:49,300 --> 00:04:55,684
 The range manifest records the feed coordinate and a map from encoded envelope end positions
 to command
 
-18
-00:01:35,864 --> 00:01:37,333
+68
+00:04:55,864 --> 00:04:57,333
 prefixes or null.
 
-19
-00:01:37,513 --> 00:01:41,513
+69
+00:04:57,513 --> 00:05:01,513
 Null identifies a margin run, not a missing map entry.
 
-20
-00:01:41,693 --> 00:01:48,198
+70
+00:05:01,693 --> 00:05:08,198
 The positive Lexidecimal pattern constrains characters but the full key grammar and ordering
 are additional
 
-21
-00:01:48,378 --> 00:01:49,591
+71
+00:05:08,378 --> 00:05:09,591
 requirements.
 
-22
-00:01:49,771 --> 00:01:56,077
+72
+00:05:09,771 --> 00:05:16,077
 A prefix has only the first three tuple elements because the manifest indexes the command
 rather than
 
-23
-00:01:56,257 --> 00:01:57,670
+73
+00:05:16,257 --> 00:05:17,670
 copying its query.
 
-24
-00:01:59,300 --> 00:02:05,412
+74
+00:05:19,300 --> 00:05:25,412
 The coverage index links each schema occurrence and variant to its slides, including the
 authored teaching
 
-25
-00:02:05,592 --> 00:02:06,709
+75
+00:05:25,592 --> 00:05:26,709
 projections.
 
-26
-00:02:06,889 --> 00:02:13,895
+76
+00:05:26,889 --> 00:05:33,895
 Use the complete upstream rules for stored messages and keep validator rewrites local to
 their adapters.
 
-27
-00:02:14,075 --> 00:02:22,486
+77
+00:05:34,075 --> 00:05:42,486
 Then review the semantic checks: digest identity, canonical keys, ordered ends, event
 boundaries, database
 
-28
-00:02:22,666 --> 00:02:25,521
+78
+00:05:42,666 --> 00:05:45,521
 consistency, and durable publication.
 
-29
-00:02:25,701 --> 00:02:29,223
+79
+00:05:45,701 --> 00:05:49,223
 A schema alone does not establish those relationships.

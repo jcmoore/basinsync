@@ -4,120 +4,120 @@
     "kind": "cddl",
     "title": "CDDL: reading basinsync message contracts",
     "description": "Learn CDDL from saved markers and paired backup roots, then review the actual PR #5 checker and its boundaries.",
-    "duration": 512,
-    "scenes": 20,
+    "duration": 999,
+    "scenes": 42,
     "chapters": 3,
-    "label": "8:32"
+    "label": "16:39"
   },
   {
     "id": "kani",
     "kind": "kani",
     "title": "Kani: reading codec proof claims",
     "description": "Learn symbolic inputs, assumptions, assertions, unwinding, and proof scope through the actual basinsync codec harnesses.",
-    "duration": 514,
-    "scenes": 20,
+    "duration": 870,
+    "scenes": 36,
     "chapters": 3,
-    "label": "8:34"
+    "label": "14:30"
   },
   {
     "id": "quint",
     "kind": "quint",
     "title": "Quint: exploring basinsync protocol steps",
     "description": "Learn state, actions, invariants, witnesses, simulation, and bounded verification through a small runnable model and the archived cleanroom specifications.",
-    "duration": 677,
-    "scenes": 25,
+    "duration": 1228,
+    "scenes": 50,
     "chapters": 4,
-    "label": "11:17"
+    "label": "20:28"
   },
   {
     "id": "cddl-api",
     "kind": "cddl",
     "title": "CDDL: the tutorial API projections",
     "description": "Every authored request and response projection, distinguished from PR #5 stored-message schemas.",
-    "duration": 651,
-    "scenes": 37,
-    "chapters": 3,
-    "label": "10:51"
+    "duration": 1639,
+    "scenes": 86,
+    "chapters": 2,
+    "label": "27:19"
   },
   {
     "id": "cddl-checkers",
     "kind": "cddl",
     "title": "CDDL: what the validators actually check",
     "description": "Checker adaptations, private tags, nullable entries, closed maps, and exact-one-frame checks.",
-    "duration": 298,
-    "scenes": 10,
-    "chapters": 3,
-    "label": "4:58"
+    "duration": 706,
+    "scenes": 30,
+    "chapters": 2,
+    "label": "11:46"
   },
   {
     "id": "cddl-manifests",
     "kind": "cddl",
     "title": "CDDL: range and bulk manifests",
     "description": "Actual coordinate, command-prefix, nullable margin, and cumulative end-offset rules.",
-    "duration": 150,
-    "scenes": 5,
-    "chapters": 3,
-    "label": "2:30"
+    "duration": 350,
+    "scenes": 15,
+    "chapters": 2,
+    "label": "5:50"
   },
   {
     "id": "cddl-publication",
     "kind": "cddl",
     "title": "CDDL: commands, commit markers, and backup roots",
     "description": "Actual shared rules, Flow markers, backup root objects, and old versus current commitkernel forms.",
-    "duration": 434,
-    "scenes": 16,
-    "chapters": 3,
-    "label": "7:14"
+    "duration": 883,
+    "scenes": 37,
+    "chapters": 2,
+    "label": "14:43"
   },
   {
     "id": "cddl-turso",
     "kind": "cddl",
     "title": "CDDL: Turso ingestion and state deltas",
     "description": "Every logical and physical delta rule, with explicit byte and cardinality expectations.",
-    "duration": 178,
-    "scenes": 6,
-    "chapters": 3,
-    "label": "2:58"
+    "duration": 396,
+    "scenes": 17,
+    "chapters": 2,
+    "label": "6:36"
   },
   {
     "id": "kani-framing",
     "kind": "kani",
     "title": "Kani: envelopes, nesting, and margins",
     "description": "Every EnvBuf proof harness across the cleanroom codec implementations and PR #5.",
-    "duration": 746,
-    "scenes": 36,
+    "duration": 1032,
+    "scenes": 51,
     "chapters": 3,
-    "label": "12:26"
+    "label": "17:12"
   },
   {
     "id": "kani-integers",
     "kind": "kani",
     "title": "Kani: ordered integer encodings across rebuilds",
     "description": "Lexidecimal and Diffuse16 harnesses, their actual bounds, and each cleanroom variant.",
-    "duration": 1194,
-    "scenes": 63,
+    "duration": 1724,
+    "scenes": 88,
     "chapters": 3,
-    "label": "19:54"
+    "label": "28:44"
   },
   {
     "id": "kani-integrity",
     "kind": "kani",
     "title": "Kani: checksums, digests, and Flow identifiers",
     "description": "CRC32C equivalence, SHA-384 representations, and Flow normalization harnesses.",
-    "duration": 562,
-    "scenes": 25,
+    "duration": 874,
+    "scenes": 41,
     "chapters": 3,
-    "label": "9:22"
+    "label": "14:34"
   },
   {
     "id": "kani-values",
     "kind": "kani",
     "title": "Kani: typed values and JSON0",
     "description": "FlexBuffers extensions, JSON0 escaping, base64 and UTF-8 proof contracts.",
-    "duration": 1037,
-    "scenes": 45,
+    "duration": 1388,
+    "scenes": 63,
     "chapters": 3,
-    "label": "17:17"
+    "label": "23:08"
   },
   {
     "id": "quint-epilogue-core",
@@ -134,169 +134,169 @@
     "kind": "quint",
     "title": "Quint: Epilogue model · r2",
     "description": "Complete r2 cleanroom Epilogue model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 738,
-    "scenes": 28,
-    "chapters": 3,
-    "label": "12:18"
+    "duration": 1437,
+    "scenes": 64,
+    "chapters": 9,
+    "label": "23:57"
   },
   {
     "id": "quint-epilogue-r3",
     "kind": "quint",
     "title": "Quint: Epilogue model · r3",
     "description": "Complete r3 cleanroom Epilogue model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1416,
-    "scenes": 54,
-    "chapters": 3,
-    "label": "23:36"
+    "duration": 2109,
+    "scenes": 90,
+    "chapters": 10,
+    "label": "35:09"
   },
   {
     "id": "quint-epilogue-r4",
     "kind": "quint",
     "title": "Quint: Epilogue model · r4",
     "description": "Complete r4 cleanroom Epilogue model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1288,
-    "scenes": 48,
-    "chapters": 3,
-    "label": "21:28"
+    "duration": 1942,
+    "scenes": 83,
+    "chapters": 9,
+    "label": "32:22"
   },
   {
     "id": "quint-epilogue-r5",
     "kind": "quint",
     "title": "Quint: Epilogue model · r5",
     "description": "Complete r5 cleanroom Epilogue model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1303,
-    "scenes": 49,
-    "chapters": 3,
-    "label": "21:43"
+    "duration": 1968,
+    "scenes": 84,
+    "chapters": 9,
+    "label": "32:48"
   },
   {
     "id": "quint-epilogue-r6",
     "kind": "quint",
     "title": "Quint: Epilogue model · r6",
     "description": "Complete r6 cleanroom Epilogue model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1444,
-    "scenes": 55,
-    "chapters": 3,
-    "label": "24:04"
+    "duration": 2045,
+    "scenes": 88,
+    "chapters": 9,
+    "label": "34:05"
   },
   {
     "id": "quint-heap-core",
     "kind": "quint",
     "title": "Quint: Heap model · core",
     "description": "Complete core cleanroom Heap model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1383,
-    "scenes": 51,
-    "chapters": 3,
-    "label": "23:03"
+    "duration": 2167,
+    "scenes": 91,
+    "chapters": 9,
+    "label": "36:07"
   },
   {
     "id": "quint-heap-r2",
     "kind": "quint",
     "title": "Quint: Heap model · r2",
     "description": "Complete r2 cleanroom Heap model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1186,
-    "scenes": 45,
-    "chapters": 3,
-    "label": "19:46"
+    "duration": 1952,
+    "scenes": 84,
+    "chapters": 9,
+    "label": "32:32"
   },
   {
     "id": "quint-heap-r3",
     "kind": "quint",
     "title": "Quint: Heap model · r3",
     "description": "Complete r3 cleanroom Heap model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 2282,
-    "scenes": 87,
-    "chapters": 3,
-    "label": "38:02"
+    "duration": 3076,
+    "scenes": 129,
+    "chapters": 10,
+    "label": "51:16"
   },
   {
     "id": "quint-heap-r4",
     "kind": "quint",
     "title": "Quint: Heap model · r4",
     "description": "Complete r4 cleanroom Heap model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1885,
-    "scenes": 70,
-    "chapters": 3,
-    "label": "31:25"
+    "duration": 2606,
+    "scenes": 109,
+    "chapters": 9,
+    "label": "43:26"
   },
   {
     "id": "quint-heap-r5",
     "kind": "quint",
     "title": "Quint: Heap model · r5",
     "description": "Complete r5 cleanroom Heap model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 2222,
-    "scenes": 82,
-    "chapters": 3,
-    "label": "37:02"
+    "duration": 2942,
+    "scenes": 121,
+    "chapters": 9,
+    "label": "49:02"
   },
   {
     "id": "quint-heap-r6",
     "kind": "quint",
     "title": "Quint: Heap model · r6",
     "description": "Complete r6 cleanroom Heap model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1883,
-    "scenes": 70,
-    "chapters": 3,
-    "label": "31:23"
+    "duration": 2637,
+    "scenes": 110,
+    "chapters": 9,
+    "label": "43:57"
   },
   {
     "id": "quint-timeline-core",
     "kind": "quint",
     "title": "Quint: Timeline model · core",
     "description": "Complete core cleanroom Timeline model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 734,
-    "scenes": 27,
-    "chapters": 3,
-    "label": "12:14"
+    "duration": 1412,
+    "scenes": 62,
+    "chapters": 9,
+    "label": "23:32"
   },
   {
     "id": "quint-timeline-r2",
     "kind": "quint",
     "title": "Quint: Timeline model · r2",
     "description": "Complete r2 cleanroom Timeline model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 947,
-    "scenes": 35,
-    "chapters": 3,
-    "label": "15:47"
+    "duration": 1675,
+    "scenes": 72,
+    "chapters": 9,
+    "label": "27:55"
   },
   {
     "id": "quint-timeline-r3",
     "kind": "quint",
     "title": "Quint: Timeline model · r3",
     "description": "Complete r3 cleanroom Timeline model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1564,
-    "scenes": 59,
-    "chapters": 3,
-    "label": "26:04"
+    "duration": 2287,
+    "scenes": 97,
+    "chapters": 10,
+    "label": "38:07"
   },
   {
     "id": "quint-timeline-r4",
     "kind": "quint",
     "title": "Quint: Timeline model · r4",
     "description": "Complete r4 cleanroom Timeline model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1381,
-    "scenes": 52,
-    "chapters": 3,
-    "label": "23:01"
+    "duration": 2076,
+    "scenes": 89,
+    "chapters": 9,
+    "label": "34:36"
   },
   {
     "id": "quint-timeline-r5",
     "kind": "quint",
     "title": "Quint: Timeline model · r5",
     "description": "Complete r5 cleanroom Timeline model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1508,
-    "scenes": 56,
-    "chapters": 3,
-    "label": "25:08"
+    "duration": 2227,
+    "scenes": 94,
+    "chapters": 9,
+    "label": "37:07"
   },
   {
     "id": "quint-timeline-r6",
     "kind": "quint",
     "title": "Quint: Timeline model · r6",
     "description": "Complete r6 cleanroom Timeline model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
-    "duration": 1827,
-    "scenes": 68,
-    "chapters": 3,
-    "label": "30:27"
+    "duration": 2632,
+    "scenes": 110,
+    "chapters": 9,
+    "label": "43:52"
   }
 ]

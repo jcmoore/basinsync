@@ -1,32 +1,92 @@
 CDDL: what the validators actually check
 Locally synthesized narration; archived verification results are identified as archived, not rerun.
 
-1 · Read the actual source
-A schema names the allowed fields and types of a message. The introductory CDDL lesson explains the full notation. Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and bstr means bytes. A question mark makes a field optional; a slash chooses an alternative. Null is an explicit value, not an omitted key. Closed maps reject additional keys.
-
-1 · Read the actual source
-A map entry written star text arrow value permits any number of text-keyed entries of that value type. An array with plus has at least one element; an array listing one bstr requires exactly one. Dot size constrains length, and dot regexp constrains a text spelling. A tag preserves a type distinction such as bigint versus plain integer. A generic definition has named parameters supplied by angle-bracket arguments. These are shape checks; digest correctness and numeric relations still need semantic validation.
+2 · Actual adapter code
+This lesson connects basinsync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format.
 
 2 · Actual adapter code
-The r5 test remaps bigint tags to sixty-two and sixty-three to preserve their identity through the CBOR library. It also replaces the generic species instantiation and introduces a prefix-or-null alias. Both schema and converted data must use the same private tags. These are test-adapter choices, not changes to basinsync wire bytes.
+A saved message needs an agreed shape. A schema states which fields and value types are allowed. CDDL is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload.
 
 2 · Actual adapter code
-The r5 test remaps bigint tags to sixty-two and sixty-three to preserve their identity through the CBOR library. It also replaces the generic species instantiation and introduces a prefix-or-null alias. Both schema and converted data must use the same private tags. These are test-adapter choices, not changes to basinsync wire bytes.
+Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text.
 
 2 · Actual adapter code
-The r6 test uses private bigint tags sixty-five thousand two and three. It inlines species and replaces nullable command-prefix entries with command-prefix alone because its generated feeds contain no margin runs. That last replacement narrows the tested subset: it is not complete validation of every valid range manifest. Keep the actual nullable upstream schema visible when reviewing this test.
+Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value DATA is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape.
 
 2 · Actual adapter code
-The r6 test uses private bigint tags sixty-five thousand two and three. It inlines species and replaces nullable command-prefix entries with command-prefix alone because its generated feeds contain no margin runs. That last replacement narrows the tested subset: it is not complete validation of every valid range manifest. Keep the actual nullable upstream schema visible when reviewing this test.
+A byte string holds bytes. The four values shown spell DATA in this example. Text containing those hexadecimal pairs is different: it contains printable characters describing the bytes. The schema uses b string when it requires the bytes themselves. A JSON transport may need a typed spelling to preserve this distinction.
 
 2 · Actual adapter code
-The PR checker preserves the documented bigint and symbol tags in its conversion. Its CDDL library rejects a one-element byte-string array, so it temporarily accepts one or more and separately requires exactly one frame. Both checks are necessary: the substitute schema alone would accept multiple logical frames. This is checker compatibility work, not a wire-format relaxation.
+The checker needs to distinguish an arbitrary-size positive integer from an ordinary byte string. Tag two gives those magnitude bytes their integer meaning. The example magnitude zero one represents positive one. A tag is part of the checker’s decoded value model here; it does not mean adding this notation to an HTTP request.
 
 2 · Actual adapter code
-The PR checker preserves the documented bigint and symbol tags in its conversion. Its CDDL library rejects a one-element byte-string array, so it temporarily accepts one or more and separately requires exactly one frame. Both checks are necessary: the substitute schema alone would accept multiple logical frames. This is checker compatibility work, not a wire-format relaxation.
+Tag three carries negative arbitrary-size integers using a complement convention. A magnitude of zero means negative one. A magnitude of one means negative two. This keeps the stored payload unsigned while distinguishing the negative type. The canonical payload spelling is an additional obligation beyond a generic byte-string type.
 
 2 · Actual adapter code
-The PR checker preserves the documented bigint and symbol tags in its conversion. Its CDDL library rejects a one-element byte-string array, so it temporarily accepts one or more and separately requires exactly one frame. Both checks are necessary: the substitute schema alone would accept multiple logical frames. This is checker compatibility work, not a wire-format relaxation.
+A symbol is a named typed value. The checker maps a well-known symbol to tag sixty thousand, and a global symbol to sixty thousand one. The name remains text inside that annotation. These are checker representations of the decoded value, not extra characters to put into the stored object or an HTTP request.
+
+2 · Actual adapter code
+The r five adapter uses private tags sixty-two and sixty-three for the two bigint kinds. It changes the schema and converted value consistently. A schema using sixty-two cannot validate a value still tagged two as that same private form. This is a validator-compatibility choice, not a change to basinsync’s stored wire bytes.
+
+2 · Actual adapter code
+This conversion maps the decoded FlexBuffers value into the validator’s representation. Positive and negative bigint extensions become the private r5 tags sixty-two and sixty-three. Symbol extensions keep their separate well-known or global symbol tags. The map case recursively converts its entries. This is the data side of the adapter; the next source page shows the corresponding schema rewrites.
+
+2 · Actual adapter code
+This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe.
+
+2 · Actual adapter code
+Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent.
+
+2 · Actual adapter code
+The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values.
+
+2 · Actual adapter code
+An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names.
+
+2 · Actual adapter code
+A generic rule is a reusable shape with parameters. This teaching pair accepts a left shape and a right shape. Supplying text and bytes produces an ordered array with text first and bytes second. Substitution does not send a request or execute a server operation. The actual command rule supplies its own route and payload shapes.
+
+2 · Actual adapter code
+The schema normally defines species through a named parameter. This validator cannot resolve that parameter inside the tag. The adapter replaces the instance with the concrete tag sixty thousand containing species. The intended shape is the same; the rewrite avoids a library limitation rather than changing the value to plain text.
+
+2 · Actual adapter code
+The r five library misreads a parenthesized choice in this map value. The adapter gives that choice a separate name, prefix or null. Both alternatives remain present. A command prefix and an explicit null for a margin run are still allowed, unlike narrowing the tested input to prefixes only.
+
+2 · Actual adapter code
+Here are the actual r5 schema adaptations together. The first replacement agrees with the private bigint tags in the converted data. The next makes the species instance concrete. The final replacement names the prefix-or-null choice without removing null. These are the three compatibility changes we just examined separately, followed by construction of the selected root rule.
+
+2 · Actual adapter code
+The r six adapter makes a similar compatibility choice using private tags sixty-five thousand two and sixty-five thousand three. Schema rewrites and converted values must agree on those numbers. Do not carry r five’s private tag pair into r six or interpret either pair as new stored protocol bytes.
+
+2 · Actual adapter code
+The r six generated feeds contain no inner margin runs. Its adapter therefore replaces command prefix or null with command prefix alone to work around the parser. That excludes valid null cases from this particular test. It must be reviewed as a narrower tested subset, not complete validation of every permitted range manifest.
+
+2 · Actual adapter code
+Read the r6 schema replacements. Bigints use the r6 private tag pair, and species is inlined as a concrete tagged value. The last replacement drops the null alternative for the generated feeds used by this test. That narrows coverage as the preceding example showed; it does not alter the upstream range-manifest contract.
+
+2 · Actual adapter code
+This is the matching r6 data conversion. A negative bigint uses tag sixty-five thousand three and the complement magnitude. A nonnegative bigint uses sixty-five thousand two. The two symbol alternatives retain their separate tags and names. These choices must match the adapted schema on the previous source page.
+
+2 · Actual adapter code
+Uint permits ordinary nonnegative integer values. Zero is allowed and four is allowed. Negative one is not. This type rule says nothing by itself about an upper protocol limit or whether a count agrees with a message length. Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
+
+2 · Actual adapter code
+A bulk manifest needs at least one end offset. Plus permits one or more entries. The array containing twenty-four passes, while the empty array fails. The values must still have the declared type. Strictly increasing offsets and agreement with actual event boundaries are separate semantic requirements.
+
+2 · Actual adapter code
+Square brackets around a single byte-string type mean an array containing exactly one byte string. It is not an arbitrary list. No frame fails; one frame passes; two frames fail. This exact count matters for Turso’s logical frame schema and for the checker workaround that must enforce the same count.
+
+2 · Actual adapter code
+The PR’s library cannot handle the exact one-frame rule directly. It first checks one or more frames through the schema, then explicitly requires the count to equal one. One frame passes both. Two frames pass the substitute schema but fail the count check. Neither piece alone supplies the intended validation.
+
+2 · Actual adapter code
+The PR checker finds the exact one-frame spelling and substitutes the one-or-more spelling for the library. The ensure call first checks that the expected source rule was actually present, so a changed upstream rule is not silently ignored. This source page supplies the broader shape check. The next page supplies the required exact-count check.
+
+2 · Actual adapter code
+This explicit check requires the frame count to equal one. If two frames passed the substitute schema, they fail here. The error message reports the database name and observed count. Read this check together with the library-schema substitution: their combination preserves the genuine exact-one-frame contract.
+
+2 · Actual adapter code
+The PR conversion uses the documented bigint tags two and three rather than either cleanroom’s private pair. It selects the tag from the integer sign and preserves magnitude bytes. Well-known and global symbols use sixty thousand and sixty thousand one. These are converted checker values, not a re-encoding of the object’s wire format.
 
 3 · Review the contract
 The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships.

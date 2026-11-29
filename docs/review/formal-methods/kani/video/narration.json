@@ -33,6 +33,185 @@
     {
       "chapter_id": "1",
       "chapter": "1 · Start with a familiar question",
+      "title": "Follow one value through a codec check.",
+      "term": "",
+      "definition": "First identify the input, operation, and required result.",
+      "items": [
+        [
+          "Input",
+          "7"
+        ],
+        [
+          "Work",
+          "Encode, then decode"
+        ],
+        [
+          "Expected result",
+          "7 again"
+        ]
+      ],
+      "call": "7 → encoding → decoding → 7",
+      "takeaway": "A small example explains the question; the harness defines its scope.",
+      "narration": "Take one value, encode it, then decode the result. We want the recovered value to match the input. That familiar round trip will anchor this lesson. We will introduce Kani and Rust notation beside small examples before reading the genuine harnesses and their limits.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "title": "A harness is a small program that states a check.",
+      "term": "Proof harness",
+      "definition": "Kani analyzes the program and the conditions it asserts.",
+      "narration": "A proof harness is a small Rust program written to ask one checkable question. This example encodes a value, decodes the result, and requires the original value back. Kani analyzes the admitted cases rather than running only a hand-picked test. The input choices and limits still define the exact scope.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching check",
+          "language": "text",
+          "text": "input → encode → decode → recovered"
+        },
+        {
+          "label": "Required relationship",
+          "language": "text",
+          "text": "recovered == input"
+        }
+      ],
+      "call": "Kani analyzes the program and the conditions it asserts.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-harness",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "The integer type gives a fixed bit width.",
+      "term": "u8 · signedness",
+      "definition": "Unsigned values start at zero; signed values also allow negatives.",
+      "narration": "The u in u eight means unsigned, and eight is its bit width. A byte ranges from zero to two hundred fifty-five. A signed eight-bit integer instead ranges from negative one hundred twenty-eight through one hundred twenty-seven. Wider types keep more bits. The actual harness’s chosen type is part of its input domain.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Two illustrative types",
+          "language": "text",
+          "text": "u8: 0 through 255\ni8: -128 through 127"
+        },
+        {
+          "label": "Reading larger type names",
+          "language": "text",
+          "text": "u64: unsigned, 64 bits\ni128: signed, 128 bits"
+        }
+      ],
+      "call": "Unsigned values start at zero; signed values also allow negatives.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-types",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A symbolic input represents all admitted values.",
+      "term": "kani::any",
+      "definition": "The type determines the possible bit patterns.",
+      "narration": "Kani Any supplies a symbolic value. For a byte, that means the analysis represents every possible byte value from zero through two hundred fifty-five. It is not one random sample. A later assumption can narrow which values count, but without such a restriction the property must handle all values of this type.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let byte: u8 = kani::any();"
+        },
+        {
+          "label": "Input domain",
+          "language": "text",
+          "text": "0, 1, 2, ... 254, 255\n\nEvery possible byte is admitted."
+        }
+      ],
+      "call": "The type determines the possible bit patterns.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-any",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "An assumption narrows which inputs count.",
+      "term": "kani::assume",
+      "definition": "Cases failing the assumption are excluded from this claim.",
+      "narration": "An assumption restricts the symbolic cases being checked. If length is at most four, then lengths zero through four count. Length five does not. This is not a runtime validation added to the real application. A proof with this assumption makes a claim only about the inputs that remain.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let len: usize = kani::any();\nkani::assume(len <= 4);"
+        },
+        {
+          "label": "Admitted lengths",
+          "language": "text",
+          "text": "0, 1, 2, 3, 4\n\n5 is excluded."
+        }
+      ],
+      "call": "Cases failing the assumption are excluded from this claim.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-assume",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "An assertion states what must be true.",
+      "term": "assert!",
+      "definition": "Every admitted case reaching it must satisfy the condition.",
+      "narration": "An assertion is the obligation the harness asks Kani to establish. Here decoded must equal input after the codec round trip. A single admitted case with a different value would violate it. An assumption removes cases; an assertion checks the cases that remain. Keep those two roles separate when reading the source.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let encoded = encode(input);\nlet decoded = decode(encoded);\nassert!(decoded == input);"
+        },
+        {
+          "label": "One illustrative case",
+          "language": "text",
+          "text": "input = 7\ndecoded = 7 → assertion holds\ndecoded = 8 → assertion fails"
+        }
+      ],
+      "call": "Every admitted case reaching it must satisfy the condition.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-assert",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
       "title": "Can a codec property hold for every allowed input?",
       "term": "Proof claim",
       "definition": "A proof claim states an input domain, assumptions, and a property to check.",
@@ -96,6 +275,122 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
         }
       ]
+    },
+    {
+      "title": "An array has a fixed number of slots.",
+      "term": "Array",
+      "definition": "[u8; 4] has exactly four byte slots.",
+      "narration": "Square brackets with a semicolon declare an array type. U eight semicolon four means four byte slots. The symbolic array can contain any byte in every slot, subject to later assumptions. Its capacity is fixed, even when a separate length says that only part of it will be used as input.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let bytes: [u8; 4] = kani::any();"
+        },
+        {
+          "label": "One possible array",
+          "language": "text",
+          "text": "[44, 41, 54, 41]\n\nExactly four byte slots."
+        }
+      ],
+      "call": "[u8; 4] has exactly four byte slots.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-array",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A slice selects a view of existing bytes.",
+      "term": "Slice",
+      "definition": "&bytes[..len] uses the prefix ending before len.",
+      "narration": "A slice borrows a portion of an existing array. With length two, this expression selects the first two bytes and excludes the byte at index two. The original four-slot array still exists. The harness must ensure that the chosen length fits the buffer, otherwise creating the slice itself can fail.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let bytes = [10, 20, 30, 40];\nlet len = 2;\nlet input = &bytes[..len];"
+        },
+        {
+          "label": "Selected input",
+          "language": "text",
+          "text": "[10, 20]\n\nIndices 0 and 1, not index 2."
+        }
+      ],
+      "call": "&bytes[..len] uses the prefix ending before len.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-slice",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A decoder may return success or an error.",
+      "term": "Result · Ok",
+      "definition": "Ok(value) carries a successful decoded value.",
+      "narration": "A decoder need not accept every byte sequence. A Result distinguishes a successful value, wrapped in Ok, from an error. If Let Ok runs the assertion only for successful decodings. That makes the claim conditional: it does not say that every admitted input must decode successfully.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "if let Ok(value) = decode(input) {\n    assert!(encode(value) == input);\n}"
+        },
+        {
+          "label": "Two paths",
+          "language": "text",
+          "text": "Decode succeeds → check spelling.\nDecode fails    → this body is skipped."
+        }
+      ],
+      "call": "Ok(value) carries a successful decoded value.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-result",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "The unwind bound limits loop expansion.",
+      "term": "Unwind bound",
+      "definition": "Insufficient expansion is different from a proved assertion.",
+      "narration": "Kani expands loops only within a configured bound. A four-byte input might require several loop visits plus a final condition check. The annotation names an expansion limit, not a new input value. If the loop could need more expansion than allowed, that incomplete analysis does not establish the property.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust annotation",
+          "language": "text",
+          "text": "#[kani::unwind(6)]"
+        },
+        {
+          "label": "Separate limits",
+          "language": "text",
+          "text": "Input length: admitted byte count\nUnwind bound: permitted loop expansion"
+        }
+      ],
+      "call": "Insufficient expansion is different from a proved assertion.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-unwind",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
     },
     {
       "chapter_id": "1",
@@ -166,6 +461,35 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
         }
       ]
+    },
+    {
+      "title": "A constant parameter fixes a buffer size.",
+      "term": "const generic",
+      "definition": "N is a compile-time value for this instantiation.",
+      "narration": "A constant generic lets one helper be instantiated with different fixed sizes. Here N determines the number of array slots. Calling the helper with four chooses a four-slot version. That is not a single proof over buffers of every possible length; inspect which sizes the actual harness instantiates.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "fn check<const N: usize>() {\n    let bytes: [u8; N] = kani::any();\n}\n\ncheck::<4>();"
+        },
+        {
+          "label": "Chosen instance",
+          "language": "text",
+          "text": "N = 4\n\nThe buffer has four slots."
+        }
+      ],
+      "call": "N is a compile-time value for this instantiation.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-generic",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
     },
     {
       "chapter_id": "1",
@@ -310,6 +634,35 @@
       ]
     },
     {
+      "title": "A bigint can exceed a fixed-width integer.",
+      "term": "Bigint",
+      "definition": "Its magnitude needs as many bytes as the value requires.",
+      "narration": "A bigint is an integer that is not limited to a chosen machine width such as sixty-four bits. Its magnitude is the unsigned size of that value. Canonical encoding avoids redundant leading zero bytes. The harness still uses a finite input bound, so read the permitted magnitude length in the actual code.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Illustrative positive magnitudes",
+          "language": "text",
+          "text": "01     → magnitude 1\n01 00  → magnitude 256"
+        },
+        {
+          "label": "Canonicality question",
+          "language": "text",
+          "text": "Is 00 01 accepted for magnitude 1?\nIt must not be an alternate spelling."
+        }
+      ],
+      "call": "Its magnitude needs as many bytes as the value requires.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-bigint",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
       "chapter_id": "2",
       "chapter": "2 · Read and execute the rules",
       "title": "All i128 values is still a particular domain.",
@@ -338,6 +691,64 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
         }
       ]
+    },
+    {
+      "title": "A round trip recovers the original value.",
+      "term": "Round trip",
+      "definition": "decode(encode(value)) must equal value.",
+      "narration": "A round-trip property starts with a value, produces an encoding, and decodes that encoding. The recovered value must equal the original. This seven-to-bytes-to-seven example shows the question. It does not by itself reject every alternate spelling that a decoder might also accept; canonicality is a separate question.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching example",
+          "language": "text",
+          "text": "7 → encode → bytes → decode → 7"
+        },
+        {
+          "label": "Obligation",
+          "language": "text",
+          "text": "recovered value == original value"
+        }
+      ],
+      "call": "decode(encode(value)) must equal value.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-roundtrip",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "Canonicality rejects alternate accepted spellings.",
+      "term": "Canonical encoding",
+      "definition": "An accepted input must re-encode to that same input.",
+      "narration": "Canonicality starts with an accepted spelling, rather than a number we encoded ourselves. Decode it, then encode its value again. The bytes must be identical to the input. If both seven and a redundant zero-seven spelling decode to seven, but only seven is produced by the writer, accepting the other spelling breaks this property.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching comparison",
+          "language": "text",
+          "text": "accepted text → decode → encode"
+        },
+        {
+          "label": "Required result",
+          "language": "text",
+          "text": "Exactly the original accepted text.\n\nRedundant alternate spellings must fail."
+        }
+      ],
+      "call": "An accepted input must re-encode to that same input.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-canonical",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
     },
     {
       "chapter_id": "2",
@@ -405,6 +816,35 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
         }
       ]
+    },
+    {
+      "title": "Malformed bytes may be rejected without panicking.",
+      "term": "No-panic property",
+      "definition": "Returning an error is an allowed outcome.",
+      "narration": "A no-panic harness asks the parser to handle admitted byte sequences without crashing through a panic. Valid input can return a value. Malformed input can return an error. Both outcomes satisfy the no-panic question. This does not establish that every returned value is correct or that every malformed sequence is rejected.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Allowed outcomes",
+          "language": "text",
+          "text": "Input → Ok(value)\nInput → Err(reason)"
+        },
+        {
+          "label": "Forbidden by this property",
+          "language": "text",
+          "text": "Input → panic"
+        }
+      ],
+      "call": "Returning an error is an allowed outcome.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-nopanic",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
     },
     {
       "chapter_id": "2",
@@ -491,6 +931,35 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
         }
       ]
+    },
+    {
+      "title": "A digest representation check is not a collision proof.",
+      "term": "SHA-384",
+      "definition": "The digest contains 48 bytes; hexadecimal text uses 96 characters.",
+      "narration": "SHA three eighty-four produces a forty-eight-byte digest. A representation harness may turn those bytes into ninety-six hexadecimal characters and back. That checks the spelling and recovery of an already supplied digest. It does not prove collision resistance of SHA, and one known input-output vector remains a concrete test rather than every possible message.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Two representations",
+          "language": "text",
+          "text": "48 digest bytes\n↔ 96 hexadecimal text characters"
+        },
+        {
+          "label": "Representation property",
+          "language": "text",
+          "text": "bytes → hex → same bytes"
+        }
+      ],
+      "call": "The digest contains 48 bytes; hexadecimal text uses 96 characters.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-sha",
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits"
     },
     {
       "chapter_id": "3",
@@ -708,5 +1177,10 @@
       ]
     }
   ],
-  "output_fps": 10
+  "output_fps": 10,
+  "teaching_revision": {
+    "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
+    "reference": "quint-epilogue-core",
+    "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
+  }
 }

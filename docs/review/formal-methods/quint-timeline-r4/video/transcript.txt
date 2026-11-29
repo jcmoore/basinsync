@@ -1,158 +1,269 @@
 Quint: Timeline model · r4
 Locally synthesized narration; archived verification results are identified as archived, not rerun.
 
-1 · Read the actual source
-This walkthrough reads one complete timeline model from the r4 cleanroom edition. You already know the basinsync operation. We will connect its state, allowed actions, safety properties, and reachability witnesses to the actual source. Other editions have separate linked walkthroughs so their different assumptions stay visible.
+1 · One concrete operation
+Flow a and Flow b can each submit their own position zero. The Timeline puts their changes into shared Milestones. Our example places a’s change at Milestone one and b’s at two. We will connect this familiar ordering problem to the exact cleanroom definitions, one notation feature at a time.
 
-1 · Read the actual source
-A set contains distinct members, and a map associates keys with values. A record has named fields; dot reads a field. Set and Map construct collections; get reads a map entry, set updates an existing entry, and put can add an entry. All combines required conditions and updates. Any chooses an enabled alternative. Nondet chooses a parameter. No probability or fairness is implied by that choice.
+1 · One concrete operation
+A model is a smaller picture of an operation. Instead of every stored byte and every network packet, we name a few facts that matter to a particular question. Here a position and a short message stand in for an object key and its saved content. The genuine source will say exactly what this edition keeps.
 
-1 · Read the actual source
-An arrow inside a function expression passes each member into a calculation. Filter selects members; map transforms them; fold accumulates a result. Powerset means all subsets, so a model can choose different root sets or batches. A tuple is a fixed ordered group, while a record names its fields. Record spread copies existing fields before replacing selected ones. A helper definition computes a value; an action changes modeled state. A ghost variable records observations for checking, such as lost races; it does not represent an extra stored object. A record variant such as Marker or Sentinel is a tagged alternative, selected by match.
+1 · One concrete operation
+Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.
 
-1 · Read the actual source
-The safety conjunction collects properties intended to remain true. A witness often says that a race, promotion, or recovery has never happened. Its expected violation demonstrates reachability. A run block is a concrete trace test; then sequences actions and expect checks an observation. None of these is an unbounded production proof. This video preserves actual formulas, including weaker historical witnesses, so evaluate what they really detect.
+1 · One concrete operation
+Get reads an existing entry. In this table, get with zero in parentheses returns x. Get with one returns y. No entry changes. The dot joins the name of the table to the operation we apply to it. The surrounding real formula must ensure that the key being read exists.
 
-2 · 261123-claude-r4
-This version separates additional asynchronous phases. Read revision and response guards carefully rather than transferring a claim from another branch. We will show its complete executable specification. Identical definitions already explained elsewhere in this video are mapped to the same slides in the coverage index; the complete file, including comments, remains linked.
+1 · One concrete operation
+Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.
 
-2 · 261123-claude-r4
+1 · One concrete operation
+Contains asks a yes-or-no question about a set. Zero is present, so the answer is true. Two is missing, so the answer is false. Those two possible answers are the Boolean type, written bool. The model can use this result to decide whether a position is already occupied.
+
+2 · Name the model’s values
+This is the r4 cleanroom edition. The complete pinned source follows, with examples before unfamiliar notation. Its own variables, permitted changes, and limits define the question being reviewed. Other editions keep separate walkthroughs because their assumptions and their definitions can differ.
+
+2 · Name the model’s values
+Pure val gives a name to a fixed value. In this small example, ACTORS contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.
+
+2 · Name the model’s values
+A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.
+
+2 · Name the model’s values
+A server has several facts that belong together. This teaching record gives it a next position and an up flag. The field name next identifies the integer one; up identifies true. A dot reads one field. Reading server dot next gives one, without changing the record.
+
+2 · Name the model’s values
+A pending queue has an order: request A can come before request B. A list preserves that order, unlike a set. Appending B to a one-item list produces A followed by B. List length counts the entries. The model uses this distinction when the first prepared batch must be answered first.
+
+2 · Name the model’s values
 The declarations here introduce SERVERS, CLIENTS, FLOWS, MAX_MS, MAX_VP, PIPE. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.
 
-2 · 261123-claude-r4
+2 · Name the model’s values
 Continue the same source definition. The declarations here introduce SERVERS, CLIENTS, FLOWS, MAX_MS, MAX_VP, PIPE. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed. This is the continuation of the genuine source, not a simplified replacement.
 
-2 · 261123-claude-r4
+3 · Remember the current situation
+Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.
+
+3 · Remember the current situation
 The declarations here introduce tl, servers, nextReq, nextDigest, ackLog, rejected. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.
 
-2 · 261123-claude-r4
+3 · Remember the current situation
 Continue the same source definition. The declarations here introduce tl, servers, nextReq, nextDigest, ackLog, rejected. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed. This is the continuation of the genuine source, not a simplified replacement.
 
-2 · 261123-claude-r4
+4 · Read the current state
+Def names a helper calculation. In this teaching example, occupied takes an integer position p and returns a Boolean. Asking occupied zero checks whether the current key set contains zero. It answers true for this table. The helper itself does not change the table or send a request.
+
+4 · Read the current state
+This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.
+
+4 · Read the current state
+If chooses between two results. For an empty collection, the teaching next-position calculation returns zero. Otherwise it returns the latest position plus one. Only the selected branch supplies this result. When an action uses if, each branch can instead describe its own allowed next-state requirements.
+
+4 · Read the current state
+To find the greatest saved position, start an answer at zero. Visit zero and keep zero. Visit one and replace the answer with one. Fold passes the running answer m and the next candidate p into the calculation. For this maximum calculation, visiting the set in another order produces the same greatest value.
+
+4 · Read the current state
 This helper finds the latest durable Timeline position. The helper tip supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. This keeps the model expression connected to the corresponding basinsync state.
 
-2 · 261123-claude-r4
+4 · Read the current state
+Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.
+
+4 · Read the current state
 This helper looks up the event identity at a particular Milestone. The helper digest At supplies part of the timeline calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
 
-2 · 261123-claude-r4
-Reconstructs materialized Flow state from a selected durable Timeline prefix. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+4 · Read the current state
+A model often uses a small finite range. Zero dot to three includes both endpoints: zero, one, two, and three. A different expression named range uses an exclusive upper endpoint, so range zero comma four describes the same four integers. Read the actual endpoint expression rather than assuming every range uses the same convention.
 
-2 · 261123-claude-r4
+4 · Read the current state
+An occupied position and an eligible writer are separate checks. And requires both. True and true permits the combined condition, but true and false does not. Read each side before treating the whole expression as permission for the next step. An and inside a formula does not run its operands as network operations.
+
+4 · Read the current state
+Initialization can give every writer the same next position. Map By visits A and B, keeping each name as a key and computing zero as its value. The underscore says that this calculation does not need the particular writer name. The result is a table with two entries, not a single shared writer variable.
+
+4 · Read the current state
+Reconstructs materialized Flow state from a selected durable Timeline prefix. This helper computes a value from its displayed inputs; it does not send a storage request or change the modeled state. Follow the collection and the predicate together to see which entries contribute to its answer.
+
+4 · Read the current state
+A list of commits must be applied in order. Fold L starts with an accumulated view and passes that result into the next item’s calculation. In this numeric teaching example, the first item changes zero to one, and the second changes one to three. In a Timeline model the running answer can instead be a whole map of Flow positions.
+
+4 · Read the current state
 This helper derives the expected Flow Viewpoint from the prepared prefix. The helper expected For supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
 
-2 · 261123-claude-r4
+4 · Read the current state
 This helper counts the durable prepared batches available for ordered replies. The helper count Durable supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. This keeps the model expression connected to the corresponding basinsync state.
 
-2 · 261123-claude-r4
+4 · Read the current state
+Writer A already has a next-position entry. Set changes that entry from zero to one and leaves writer B alone. Put can also add a previously missing key, for example adding a new saved position. Both expressions compute maps; neither expression by itself sends a storage request.
+
+4 · Read the current state
 This helper records the prefix a client has observed so causal-order claims can be checked. The helper observe supplies part of the timeline calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
 
-2 · 261123-claude-r4
+4 · Read the current state
 The declarations here introduce freshServer. A pure value is fixed independently of the current state. Small domains keep exploration finite. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.
 
-2 · 261123-claude-r4
+5 · Describe a change
+Map constructs the table shown here. The first arrow pairs writer A with position zero. The second pairs writer B with position one. These arrows describe associations, not network traffic or steps in time. Later get can read either writer’s remembered position from this table.
+
+5 · Describe a change
+An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.
+
+5 · Describe a change
+Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.
+
+5 · Describe a change
+This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.
+
+5 · Describe a change
+The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an HTTP PUT request.
+
+5 · Describe a change
+A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.
+
+5 · Describe a change
 Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Continue the same definition. The next-state assignments here update serverReverse, recoveries. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
+Union combines set members without duplicates. Suppose A has already been acknowledged and the next update includes A and B. The union contains A and B, with A still appearing only once. This is a calculated collection of observations; it is not an additional object-storage namespace.
+
+5 · Describe a change
+An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries.
+
+5 · Describe a change
 Accepts a client request into the model, subject to the server phase and request checks. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
+Or needs at least one true answer. A flag remembering a lost race can stay true if a race was lost earlier or one was lost now. True or false is true; false or true is also true. Both false makes the result false. The actual source supplies the two conditions it combines.
+
+5 · Describe a change
+Record spread copies the existing fields before replacing a named field. This teaching server record starts with next position one and up true. The update keeps next at one but replaces up with false. It computes a new record; the enclosing next-state equation decides which state component receives it.
+
+5 · Describe a change
 Continue the same definition. The next-state assignments here update servers, clientSeen, causalReverse, serverReverse, nextDigest. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Continue the same definition. The next-state assignments here update rejected, clientSeen, causalReverse, serverReverse, nextReq. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
+Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.
+
+5 · Describe a change
 The helper put Event supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Continue the same definition. The next-state assignments here update failed, unknown, tl, servers, writes. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. This keeps the model expression connected to the corresponding basinsync state.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Continue the same definition. The next-state assignments here update recoveries. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. This keeps the model expression connected to the corresponding basinsync state.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Replies only for the durable batch at the front of the response order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Continue the same definition. The next-state assignments here update ackLog, clientSeen, causalReverse, serverReverse, tl. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Reports an observed durable prefix; check whether this version refreshes before answering. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Continue the same definition. The next-state assignments here update rejected, failed, unknown, writes, recoveries. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+5 · Describe a change
 Continue the same source definition. Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
 
-2 · 261123-claude-r4
+6 · Explore possible steps
+Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.
+
+6 · Explore possible steps
+Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.
+
+6 · Explore possible steps
 Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
 
-2 · 261123-claude-r4
+6 · Explore possible steps
 Continue the same source definition. Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
 
-2 · 261123-claude-r4
-The safety property here is milestones Gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.
 
-2 · 261123-claude-r4
-The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+An invariant is a promise about all states the model can reach. If success reports a commit at Milestone two, the required event must exist in durable history. A reply referring to an unpublished event would break that promise. The genuine formulas state which request, Flow position, and history prefix each edition compares.
 
-2 · 261123-claude-r4
-The safety property here is ack Order Is Durable Order. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+The safety property here is milestones Gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. A false property produces a trace to inspect, within the model and exploration bounds.
 
-2 · 261123-claude-r4
-The safety property here is no Two Events At Milestone. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. A false property produces a trace to inspect, within the model and exploration bounds.
 
-2 · 261123-claude-r4
-The safety property here is state Is Replay Of Prefix. It must hold in the initial state and after every explored step. The materialized state must equal replay of the reported durable prefix, not merely a plausible local view. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+Read this as: if a result has been acknowledged, the required evidence must be durably stored. True on the left and false on the right fails. If no acknowledgment occurred, this particular implication imposes no requirement. Other properties still apply. The genuine formula identifies the exact saved content or history position being checked.
 
-2 · 261123-claude-r4
-The safety property here is predecessor Chain. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+The safety property here is ack Order Is Durable Order. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.
 
-2 · 261123-claude-r4
-The safety property here is flow Viewpoints In Order. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+The safety property here is no Two Events At Milestone. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.
 
-2 · 261123-claude-r4
-The safety property here is failed And Rejected Not Durable. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+The safety property here is state Is Replay Of Prefix. It must hold in the initial state and after every explored step. The materialized state must equal replay of the reported durable prefix, not merely a plausible local view. A false property produces a trace to inspect, within the model and exploration bounds.
 
-2 · 261123-claude-r4
-The safety property here is failed Never Acked. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+The safety property here is predecessor Chain. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.
 
-2 · 261123-claude-r4
-The safety property here is no Causal Reverse Within Server. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+7 · Check the safety promises
+Start with positions zero, one, and two. Filter asks whether each position is smaller than two. Zero passes, one passes, and two fails. The result contains only zero and one. This changes the calculated collection; it does not delete anything from object storage.
 
-2 · 261123-claude-r4
+7 · Check the safety promises
+The set zero and one has two members, so size returns two. Its greatest member is only one. The empty set has size zero. Keep that distinction visible when reading recovery formulas: a count can determine the next position only when the model also establishes the required gaplessness.
+
+7 · Check the safety promises
+The safety property here is flow Viewpoints In Order. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.
+
+7 · Check the safety promises
+The safety property here is failed And Rejected Not Durable. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.
+
+7 · Check the safety promises
+The safety property here is failed Never Acked. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. A false property produces a trace to inspect, within the model and exploration bounds.
+
+7 · Check the safety promises
+The safety property here is no Causal Reverse Within Server. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.
+
+7 · Check the safety promises
 This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.
 
-2 · 261123-claude-r4
+8 · Seek interesting example paths
+A witness asks whether an interesting scenario is reachable. To find a lost race, the model can claim that no race has been lost, then seek a path making that claim false. A failure of that intentionally restrictive claim supplies the wanted example. It is different from breaking the safety promise protecting acknowledged work.
+
+8 · Seek interesting example paths
 This witness forbids the interesting state named witness Race Lost. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
 
-2 · 261123-claude-r4
+8 · Seek interesting example paths
 This witness forbids the interesting state named witness Pipeline Full. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
 
-2 · 261123-claude-r4
+8 · Seek interesting example paths
+Exists asks whether at least one member supplies a passing example. In the writer set A and B, A matches the requested name A, so the result is true. B need not pass. Searching for writer C instead would fail because neither member matches C.
+
+8 · Seek interesting example paths
 This witness forbids the interesting state named witness Recovery. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
 
-2 · 261123-claude-r4
+8 · Seek interesting example paths
 This witness forbids the interesting state named witness Both Servers Ack. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
 
-2 · 261123-claude-r4
+8 · Seek interesting example paths
 This witness forbids the interesting state named witness Three Milestones. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
 
-2 · 261123-claude-r4
+8 · Seek interesting example paths
 This witness forbids the interesting state named witness Causal Reverse Across Servers. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
 
-2 · 261123-claude-r4
+8 · Seek interesting example paths
 This witness forbids the interesting state named witness Rejected. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
 
-3 · Evidence and review
+10 · Review the evidence
 The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire PUT outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.

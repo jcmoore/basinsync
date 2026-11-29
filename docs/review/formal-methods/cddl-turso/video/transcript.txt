@@ -1,17 +1,50 @@
 CDDL: Turso ingestion and state deltas
 Locally synthesized narration; archived verification results are identified as archived, not rerun.
 
-1 · Read the actual source
-A schema names the allowed fields and types of a message. The introductory CDDL lesson explains the full notation. Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and bstr means bytes. A question mark makes a field optional; a slash chooses an alternative. Null is an explicit value, not an omitted key. Closed maps reject additional keys.
+2 · Complete source rules
+This lesson connects basinsync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format.
 
-1 · Read the actual source
-A map entry written star text arrow value permits any number of text-keyed entries of that value type. An array with plus has at least one element; an array listing one bstr requires exactly one. Dot size constrains length, and dot regexp constrains a text spelling. A tag preserves a type distinction such as bigint versus plain integer. A generic definition has named parameters supplied by angle-bracket arguments. These are shape checks; digest correctness and numeric relations still need semantic validation.
+2 · Complete source rules
+A saved message needs an agreed shape. A schema states which fields and value types are allowed. CDDL is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload.
+
+2 · Complete source rules
+Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text.
+
+2 · Complete source rules
+Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value DATA is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape.
+
+2 · Complete source rules
+The star permits any number of matching entries, including none. T string before the arrow describes each key; t string after it describes each value. The label owner with value Ada passes. A numeric value does not. This is a map of text labels, not permission for arbitrary nested objects.
 
 2 · Complete source rules
 Ingestturso maps database names to Turso deltas. A missing database entry means no delta for that database. It is different from an explicit null logical base inside an included delta. The command wrapper preserves the fixed host and path used by event dispatch.
 
 2 · Complete source rules
+A byte string holds bytes. The four values shown spell DATA in this example. Text containing those hexadecimal pairs is different: it contains printable characters describing the bytes. The schema uses b string when it requires the bytes themselves. A JSON transport may need a typed spelling to preserve this distinction.
+
+2 · Complete source rules
+This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe.
+
+2 · Complete source rules
+Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent.
+
+2 · Complete source rules
+The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values.
+
+2 · Complete source rules
+An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names.
+
+2 · Complete source rules
+A list of edge names may be empty or contain several names. Star allows zero or more entries, each of the declared type. The empty array passes, and the two-name array passes. A numeric item fails this text-only example. The shape rule does not verify whether those node names actually exist.
+
+2 · Complete source rules
+Dot size constrains the length of a value. This teaching header must contain four bytes. DATA supplies four bytes and passes. Three bytes fail. The real schema may specify a different length, such as fifty-six for a Turso header. A length check does not inspect a checksum or prove the contents are meaningful.
+
+2 · Complete source rules
 A Turso delta has logical and physical views of the same change. Logical base may be bytes or null, the header must be fifty-six bytes, and frames contains exactly one byte string. The physical record fixes the WAL format, base and Milestone, nullable parent and base digest, and a list of segments. These lists have different cardinality rules; do not infer that every starred list contains an element.
+
+2 · Complete source rules
+Square brackets around a single byte-string type mean an array containing exactly one byte string. It is not an arbitrary list. No frame fails; one frame passes; two frames fail. This exact count matters for Turso’s logical frame schema and for the checker workaround that must enforce the same count.
 
 2 · Complete source rules
 A Turso delta has logical and physical views of the same change. Logical base may be bytes or null, the header must be fifty-six bytes, and frames contains exactly one byte string. The physical record fixes the WAL format, base and Milestone, nullable parent and base digest, and a list of segments. These lists have different cardinality rules; do not infer that every starred list contains an element.

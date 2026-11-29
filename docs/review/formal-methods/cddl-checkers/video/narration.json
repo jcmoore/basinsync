@@ -34,55 +34,252 @@
   ],
   "scenes": [
     {
-      "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "Read the contract beside the data being transferred.",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code",
+      "title": "Start with the message this lesson describes.",
       "term": "",
-      "definition": "CDDL describes value shape; FlexBuffers remains the stored binary encoding.",
-      "narration": "A schema names the allowed fields and types of a message. The introductory CDDL lesson explains the full notation. Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and bstr means bytes. A question mark makes a field optional; a slash chooses an alternative. Null is an explicit value, not an omitted key. Closed maps reject additional keys.",
+      "definition": "Checker adaptations, private tags, nullable entries, closed maps, and exact-one-frame checks.",
+      "narration": "This lesson connects basinsync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format.",
       "items": [
         [
-          "Bytes",
-          "bstr; not hex text"
-        ],
-        [
-          "Text",
-          "tstr; patterns may constrain it"
-        ],
-        [
-          "Shape",
-          "Required fields and allowed choices"
+          "Question",
+          "Which values are allowed in this message?"
         ]
       ],
-      "call": "Read the highlighted source with its basinsync operation.",
-      "takeaway": "Each displayed rule is labeled as upstream, a checker adaptation, or a teaching projection."
+      "call": "Concrete value → small shape rule → genuine schema",
+      "takeaway": "Keep the message and its representation distinct."
     },
     {
-      "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "Read repetition, tags, and named parameters.",
-      "term": "",
-      "definition": "* allows zero or more; + requires one or more; #6.n is a semantic tag.",
-      "narration": "A map entry written star text arrow value permits any number of text-keyed entries of that value type. An array with plus has at least one element; an array listing one bstr requires exactly one. Dot size constrains length, and dot regexp constrains a text spelling. A tag preserves a type distinction such as bigint versus plain integer. A generic definition has named parameters supplied by angle-bracket arguments. These are shape checks; digest correctness and numeric relations still need semantic validation.",
+      "title": "A schema describes allowed message shapes.",
+      "term": "Schema · CDDL",
+      "definition": "CDDL is the language used here to write shape rules.",
+      "narration": "A saved message needs an agreed shape. A schema states which fields and value types are allowed. CDDL is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload.",
       "items": [
         [
-          "Source",
-          "Actual pinned definition"
-        ],
-        [
-          "Review question",
-          "What behavior does this permit?"
+          "Example",
+          "One small calculation"
         ]
       ],
-      "call": "Teaching notation → actual complete rules next",
-      "takeaway": "A byte string length and a decoded integer value are different constraints.",
       "code": [
         {
-          "label": "Notation examples",
-          "language": "cddl",
-          "text": "context = { * tstr => tstr }\nmaybe = bstr / null\nexactly-one = [bstr]\nat-least-one = [+ uint]\nheader = bstr .size 56\nbig = #6.2(bstr) / #6.3(bstr)"
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "note = { label: tstr }"
+        },
+        {
+          "label": "One matching decoded value",
+          "language": "text",
+          "text": "{ \"label\": \"DATA\" }"
         }
-      ]
+      ],
+      "call": "CDDL is the language used here to write shape rules.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-schema",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "A schema checks decoded values.",
+      "term": "Encoding · decoding",
+      "definition": "Stored bytes and the values read from them are different representations.",
+      "narration": "Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Stored representation",
+          "language": "text",
+          "text": "Envelope bytes\ncontaining encoded message bytes"
+        },
+        {
+          "label": "After decoding",
+          "language": "text",
+          "text": "Named fields and typed values\n→ check the schema"
+        }
+      ],
+      "call": "Stored bytes and the values read from them are different representations.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-encoding",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "Braces enclose named fields.",
+      "term": "Map field",
+      "definition": "The colon connects a field name to its allowed type.",
+      "narration": "Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value DATA is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "note = { label: tstr }"
+        },
+        {
+          "label": "Matching value",
+          "language": "text",
+          "text": "{ \"label\": \"DATA\" }"
+        }
+      ],
+      "call": "The colon connects a field name to its allowed type.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-map",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "bstr means bytes, not text describing bytes.",
+      "term": "bstr",
+      "definition": "A byte string contains the actual byte values.",
+      "narration": "A byte string holds bytes. The four values shown spell DATA in this example. Text containing those hexadecimal pairs is different: it contains printable characters describing the bytes. The schema uses b string when it requires the bytes themselves. A JSON transport may need a typed spelling to preserve this distinction.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "message = bstr"
+        },
+        {
+          "label": "Concrete bytes",
+          "language": "text",
+          "text": "44 41 54 41\n\nFour bytes, not eight hex characters."
+        }
+      ],
+      "call": "A byte string contains the actual byte values.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-bytes",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "A tag preserves a type distinction.",
+      "term": "#6.n",
+      "definition": "The tag number annotates a decoded value for the checker.",
+      "narration": "The checker needs to distinguish an arbitrary-size positive integer from an ordinary byte string. Tag two gives those magnitude bytes their integer meaning. The example magnitude zero one represents positive one. A tag is part of the checker’s decoded value model here; it does not mean adding this notation to an HTTP request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "positive-big = #6.2(bstr)"
+        },
+        {
+          "label": "Example meaning",
+          "language": "text",
+          "text": "Tag 2 + bytes 01\n→ arbitrary-size integer 1"
+        }
+      ],
+      "call": "The tag number annotates a decoded value for the checker.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-tag",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "The negative bigint tag uses a complement magnitude.",
+      "term": "#6.3",
+      "definition": "Interpret the magnitude m as -1 - m.",
+      "narration": "Tag three carries negative arbitrary-size integers using a complement convention. A magnitude of zero means negative one. A magnitude of one means negative two. This keeps the stored payload unsigned while distinguishing the negative type. The canonical payload spelling is an additional obligation beyond a generic byte-string type.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Rule",
+          "language": "text",
+          "text": "negative-big = #6.3(bstr)"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "m = 0 → -1 - 0 → -1\nm = 1 → -1 - 1 → -2"
+        }
+      ],
+      "call": "Interpret the magnitude m as -1 - m.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-negative",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "A symbol tag preserves the symbol’s kind.",
+      "term": "Symbol tag",
+      "definition": "The symbol and ordinary text remain distinct typed values.",
+      "narration": "A symbol is a named typed value. The checker maps a well-known symbol to tag sixty thousand, and a global symbol to sixty thousand one. The name remains text inside that annotation. These are checker representations of the decoded value, not extra characters to put into the stored object or an HTTP request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "CDDL mapping",
+          "language": "text",
+          "text": "well-known = #6.60000(tstr)\nglobal = #6.60001(tstr)"
+        },
+        {
+          "label": "Concrete meanings",
+          "language": "text",
+          "text": "Well-known symbol: species\nGlobal symbol: example-name"
+        }
+      ],
+      "call": "The symbol and ordinary text remain distinct typed values.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-symbol",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "r5 remaps bigint tags in both schema and data.",
+      "term": "Private checker tag",
+      "definition": "Both sides of validation must use the same private representation.",
+      "narration": "The r five adapter uses private tags sixty-two and sixty-three for the two bigint kinds. It changes the schema and converted value consistently. A schema using sixty-two cannot validate a value still tagged two as that same private form. This is a validator-compatibility choice, not a change to basinsync’s stored wire bytes.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Schema rewrite",
+          "language": "text",
+          "text": "Positive tag: 2 → 62\nNegative tag: 3 → 63"
+        },
+        {
+          "label": "Converted data",
+          "language": "text",
+          "text": "Positive value → Tag 62\nNegative value → Tag 63"
+        }
+      ],
+      "call": "Both sides of validation must use the same private representation.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "a-r5tags",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
     },
     {
       "chapter_id": "2",
@@ -90,7 +287,7 @@
       "title": "Checker adaptation 1",
       "term": "",
       "definition": "Actual source · 261123-claude-r5 · CDDL adapter",
-      "narration": "The r5 test remaps bigint tags to sixty-two and sixty-three to preserve their identity through the CBOR library. It also replaces the generic species instantiation and introduces a prefix-or-null alias. Both schema and converted data must use the same private tags. These are test-adapter choices, not changes to basinsync wire bytes.",
+      "narration": "This conversion maps the decoded FlexBuffers value into the validator’s representation. Positive and negative bigint extensions become the private r5 tags sixty-two and sixty-three. Symbol extensions keep their separate well-known or global symbol tags. The map case recursively converts its entries. This is the data side of the adapter; the next source page shows the corresponding schema rewrites.",
       "items": [
         [
           "Source",
@@ -118,12 +315,215 @@
       ]
     },
     {
+      "title": "Required fields must be present.",
+      "term": "Closed map",
+      "definition": "A map also rejects unnamed extra fields under this rule.",
+      "narration": "This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "note = { label: tstr }"
+        },
+        {
+          "label": "Concrete values",
+          "language": "text",
+          "text": "{ label: \"DATA\" }         → pass\n{}                        → fail\n{ label: \"DATA\", extra: 1 } → fail"
+        }
+      ],
+      "call": "A map also rejects unnamed extra fields under this rule.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-closed",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "null is an explicit value.",
+      "term": "null",
+      "definition": "A present field containing null is different from an omitted field.",
+      "narration": "Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "root = { parent: null }"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "{ parent: null } → pass\n{}               → fail"
+        }
+      ],
+      "call": "A present field containing null is different from an omitted field.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-null",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "A slash permits either value shape.",
+      "term": "/",
+      "definition": "Each value must satisfy one listed alternative.",
+      "narration": "The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "root = { parent: tstr / null }"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "{ parent: \"digest\" } → pass\n{ parent: null }     → pass\n{ parent: 7 }        → fail"
+        }
+      ],
+      "call": "Each value must satisfy one listed alternative.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-choice",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "Square brackets can give each position a role.",
+      "term": "Tuple",
+      "definition": "A fixed array rule checks both order and item count.",
+      "narration": "An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "command = [tstr, bstr]"
+        },
+        {
+          "label": "One matching value",
+          "language": "text",
+          "text": "[\"save\", bytes(DATA)]\n\nPosition 1: route\nPosition 2: bytes"
+        }
+      ],
+      "call": "A fixed array rule checks both order and item count.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-tuple",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "A generic rule accepts named shape parameters.",
+      "term": "Generic rule",
+      "definition": "Substitute the supplied shapes into the named positions.",
+      "narration": "A generic rule is a reusable shape with parameters. This teaching pair accepts a left shape and a right shape. Supplying text and bytes produces an ordered array with text first and bytes second. Substitution does not send a request or execute a server operation. The actual command rule supplies its own route and payload shapes.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "pair<left, right> = [left, right]\n\nmessage = pair<tstr, bstr>"
+        },
+        {
+          "label": "Expanded meaning",
+          "language": "text",
+          "text": "message = [tstr, bstr]"
+        }
+      ],
+      "call": "Substitute the supplied shapes into the named positions.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-generic",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "Inline species where the validator cannot substitute the parameter.",
+      "term": "Generic instantiation",
+      "definition": "Replace the named instance with its equivalent concrete tag rule.",
+      "narration": "The schema normally defines species through a named parameter. This validator cannot resolve that parameter inside the tag. The adapter replaces the instance with the concrete tag sixty thousand containing species. The intended shape is the same; the rewrite avoids a library limitation rather than changing the value to plain text.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Named generic instance",
+          "language": "text",
+          "text": "species =\n  well-known-symbol<\"species\">"
+        },
+        {
+          "label": "Concrete tagged shape",
+          "language": "text",
+          "text": "species = #6.60000(\"species\")"
+        }
+      ],
+      "call": "Replace the named instance with its equivalent concrete tag rule.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "a-species",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "A named alias can preserve a nullable choice.",
+      "term": "Validator alias",
+      "definition": "r5 keeps command-prefix or null under a separate rule name.",
+      "narration": "The r five library misreads a parenthesized choice in this map value. The adapter gives that choice a separate name, prefix or null. Both alternatives remain present. A command prefix and an explicit null for a margin run are still allowed, unlike narrowing the tested input to prefixes only.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Original value shape",
+          "language": "text",
+          "text": "(command-prefix / null)"
+        },
+        {
+          "label": "Named equivalent",
+          "language": "text",
+          "text": "prefix-or-null =\n  [species, host, tstr] / null"
+        }
+      ],
+      "call": "r5 keeps command-prefix or null under a separate rule name.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "a-prefixalias",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
       "chapter_id": "2",
       "chapter": "2 · Actual adapter code",
       "title": "Checker adaptation 2",
       "term": "",
       "definition": "Actual source · 261123-claude-r5 · CDDL adapter",
-      "narration": "The r5 test remaps bigint tags to sixty-two and sixty-three to preserve their identity through the CBOR library. It also replaces the generic species instantiation and introduces a prefix-or-null alias. Both schema and converted data must use the same private tags. These are test-adapter choices, not changes to basinsync wire bytes.",
+      "narration": "Here are the actual r5 schema adaptations together. The first replacement agrees with the private bigint tags in the converted data. The next makes the species instance concrete. The final replacement names the prefix-or-null choice without removing null. These are the three compatibility changes we just examined separately, followed by construction of the selected root rule.",
       "items": [
         [
           "Source",
@@ -151,12 +551,70 @@
       ]
     },
     {
+      "title": "r6 uses a different private bigint tag pair.",
+      "term": "Private checker representation",
+      "definition": "65002 and 65003 belong to this adapter’s value model.",
+      "narration": "The r six adapter makes a similar compatibility choice using private tags sixty-five thousand two and sixty-five thousand three. Schema rewrites and converted values must agree on those numbers. Do not carry r five’s private tag pair into r six or interpret either pair as new stored protocol bytes.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "r6 schema rewrite",
+          "language": "text",
+          "text": "Positive: #6.2 → #6.65002\nNegative: #6.3 → #6.65003"
+        },
+        {
+          "label": "r6 converted data",
+          "language": "text",
+          "text": "Positive → Tag 65002\nNegative → Tag 65003"
+        }
+      ],
+      "call": "65002 and 65003 belong to this adapter’s value model.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "a-r6tags",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "Removing null narrows what the r6 test covers.",
+      "term": "Tested subset",
+      "definition": "The upstream shape still permits margin entries represented by null.",
+      "narration": "The r six generated feeds contain no inner margin runs. Its adapter therefore replaces command prefix or null with command prefix alone to work around the parser. That excludes valid null cases from this particular test. It must be reviewed as a narrower tested subset, not complete validation of every permitted range manifest.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Upstream allowed values",
+          "language": "text",
+          "text": "command-prefix OR null"
+        },
+        {
+          "label": "This test’s adapted subset",
+          "language": "text",
+          "text": "command-prefix only\n\nThe null case is not exercised."
+        }
+      ],
+      "call": "The upstream shape still permits margin entries represented by null.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "a-r6subset",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
       "chapter_id": "2",
       "chapter": "2 · Actual adapter code",
       "title": "Checker adaptation 1",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · CDDL adapter",
-      "narration": "The r6 test uses private bigint tags sixty-five thousand two and three. It inlines species and replaces nullable command-prefix entries with command-prefix alone because its generated feeds contain no margin runs. That last replacement narrows the tested subset: it is not complete validation of every valid range manifest. Keep the actual nullable upstream schema visible when reviewing this test.",
+      "narration": "Read the r6 schema replacements. Bigints use the r6 private tag pair, and species is inlined as a concrete tagged value. The last replacement drops the null alternative for the generated feeds used by this test. That narrows coverage as the preceding example showed; it does not alter the upstream range-manifest contract.",
       "items": [
         [
           "Source",
@@ -189,7 +647,7 @@
       "title": "Checker adaptation 2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · CDDL adapter",
-      "narration": "The r6 test uses private bigint tags sixty-five thousand two and three. It inlines species and replaces nullable command-prefix entries with command-prefix alone because its generated feeds contain no margin runs. That last replacement narrows the tested subset: it is not complete validation of every valid range manifest. Keep the actual nullable upstream schema visible when reviewing this test.",
+      "narration": "This is the matching r6 data conversion. A negative bigint uses tag sixty-five thousand three and the complement magnitude. A nonnegative bigint uses sixty-five thousand two. The two symbol alternatives retain their separate tags and names. These choices must match the adapted schema on the previous source page.",
       "items": [
         [
           "Source",
@@ -217,12 +675,128 @@
       ]
     },
     {
+      "title": "uint permits a nonnegative ordinary integer.",
+      "term": "uint",
+      "definition": "Zero and positive integers pass this type check.",
+      "narration": "Uint permits ordinary nonnegative integer values. Zero is allowed and four is allowed. Negative one is not. This type rule says nothing by itself about an upper protocol limit or whether a count agrees with a message length. Basinsync uses a separate tagged representation when an arbitrary-size integer is required.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "count = uint"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "0   → allowed\n4   → allowed\n-1  → rejected"
+        }
+      ],
+      "call": "Zero and positive integers pass this type check.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-uint",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "A plus requires at least one item.",
+      "term": "[+ ...]",
+      "definition": "The empty array fails this rule.",
+      "narration": "A bulk manifest needs at least one end offset. Plus permits one or more entries. The array containing twenty-four passes, while the empty array fails. The values must still have the declared type. Strictly increasing offsets and agreement with actual event boundaries are separate semantic requirements.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "ends = [+ uint]"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "[]        → fail\n[24]      → pass\n[24, 48]  → pass"
+        }
+      ],
+      "call": "The empty array fails this rule.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-arrayplus",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "One listed item means exactly one item.",
+      "term": "[bstr]",
+      "definition": "No repetition marker means a fixed one-item array.",
+      "narration": "Square brackets around a single byte-string type mean an array containing exactly one byte string. It is not an arbitrary list. No frame fails; one frame passes; two frames fail. This exact count matters for Turso’s logical frame schema and for the checker workaround that must enforce the same count.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "frames = [bstr]"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "[]                         → fail\n[bytes(frame)]             → pass\n[bytes(frame), bytes(other)] → fail"
+        }
+      ],
+      "call": "No repetition marker means a fixed one-item array.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-exactone",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
+      "title": "Use both checks to preserve exactly one frame.",
+      "term": "Two-part workaround",
+      "definition": "The substitute schema is broader; the explicit count restores the contract.",
+      "narration": "The PR’s library cannot handle the exact one-frame rule directly. It first checks one or more frames through the schema, then explicitly requires the count to equal one. One frame passes both. Two frames pass the substitute schema but fail the count check. Neither piece alone supplies the intended validation.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Substitute shape",
+          "language": "text",
+          "text": "frames: [+ bstr]\n\n1 frame → passes\n2 frames → passes"
+        },
+        {
+          "label": "Required extra condition",
+          "language": "text",
+          "text": "frames.len() == 1\n\n1 frame → passes\n2 frames → fails"
+        }
+      ],
+      "call": "The substitute schema is broader; the explicit count restores the contract.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "a-oneframe",
+      "chapter_id": "2",
+      "chapter": "2 · Actual adapter code"
+    },
+    {
       "chapter_id": "2",
       "chapter": "2 · Actual adapter code",
       "title": "Checker adaptation 1",
       "term": "",
       "definition": "Actual source · pr5 · CDDL adapter",
-      "narration": "The PR checker preserves the documented bigint and symbol tags in its conversion. Its CDDL library rejects a one-element byte-string array, so it temporarily accepts one or more and separately requires exactly one frame. Both checks are necessary: the substitute schema alone would accept multiple logical frames. This is checker compatibility work, not a wire-format relaxation.",
+      "narration": "The PR checker finds the exact one-frame spelling and substitutes the one-or-more spelling for the library. The ensure call first checks that the expected source rule was actually present, so a changed upstream rule is not silently ignored. This source page supplies the broader shape check. The next page supplies the required exact-count check.",
       "items": [
         [
           "Source",
@@ -255,7 +829,7 @@
       "title": "Checker adaptation 2",
       "term": "",
       "definition": "Actual source · pr5 · CDDL adapter",
-      "narration": "The PR checker preserves the documented bigint and symbol tags in its conversion. Its CDDL library rejects a one-element byte-string array, so it temporarily accepts one or more and separately requires exactly one frame. Both checks are necessary: the substitute schema alone would accept multiple logical frames. This is checker compatibility work, not a wire-format relaxation.",
+      "narration": "This explicit check requires the frame count to equal one. If two frames passed the substitute schema, they fail here. The error message reports the database name and observed count. Read this check together with the library-schema substitution: their combination preserves the genuine exact-one-frame contract.",
       "items": [
         [
           "Source",
@@ -288,7 +862,7 @@
       "title": "Checker adaptation 3",
       "term": "",
       "definition": "Actual source · pr5 · CDDL adapter",
-      "narration": "The PR checker preserves the documented bigint and symbol tags in its conversion. Its CDDL library rejects a one-element byte-string array, so it temporarily accepts one or more and separately requires exactly one frame. Both checks are necessary: the substitute schema alone would accept multiple logical frames. This is checker compatibility work, not a wire-format relaxation.",
+      "narration": "The PR conversion uses the documented bigint tags two and three rather than either cleanroom’s private pair. It selects the tag from the integer sign and preserves magnitude bytes. Well-known and global symbols use sixty thousand and sixty thousand one. These are converted checker values, not a re-encoding of the object’s wire format.",
       "items": [
         [
           "Source",
@@ -337,5 +911,10 @@
     }
   ],
   "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides.",
-  "output_fps": 10
+  "output_fps": 10,
+  "teaching_revision": {
+    "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
+    "reference": "quint-epilogue-core",
+    "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
+  }
 }

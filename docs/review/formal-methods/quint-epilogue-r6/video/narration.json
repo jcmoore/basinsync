@@ -36,117 +36,179 @@
   "scenes": [
     {
       "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "Start with the basinsync operation being modeled.",
+      "chapter": "1 · One concrete operation",
+      "title": "Keep the first saved message.",
       "term": "",
-      "definition": "A model keeps the state needed for one precise protocol question.",
-      "narration": "This walkthrough reads one complete epilogue model from the r6 cleanroom edition. You already know the basinsync operation. We will connect its state, allowed actions, safety properties, and reachability witnesses to the actual source. Other editions have separate linked walkthroughs so their different assumptions stay visible.",
+      "definition": "Start with one basinsync question before learning the notation.",
+      "narration": "Writer A saves x at position 0. Writer B then tries y at that same position. The first saved message must survive. We will follow that familiar basinsync operation into this particular cleanroom edition, using a visible example for each new piece of notation.",
       "items": [
         [
-          "Object of study",
-          "Epilogue"
+          "First attempt",
+          "0 → x"
         ],
         [
-          "Method",
-          "Read state → actions → properties"
+          "Second attempt",
+          "0 → y; first message must survive"
         ]
       ],
-      "call": "Read the highlighted source with its basinsync operation.",
-      "takeaway": "Every source edition stays identified; their results are not interchangeable."
+      "call": "Familiar operation → small examples → genuine source",
+      "takeaway": "Keep this question attached to the source edition."
     },
     {
-      "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "Read the notation as a before-and-after diagram.",
-      "term": "",
-      "definition": "var stores state; action describes an allowed step; a prime names the next value.",
-      "narration": "A set contains distinct members, and a map associates keys with values. A record has named fields; dot reads a field. Set and Map construct collections; get reads a map entry, set updates an existing entry, and put can add an entry. All combines required conditions and updates. Any chooses an enabled alternative. Nondet chooses a parameter. No probability or fairness is implied by that choice.",
+      "title": "Keep a smaller picture of the operation.",
+      "term": "Model",
+      "definition": "A model keeps the facts needed for one precise question.",
+      "narration": "A model is a smaller picture of an operation. Instead of every stored byte and every network packet, we name a few facts that matter to a particular question. Here a position and a short message stand in for an object key and its saved content. The genuine source will say exactly what this edition keeps.",
       "items": [
         [
-          "Source",
-          "Actual pinned definition"
-        ],
-        [
-          "Review question",
-          "What behavior does this permit?"
+          "Example",
+          "One small calculation"
         ]
       ],
-      "call": "Before: p absent → guard true → after: p maps to blob",
-      "takeaway": "Model atomicity is a choice: compare it with the real PUT/GET boundaries.",
       "code": [
         {
-          "label": "Teaching notation",
-          "language": "quint",
-          "text": "var store: int -> str\naction write(p: int, blob: str) = all {\n  not(store.keys().contains(p)),\n  store' = store.put(p, blob),\n}"
+          "label": "Real operation",
+          "language": "text",
+          "text": "Object key for one position\n→ saved message bytes"
+        },
+        {
+          "label": "Teaching picture",
+          "language": "text",
+          "text": "Position 0 → message \"x\""
         }
-      ]
+      ],
+      "call": "A model keeps the facts needed for one precise question.",
+      "takeaway": "The example uses aliases, not a new object-key scheme.",
+      "teaching_concept": "q-model",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
     },
     {
-      "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "Collection formulas describe whole families of cases.",
-      "term": "",
-      "definition": "forall = every; exists = at least one; implies = if this, then that.",
-      "narration": "An arrow inside a function expression passes each member into a calculation. Filter selects members; map transforms them; fold accumulates a result. Powerset means all subsets, so a model can choose different root sets or batches. A tuple is a fixed ordered group, while a record names its fields. Record spread copies existing fields before replacing selected ones. A helper definition computes a value; an action changes modeled state. A ghost variable records observations for checking, such as lost races; it does not represent an extra stored object. A record variant such as Marker or Sentinel is a tagged alternative, selected by match.",
+      "title": "A map pairs each key with one value.",
+      "term": "Map",
+      "definition": "A map is a lookup table.",
+      "narration": "Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.",
       "items": [
         [
-          "Source",
-          "Actual pinned definition"
-        ],
-        [
-          "Review question",
-          "What behavior does this permit?"
+          "Example",
+          "One small calculation"
         ]
       ],
-      "call": "Read the highlighted source with its basinsync operation.",
-      "takeaway": "These formulas range over the bounded domains declared in each edition.",
       "code": [
         {
-          "label": "Teaching notation",
-          "language": "quint",
-          "text": "Set(0, 1).forall(p => p >= 0)\nSet(\"a\", \"b\").exists(n => n == \"a\")\nacked.forall(a => durable.contains(a))\noldSafe implies newSafe\n{ ...row, promoted: true }"
+          "label": "Teaching map: table",
+          "language": "text",
+          "text": "KEY    VALUE\n0      \"x\"\n1      \"y\""
         }
-      ]
+      ],
+      "call": "A map is a lookup table.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-map",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
     },
     {
-      "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "An invariant and a witness ask opposite questions.",
-      "term": "",
-      "definition": "Safety stays true; a witness is often written so an interesting trace makes it false.",
-      "narration": "The safety conjunction collects properties intended to remain true. A witness often says that a race, promotion, or recovery has never happened. Its expected violation demonstrates reachability. A run block is a concrete trace test; then sequences actions and expect checks an observation. None of these is an unbounded production proof. This video preserves actual formulas, including weaker historical witnesses, so evaluate what they really detect.",
+      "title": "get reads one table entry.",
+      "term": "get",
+      "definition": "table.get(0) returns the value at key 0.",
+      "narration": "Get reads an existing entry. In this table, get with zero in parentheses returns x. Get with one returns y. No entry changes. The dot joins the name of the table to the operation we apply to it. The surrounding real formula must ensure that the key being read exists.",
       "items": [
         [
-          "Invariant",
-          "Must hold throughout exploration"
-        ],
-        [
-          "Witness",
-          "Expected violation reaches a scenario"
-        ],
-        [
-          "Run test",
-          "One specified trace"
+          "Example",
+          "One small calculation"
         ]
       ],
-      "call": "Read the highlighted source with its basinsync operation.",
-      "takeaway": "The claim is limited to the displayed definitions and assumptions."
+      "code": [
+        {
+          "label": "Same teaching table",
+          "language": "text",
+          "text": "KEY    VALUE\n0      \"x\"\n1      \"y\""
+        },
+        {
+          "label": "Expression and result",
+          "language": "text",
+          "text": "table.get(0) → \"x\"\ntable.get(1) → \"y\""
+        }
+      ],
+      "call": "table.get(0) returns the value at key 0.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-get",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
+    },
+    {
+      "title": "keys gives a set of distinct keys.",
+      "term": "Set",
+      "definition": "A set contains members without duplicate entries.",
+      "narration": "Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Map",
+          "language": "text",
+          "text": "0 → \"x\"\n1 → \"y\""
+        },
+        {
+          "label": "Set of its keys",
+          "language": "text",
+          "text": "table.keys()\n\nResult: Set(0, 1)"
+        }
+      ],
+      "call": "A set contains members without duplicate entries.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-set",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
+    },
+    {
+      "title": "contains tests one member.",
+      "term": "contains · bool",
+      "definition": "A membership question returns true or false.",
+      "narration": "Contains asks a yes-or-no question about a set. Zero is present, so the answer is true. Two is missing, so the answer is false. Those two possible answers are the Boolean type, written bool. The model can use this result to decide whether a position is already occupied.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Current keys",
+          "language": "text",
+          "text": "Set(0, 1)"
+        },
+        {
+          "label": "Evaluate each question",
+          "language": "text",
+          "text": "Set(0, 1).contains(0) → true\nSet(0, 1).contains(2) → false"
+        }
+      ],
+      "call": "A membership question returns true or false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-contains",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
     },
     {
       "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter": "2 · Name the model’s values",
       "title": "Read edition 261124-claude-r6.",
       "term": "",
       "definition": "Same basinsync problem; a distinct model and evidence boundary.",
-      "narration": "This is the latest cleanroom model linked by the review. Its archived bounded verification remains limited to its declared finite domains and reported depth. We will show its complete executable specification. Identical definitions already explained elsewhere in this video are mapped to the same slides in the coverage index; the complete file, including comments, remains linked.",
+      "narration": "This is the r6 cleanroom edition. The complete pinned source follows, with examples before unfamiliar notation. Its own variables, permitted changes, and limits define the question being reviewed. Other editions keep separate walkthroughs because their assumptions and their definitions can differ.",
       "items": [
         [
-          "Source",
-          "Actual pinned definition"
+          "Edition",
+          "r6"
         ],
         [
-          "Review question",
-          "What behavior does this permit?"
+          "Source",
+          "Complete pinned definitions with exact links"
         ]
       ],
       "call": "Edition: 936affd1ed6c",
@@ -160,7 +222,7 @@
     },
     {
       "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter": "2 · Name the model’s values",
       "title": "module epilogue",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -212,8 +274,124 @@
       ]
     },
     {
+      "title": "pure val names a fixed value.",
+      "term": "pure val",
+      "definition": "The named value does not depend on changing state.",
+      "narration": "Pure val gives a name to a fixed value. In this small example, ACTORS contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint declaration",
+          "language": "text",
+          "text": "pure val ACTORS = Set(\"A\", \"B\")"
+        },
+        {
+          "label": "Meaning",
+          "language": "text",
+          "text": "ACTORS always contains A and B."
+        }
+      ],
+      "call": "The named value does not depend on changing state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-pure",
       "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "title": "Choose a finite range of positions.",
+      "term": "Bound · to",
+      "definition": "0.to(3) includes 0, 1, 2, and 3.",
+      "narration": "A model often uses a small finite range. Zero dot to three includes both endpoints: zero, one, two, and three. A different expression named range uses an exclusive upper endpoint, so range zero comma four describes the same four integers. Read the actual endpoint expression rather than assuming every range uses the same convention.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Two Quint spellings",
+          "language": "text",
+          "text": "0.to(3)\nrange(0, 4)"
+        },
+        {
+          "label": "Members",
+          "language": "text",
+          "text": "0, 1, 2, 3"
+        }
+      ],
+      "call": "0.to(3) includes 0, 1, 2, and 3.",
+      "takeaway": "These are model bounds, not production capacity limits.",
+      "teaching_concept": "q-range",
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "title": "A type names the kind of value allowed.",
+      "term": "Type",
+      "definition": "int is an integer, str is text, and bool is true or false.",
+      "narration": "A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Concrete values and types",
+          "language": "text",
+          "text": "0       : int\n\"x\"     : str\ntrue    : bool"
+        },
+        {
+          "label": "Reading a declaration",
+          "language": "text",
+          "text": "value: type\n\nName the value, then its allowed kind."
+        }
+      ],
+      "call": "int is an integer, str is text, and bool is true or false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-types",
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "title": "A record gives related facts field names.",
+      "term": "Record",
+      "definition": "A record groups named fields into one value.",
+      "narration": "A server has several facts that belong together. This teaching record gives it a next position and an up flag. The field name next identifies the integer one; up identifies true. A dot reads one field. Reading server dot next gives one, without changing the record.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching record",
+          "language": "text",
+          "text": "server = { next: 1, up: true }"
+        },
+        {
+          "label": "Field reads",
+          "language": "text",
+          "text": "server.next → 1\nserver.up   → true"
+        }
+      ],
+      "call": "A record groups named fields into one value.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-record",
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
       "title": "Declarations · 1/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -246,7 +424,7 @@
     },
     {
       "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter": "2 · Name the model’s values",
       "title": "Declarations · 2/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -278,8 +456,66 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "var declares a fact that may change.",
+      "term": "var · map type",
+      "definition": "int -> str means integer keys paired with text values.",
+      "narration": "Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint declaration",
+          "language": "text",
+          "text": "var table: int -> str"
+        },
+        {
+          "label": "One possible value",
+          "language": "text",
+          "text": "0 → \"x\"\n1 → \"y\""
+        }
+      ],
+      "call": "int -> str means integer keys paired with text values.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-var",
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation"
+    },
+    {
+      "title": "A ghost variable remembers an observation.",
+      "term": "Ghost state",
+      "definition": "Model-only bookkeeping does not create a durable object.",
+      "narration": "A model may remember that a lost race occurred even if the current stored bytes do not reveal it. That extra observation is ghost state. A false flag changes to true when the event happens. It supports a later witness or safety check. It is not an extra object-storage key that an implementation must create.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching history flag",
+          "language": "text",
+          "text": "Before a lost race: false\nAfter a lost race:  true"
+        },
+        {
+          "label": "Storage boundary",
+          "language": "text",
+          "text": "Ghost flag: model observation\nSaved object: durable protocol state"
+        }
+      ],
+      "call": "Model-only bookkeeping does not create a durable object.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-ghost",
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation"
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation",
       "title": "Declarations",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -311,12 +547,99 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "A helper answers a question without writing.",
+      "term": "def",
+      "definition": "A helper names a calculation over its inputs.",
+      "narration": "Def names a helper calculation. In this teaching example, occupied takes an integer position p and returns a Boolean. Asking occupied zero checks whether the current key set contains zero. It answers true for this table. The helper itself does not change the table or send a request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching definition",
+          "language": "text",
+          "text": "def occupied(p: int): bool =\n  table.keys().contains(p)"
+        },
+        {
+          "label": "Example table and answer",
+          "language": "text",
+          "text": "table: 0 → \"x\"\noccupied(0) → true\noccupied(1) → false"
+        }
+      ],
+      "call": "A helper names a calculation over its inputs.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-helper",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "Equality asks whether the values match.",
+      "term": "== · !=",
+      "definition": "== means equal; != means not equal.",
+      "narration": "Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching comparisons",
+          "language": "text",
+          "text": "\"x\" == \"x\" → true\n\"x\" == \"y\" → false\n\"x\" != \"y\" → true"
+        },
+        {
+          "label": "A content check",
+          "language": "text",
+          "text": "Stored message == acknowledged message"
+        }
+      ],
+      "call": "== means equal; != means not equal.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-equality",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "or needs at least one true answer.",
+      "term": "or",
+      "definition": "Either passing condition is enough.",
+      "narration": "Or needs at least one true answer. A flag remembering a lost race can stay true if a race was lost earlier or one was lost now. True or false is true; false or true is also true. Both false makes the result false. The actual source supplies the two conditions it combines.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Boolean cases",
+          "language": "text",
+          "text": "true or false  → true\nfalse or true  → true\nfalse or false → false"
+        },
+        {
+          "label": "Teaching condition",
+          "language": "text",
+          "text": "lostEarlier or lostNow"
+        }
+      ],
+      "call": "Either passing condition is enough.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-or",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
       "title": "published",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "Recognizes non-sentinel data and retired positions that bound recovery. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "narration": "Recognizes non-sentinel data and retired positions that bound recovery. This helper computes a value from its displayed inputs; it does not send a storage request or change the modeled state. Follow the collection and the predicate together to see which entries contribute to its answer.",
       "items": [
         [
           "Source",
@@ -344,12 +667,128 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "Give each candidate a temporary name.",
+      "term": "=>",
+      "definition": "The name before => is used in the calculation after it.",
+      "narration": "This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching predicate",
+          "language": "text",
+          "text": "p => p < 2"
+        },
+        {
+          "label": "Try concrete candidates",
+          "language": "text",
+          "text": "p = 0 → 0 < 2 → true\np = 2 → 2 < 2 → false"
+        }
+      ],
+      "call": "The name before => is used in the calculation after it.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-lambda",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "if chooses which calculated value to use.",
+      "term": "if / else",
+      "definition": "Test the condition, then use the matching branch.",
+      "narration": "If chooses between two results. For an empty collection, the teaching next-position calculation returns zero. Otherwise it returns the latest position plus one. Only the selected branch supplies this result. When an action uses if, each branch can instead describe its own allowed next-state requirements.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "if (count == 0) 0 else latest + 1"
+        },
+        {
+          "label": "Concrete cases",
+          "language": "text",
+          "text": "count = 0              → 0\ncount = 2, latest = 1  → 2"
+        }
+      ],
+      "call": "Test the condition, then use the matching branch.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-if",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "and requires both answers to be true.",
+      "term": "and",
+      "definition": "One false condition makes the combined answer false.",
+      "narration": "An occupied position and an eligible writer are separate checks. And requires both. True and true permits the combined condition, but true and false does not. Read each side before treating the whole expression as permission for the next step. An and inside a formula does not run its operands as network operations.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Boolean cases",
+          "language": "text",
+          "text": "true and true  → true\ntrue and false → false\nfalse and true → false"
+        },
+        {
+          "label": "Teaching condition",
+          "language": "text",
+          "text": "positionExists and writerEligible"
+        }
+      ],
+      "call": "One false condition makes the combined answer false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-and",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "fold carries a running answer.",
+      "term": "fold",
+      "definition": "Each member updates the accumulated answer.",
+      "narration": "To find the greatest saved position, start an answer at zero. Visit zero and keep zero. Visit one and replace the answer with one. Fold passes the running answer m and the next candidate p into the calculation. For this maximum calculation, visiting the set in another order produces the same greatest value.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Example calculation",
+          "language": "text",
+          "text": "Set(0, 1)\nStart m = 0\nVisit 0: m stays 0\nVisit 1: m becomes 1"
+        },
+        {
+          "label": "Teaching Quint expression",
+          "language": "text",
+          "text": "Set(0, 1).fold(0, (m, p) =>\n  if (p > m) p else m)\n\nResult: 1"
+        }
+      ],
+      "call": "Each member updates the accumulated answer.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-fold",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
       "title": "recoverNext",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "Finds one plus the highest published position, treating sentinels as boundaries. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "narration": "Finds one plus the highest published position, treating sentinels as boundaries. This helper computes a value from its displayed inputs; it does not send a storage request or change the modeled state. Follow the collection and the predicate together to see which entries contribute to its answer.",
       "items": [
         [
           "Source",
@@ -377,8 +816,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
       "title": "tailNext",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -410,8 +849,182 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "mapBy computes a value for every key.",
+      "term": "mapBy",
+      "definition": "Each set member becomes a key in a new map.",
+      "narration": "Initialization can give every writer the same next position. Map By visits A and B, keeping each name as a key and computing zero as its value. The underscore says that this calculation does not need the particular writer name. The result is a table with two entries, not a single shared writer variable.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching construction",
+          "language": "text",
+          "text": "Set(\"A\", \"B\").mapBy(_ => 0)"
+        },
+        {
+          "label": "Result",
+          "language": "text",
+          "text": "\"A\" → 0\n\"B\" → 0"
+        }
+      ],
+      "call": "Each set member becomes a key in a new map.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-mapBy",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "An action describes a before-and-after pair.",
+      "term": "action",
+      "definition": "It states which changes are allowed in one model step.",
+      "narration": "An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Before",
+          "language": "text",
+          "text": "Position 0: absent"
+        },
+        {
+          "label": "After",
+          "language": "text",
+          "text": "Position 0: \"x\""
+        }
+      ],
+      "call": "It states which changes are allowed in one model step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-action",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "A model step may combine several real events.",
+      "term": "Atomic step",
+      "definition": "Other modeled actions cannot interrupt inside one action.",
+      "narration": "Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Combined model step",
+          "language": "text",
+          "text": "Before → [write + record reply] → after"
+        },
+        {
+          "label": "Separated model steps",
+          "language": "text",
+          "text": "Before → write → intermediate state\n                 → reply → after"
+        }
+      ],
+      "call": "Other modeled actions cannot interrupt inside one action.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-atomic",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "A guard must permit the step.",
+      "term": "Guard",
+      "definition": "A false guard disables that action in the current state.",
+      "narration": "This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching guard",
+          "language": "text",
+          "text": "position < 4"
+        },
+        {
+          "label": "Two before-states",
+          "language": "text",
+          "text": "position = 0 → true  → permitted\nposition = 4 → false → disabled"
+        }
+      ],
+      "call": "A false guard disables that action in the current state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-guard",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "A prime names the next value.",
+      "term": "Prime",
+      "definition": "table is current; table' is after this step.",
+      "narration": "The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an HTTP PUT request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching next-state equation",
+          "language": "text",
+          "text": "table' = table.put(0, \"x\")"
+        },
+        {
+          "label": "Concrete change",
+          "language": "text",
+          "text": "Before: position 0 absent\nAfter:  position 0 → \"x\""
+        }
+      ],
+      "call": "table is current; table' is after this step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-prime",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "all requires the group to hold together.",
+      "term": "all",
+      "definition": "Every listed requirement must hold in the same step.",
+      "narration": "A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching excerpt",
+          "language": "text",
+          "text": "all {\n  table' = table.put(0, \"x\"),\n  confirmed' = true,\n}"
+        },
+        {
+          "label": "Both required",
+          "language": "text",
+          "text": "Next table: 0 → \"x\"\nNext confirmed flag: true"
+        }
+      ],
+      "call": "Every listed requirement must hold in the same step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-all",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "init",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -443,8 +1056,124 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "union combines set members without duplicates.",
+      "term": "union",
+      "definition": "Keep a member if it belongs to either input set.",
+      "narration": "Union combines set members without duplicates. Suppose A has already been acknowledged and the next update includes A and B. The union contains A and B, with A still appearing only once. This is a calculated collection of observations; it is not an additional object-storage namespace.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(\"A\").union(Set(\"A\", \"B\"))"
+        },
+        {
+          "label": "Result",
+          "language": "text",
+          "text": "Set(\"A\", \"B\")"
+        }
+      ],
+      "call": "Keep a member if it belongs to either input set.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-union",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "Record spread preserves fields before replacing one.",
+      "term": "Record spread",
+      "definition": "...server copies the existing fields into a new record.",
+      "narration": "Record spread copies the existing fields before replacing a named field. This teaching server record starts with next position one and up true. The update keeps next at one but replaces up with false. It computes a new record; the enclosing next-state equation decides which state component receives it.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching before",
+          "language": "text",
+          "text": "server = { next: 1, up: true }"
+        },
+        {
+          "label": "Teaching update",
+          "language": "text",
+          "text": "{ ...server, up: false }\n\nResult: { next: 1, up: false }"
+        }
+      ],
+      "call": "...row copies the existing fields into a new record.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-spread",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "set updates an entry that already exists.",
+      "term": "set",
+      "definition": "put can add a key; set requires an existing key.",
+      "narration": "Writer A already has a next-position entry. Set changes that entry from zero to one and leaves writer B alone. Put can also add a previously missing key, for example adding a new saved position. Both expressions compute maps; neither expression by itself sends a storage request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Before",
+          "language": "text",
+          "text": "\"A\" → 0\n\"B\" → 0"
+        },
+        {
+          "label": "After next.set(\"A\", 1)",
+          "language": "text",
+          "text": "\"A\" → 1\n\"B\" → 0"
+        }
+      ],
+      "call": "put can add a key; set requires an existing key.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-setupdate",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "A self-equation preserves one component.",
+      "term": "Unchanged state",
+      "definition": "table' = table keeps the same table in the next state.",
+      "narration": "An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching equations",
+          "language": "text",
+          "text": "table' = table\nlostRace' = true"
+        },
+        {
+          "label": "Outcome",
+          "language": "text",
+          "text": "Saved messages unchanged.\nLost-race observation recorded."
+        }
+      ],
+      "call": "table' = table keeps the same table in the next state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-preserve",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "afterWrite · 1/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -476,8 +1205,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "afterWrite · 2/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -509,8 +1238,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "loseRace",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -542,8 +1271,37 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "not reverses a Boolean answer.",
+      "term": "not",
+      "definition": "true becomes false; false becomes true.",
+      "narration": "Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching calculation",
+          "language": "text",
+          "text": "present = true  → not(present) = false\npresent = false → not(present) = true"
+        },
+        {
+          "label": "Storage question",
+          "language": "text",
+          "text": "not(keys.contains(position))\n\nRequire the key to be absent."
+        }
+      ],
+      "call": "true becomes false; false becomes true.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-not",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "submit · 1/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -575,8 +1333,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "submit · 2/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -608,8 +1366,37 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "implies makes the requirement conditional.",
+      "term": "implies",
+      "definition": "An acknowledged result must have its required durable evidence.",
+      "narration": "Read this as: if a result has been acknowledged, the required evidence must be durably stored. True on the left and false on the right fails. If no acknowledgment occurred, this particular implication imposes no requirement. Other properties still apply. The genuine formula identifies the exact saved content or history position being checked.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching promise",
+          "language": "text",
+          "text": "acknowledged implies stored"
+        },
+        {
+          "label": "Concrete cases",
+          "language": "text",
+          "text": "acknowledged=true, stored=true  → true\nacknowledged=true, stored=false → false\nacknowledged=false              → true"
+        }
+      ],
+      "call": "If the left condition is true, the right must be true.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-implies",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "putIfNoneMatch · 1/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -641,8 +1428,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "putIfNoneMatch · 2/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -674,8 +1461,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "readAfter412 · 1/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -707,8 +1494,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "readAfter412 · 2/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -740,8 +1527,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "putIfMatch · 1/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -773,8 +1560,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "putIfMatch · 2/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -806,8 +1593,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "retryMargin · 1/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -839,8 +1626,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "retryMargin · 2/2",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -872,8 +1659,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "placeSentinel",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -905,8 +1692,37 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "exists needs one passing member.",
+      "term": "exists",
+      "definition": "At least one member must satisfy the question.",
+      "narration": "Exists asks whether at least one member supplies a passing example. In the writer set A and B, A matches the requested name A, so the result is true. B need not pass. Searching for writer C instead would fail because neither member matches C.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(\"A\", \"B\").exists(w => w == \"A\")"
+        },
+        {
+          "label": "Evaluate",
+          "language": "text",
+          "text": "Candidate A: true\nCandidate B: false\n\nAt least one passes → true"
+        }
+      ],
+      "call": "At least one member must satisfy the question.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-exists",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "compact",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -938,8 +1754,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "crash",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -971,8 +1787,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
       "title": "restart",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1004,8 +1820,66 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "nondet leaves an allowed choice open.",
+      "term": "nondet · oneOf",
+      "definition": "Different paths may choose different allowed members.",
+      "narration": "Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint choice",
+          "language": "text",
+          "text": "nondet writer = Set(\"A\", \"B\").oneOf()"
+        },
+        {
+          "label": "Alternative paths",
+          "language": "text",
+          "text": "Path 1: writer = \"A\"\nPath 2: writer = \"B\""
+        }
+      ],
+      "call": "Different paths may choose different allowed members.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-nondet",
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps"
+    },
+    {
+      "title": "any permits an enabled alternative.",
+      "term": "any",
+      "definition": "At least one alternative must hold; all need not occur.",
+      "narration": "Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching alternatives",
+          "language": "text",
+          "text": "any {\n  commit(writer, message),\n  recover(writer),\n}"
+        },
+        {
+          "label": "One possible path",
+          "language": "text",
+          "text": "Start → commit A → recover B"
+        }
+      ],
+      "call": "At least one alternative must hold; all need not occur.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-any",
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps"
+    },
+    {
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps",
       "title": "step · 1/3",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1037,8 +1911,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps",
       "title": "step · 2/3",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1070,8 +1944,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps",
       "title": "step · 3/3",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1103,12 +1977,70 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "forall requires every member to pass.",
+      "term": "forall",
+      "definition": "One failing member makes the whole answer false.",
+      "narration": "For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(0, 1).forall(p => p < 2)"
+        },
+        {
+          "label": "Evaluate",
+          "language": "text",
+          "text": "0 < 2 → true\n1 < 2 → true\n\nEvery member passes → true"
+        }
+      ],
+      "call": "One failing member makes the whole answer false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-forall",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises"
+    },
+    {
+      "title": "An invariant should survive every allowed step.",
+      "term": "Invariant",
+      "definition": "An acknowledged message must remain stored at its position.",
+      "narration": "An invariant is a promise about all states the model can reach. If a client has been told that x was saved at zero, the required stored content must agree with that promise. A state where the acknowledged x has become a different saved message breaks it. We will now read the edition’s exact formulas and assumptions.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Promise holds",
+          "language": "text",
+          "text": "Acknowledged: position 0 → \"x\"\nStored:       position 0 → \"x\""
+        },
+        {
+          "label": "Promise fails",
+          "language": "text",
+          "text": "Acknowledged: position 0 → \"x\"\nStored:       position 0 → \"y\""
+        }
+      ],
+      "call": "A promise intended to hold in every reachable state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-invariant",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises"
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_ackedDurable",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1136,12 +2068,12 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_oneAckPerPosition",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is one Ack Per Position. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is one Ack Per Position. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1169,12 +2101,12 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_tombstonesImmutable",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is tombstones Immutable. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is tombstones Immutable. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1202,12 +2134,12 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_gapless",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1235,12 +2167,12 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_sentinelsPastTail",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is sentinels Past Tail. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is sentinels Past Tail. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1268,12 +2200,12 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_serverNotAhead",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is server Not Ahead. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is server Not Ahead. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1301,12 +2233,12 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_pendingAtNext",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is pending At Next. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is pending At Next. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1334,12 +2266,12 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_rejectNoAdvance",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is reject No Advance. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is reject No Advance. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1367,12 +2299,12 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_409OnlyWrongViewpoint",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is 409 Only Wrong Viewpoint. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is 409 Only Wrong Viewpoint. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1400,12 +2332,12 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_201AdvancesByOne",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
-      "narration": "The safety property here is 201 Advances By One. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "narration": "The safety property here is 201 Advances By One. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
       "items": [
         [
           "Source",
@@ -1433,8 +2365,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
       "title": "inv_all",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1466,8 +2398,37 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "title": "A witness seeks an interesting reachable scenario.",
+      "term": "Witness",
+      "definition": "Seek a concrete path that reaches a lost race.",
+      "narration": "A witness asks whether an interesting scenario is reachable. To find a lost race, the model can claim that no race has been lost, then seek a path making that claim false. A failure of that intentionally restrictive claim supplies the wanted example. It is different from breaking the safety promise protecting acknowledged work.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Safety question",
+          "language": "text",
+          "text": "Safety: acknowledged work is durable.\n\nWant that promise to remain true."
+        },
+        {
+          "label": "Witness question",
+          "language": "text",
+          "text": "Witness: no race has been lost.\n\nSeek a race making this false."
+        }
+      ],
+      "call": "Here we try to falsify an intentionally restrictive claim.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-witness",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths"
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_raceLost",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1499,8 +2460,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_sentinelReplaced",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1532,8 +2493,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_marginBumped",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1565,8 +2526,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_rejected409",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1598,8 +2559,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_rejected422",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1631,8 +2592,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_compacted",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1664,8 +2625,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_twoWritersCommitted",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1697,8 +2658,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_commitAfterRestart",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1730,8 +2691,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_fullSequence",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1763,8 +2724,8 @@
       ]
     },
     {
-      "chapter_id": "2",
-      "chapter": "2 · 261124-claude-r6",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
       "title": "witness_inProgressClobbered",
       "term": "",
       "definition": "Actual source · 261124-claude-r6 · Quint",
@@ -1796,8 +2757,8 @@
       ]
     },
     {
-      "chapter_id": "3",
-      "chapter": "3 · Evidence and review",
+      "chapter_id": "10",
+      "chapter": "10 · Review the evidence",
       "title": "Review model coverage and the archived result separately.",
       "term": "",
       "definition": "Reading every definition does not rerun a checker.",
@@ -1816,5 +2777,10 @@
       "takeaway": "Archived verification and fresh media validation answer different questions."
     }
   ],
-  "output_fps": 10
+  "output_fps": 10,
+  "teaching_revision": {
+    "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
+    "reference": "quint-epilogue-core",
+    "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
+  }
 }

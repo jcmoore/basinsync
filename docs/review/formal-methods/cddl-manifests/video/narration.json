@@ -34,55 +34,223 @@
   ],
   "scenes": [
     {
-      "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "Read the contract beside the data being transferred.",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "Start with the message this lesson describes.",
       "term": "",
-      "definition": "CDDL describes value shape; FlexBuffers remains the stored binary encoding.",
-      "narration": "A schema names the allowed fields and types of a message. The introductory CDDL lesson explains the full notation. Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and bstr means bytes. A question mark makes a field optional; a slash chooses an alternative. Null is an explicit value, not an omitted key. Closed maps reject additional keys.",
+      "definition": "Actual coordinate, command-prefix, nullable margin, and cumulative end-offset rules.",
+      "narration": "This lesson connects basinsync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format.",
       "items": [
         [
-          "Bytes",
-          "bstr; not hex text"
-        ],
-        [
-          "Text",
-          "tstr; patterns may constrain it"
-        ],
-        [
-          "Shape",
-          "Required fields and allowed choices"
+          "Question",
+          "Which values are allowed in this message?"
         ]
       ],
-      "call": "Read the highlighted source with its basinsync operation.",
-      "takeaway": "Each displayed rule is labeled as upstream, a checker adaptation, or a teaching projection."
+      "call": "Concrete value → small shape rule → genuine schema",
+      "takeaway": "Keep the message and its representation distinct."
     },
     {
-      "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "Read repetition, tags, and named parameters.",
-      "term": "",
-      "definition": "* allows zero or more; + requires one or more; #6.n is a semantic tag.",
-      "narration": "A map entry written star text arrow value permits any number of text-keyed entries of that value type. An array with plus has at least one element; an array listing one bstr requires exactly one. Dot size constrains length, and dot regexp constrains a text spelling. A tag preserves a type distinction such as bigint versus plain integer. A generic definition has named parameters supplied by angle-bracket arguments. These are shape checks; digest correctness and numeric relations still need semantic validation.",
+      "title": "A schema describes allowed message shapes.",
+      "term": "Schema · CDDL",
+      "definition": "CDDL is the language used here to write shape rules.",
+      "narration": "A saved message needs an agreed shape. A schema states which fields and value types are allowed. CDDL is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload.",
       "items": [
         [
-          "Source",
-          "Actual pinned definition"
-        ],
-        [
-          "Review question",
-          "What behavior does this permit?"
+          "Example",
+          "One small calculation"
         ]
       ],
-      "call": "Teaching notation → actual complete rules next",
-      "takeaway": "A byte string length and a decoded integer value are different constraints.",
       "code": [
         {
-          "label": "Notation examples",
-          "language": "cddl",
-          "text": "context = { * tstr => tstr }\nmaybe = bstr / null\nexactly-one = [bstr]\nat-least-one = [+ uint]\nheader = bstr .size 56\nbig = #6.2(bstr) / #6.3(bstr)"
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "note = { label: tstr }"
+        },
+        {
+          "label": "One matching decoded value",
+          "language": "text",
+          "text": "{ \"label\": \"DATA\" }"
         }
-      ]
+      ],
+      "call": "CDDL is the language used here to write shape rules.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-schema",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
+    },
+    {
+      "title": "A schema checks decoded values.",
+      "term": "Encoding · decoding",
+      "definition": "Stored bytes and the values read from them are different representations.",
+      "narration": "Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Stored representation",
+          "language": "text",
+          "text": "Envelope bytes\ncontaining encoded message bytes"
+        },
+        {
+          "label": "After decoding",
+          "language": "text",
+          "text": "Named fields and typed values\n→ check the schema"
+        }
+      ],
+      "call": "Stored bytes and the values read from them are different representations.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-encoding",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
+    },
+    {
+      "title": "The bigint shape preserves an integer’s type.",
+      "term": "Bigint",
+      "definition": "An arbitrary-size integer is distinct from text and raw bytes.",
+      "narration": "A Viewpoint can be an arbitrary-size integer. The schema’s bigint alias names that typed value, rather than ordinary text containing decimal digits. In this teaching display, bigint zero means the integer zero with that type. The wire format and validator mapping supply its actual representation; the CDDL rule describes the decoded value.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Decoded teaching value",
+          "language": "text",
+          "text": "viewpoint: bigint(0)"
+        },
+        {
+          "label": "Keep types distinct",
+          "language": "text",
+          "text": "bigint(0): integer zero\n\"0\":       ordinary text\nbytes(00): raw byte"
+        }
+      ],
+      "call": "An arbitrary-size integer is distinct from text and raw bytes.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-bigint",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
+    },
+    {
+      "title": "Braces enclose named fields.",
+      "term": "Map field",
+      "definition": "The colon connects a field name to its allowed type.",
+      "narration": "Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value DATA is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "note = { label: tstr }"
+        },
+        {
+          "label": "Matching value",
+          "language": "text",
+          "text": "{ \"label\": \"DATA\" }"
+        }
+      ],
+      "call": "The colon connects a field name to its allowed type.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-map",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
+    },
+    {
+      "title": "uint permits a nonnegative ordinary integer.",
+      "term": "uint",
+      "definition": "Zero and positive integers pass this type check.",
+      "narration": "Uint permits ordinary nonnegative integer values. Zero is allowed and four is allowed. Negative one is not. This type rule says nothing by itself about an upper protocol limit or whether a count agrees with a message length. Basinsync uses a separate tagged representation when an arbitrary-size integer is required.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "count = uint"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "0   → allowed\n4   → allowed\n-1  → rejected"
+        }
+      ],
+      "call": "Zero and positive integers pass this type check.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-uint",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
+    },
+    {
+      "title": "Square brackets can give each position a role.",
+      "term": "Tuple",
+      "definition": "A fixed array rule checks both order and item count.",
+      "narration": "An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "command = [tstr, bstr]"
+        },
+        {
+          "label": "One matching value",
+          "language": "text",
+          "text": "[\"save\", bytes(DATA)]\n\nPosition 1: route\nPosition 2: bytes"
+        }
+      ],
+      "call": "A fixed array rule checks both order and item count.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-tuple",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
+    },
+    {
+      "title": "A plus requires at least one item.",
+      "term": "[+ ...]",
+      "definition": "The empty array fails this rule.",
+      "narration": "A bulk manifest needs at least one end offset. Plus permits one or more entries. The array containing twenty-four passes, while the empty array fails. The values must still have the declared type. Strictly increasing offsets and agreement with actual event boundaries are separate semantic requirements.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "ends = [+ uint]"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "[]        → fail\n[24]      → pass\n[24, 48]  → pass"
+        }
+      ],
+      "call": "The empty array fails this rule.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-arrayplus",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
     },
     {
       "chapter_id": "2",
@@ -124,6 +292,122 @@
           "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/docs/glossary/bulk-manifest.md#L17"
         }
       ]
+    },
+    {
+      "title": "Required fields must be present.",
+      "term": "Closed map",
+      "definition": "A map also rejects unnamed extra fields under this rule.",
+      "narration": "This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "note = { label: tstr }"
+        },
+        {
+          "label": "Concrete values",
+          "language": "text",
+          "text": "{ label: \"DATA\" }         → pass\n{}                        → fail\n{ label: \"DATA\", extra: 1 } → fail"
+        }
+      ],
+      "call": "A map also rejects unnamed extra fields under this rule.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-closed",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
+    },
+    {
+      "title": "null is an explicit value.",
+      "term": "null",
+      "definition": "A present field containing null is different from an omitted field.",
+      "narration": "Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "root = { parent: null }"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "{ parent: null } → pass\n{}               → fail"
+        }
+      ],
+      "call": "A present field containing null is different from an omitted field.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-null",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
+    },
+    {
+      "title": "A slash permits either value shape.",
+      "term": "/",
+      "definition": "Each value must satisfy one listed alternative.",
+      "narration": "The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "root = { parent: tstr / null }"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "{ parent: \"digest\" } → pass\n{ parent: null }     → pass\n{ parent: 7 }        → fail"
+        }
+      ],
+      "call": "Each value must satisfy one listed alternative.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-choice",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
+    },
+    {
+      "title": "A repeated map rule describes application labels.",
+      "term": "* · =>",
+      "definition": "Zero or more entries; each key and value must have the shown type.",
+      "narration": "The star permits any number of matching entries, including none. T string before the arrow describes each key; t string after it describes each value. The label owner with value Ada passes. A numeric value does not. This is a map of text labels, not permission for arbitrary nested objects.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching CDDL",
+          "language": "text",
+          "text": "context = { * tstr => tstr }"
+        },
+        {
+          "label": "Examples",
+          "language": "text",
+          "text": "{}                  → pass\n{ owner: \"Ada\" }    → pass\n{ owner: 7 }        → fail"
+        }
+      ],
+      "call": "Zero or more entries; each key and value must have the shown type.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "c-repeatmap",
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules"
     },
     {
       "chapter_id": "2",
@@ -188,5 +472,10 @@
     }
   ],
   "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides.",
-  "output_fps": 10
+  "output_fps": 10,
+  "teaching_revision": {
+    "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
+    "reference": "quint-epilogue-core",
+    "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
+  }
 }

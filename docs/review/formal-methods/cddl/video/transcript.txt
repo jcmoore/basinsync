@@ -2,13 +2,37 @@ CDDL: reading basinsync message contracts
 Locally synthesized narration; archived verification results are identified as archived, not rerun.
 
 1 · Start with a familiar question
-You already know what a saved marker means. A rebuild still needs to agree on its exact fields and value types. A schema makes that agreement explicit enough for a tool to check. We will use basinsync's stored markers, commands, and backup roots to learn the notation before looking at the checker.
+This lesson connects basinsync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format.
 
 1 · Start with a familiar question
-CDDL is the name of the shape language used in this pull request. Formal methods begin by making a claim precise enough to analyze mechanically. That does not give every tool the same job. CDDL checks a message's structure; later, Kani will check Rust code, and Quint will describe possible protocol steps.
+A saved message needs an agreed shape. A schema states which fields and value types are allowed. CDDL is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload.
+
+1 · Start with a familiar question
+Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text.
+
+1 · Start with a familiar question
+Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value DATA is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape.
+
+1 · Start with a familiar question
+A byte string holds bytes. The four values shown spell DATA in this example. Text containing those hexadecimal pairs is different: it contains printable characters describing the bytes. The schema uses b string when it requires the bytes themselves. A JSON transport may need a typed spelling to preserve this distinction.
+
+1 · Start with a familiar question
+This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe.
 
 1 · Start with a familiar question
 Start with this teaching projection, a smaller shape than the full stored marker. The name marker shape is followed by an equals sign. Braces enclose named fields. Viewpoint must be text, and blob must be bytes. This first rule describes values after decoding; it does not ask the client to upload this notation.
+
+1 · Start with a familiar question
+Uint permits ordinary nonnegative integer values. Zero is allowed and four is allowed. Negative one is not. This type rule says nothing by itself about an upper protocol limit or whether a count agrees with a message length. Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
+
+1 · Start with a familiar question
+Int allows ordinary integer values on either side of zero. Negative one, zero, and four all pass this type rule. It differs from uint, which rejects negative values. A schema still needs additional rules when only a particular range or canonical text spelling is permitted.
+
+1 · Start with a familiar question
+A Boolean field admits true or false. Those are values, not text strings containing the same letters. This teaching field can say whether a feature is enabled. A quoted true would be text and would not satisfy this Boolean type rule.
+
+1 · Start with a familiar question
+Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent.
 
 1 · Start with a familiar question
 Text and bytes can carry the same visible letters but remain different types. The string DATA is text; the four byte values that spell DATA are a byte string. Uint permits nonnegative ordinary integers, while int also permits negatives. Bool and null have their usual meanings. Basinsync's arbitrary-size integers use a separate mapped type later.
@@ -17,10 +41,31 @@ Text and bytes can carry the same visible letters but remain different types. Th
 The two entries in this rule are required. Omitting blob fails the shape check. Adding a token field also fails because it was not named. This matters when rebuilding the marker format: silently accepting an extra field can hide a disagreement between implementations. The shape rule is deliberately narrower than an arbitrary dictionary.
 
 1 · Start with a familiar question
+The question mark makes label optional. A map containing text at label passes, and a map omitting label also passes. Supplying null does not pass this rule because the declared value type is still text. Presence and value type are separate choices.
+
+1 · Start with a familiar question
+The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values.
+
+1 · Start with a familiar question
+The star permits any number of matching entries, including none. T string before the arrow describes each key; t string after it describes each value. The label owner with value Ada passes. A numeric value does not. This is a map of text labels, not permission for arbitrary nested objects.
+
+1 · Start with a familiar question
 The question mark means the context field may be missing. The slash introduces a choice, so the parent field on the right is required but may contain null. These are different contracts. A client cannot replace an omitted optional field with null unless the value type also permits null. The examples isolate the notation rather than defining new basinsync messages.
 
 2 · Read and execute the rules
 Context labels form a map whose keys and values are both text. A star means there can be zero, one, or many such entries. The double arrow separates the allowed key type from the allowed value type. This is how a schema can allow application labels without treating every unrecognized named field in the surrounding marker as acceptable.
+
+2 · Read and execute the rules
+An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names.
+
+2 · Read and execute the rules
+A list of edge names may be empty or contain several names. Star allows zero or more entries, each of the declared type. The empty array passes, and the two-name array passes. A numeric item fails this text-only example. The shape rule does not verify whether those node names actually exist.
+
+2 · Read and execute the rules
+A bulk manifest needs at least one end offset. Plus permits one or more entries. The array containing twenty-four passes, while the empty array fails. The values must still have the declared type. Strictly increasing offsets and agreement with actual event boundaries are separate semantic requirements.
+
+2 · Read and execute the rules
+Square brackets around a single byte-string type mean an array containing exactly one byte string. It is not an arbitrary list. No frame fails; one frame passes; two frames fail. This exact count matters for Turso’s logical frame schema and for the checker workaround that must enforce the same count.
 
 2 · Read and execute the rules
 Square brackets describe arrays. A command tuple gives each position a specific meaning. Edges can contain zero or more strings, while a bulk manifest requires at least one end offset. Pay special attention to frames followed by one byte-string type: that means exactly one item, not an arbitrary array. The repetition marks change the contract.
@@ -29,13 +74,34 @@ Square brackets describe arrays. A command tuple gives each position a specific 
 The backup root names two exact image allocations. Each descriptor shares the backup node shape, so the schema names that shape once and uses it twice. Composition means building a larger description from named smaller descriptions. It makes the paired-image requirement easier to review without confusing the images with bytes embedded in the root itself.
 
 2 · Read and execute the rules
+Dot size constrains the length of a value. This teaching header must contain four bytes. DATA supplies four bytes and passes. Three bytes fail. The real schema may specify a different length, such as fifty-six for a Turso header. A length check does not inspect a checksum or prove the contents are meaningful.
+
+2 · Read and execute the rules
+Dot regexp restricts how text is spelled. This teaching pattern allows zero, or a nonzero decimal digit followed by more decimal digits. Zero and twelve pass. Zero twelve fails because of its leading zero. The field remains text; matching a numeric spelling does not itself check a relation with another field.
+
+2 · Read and execute the rules
 An API digest is forty-eight bytes. A stored hexadecimal digest is ninety-six text characters. The size control counts bytes for the byte string, while the pattern restricts hexadecimal characters in the text form. Neither rule calculates a hash or checks its agreement with the blob. Well-shaped digest text can still be the wrong digest.
+
+2 · Read and execute the rules
+A generic rule is a reusable shape with parameters. This teaching pair accepts a left shape and a right shape. Supplying text and bytes produces an ordered array with text first and bytes second. Substitution does not send a request or execute a server operation. The actual command rule supplies its own route and payload shapes.
 
 2 · Read and execute the rules
 Angle brackets declare two parameters named path and query. The command shape then puts their values into the third and fourth tuple positions. A particular command supplies a route and that route's payload type. This is substitution of shape descriptions, not a function call that sends a message or runs the server.
 
 2 · Read and execute the rules
 The pull request maps FlexBuffers values onto the value model understood by the CDDL validator. That mapping does not turn stored objects into CBOR messages. The on-disk object still has its EnvBuf framing and FlexBuffers contents. Decoding first gives the checker values whose types and structure it can inspect.
+
+2 · Read and execute the rules
+A Viewpoint can be an arbitrary-size integer. The schema’s bigint alias names that typed value, rather than ordinary text containing decimal digits. In this teaching display, bigint zero means the integer zero with that type. The wire format and validator mapping supply its actual representation; the CDDL rule describes the decoded value.
+
+2 · Read and execute the rules
+The checker needs to distinguish an arbitrary-size positive integer from an ordinary byte string. Tag two gives those magnitude bytes their integer meaning. The example magnitude zero one represents positive one. A tag is part of the checker’s decoded value model here; it does not mean adding this notation to an HTTP request.
+
+2 · Read and execute the rules
+A symbol is a named typed value. The checker maps a well-known symbol to tag sixty thousand, and a global symbol to sixty thousand one. The name remains text inside that annotation. These are checker representations of the decoded value, not extra characters to put into the stored object or an HTTP request.
+
+2 · Read and execute the rules
+Tag three carries negative arbitrary-size integers using a complement convention. A magnitude of zero means negative one. A magnitude of one means negative two. This keeps the stored payload unsigned while distinguishing the negative type. The canonical payload spelling is an additional obligation beyond a generic byte-string type.
 
 2 · Read and execute the rules
 Some FlexBuffers vectors have special basinsync meanings. The validator bridge represents arbitrary-size integers with the conventional positive or negative magnitude tags. It represents symbols with the project's dedicated symbol tags. Species is therefore a typed symbol, not ordinary text containing that word. These numbers are annotations in the checker model, not extra bytes to add to an API request.

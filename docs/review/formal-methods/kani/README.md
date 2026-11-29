@@ -59,3 +59,9 @@ The archived report records Kani 0.68.0 and its backend/toolchain. Kani was not
 installed or rerun for this explainer. The lesson teaches how to review that
 recorded evidence and the code it applies to; it does not certify the entire
 server or its live storage behavior.
+
+## Teaching pace
+
+New notation is introduced beside a small concrete example before the genuine
+source that uses it. Source text and historical assumptions remain unchanged.
+The slide viewer shows the matching spoken explanation and exact source links.

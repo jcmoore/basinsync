@@ -36,77 +36,606 @@
     {
       "chapter_id": "1",
       "chapter": "1 · Read the actual source",
-      "title": "A proof harness checks a precise codec property.",
-      "term": "Harness · symbolic · assume · assert",
-      "definition": "Symbolic input means every value allowed by its type and assumptions.",
-      "narration": "Kani turns a small Rust program, called a proof harness, into a question about every allowed input. An assumption restricts which inputs count. An assertion states what must then hold. A bound limits input size or loop expansion. This video walks through the actual harnesses for one group of basinsync codecs. The introductory Kani lesson explains the solver and counterexamples.",
+      "title": "Follow one value through a codec check.",
+      "term": "",
+      "definition": "First identify the input, operation, and required result.",
+      "narration": "Take one value, encode it, then decode the result. We want the recovered value to match the input. That familiar round trip will anchor this lesson. We will introduce Kani and Rust notation beside small examples before reading the genuine harnesses and their limits.",
       "items": [
         [
           "Input",
-          "All allowed bit patterns"
+          "7"
         ],
         [
           "Work",
-          "Actual Rust codec"
+          "Encode, then decode"
         ],
         [
-          "Claim",
-          "assert! must hold"
+          "Expected result",
+          "7 again"
         ]
       ],
-      "call": "kani::any() → kani::assume(...) → codec → assert!(...)",
-      "takeaway": "Every harness is a separate claim, with its own scope."
+      "call": "7 → encoding → decoding → 7",
+      "takeaway": "A small example explains the question; the harness defines its scope."
     },
     {
-      "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "Read Rust notation before the first harness.",
-      "term": "",
-      "definition": "u8 is one byte; u64 and i128 are fixed-width unsigned and signed integers.",
-      "narration": "Square brackets describe arrays or slices. An array such as u eight semicolon eight has room for eight bytes. A slice up to len uses only the selected prefix. Ok means a successful result; if let Ok checks only successful decodings. Unwrap requires success and panics otherwise. A generic constant N chooses a fixed buffer bound. The unwind annotation limits loop expansion, and incomplete unwinding does not establish the claim. Bitwise operators inspect or complement encoded bits. Mem forget deliberately skips destruction of a temporary value; any skipped destructor is outside that harness claim. Allocation-free cores avoid heap allocation, so their wrapper behavior needs separate review.",
+      "title": "A harness is a small program that states a check.",
+      "term": "Proof harness",
+      "definition": "Kani analyzes the program and the conditions it asserts.",
+      "narration": "A proof harness is a small Rust program written to ask one checkable question. This example encodes a value, decodes the result, and requires the original value back. Kani analyzes the admitted cases rather than running only a hand-picked test. The input choices and limits still define the exact scope.",
       "items": [
         [
-          "Source",
-          "Actual pinned definition"
-        ],
-        [
-          "Review question",
-          "What behavior does this permit?"
+          "Example",
+          "One small calculation"
         ]
       ],
-      "call": "Teaching notation only; actual harnesses follow.",
-      "takeaway": "Accepted-input canonicality is conditional on a successful decode.",
       "code": [
         {
-          "label": "Notation key",
-          "language": "rust",
-          "text": "let b: [u8; 8] = kani::any();\nlet len: usize = kani::any();\nkani::assume(len <= 8);\nlet input = &b[..len];\nif let Ok(value) = decode(input) {\n    assert!(encode(value) == input);\n}"
+          "label": "Teaching check",
+          "language": "text",
+          "text": "input → encode → decode → recovered"
+        },
+        {
+          "label": "Required relationship",
+          "language": "text",
+          "text": "recovered == input"
         }
-      ]
+      ],
+      "call": "Kani analyzes the program and the conditions it asserts.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-harness",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
     },
     {
-      "chapter_id": "1",
-      "chapter": "1 · Read the actual source",
-      "title": "Ordering and canonicality answer different questions.",
-      "term": "",
-      "definition": "Lexidecimal preserves numeric order; Diffuse16 spreads representation for dispersed names.",
-      "narration": "A round trip asks whether decoding an encoded number recovers the number. Canonicality asks whether every accepted spelling re-encodes to exactly itself. Order asks whether sorting encoded bytes agrees with comparing the original numbers. Diffuse16 has a different key-layout purpose and is not given the Lexidecimal ordering claim. The source shows whether a proof covers fixed-width integers, or bounded digit strings that can represent larger magnitudes.",
+      "title": "The integer type gives a fixed bit width.",
+      "term": "u8 · signedness",
+      "definition": "Unsigned values start at zero; signed values also allow negatives.",
+      "narration": "The u in u eight means unsigned, and eight is its bit width. A byte ranges from zero to two hundred fifty-five. A signed eight-bit integer instead ranges from negative one hundred twenty-eight through one hundred twenty-seven. Wider types keep more bits. The actual harness’s chosen type is part of its input domain.",
       "items": [
         [
-          "Round trip",
-          "number → text → same number"
-        ],
-        [
-          "Canonical",
-          "accepted text → same text"
-        ],
-        [
-          "Order",
-          "a < b → encoded a < encoded b"
+          "Example",
+          "One small calculation"
         ]
       ],
-      "call": "Read the highlighted source with its basinsync operation.",
-      "takeaway": "The claim is limited to the displayed definitions and assumptions."
+      "code": [
+        {
+          "label": "Two illustrative types",
+          "language": "text",
+          "text": "u8: 0 through 255\ni8: -128 through 127"
+        },
+        {
+          "label": "Reading larger type names",
+          "language": "text",
+          "text": "u64: unsigned, 64 bits\ni128: signed, 128 bits"
+        }
+      ],
+      "call": "Unsigned values start at zero; signed values also allow negatives.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-types",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "A symbolic input represents all admitted values.",
+      "term": "kani::any",
+      "definition": "The type determines the possible bit patterns.",
+      "narration": "Kani Any supplies a symbolic value. For a byte, that means the analysis represents every possible byte value from zero through two hundred fifty-five. It is not one random sample. A later assumption can narrow which values count, but without such a restriction the property must handle all values of this type.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let byte: u8 = kani::any();"
+        },
+        {
+          "label": "Input domain",
+          "language": "text",
+          "text": "0, 1, 2, ... 254, 255\n\nEvery possible byte is admitted."
+        }
+      ],
+      "call": "The type determines the possible bit patterns.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-any",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "An assumption narrows which inputs count.",
+      "term": "kani::assume",
+      "definition": "Cases failing the assumption are excluded from this claim.",
+      "narration": "An assumption restricts the symbolic cases being checked. If length is at most four, then lengths zero through four count. Length five does not. This is not a runtime validation added to the real application. A proof with this assumption makes a claim only about the inputs that remain.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let len: usize = kani::any();\nkani::assume(len <= 4);"
+        },
+        {
+          "label": "Admitted lengths",
+          "language": "text",
+          "text": "0, 1, 2, 3, 4\n\n5 is excluded."
+        }
+      ],
+      "call": "Cases failing the assumption are excluded from this claim.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-assume",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "An assertion states what must be true.",
+      "term": "assert!",
+      "definition": "Every admitted case reaching it must satisfy the condition.",
+      "narration": "An assertion is the obligation the harness asks Kani to establish. Here decoded must equal input after the codec round trip. A single admitted case with a different value would violate it. An assumption removes cases; an assertion checks the cases that remain. Keep those two roles separate when reading the source.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let encoded = encode(input);\nlet decoded = decode(encoded);\nassert!(decoded == input);"
+        },
+        {
+          "label": "One illustrative case",
+          "language": "text",
+          "text": "input = 7\ndecoded = 7 → assertion holds\ndecoded = 8 → assertion fails"
+        }
+      ],
+      "call": "Every admitted case reaching it must satisfy the condition.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-assert",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "A round trip recovers the original value.",
+      "term": "Round trip",
+      "definition": "decode(encode(value)) must equal value.",
+      "narration": "A round-trip property starts with a value, produces an encoding, and decodes that encoding. The recovered value must equal the original. This seven-to-bytes-to-seven example shows the question. It does not by itself reject every alternate spelling that a decoder might also accept; canonicality is a separate question.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching example",
+          "language": "text",
+          "text": "7 → encode → bytes → decode → 7"
+        },
+        {
+          "label": "Obligation",
+          "language": "text",
+          "text": "recovered value == original value"
+        }
+      ],
+      "call": "decode(encode(value)) must equal value.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-roundtrip",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "Canonicality rejects alternate accepted spellings.",
+      "term": "Canonical encoding",
+      "definition": "An accepted input must re-encode to that same input.",
+      "narration": "Canonicality starts with an accepted spelling, rather than a number we encoded ourselves. Decode it, then encode its value again. The bytes must be identical to the input. If both seven and a redundant zero-seven spelling decode to seven, but only seven is produced by the writer, accepting the other spelling breaks this property.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching comparison",
+          "language": "text",
+          "text": "accepted text → decode → encode"
+        },
+        {
+          "label": "Required result",
+          "language": "text",
+          "text": "Exactly the original accepted text.\n\nRedundant alternate spellings must fail."
+        }
+      ],
+      "call": "An accepted input must re-encode to that same input.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-canonical",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "Hexadecimal writes a value using sixteen digits.",
+      "term": "Hexadecimal",
+      "definition": "Digits 0–9 are followed by a–f.",
+      "narration": "Hexadecimal is a way to spell a number using sixteen possible digits. Values zero through nine use familiar digits. Ten through fifteen use a through f. Sixteen needs two digits, one zero. This is a number spelling; when we show byte values as hex pairs, the pairs are a readable notation for bytes.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Small values",
+          "language": "text",
+          "text": "decimal 10 → hex a\ndecimal 15 → hex f\ndecimal 16 → hex 10"
+        },
+        {
+          "label": "Digit alphabet",
+          "language": "text",
+          "text": "0 1 2 3 4 5 6 7 8 9 a b c d e f"
+        }
+      ],
+      "call": "Digits 0–9 are followed by a–f.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "e-hex",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "A Lexidecimal spelling begins with its sign family.",
+      "term": "Lexidecimal",
+      "definition": "The encoding makes numeric order agree with text order.",
+      "narration": "Lexidecimal builds an ordered text spelling from a number. For these small nonnegative examples the spelling starts zero z. The rest records the size and hexadecimal payload. We will build sixteen in separate steps so that each part has a visible meaning before using it inside an object key.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Nonnegative family",
+          "language": "text",
+          "text": "0z | size | payload"
+        },
+        {
+          "label": "Value we will encode",
+          "language": "text",
+          "text": "decimal 16\nhexadecimal payload 10"
+        }
+      ],
+      "call": "The encoding makes numeric order agree with text order.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "e-sign",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "The size letter records the payload width.",
+      "term": "Size letter",
+      "definition": "For these small values, g means one hex digit and h means two.",
+      "narration": "Count the hexadecimal payload digits. Fifteen is f, one digit, so its size letter is g. Sixteen is one zero, two digits, so its size letter is h. These examples are the short-size part of the actual Lexidecimal scheme. The size component comes before the payload so the names sort by numeric magnitude.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "One-digit case",
+          "language": "text",
+          "text": "15 → f\none hex digit → g"
+        },
+        {
+          "label": "Two-digit case",
+          "language": "text",
+          "text": "16 → 10\ntwo hex digits → h"
+        }
+      ],
+      "call": "For these small values, g means one hex digit and h means two.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "e-size",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "Build sixteen from the three pieces.",
+      "term": "",
+      "definition": "Join the sign family, size letter, and payload.",
+      "narration": "Now assemble the pieces for sixteen. The nonnegative family is zero z. Two hexadecimal digits give the letter h. The payload is one zero. Put those pieces together and the result is zero z h one zero. On the next reference table, look for the same construction at the one-digit and two-digit boundary.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Pieces",
+          "language": "text",
+          "text": "0z | h | 10"
+        },
+        {
+          "label": "Complete spelling",
+          "language": "text",
+          "text": "16 → 0zh10"
+        }
+      ],
+      "call": "Join the sign family, size letter, and payload.",
+      "takeaway": "15 → 0zgf sorts before 16 → 0zh10.",
+      "teaching_concept": "e-build",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "Large Lexidecimal values need a magnitude prefix.",
+      "term": "Magnitude prefix",
+      "definition": "A two-digit size field also records its own width.",
+      "narration": "The short examples had at most sixteen payload digits. Two to the sixty-four has seventeen, so the size value is sixteen, written hexadecimal one zero. That size needs two digits. Magnitude w selects a two-digit size field, whose anti-hex spelling is h g. Append the seventeen-digit payload to obtain the genuine large-value example.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Work up to the larger boundary",
+          "language": "text",
+          "text": "value = 2^64\npayload = 10000000000000000\nsize = hex(17 - 1) = 10\nsize width 2 → magnitude w\nanti-hex size 10 → hg"
+        },
+        {
+          "label": "Complete encoding",
+          "language": "text",
+          "text": "0z | w | hg | 10000000000000000\n\n0zwhg10000000000000000"
+        }
+      ],
+      "call": "A two-digit size field also records its own width.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "e-wide",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "Complement the position to reverse its order.",
+      "term": "Complement",
+      "definition": "For a position p, compute -p - 1.",
+      "narration": "To put the newest stored position first in a sorted listing, the key scheme complements the position. Compute minus p minus one. Position zero becomes negative one. Position one becomes negative two. As the positions increase, their complements decrease. Encoding those negative numbers gives the reversed key order used by the storage scheme.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Calculation",
+          "language": "text",
+          "text": "p = 0 → -0 - 1 → -1\np = 1 → -1 - 1 → -2\np = 2 → -2 - 1 → -3"
+        },
+        {
+          "label": "Order",
+          "language": "text",
+          "text": "Position increases:    0,  1,  2\nComplement decreases: -1, -2, -3"
+        }
+      ],
+      "call": "For a position p, compute -p - 1.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "e-complement",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "The negative encoding reverses its size and digits.",
+      "term": "Negative Lexidecimal",
+      "definition": "For these examples, 0y starts the negative family.",
+      "narration": "The negative family begins zero y. Its size ordering and hexadecimal digits run in reverse. For the one-digit cases shown, the size letter is v. Zero’s complemented payload becomes f, and the next payload becomes e. Thus positions zero and one give suffixes zero y v f and zero y v e, with the later position sorting earlier.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Position to key suffix",
+          "language": "text",
+          "text": "0 → complement -1 → 0yvf\n1 → complement -2 → 0yve"
+        },
+        {
+          "label": "Compare suffixes",
+          "language": "text",
+          "text": "0yve sorts before 0yvf\n\nPosition 1 sorts before position 0."
+        }
+      ],
+      "call": "For these examples, 0y starts the negative family.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "e-negative",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "Work through negative seventeen explicitly.",
+      "term": "Two-digit negative payload",
+      "definition": "Negative size letters and payload digits both reverse order.",
+      "narration": "Negative seventeen uses the complement magnitude sixteen, whose hexadecimal spelling is one zero. Complementing those digits gives e f. The two-digit size on the negative side uses u, compared with v for one digit. Join zero y, u, and e f to obtain zero y u e f. This is the genuine boundary example, not a different JSON zero value form.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Calculation",
+          "language": "text",
+          "text": "n = -17\n~n = 16 → hex 10\ncomplement payload → ef\ntwo payload digits → negative size u"
+        },
+        {
+          "label": "Complete spelling",
+          "language": "text",
+          "text": "-17 → 0yuef"
+        }
+      ],
+      "call": "Negative size letters and payload digits both reverse order.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "e-negativewide",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "Ordered encoding preserves comparison order.",
+      "term": "Order preservation",
+      "definition": "Compare the encoded forms and the original values.",
+      "narration": "For an ordered key encoding, sorting encoded names should agree with comparing their numbers. Take fifteen and sixteen. Their correct Lexidecimal encodings sort in the same order even though ordinary decimal text can sort differently. This is a different obligation from decoding correctly or having one canonical spelling.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Concrete Lexidecimal values",
+          "language": "text",
+          "text": "15 → 0zgf\n16 → 0zh10"
+        },
+        {
+          "label": "Compare both domains",
+          "language": "text",
+          "text": "15 < 16\n\"0zgf\" sorts before \"0zh10\""
+        }
+      ],
+      "call": "Compare the encoded forms and the original values.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-order",
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source"
+    },
+    {
+      "title": "An array has a fixed number of slots.",
+      "term": "Array",
+      "definition": "[u8; 4] has exactly four byte slots.",
+      "narration": "Square brackets with a semicolon declare an array type. U eight semicolon four means four byte slots. The symbolic array can contain any byte in every slot, subject to later assumptions. Its capacity is fixed, even when a separate length says that only part of it will be used as input.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let bytes: [u8; 4] = kani::any();"
+        },
+        {
+          "label": "One possible array",
+          "language": "text",
+          "text": "[44, 41, 54, 41]\n\nExactly four byte slots."
+        }
+      ],
+      "call": "[u8; 4] has exactly four byte slots.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-array",
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core"
+    },
+    {
+      "title": "A constant parameter fixes a buffer size.",
+      "term": "const generic",
+      "definition": "N is a compile-time value for this instantiation.",
+      "narration": "A constant generic lets one helper be instantiated with different fixed sizes. Here N determines the number of array slots. Calling the helper with four chooses a four-slot version. That is not a single proof over buffers of every possible length; inspect which sizes the actual harness instantiates.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "fn check<const N: usize>() {\n    let bytes: [u8; N] = kani::any();\n}\n\ncheck::<4>();"
+        },
+        {
+          "label": "Chosen instance",
+          "language": "text",
+          "text": "N = 4\n\nThe buffer has four slots."
+        }
+      ],
+      "call": "N is a compile-time value for this instantiation.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-generic",
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core"
+    },
+    {
+      "title": "Diffuse16 reverses the hexadecimal digits.",
+      "term": "Diffuse16",
+      "definition": "This name encoding scatters sequential values instead of preserving sorted order.",
+      "narration": "Diffuse sixteen is another integer name encoding, with a different purpose from Lexidecimal. For a nonnegative value, take its minimal lowercase hexadecimal digits and reverse them. Prefix zero w and end with z. Sixteen has hex digits one zero, reversed to zero one, so its spelling is zero w zero one z.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Worked positive example",
+          "language": "text",
+          "text": "16 → hex 10\nreverse digits → 01\n0w | 01 | z"
+        },
+        {
+          "label": "Complete spelling",
+          "language": "text",
+          "text": "16 → 0w01z\n27 → hex 1b → 0wb1z"
+        }
+      ],
+      "call": "This name encoding scatters sequential values instead of preserving sorted order.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "e-diffuse",
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core"
+    },
+    {
+      "title": "Diffuse16’s negative form ends with y.",
+      "term": "Negative Diffuse16",
+      "definition": "Complement the magnitude’s hex digits, reverse, and add the negative ending.",
+      "narration": "For a negative value n, first calculate minus n minus one. Take that magnitude’s minimal hexadecimal spelling, complement each digit, then reverse the digits. The ending is y instead of z. Negative sixteen gives magnitude fifteen, hex f, complemented to zero. Its final spelling is zero w zero y.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Negative sixteen",
+          "language": "text",
+          "text": "n = -16\nm = -n - 1 = 15\nhex f → complement 0 → reverse 0"
+        },
+        {
+          "label": "Complete negative examples",
+          "language": "text",
+          "text": "-16 → 0w0y\n -1 → 0wfy"
+        }
+      ],
+      "call": "Complement the magnitude’s hex digits, reverse, and add the negative ending.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "e-diffuseneg",
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core"
     },
     {
       "chapter_id": "2",
@@ -140,6 +669,93 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L4"
         }
       ]
+    },
+    {
+      "title": "A slice selects a view of existing bytes.",
+      "term": "Slice",
+      "definition": "&bytes[..len] uses the prefix ending before len.",
+      "narration": "A slice borrows a portion of an existing array. With length two, this expression selects the first two bytes and excludes the byte at index two. The original four-slot array still exists. The harness must ensure that the chosen length fits the buffer, otherwise creating the slice itself can fail.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let bytes = [10, 20, 30, 40];\nlet len = 2;\nlet input = &bytes[..len];"
+        },
+        {
+          "label": "Selected input",
+          "language": "text",
+          "text": "[10, 20]\n\nIndices 0 and 1, not index 2."
+        }
+      ],
+      "call": "&bytes[..len] uses the prefix ending before len.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-slice",
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core"
+    },
+    {
+      "title": "A decoder may return success or an error.",
+      "term": "Result · Ok",
+      "definition": "Ok(value) carries a successful decoded value.",
+      "narration": "A decoder need not accept every byte sequence. A Result distinguishes a successful value, wrapped in Ok, from an error. If Let Ok runs the assertion only for successful decodings. That makes the claim conditional: it does not say that every admitted input must decode successfully.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "if let Ok(value) = decode(input) {\n    assert!(encode(value) == input);\n}"
+        },
+        {
+          "label": "Two paths",
+          "language": "text",
+          "text": "Decode succeeds → check spelling.\nDecode fails    → this body is skipped."
+        }
+      ],
+      "call": "Ok(value) carries a successful decoded value.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-result",
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core"
+    },
+    {
+      "title": "unwrap demands a successful result.",
+      "term": "unwrap",
+      "definition": "An error here causes a panic.",
+      "narration": "Unwrap extracts a successful result, but panics on an error. A harness that first encodes a value may use unwrap because it expects that generated encoding to decode. That is stronger than simply ignoring rejected inputs. Review the code before treating these two styles as the same claim.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let result = decode(encode(value));\nlet recovered = result.unwrap();"
+        },
+        {
+          "label": "Possible outcomes",
+          "language": "text",
+          "text": "Ok(value) → recover the value\nErr(...)  → panic"
+        }
+      ],
+      "call": "An error here causes a panic.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-unwrap",
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core"
     },
     {
       "chapter_id": "2",
@@ -272,6 +888,64 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L49"
         }
       ]
+    },
+    {
+      "title": "The unwind bound limits loop expansion.",
+      "term": "Unwind bound",
+      "definition": "Insufficient expansion is different from a proved assertion.",
+      "narration": "Kani expands loops only within a configured bound. A four-byte input might require several loop visits plus a final condition check. The annotation names an expansion limit, not a new input value. If the loop could need more expansion than allowed, that incomplete analysis does not establish the property.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust annotation",
+          "language": "text",
+          "text": "#[kani::unwind(6)]"
+        },
+        {
+          "label": "Separate limits",
+          "language": "text",
+          "text": "Input length: admitted byte count\nUnwind bound: permitted loop expansion"
+        }
+      ],
+      "call": "Insufficient expansion is different from a proved assertion.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-unwind",
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core"
+    },
+    {
+      "title": "Malformed bytes may be rejected without panicking.",
+      "term": "No-panic property",
+      "definition": "Returning an error is an allowed outcome.",
+      "narration": "A no-panic harness asks the parser to handle admitted byte sequences without crashing through a panic. Valid input can return a value. Malformed input can return an error. Both outcomes satisfy the no-panic question. This does not establish that every returned value is correct or that every malformed sequence is rejected.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Allowed outcomes",
+          "language": "text",
+          "text": "Input → Ok(value)\nInput → Err(reason)"
+        },
+        {
+          "label": "Forbidden by this property",
+          "language": "text",
+          "text": "Input → panic"
+        }
+      ],
+      "call": "Returning an error is an allowed outcome.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-nopanic",
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core"
     },
     {
       "chapter_id": "2",
@@ -1000,6 +1674,35 @@
       ]
     },
     {
+      "title": "Bitwise complement flips each bit.",
+      "term": "Bitwise operator",
+      "definition": "! on an integer complements its fixed-width bits.",
+      "narration": "A bitwise operator acts on individual bits. In this four-bit illustration, complement changes zero zero one one into one one zero zero. The real Rust integer width determines how many bits are flipped. This is different from Boolean not, which exchanges only true and false.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Four-bit illustration",
+          "language": "text",
+          "text": "0011\n  !\n1100"
+        },
+        {
+          "label": "Keep the width attached",
+          "language": "text",
+          "text": "u8 flips 8 bits.\nu64 flips 64 bits."
+        }
+      ],
+      "call": "! on an integer complements its fixed-width bits.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-bitwise",
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3"
+    },
+    {
       "chapter_id": "2",
       "chapter": "2 · 261122-claude-r3",
       "title": "lex_i64_roundtrip",
@@ -1130,6 +1833,35 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L61"
         }
       ]
+    },
+    {
+      "title": "A bigint can exceed a fixed-width integer.",
+      "term": "Bigint",
+      "definition": "Its magnitude needs as many bytes as the value requires.",
+      "narration": "A bigint is an integer that is not limited to a chosen machine width such as sixty-four bits. Its magnitude is the unsigned size of that value. Canonical encoding avoids redundant leading zero bytes. The harness still uses a finite input bound, so read the permitted magnitude length in the actual code.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Illustrative positive magnitudes",
+          "language": "text",
+          "text": "01     → magnitude 1\n01 00  → magnitude 256"
+        },
+        {
+          "label": "Canonicality question",
+          "language": "text",
+          "text": "Is 00 01 accepted for magnitude 1?\nIt must not be an alternate spelling."
+        }
+      ],
+      "call": "Its magnitude needs as many bytes as the value requires.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-bigint",
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3"
     },
     {
       "chapter_id": "2",
@@ -2132,5 +2864,10 @@
       "takeaway": "No new Kani proof run is claimed."
     }
   ],
-  "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides."
+  "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides.",
+  "teaching_revision": {
+    "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
+    "reference": "quint-epilogue-core",
+    "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
+  }
 }

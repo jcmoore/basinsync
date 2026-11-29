@@ -41,545 +41,1054 @@ This is a deliberate simplification, not a replacement for the full Epilogue mod
 Those missing mechanisms return when we inspect the archive.
 
 11
-00:00:53,100 --> 00:00:56,701
-These two declarations name the model's changing state.
+00:00:53,100 --> 00:00:54,690
+Read this as a table.
 
 12
-00:00:56,881 --> 00:01:00,195
-Owner is text, and acked is a set of text names.
+00:00:54,870 --> 00:00:59,693
+The left column identifies a position; the right column gives its message.
 
 13
-00:01:00,375 --> 00:01:03,967
-A snapshot might say owner A and acked containing A.
+00:00:59,873 --> 00:01:04,081
+At position zero the message is x, and at position one it is y.
 
 14
-00:01:04,147 --> 00:01:09,883
-The program is not yet doing anything: declarations say which facts a state contains.
+00:01:04,261 --> 00:01:07,076
+A map associates each key with one value.
 
 15
-00:01:10,063 --> 00:01:16,198
-Other types in the full models include maps and records for objects, servers, and requests.
+00:01:07,256 --> 00:01:11,799
+The name table refers to the whole collection, not one stored message.
 
 16
-00:01:17,800 --> 00:01:22,646
-Initialization says the next owner is none and the next acknowledged set is empty.
+00:01:13,400 --> 00:01:17,306
+Sometimes we need only the positions, without their messages.
 
 17
-00:01:22,826 --> 00:01:28,004
-The prime is read as next, not as a derivative or a database quotation mark.
+00:01:17,486 --> 00:01:19,840
+Keys gives the set zero and one.
 
 18
-00:01:28,184 --> 00:01:32,017
-All joins the assignments into one starting-state condition.
+00:01:20,020 --> 00:01:22,880
+Set is the Quint constructor for this collection.
 
 19
-00:01:32,197 --> 00:01:38,275
+00:01:23,060 --> 00:01:28,394
+Its members are distinct, so adding zero again would not create a second zero.
+
+20
+00:01:28,574 --> 00:01:31,952
+Compare the map on the left with the keys alone on the right.
+
+21
+00:01:33,600 --> 00:01:37,262
+A type describes which kind of value belongs in a place.
+
+22
+00:01:37,442 --> 00:01:39,907
+Int permits integers such as zero.
+
+23
+00:01:40,087 --> 00:01:42,809
+Str permits text such as x.
+
+24
+00:01:42,989 --> 00:01:45,105
+Bool permits true or false.
+
+25
+00:01:45,285 --> 00:01:49,651
+These names describe shapes of values; they do not write anything.
+
+26
+00:01:49,831 --> 00:01:55,834
+The real declarations combine those pieces into object, server, and collection types.
+
+27
+00:01:57,500 --> 00:02:00,094
+Var declares changing model state.
+
+28
+00:02:00,274 --> 00:02:03,889
+Here table is a map from integer keys to text values.
+
+29
+00:02:04,069 --> 00:02:08,043
+Int names the integer type, and str names text.
+
+30
+00:02:08,223 --> 00:02:12,031
+This type arrow describes the allowed key and value shapes.
+
+31
+00:02:12,211 --> 00:02:18,218
+After a modeled write, table can contain a different set of entries while keeping that same
+type.
+
+32
+00:02:19,900 --> 00:02:23,501
+These two declarations name the model's changing state.
+
+33
+00:02:23,681 --> 00:02:26,995
+Owner is text, and acked is a set of text names.
+
+34
+00:02:27,175 --> 00:02:30,767
+A snapshot might say owner A and acked containing A.
+
+35
+00:02:30,947 --> 00:02:36,683
+The program is not yet doing anything: declarations say which facts a state contains.
+
+36
+00:02:38,300 --> 00:02:42,125
+An action relates the current situation to a next situation.
+
+37
+00:02:42,305 --> 00:02:47,944
+Picture an absent position zero before a write, and message x at that position afterward.
+
+38
+00:02:48,124 --> 00:02:51,098
+The action defines which such pairs are allowed.
+
+39
+00:02:51,278 --> 00:02:57,738
+It does not automatically expand into real request and response phases; the actual source
+chooses where
+
+40
+00:02:57,918 --> 00:02:59,547
+those boundaries occur.
+
+41
+00:03:01,200 --> 00:03:05,130
+Atomic means treated as one indivisible step in this model.
+
+42
+00:03:05,310 --> 00:03:11,159
+A combined write-and-reply action has no intermediate state for another writer to interrupt.
+
+43
+00:03:11,339 --> 00:03:15,814
+A model with separate write and reply actions can explore that interval.
+
+44
+00:03:15,994 --> 00:03:22,373
+This difference limits which races the model can express; compare the genuine action
+boundaries with real
+
+45
+00:03:22,553 --> 00:03:23,568
+requests.
+
+46
+00:03:25,200 --> 00:03:28,572
+This teaching guard requires a position below four.
+
+47
+00:03:28,752 --> 00:03:32,192
+At zero it is true, so the bound permits the step.
+
+48
+00:03:32,372 --> 00:03:36,812
+At four it is false, so this action cannot produce a next state.
+
+49
+00:03:36,992 --> 00:03:42,334
+The real model can add other guards, such as a running server or an unchanged revision.
+
+50
+00:03:42,514 --> 00:03:45,897
+Every required guard must permit the operation.
+
+51
+00:03:47,500 --> 00:03:50,189
+The small mark after table is a prime.
+
+52
+00:03:50,369 --> 00:03:52,669
+Table without it is the current map.
+
+53
+00:03:52,849 --> 00:03:55,104
+Table prime is the map after the step.
+
+54
+00:03:55,284 --> 00:04:02,059
+Put computes a table containing x at zero, and the equality requires the next table to have
+that value.
+
+55
+00:04:02,239 --> 00:04:06,547
+This map operation is not itself an HTTP PUT request.
+
+56
+00:04:08,200 --> 00:04:12,954
+A modeled step can require a storage change and a reply record together.
+
+57
+00:04:13,134 --> 00:04:15,179
+All joins the requirements.
+
+58
+00:04:15,359 --> 00:04:21,609
+In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes
+true.
+
+59
+00:04:21,789 --> 00:04:24,740
+Satisfying only one line is insufficient.
+
+60
+00:04:24,920 --> 00:04:28,443
+All is not a sequence of separate requests in time.
+
+61
+00:04:30,100 --> 00:04:34,946
+Initialization says the next owner is none and the next acknowledged set is empty.
+
+62
+00:04:35,126 --> 00:04:40,304
+The prime is read as next, not as a derivative or a database quotation mark.
+
+63
+00:04:40,484 --> 00:04:44,317
+All joins the assignments into one starting-state condition.
+
+64
+00:04:44,497 --> 00:04:50,575
 An action describes an allowed relationship between the current snapshot and the next one;
 it is not a
 
-20
-00:01:38,455 --> 00:01:40,422
+65
+00:04:50,755 --> 00:04:52,722
 network call by itself.
 
-21
-00:01:42,100 --> 00:01:44,741
+66
+00:04:54,400 --> 00:04:56,808
+Double equals tests equality.
+
+67
+00:04:56,988 --> 00:05:01,056
+Message x equals message x, but does not equal message y.
+
+68
+00:05:01,236 --> 00:05:05,032
+Exclamation-mark equals tests the opposite relationship.
+
+69
+00:05:05,212 --> 00:05:07,910
+These operators return Boolean answers.
+
+70
+00:05:08,090 --> 00:05:15,154
+They do not assign a new value; next-state equations using a prime describe the state
+relation separately.
+
+71
+00:05:16,800 --> 00:05:20,729
+An action must say what stays unchanged as well as what changes.
+
+72
+00:05:20,909 --> 00:05:25,578
+Table prime equals table requires the next map to equal the current map.
+
+73
+00:05:25,758 --> 00:05:29,084
+A separate flag may change during the same action.
+
+74
+00:05:29,264 --> 00:05:35,643
+A failed attempt can therefore record that a race was lost while preserving all saved
+message entries.
+
+75
+00:05:37,300 --> 00:05:39,941
 Publish A can occur only when owner is none.
 
-22
-00:01:44,921 --> 00:01:46,926
+76
+00:05:40,121 --> 00:05:42,126
 That first line is the guard.
 
-23
-00:01:47,106 --> 00:01:51,546
+77
+00:05:42,306 --> 00:05:46,746
 The remaining lines make A the next owner and preserve the acknowledged set.
 
-24
-00:01:51,726 --> 00:01:58,372
+78
+00:05:46,926 --> 00:05:53,572
 In this miniature model the conditional storage operation is atomic: either this step is
 allowed or it is
 
-25
-00:01:58,552 --> 00:01:59,254
+79
+00:05:53,752 --> 00:05:54,454
 not.
 
-26
-00:01:59,434 --> 00:02:04,232
+80
+00:05:54,634 --> 00:05:59,432
 The full archived model expands the more detailed request and ETag sequence.
 
-27
-00:02:05,900 --> 00:02:11,654
+81
+00:06:01,100 --> 00:06:06,854
 The assignment acked next equals acked says publication does not acknowledge anyone yet.
 
-28
-00:02:11,834 --> 00:02:15,565
+82
+00:06:07,034 --> 00:06:10,765
 It is an explicit statement about what stays unchanged.
 
-29
-00:02:15,745 --> 00:02:22,272
+83
+00:06:10,945 --> 00:06:17,472
 When reading a larger action, account for every state variable: some change and some remain
 the same.
 
-30
-00:02:22,452 --> 00:02:28,483
+84
+00:06:17,652 --> 00:06:23,683
 An accidentally unconstrained or incorrectly updated variable can change what the model
 permits.
 
-31
-00:02:30,100 --> 00:02:35,076
+85
+00:06:25,300 --> 00:06:28,560
+Union combines set members without duplicates.
+
+86
+00:06:28,740 --> 00:06:33,338
+Suppose A has already been acknowledged and the next update includes A and B.
+
+87
+00:06:33,518 --> 00:06:37,720
+The union contains A and B, with A still appearing only once.
+
+88
+00:06:37,900 --> 00:06:44,081
+This is a calculated collection of observations; it is not an additional object-storage
+namespace.
+
+89
+00:06:45,700 --> 00:06:50,676
 The acknowledgement action requires owner to equal the writer being confirmed.
 
-32
-00:02:35,256 --> 00:02:39,023
+90
+00:06:50,856 --> 00:06:54,623
 It preserves owner and adds that writer to the acknowledged set.
 
-33
-00:02:39,203 --> 00:02:43,712
+91
+00:06:54,803 --> 00:06:59,312
 Separating publication and acknowledgement lets us ask about their order.
 
-34
-00:02:43,892 --> 00:02:50,176
+92
+00:06:59,492 --> 00:07:05,776
 The guard expresses the promise in this abstraction: a writer cannot be acknowledged merely
 because it
 
-35
-00:02:50,356 --> 00:02:53,044
+93
+00:07:05,956 --> 00:07:08,644
 requested a write or prepared a response.
 
-36
-00:02:54,700 --> 00:02:59,427
+94
+00:07:10,300 --> 00:07:13,033
+Nondet means nondeterministic choice.
+
+95
+00:07:13,213 --> 00:07:15,786
+One Of selects an allowed member of a set.
+
+96
+00:07:15,966 --> 00:07:19,226
+Here a path may choose writer A or writer B.
+
+97
+00:07:19,406 --> 00:07:22,421
+Other explored paths can make the other choice.
+
+98
+00:07:22,601 --> 00:07:28,327
+The expression does not give probabilities and does not guarantee that each writer will
+eventually get a
+
+99
+00:07:28,507 --> 00:07:29,161
+turn.
+
+100
+00:07:30,800 --> 00:07:33,045
+Any offers alternative actions.
+
+101
+00:07:33,225 --> 00:07:37,361
+One step can be a commit, and a later step can be a recovery.
+
+102
+00:07:37,541 --> 00:07:40,914
+A disabled action cannot supply a next state.
+
+103
+00:07:41,094 --> 00:07:47,850
+Compare this with all: all requires the entire group together, whereas any leaves
+alternatives open.
+
+104
+00:07:48,030 --> 00:07:52,599
+The real step definition supplies the actual action names and inputs.
+
+105
+00:07:54,200 --> 00:07:58,927
 The step rule allows either writer to try a publication or an acknowledgement.
 
-37
-00:02:59,607 --> 00:03:05,672
+106
+00:07:59,107 --> 00:08:05,172
 Nondeterminism means the model leaves the choice open so a simulator or checker can explore
 it.
 
-38
-00:03:05,852 --> 00:03:09,050
+107
+00:08:05,352 --> 00:08:08,550
 It does not mean the server must use randomness.
 
-39
-00:03:09,230 --> 00:03:12,149
+108
+00:08:08,730 --> 00:08:11,649
 A disabled action cannot advance the model.
 
-40
-00:03:12,329 --> 00:03:17,031
+109
+00:08:11,829 --> 00:08:16,531
 Different allowed choices create different interleavings of the writers' steps.
 
-41
-00:03:18,700 --> 00:03:20,271
+110
+00:08:18,200 --> 00:08:19,771
 Follow one trace.
 
-42
-00:03:20,451 --> 00:03:23,055
+111
+00:08:19,951 --> 00:08:22,555
 Initialization leaves the position empty.
 
-43
-00:03:23,235 --> 00:03:25,922
+112
+00:08:22,735 --> 00:08:25,422
 A publishes, so owner becomes A.
 
-44
-00:03:26,102 --> 00:03:28,961
+113
+00:08:25,602 --> 00:08:28,461
 B's successful-put action is now disabled.
 
-45
-00:03:29,141 --> 00:03:30,911
+114
+00:08:28,641 --> 00:08:30,411
 A can then be acknowledged.
 
-46
-00:03:31,091 --> 00:03:38,353
+115
+00:08:30,591 --> 00:08:37,853
 In the small model, failed network requests are not separate actions, so a disabled B put
 does not itself
 
-47
-00:03:38,533 --> 00:03:41,578
+116
+00:08:38,033 --> 00:08:41,078
 record a 412 or 503.
 
-48
-00:03:41,758 --> 00:03:45,395
+117
+00:08:41,258 --> 00:08:44,895
 The archived model contains those protocol details.
 
-49
-00:03:47,000 --> 00:03:50,917
+118
+00:08:46,500 --> 00:08:50,092
+This arrow connects one candidate to a calculation.
+
+119
+00:08:50,272 --> 00:08:57,788
+Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is
+smaller than
+
+120
+00:08:57,968 --> 00:08:58,572
+two.
+
+121
+00:08:58,752 --> 00:09:01,131
+Try zero and the result is true.
+
+122
+00:09:01,311 --> 00:09:03,515
+Try two and the result is false.
+
+123
+00:09:03,695 --> 00:09:08,349
+Collection operations use that same small calculation for each member.
+
+124
+00:09:10,000 --> 00:09:12,953
+For All asks the same question of every member.
+
+125
+00:09:13,133 --> 00:09:17,346
+For the set zero and one, ask whether each is smaller than two.
+
+126
+00:09:17,526 --> 00:09:20,187
+Both pass, so the result is true.
+
+127
+00:09:20,367 --> 00:09:25,387
+Replacing one with two introduces a failing member and makes the result false.
+
+128
+00:09:25,567 --> 00:09:31,128
+We will use this pattern to read a promise about all acknowledged messages or all live
+nodes.
+
+129
+00:09:32,800 --> 00:09:36,625
+An invariant is a promise about all states the model can reach.
+
+130
+00:09:36,805 --> 00:09:43,334
+If a client has been told that x was saved at zero, the required stored content must agree
+with that
+
+131
+00:09:43,514 --> 00:09:44,290
+promise.
+
+132
+00:09:44,470 --> 00:09:48,968
+A state where the acknowledged x has become a different saved message breaks it.
+
+133
+00:09:49,148 --> 00:09:53,110
+We will now read the edition’s exact formulas and assumptions.
+
+134
+00:09:54,800 --> 00:09:58,717
 Our invariant says every acknowledged writer is the stored owner.
 
-50
-00:03:51,097 --> 00:03:54,536
+135
+00:09:58,897 --> 00:10:02,336
 Forall reads as for every writer in the acknowledged set.
 
-51
-00:03:54,716 --> 00:03:59,180
+136
+00:10:02,516 --> 00:10:06,980
 The condition is checked after initialization and along explored steps.
 
-52
-00:03:59,360 --> 00:04:02,663
+137
+00:10:07,160 --> 00:10:10,463
 It is a safety property: it forbids a bad state.
 
-53
-00:04:02,843 --> 00:04:09,024
+138
+00:10:10,643 --> 00:10:16,824
 It does not promise that any writer will eventually succeed, which would be a different kind
 of requirement.
 
-54
-00:04:10,700 --> 00:04:16,638
+139
+00:10:18,500 --> 00:10:24,438
 At initialization nobody has been acknowledged, so the condition holds without testing a
 successful
 
-55
-00:04:16,818 --> 00:04:18,054
+140
+00:10:24,618 --> 00:10:25,854
 acknowledgement.
 
-56
-00:04:18,234 --> 00:04:23,055
+141
+00:10:26,034 --> 00:10:30,855
 A broken model that never enables ack could keep the invariant true forever.
 
-57
-00:04:23,235 --> 00:04:27,337
+142
+00:10:31,035 --> 00:10:35,137
 We therefore also ask whether an acknowledged state can be reached.
 
-58
-00:04:27,517 --> 00:04:33,847
+143
+00:10:35,317 --> 00:10:41,647
 This is a reachability question, and it prevents a reassuring result from coming only from
 an uninteresting
 
-59
-00:04:34,027 --> 00:04:34,763
+144
+00:10:41,827 --> 00:10:42,563
 model.
 
-60
-00:04:36,400 --> 00:04:42,086
+145
+00:10:44,200 --> 00:10:49,453
+A run block describes a particular test, rather than every possible execution.
+
+146
+00:10:49,633 --> 00:10:51,679
+Then sequences its steps.
+
+147
+00:10:51,859 --> 00:10:57,570
+This teaching path initializes, saves x with writer A, and recovers writer B.
+
+148
+00:10:57,750 --> 00:11:01,943
+The genuine tests use their actual action names and parameters.
+
+149
+00:11:02,123 --> 00:11:06,991
+One successful run does not establish the invariant for every allowed path.
+
+150
+00:11:08,600 --> 00:11:12,179
+Expect attaches an observation to a concrete path.
+
+151
+00:11:12,359 --> 00:11:17,543
+After saving a message, this teaching test asks whether position zero is present.
+
+152
+00:11:17,723 --> 00:11:21,308
+The question must be true at that point for the test to pass.
+
+153
+00:11:21,488 --> 00:11:27,333
+It does not silently add a missing action or change storage to make the observation true.
+
+154
+00:11:29,000 --> 00:11:32,801
+A witness asks whether an interesting scenario is reachable.
+
+155
+00:11:32,981 --> 00:11:40,108
+To find a lost race, the model can claim that no race has been lost, then seek a path making
+that claim
+
+156
+00:11:40,288 --> 00:11:41,150
+false.
+
+157
+00:11:41,330 --> 00:11:46,234
+A failure of that intentionally restrictive claim supplies the wanted example.
+
+158
+00:11:46,414 --> 00:11:50,935
+It is different from breaking the safety promise protecting acknowledged work.
+
+159
+00:11:52,600 --> 00:11:58,286
 The local success test explicitly publishes and acknowledges A, then checks the invariant.
 
-61
-00:04:42,266 --> 00:04:48,352
+160
+00:11:58,466 --> 00:12:04,552
 The archived specs also use inverted witness conditions: for example, no lost race yet.
 
-62
-00:04:48,532 --> 00:04:54,211
+161
+00:12:04,732 --> 00:12:10,411
 A reported violation of that particular condition demonstrates a lost race was reached.
 
-63
-00:04:54,391 --> 00:04:58,835
+162
+00:12:10,591 --> 00:12:15,035
 That is expected witness success, not necessarily a protocol bug.
 
-64
-00:04:59,015 --> 00:05:02,190
+163
+00:12:15,215 --> 00:12:18,390
 Read the condition before interpreting a failure banner.
 
-65
-00:05:03,800 --> 00:05:08,698
+164
+00:12:20,000 --> 00:12:23,616
+Simulation runs concrete allowed paths through the model.
+
+165
+00:12:23,796 --> 00:12:28,965
+One sample may let writer A publish first; another may let B go first.
+
+166
+00:12:29,145 --> 00:12:31,867
+A sampled bad state can reveal a problem.
+
+167
+00:12:32,047 --> 00:12:37,230
+Finding no bad state in those samples does not establish every possible path.
+
+168
+00:12:37,410 --> 00:12:42,502
+These two paths are illustrations of the method, not newly reported checker runs.
+
+169
+00:12:44,200 --> 00:12:50,451
+A model checker analyzes permitted transitions rather than only the paths a simulation
+happened to sample.
+
+170
+00:12:50,631 --> 00:12:55,472
+Bounded verification asks the stated question through a chosen number of steps.
+
+171
+00:12:55,652 --> 00:13:00,940
+A finished no-violation result at depth two does not make a claim about step three.
+
+172
+00:13:01,120 --> 00:13:05,952
+The actual report must also name the model revision and its input domains.
+
+173
+00:13:07,600 --> 00:13:12,143
+Type checking checks whether expressions use compatible kinds of value.
+
+174
+00:13:12,323 --> 00:13:17,762
+A text owner can hold writer A, but assigning the integer seven is a type mismatch.
+
+175
+00:13:17,942 --> 00:13:21,323
+Passing that check does not establish the ordering promise.
+
+176
+00:13:21,503 --> 00:13:28,370
+A perfectly well-typed action could still acknowledge a writer before storage, which
+requires a behavioral
+
+177
+00:13:28,550 --> 00:13:29,876
+check to detect.
+
+178
+00:13:31,500 --> 00:13:36,398
 Quint run samples traces and can find an invariant violation quickly.
 
-66
-00:05:08,878 --> 00:05:14,386
+179
+00:13:36,578 --> 00:13:42,086
 No violation in those samples is useful evidence, not proof about every path.
 
-67
-00:05:14,566 --> 00:05:20,291
+180
+00:13:42,266 --> 00:13:47,991
 Quint verify uses a model checker to check the stated model over a bounded number of steps.
 
-68
-00:05:20,471 --> 00:05:23,425
+181
+00:13:48,171 --> 00:13:51,125
 Record both the finite domains and the depth.
 
-69
-00:05:23,605 --> 00:05:28,415
+182
+00:13:51,305 --> 00:13:56,115
 Type checking only establishes that the specification is well formed and typed.
 
-70
-00:05:30,100 --> 00:05:35,840
+183
+00:13:57,800 --> 00:14:03,540
 This bad acknowledgement action preserves the stored owner but adds a writer without
 checking publication.
 
-71
-00:05:36,020 --> 00:05:38,970
+184
+00:14:03,720 --> 00:14:06,670
 It is a deliberate mutation of the teaching model.
 
-72
-00:05:39,150 --> 00:05:43,160
+185
+00:14:06,850 --> 00:14:10,860
 From initialization it can acknowledge A while owner is still none.
 
-73
-00:05:43,340 --> 00:05:45,819
+186
+00:14:11,040 --> 00:14:13,519
 Our invariant should reject that state.
 
-74
-00:05:45,999 --> 00:05:51,228
+187
+00:14:13,699 --> 00:14:18,928
 This checks whether the property can detect the exact ordering error we intended to forbid.
 
-75
-00:05:52,900 --> 00:05:59,481
+188
+00:14:20,600 --> 00:14:27,181
 For the mutation, the broken story is short: the position starts empty, then A is
 acknowledged anyway.
 
-76
-00:05:59,661 --> 00:06:01,692
+189
+00:14:27,361 --> 00:14:29,392
 Compare that with the good trace.
 
-77
-00:06:01,872 --> 00:06:06,566
+190
+00:14:29,572 --> 00:14:34,266
 The important fact is the state change, not the length of the tool's output.
 
-78
-00:06:06,746 --> 00:06:13,391
+191
+00:14:34,446 --> 00:14:41,091
 The included commands reproduce a simulator counterexample and the deterministic mutation
 test; their
 
-79
-00:06:13,571 --> 00:06:17,940
+192
+00:14:41,271 --> 00:14:45,640
 recorded results are separate from the archived model-checking reports.
 
-80
-00:06:19,600 --> 00:06:27,289
+193
+00:14:47,300 --> 00:14:54,989
 The r6 Epilogue model has object kinds, per-server phases, observed ETags, and counter
 margins.
 
-81
-00:06:27,469 --> 00:06:35,681
+194
+00:14:55,169 --> 00:15:03,381
 It models conditional writes, reads after 412, retries, crashes, restart, and compaction.
 
-82
-00:06:35,861 --> 00:06:42,131
+195
+00:15:03,561 --> 00:15:09,831
 Its acknowledged-durable invariant checks the writer, bytes, and ETag, with a tombstone
 case.
 
-83
-00:06:42,311 --> 00:06:48,713
+196
+00:15:10,011 --> 00:15:16,413
 Follow that exact rule instead of transferring the tiny owner invariant directly to the full
 protocol.
 
-84
-00:06:50,400 --> 00:06:54,583
+197
+00:15:18,100 --> 00:15:22,283
 The archived gap log records a subtle ETag interleaving.
 
-85
-00:06:54,763 --> 00:07:01,676
+198
+00:15:22,463 --> 00:15:29,376
 A writer reads an empty sentinel, another publishes bytes with the same empty-reference
 ETag, and the first
 
-86
-00:07:01,856 --> 00:07:05,495
+199
+00:15:29,556 --> 00:15:33,195
 writer's If Match can overwrite that in-progress object.
 
-87
-00:07:05,675 --> 00:07:10,310
+200
+00:15:33,375 --> 00:15:38,010
 The archive distinguishes this witness from its acknowledged-commit invariant.
 
-88
-00:07:10,490 --> 00:07:16,656
+201
+00:15:38,190 --> 00:15:44,356
 Treat it as a revision-specific modeling observation and inspect the stated assumptions
 before making a
 
-89
-00:07:16,836 --> 00:07:18,688
+202
+00:15:44,536 --> 00:15:46,388
 broader protocol claim.
 
-90
-00:07:20,300 --> 00:07:28,048
+203
+00:15:48,000 --> 00:15:55,748
 The Timeline model represents two servers, two Flows, small request domains, and a two-batch
 non-durable
 
-91
-00:07:28,228 --> 00:07:29,168
+204
+00:15:55,928 --> 00:15:56,868
 pipeline.
 
-92
-00:07:29,348 --> 00:07:36,969
+205
+00:15:57,048 --> 00:16:04,669
 It checks viewpoint preparation, ordered publication, answers, crash, and recovery at that
 abstraction
 
-93
-00:07:37,149 --> 00:07:37,816
+206
+00:16:04,849 --> 00:16:05,516
 level.
 
-94
-00:07:37,996 --> 00:07:42,583
+207
+00:16:05,696 --> 00:16:10,283
 Its acknowledgement invariant relates reported success to published history.
 
-95
-00:07:42,763 --> 00:07:49,326
+208
+00:16:10,463 --> 00:16:17,026
 The archived bounded check reaches five steps; longer sampled traces exercise deeper
 behavior.
 
-96
-00:07:49,506 --> 00:07:53,830
+209
+00:16:17,206 --> 00:16:21,530
 Neither result should silently become an unbounded server guarantee.
 
-97
-00:07:55,500 --> 00:08:03,127
+210
+00:16:23,200 --> 00:16:30,827
 The Heap model keeps a small fixed graph and tracks reservations, revisions, retention,
 sweeping, promotion,
 
-98
-00:08:03,307 --> 00:08:04,368
+211
+00:16:31,007 --> 00:16:32,068
 and signs.
 
-99
-00:08:04,548 --> 00:08:10,055
+212
+00:16:32,248 --> 00:16:37,755
 The archived mutation checks include deleting young before an old copy exists.
 
-100
-00:08:10,235 --> 00:08:16,365
+213
+00:16:37,935 --> 00:16:44,065
 That breaks a safety condition because a still-needed allocation can disappear from both
 generations.
 
-101
-00:08:16,545 --> 00:08:23,152
+214
+00:16:44,245 --> 00:16:50,852
 The model makes the ordering explicit, while its assumptions and unmodeled reclamation work
 remain part of
 
-102
-00:08:23,332 --> 00:08:24,195
+215
+00:16:51,032 --> 00:16:51,895
 the review.
 
-103
-00:08:25,800 --> 00:08:30,027
+216
+00:16:53,500 --> 00:16:57,727
 Quint Connect does not automatically prove the server implements the model.
 
-104
-00:08:30,207 --> 00:08:37,617
+217
+00:16:57,907 --> 00:17:05,317
 The r6 adapter maps each Epilogue action to the Rust sequence-write machine and compares
 modeled object and
 
-105
-00:08:37,797 --> 00:08:42,271
+218
+00:17:05,497 --> 00:17:09,971
 server state, acknowledgements, and responses after each step.
 
-106
-00:08:42,451 --> 00:08:45,206
+219
+00:17:10,151 --> 00:17:12,906
 The driver simulates bucket responses.
 
-107
-00:08:45,386 --> 00:08:52,009
+220
+00:17:13,086 --> 00:17:19,709
 Review that mapping and simulation boundary, because the adapter decides which
 implementation behavior is
 
-108
-00:08:52,189 --> 00:08:53,941
+221
+00:17:19,889 --> 00:17:21,641
 actually exercised.
 
-109
-00:08:55,600 --> 00:09:03,196
+222
+00:17:23,300 --> 00:17:30,896
 The r6 report records Quint zero point thirty-three point one and Apalache zero point sixty-
 two point four.
 
-110
-00:09:03,376 --> 00:09:10,509
+223
+00:17:31,076 --> 00:17:38,209
 Its bounded no-violation horizons are six steps for Epilogue, five for Timeline, and six for
 Heap.
 
-111
-00:09:10,689 --> 00:09:15,547
+224
+00:17:38,389 --> 00:17:43,247
 It separately reports longer simulations and expected witness violations.
 
-112
-00:09:15,727 --> 00:09:17,716
+225
+00:17:43,427 --> 00:17:45,416
 These are archived results.
 
-113
-00:09:17,896 --> 00:09:24,566
+226
+00:17:45,596 --> 00:17:52,266
 Our new miniature example has its own local type checks, trace tests, and simulator runs.
 
-114
-00:09:26,200 --> 00:09:29,746
+227
+00:17:53,900 --> 00:17:57,446
 Start with one promise you recognize from basinsync.
 
-115
-00:09:29,926 --> 00:09:35,840
+228
+00:17:57,626 --> 00:18:03,540
 Find the state that represents it, the actions that can change that state, and the invariant
 that should
 
-116
-00:09:36,020 --> 00:09:36,950
+229
+00:18:03,720 --> 00:18:04,650
 protect it.
 
-117
-00:09:37,130 --> 00:09:41,869
+230
+00:18:04,830 --> 00:18:09,569
 Check witnesses, mutation results, and the limits of the exploration.
 
-118
-00:09:42,049 --> 00:09:44,132
+231
+00:18:09,749 --> 00:18:11,832
 Finally inspect the adapter.
 
-119
-00:09:44,312 --> 00:09:52,345
+232
+00:18:12,012 --> 00:18:20,045
 Together, CDDL, Kani, Quint, and integration tests answer different questions about the same
 system.
 
-120
-00:09:54,000 --> 00:09:57,487
+233
+00:18:21,700 --> 00:18:24,418
+Pure val gives a name to a fixed value.
+
+234
+00:18:24,598 --> 00:18:29,142
+In this small example, ACTORS contains two names, A and B.
+
+235
+00:18:29,322 --> 00:18:33,703
+The set does not change when a message is saved or a server restarts.
+
+236
+00:18:33,883 --> 00:18:40,745
+The real model chooses its own actor names and limits; a small actor set is a modeling
+choice, not a limit
+
+237
+00:18:40,925 --> 00:18:42,683
+on the production service.
+
+238
+00:18:44,300 --> 00:18:47,787
 This is the complete runnable teaching model used earlier.
 
-121
-00:09:57,667 --> 00:10:04,859
+239
+00:18:47,967 --> 00:18:55,159
 Publish requires an empty owner, ack requires the same owner, and durable quantifies over
 every acknowledged
 
-122
-00:10:05,039 --> 00:10:05,834
+240
+00:18:55,339 --> 00:18:56,134
 writer.
 
-123
-00:10:06,014 --> 00:10:09,443
+241
+00:18:56,314 --> 00:18:59,743
 The deliberately bad acknowledgment drops the owner guard.
 
-124
-00:10:09,623 --> 00:10:15,153
+242
+00:18:59,923 --> 00:19:05,453
 The two run tests exercise the successful path and the expected mutation failure.
 
-125
-00:10:15,333 --> 00:10:22,572
+243
+00:19:05,633 --> 00:19:12,872
 The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery
 machinery.
 
-126
-00:10:24,200 --> 00:10:26,260
+244
+00:19:14,500 --> 00:19:16,560
 Continue the same definition.
 
-127
-00:10:26,440 --> 00:10:30,088
+245
+00:19:16,740 --> 00:19:20,388
 The next-state assignments here update owner, acked.
 
-128
-00:10:30,268 --> 00:10:36,752
+246
+00:19:20,568 --> 00:19:27,052
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
-129
-00:10:36,932 --> 00:10:37,784
+247
+00:19:27,232 --> 00:19:28,084
 state.
 
-130
-00:10:37,964 --> 00:10:42,009
+248
+00:19:28,264 --> 00:19:32,309
 Follow these assignments together with the guard on the preceding slide.
 
-131
-00:10:42,189 --> 00:10:49,428
+249
+00:19:32,489 --> 00:19:39,728
 The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery
 machinery.
 
-132
-00:10:51,100 --> 00:10:53,160
+250
+00:19:41,400 --> 00:19:43,936
+Not reverses a yes-or-no answer.
+
+251
+00:19:44,116 --> 00:19:47,186
+If the key is present, not present is false.
+
+252
+00:19:47,366 --> 00:19:50,459
+If the key is missing, not present is true.
+
+253
+00:19:50,639 --> 00:19:54,789
+A create-only condition can use this to demand an unused key.
+
+254
+00:19:54,969 --> 00:19:59,917
+The actual action still needs to express how the modeled write changes the store.
+
+255
+00:20:01,600 --> 00:20:03,660
 Continue the same definition.
 
-133
-00:10:53,340 --> 00:10:56,988
+256
+00:20:03,840 --> 00:20:07,488
 The next-state assignments here update owner, acked.
 
-134
-00:10:57,168 --> 00:11:03,652
+257
+00:20:07,668 --> 00:20:14,152
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
-135
-00:11:03,832 --> 00:11:04,684
+258
+00:20:14,332 --> 00:20:15,184
 state.
 
-136
-00:11:04,864 --> 00:11:08,909
+259
+00:20:15,364 --> 00:20:19,409
 Follow these assignments together with the guard on the preceding slide.
 
-137
-00:11:09,089 --> 00:11:16,328
+260
+00:20:19,589 --> 00:20:26,828
 The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery
 machinery.
