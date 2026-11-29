@@ -1,0 +1,191 @@
+Kani: ordered integer encodings across rebuilds
+Locally synthesized narration; archived verification results are identified as archived, not rerun.
+
+1 · Read the actual source
+Kani turns a small Rust program, called a proof harness, into a question about every allowed input. An assumption restricts which inputs count. An assertion states what must then hold. A bound limits input size or loop expansion. This video walks through the actual harnesses for one group of basinsync codecs. The introductory Kani lesson explains the solver and counterexamples.
+
+1 · Read the actual source
+Square brackets describe arrays or slices. An array such as u eight semicolon eight has room for eight bytes. A slice up to len uses only the selected prefix. Ok means a successful result; if let Ok checks only successful decodings. Unwrap requires success and panics otherwise. A generic constant N chooses a fixed buffer bound. The unwind annotation limits loop expansion, and incomplete unwinding does not establish the claim. Bitwise operators inspect or complement encoded bits. Mem forget deliberately skips destruction of a temporary value; any skipped destructor is outside that harness claim. Allocation-free cores avoid heap allocation, so their wrapper behavior needs separate review.
+
+1 · Read the actual source
+A round trip asks whether decoding an encoded number recovers the number. Canonicality asks whether every accepted spelling re-encodes to exactly itself. Order asks whether sorting encoded bytes agrees with comparing the original numbers. Diffuse16 has a different key-layout purpose and is not given the Lexidecimal ordering claim. The source shows whether a proof covers fixed-width integers, or bounded digit strings that can represent larger magnitudes.
+
+2 · 261121-claude-core
+These imports, constants, and module declarations identify the actual codec implementation under test. A constant used as an input limit is part of the proof claim. Different cleanroom branches implement different functions even when they prove similarly named properties.
+
+2 · 261121-claude-core
+This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.
+
+2 · 261121-claude-core
+This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.
+
+2 · 261121-claude-core
+This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.
+
+2 · 261121-claude-core
+This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.
+
+2 · 261121-claude-core
+This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 26.
+
+2 · 261121-claude-core
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 26.
+
+2 · 261121-claude-core
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 26.
+
+2 · 261121-claude-core
+Continue the same source definition. Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 26. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261121-claude-core
+Comparing the encodings must give the same ordering as comparing the original integers. The integer width in the source is the proof domain, not an arbitrary-precision ordering proof. This harness sets the loop-expansion limit to 6.
+
+2 · 261121-claude-core
+This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 26.
+
+2 · 261121-claude-core
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 26.
+
+2 · 261121-claude-core
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 26.
+
+2 · 261121-claude-core
+Continue the same source definition. Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 26. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261121-claude-core
+This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.
+
+2 · 261121-claude-r2
+These imports, constants, and module declarations identify the actual codec implementation under test. A constant used as an input limit is part of the proof claim. Different cleanroom branches implement different functions even when they prove similarly named properties.
+
+2 · 261121-claude-r2
+This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.
+
+2 · 261121-claude-r2
+This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.
+
+2 · 261121-claude-r2
+This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 12.
+
+2 · 261121-claude-r2
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 20.
+
+2 · 261121-claude-r2
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 20.
+
+2 · 261121-claude-r2
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 26.
+
+2 · 261121-claude-r2
+The size prefix describes the payload width. This checks its predicted length and permitted alphabet, including the sign-dependent prefix markers. This harness sets the loop-expansion limit to 20.
+
+2 · 261121-claude-r2
+This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 12.
+
+2 · 261121-claude-r2
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 12.
+
+2 · 261121-claude-r2
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 12.
+
+2 · 261122-claude-r3
+These imports, constants, and module declarations identify the actual codec implementation under test. A constant used as an input limit is part of the proof claim. Different cleanroom branches implement different functions even when they prove similarly named properties.
+
+2 · 261122-claude-r3
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 18.
+
+2 · 261122-claude-r3
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 10.
+
+2 · 261122-claude-r3
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 10.
+
+2 · 261122-claude-r3
+Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.
+
+2 · 261122-claude-r3
+A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 10.
+
+2 · 261122-claude-r3
+The size prefix describes the payload width. This checks its predicted length and permitted alphabet, including the sign-dependent prefix markers. This harness sets the loop-expansion limit to 18.
+
+2 · 261122-claude-r3
+Continue the same source definition. The size prefix describes the payload width. This checks its predicted length and permitted alphabet, including the sign-dependent prefix markers. This harness sets the loop-expansion limit to 18. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261122-claude-r3
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 18.
+
+2 · 261122-claude-r3
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 10.
+
+2 · 261122-claude-r3
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 10.
+
+2 · 261122-claude-r3
+Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.
+
+2 · 261123-claude-codec1
+These imports, constants, and module declarations identify the actual codec implementation under test. A constant used as an input limit is part of the proof claim. Different cleanroom branches implement different functions even when they prove similarly named properties.
+
+2 · 261123-claude-codec1
+This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.
+
+2 · 261123-claude-codec1
+This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 12.
+
+2 · 261123-claude-codec1
+The size prefix describes the payload width. This checks its predicted length and permitted alphabet, including the sign-dependent prefix markers. This harness sets the loop-expansion limit to 18.
+
+2 · 261123-claude-codec1
+Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.
+
+2 · 261123-claude-codec1
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 34.
+
+2 · 261123-claude-codec1
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 34.
+
+2 · 261123-claude-codec1
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 36.
+
+2 · 261123-claude-codec1
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 14.
+
+2 · 261123-claude-codec1
+Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.
+
+2 · 261123-claude-codec1
+Comparing the encodings must give the same ordering as comparing the original integers. The integer width in the source is the proof domain, not an arbitrary-precision ordering proof. This harness sets the loop-expansion limit to 34.
+
+2 · 261123-claude-codec1
+This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 12.
+
+2 · 261123-claude-codec1
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 34.
+
+2 · 261123-claude-codec1
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 34.
+
+2 · 261123-claude-r4
+These imports, constants, and module declarations identify the actual codec implementation under test. A constant used as an input limit is part of the proof claim. Different cleanroom branches implement different functions even when they prove similarly named properties.
+
+2 · 261123-claude-r4
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 18.
+
+2 · 261123-claude-r4
+This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 10.
+
+2 · 261123-claude-r4
+Comparing the encodings must give the same ordering as comparing the original integers. The integer width in the source is the proof domain, not an arbitrary-precision ordering proof. This harness sets the loop-expansion limit to 10.
+
+2 · 261123-claude-r4
+Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.
+
+2 · 261123-claude-r4
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 18.
+
+2 · 261123-claude-r4
+This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 10.
+
+3 · Evidence and review
+The coverage index links every harness to its exact branch and slides. Bounds and implementations differ across rebuilds, so similar names do not transfer a proof between branches. Archived run reports are historical evidence only. This update does not rerun Kani. Check the reported tool version, result, unwind completion, and timeout for the specific harness you intend to rely on.

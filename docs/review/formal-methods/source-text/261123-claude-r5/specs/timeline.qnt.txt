@@ -1,0 +1,383 @@
+// -*- mode: Bluespec; -*-
+//
+// Basin Timeline: racing writers, ordered publication, and recovery.
+//
+// Sources (docs/ only):
+//   docs/basin-timeline.md
+//   docs/diy/0zg1/261023-basin-timeline-race/README.md
+//   docs/epilogue-protocol.md (check order, reply only once prefix durable)
+//   docs/turso-state.md (physical.parent: predecessor event digest)
+//   docs/glossary/{conditional-write,milestone,differential-event}.md
+//
+// Model summary
+//   * The durable Timeline maps Milestones 1.. to DifferentialEvents.  An
+//     event carries the commitflow entries of one batch (flow, viewpoint,
+//     request id), its writer, an abstract identity standing for the SHA-384
+//     of its complete event EnvBuf, and `parent`, the identity of the
+//     predecessor event (0 = null at Milestone 1).  Identities are unique
+//     integers: we model the digest as collision-free, which is all the
+//     protocol relies on.
+//   * Each server has a materialized view (Milestone, last event identity,
+//     per-Flow next Viewpoint), an admission queue, and a pipeline of at most
+//     two prepared batches.  Only the head batch's conditional PUT is ever in
+//     progress ("complete one conditional PUT before starting the next").
+//   * Preparing from a drained pipeline requires a fresh probe of the next
+//     Milestone (catching up if it exists).  Batches prepared behind an
+//     unpublished one need no probe.  Viewpoints are validated against the
+//     prefix that includes earlier prepared batches.
+//   * Conditional creation at an occupied Milestone loses the race: the server
+//     fails its unpublished batches and all queued requests, then exits.  It may
+//     restart, recovering by replaying the durable Timeline.
+//   * Sentinels, tombstones, ETag postconditions and margins are modelled in
+//     epilogue.qnt; here every conditional PUT either creates or loses.
+//
+// Model-based testing: named parameterless actions in `step`; nondets bound in
+// the wrapper and passed to `*Impl`.  The `ghost` variable is bookkeeping.
+
+module timeline {
+  // ---------------------------------------------------------------- constants
+  pure val SERVERS = Set("s1", "s2")
+  pure val FLOWS = Set("f1", "f2")
+  pure val MAX_MILESTONE = 3
+  pure val MILESTONES = 1.to(MAX_MILESTONE)
+  pure val MAX_VP = 2           // client-chosen viewpoints range over 0..MAX_VP
+  pure val MAX_REQS = 5         // total client requests in a run
+  pure val BATCH_MAX = 2        // BASINSYNC_BATCH_MAX (shrunk)
+  pure val PIPELINE_MAX = 2     // at most two batches between prepare and durable
+  pure val QUEUE_MAX = 2        // admission bound (shrunk)
+  pure val NULL_ID = 0
+
+  // -------------------------------------------------------------------- types
+  type Commit = { req: int, flow: str, vp: int }
+  type Req = { req: int, flow: str, vp: int }
+  type Batch = {
+    id: int,             // identity (abstract digest) of the event it will become
+    milestone: int,
+    parent: int,         // identity of the predecessor event
+    commits: List[Commit],
+    rejects: Set[int],   // 409s whose reply waits for this batch's prefix
+  }
+  type Event = { id: int, parent: int, writer: str, commits: List[Commit] }
+  type View = { milestone: int, lastId: int, flowNext: str -> int }
+  // code: 201 committed, 409 viewpoint mismatch, 500 publication failed
+  // (race lost), 503 stopped (outcome unknown)
+  type Response = { code: int, server: str }
+
+  type Ghost = {
+    requests: int -> Req,
+    lost: Set[str],
+    restarted: Set[str],
+    maxPipeline: int,
+    probeTail: str -> int,  // durable tail observed by the server's last probe
+    basis: str -> int,      // probeTail backing the current pipeline (MAX+1 if none)
+    staleLoss: bool,        // lost a race that began before the backing probe
+  }
+
+  // ---------------------------------------------------------------- state
+  var timeline: int -> Event
+  var alive: str -> bool
+  var view: str -> View
+  var pipeline: str -> List[Batch]
+  var queue: str -> List[Req]
+  var probed: str -> bool
+  var nextReq: int
+  var nextId: int
+  var responses: int -> Response
+  var ghost: Ghost
+
+  // ---------------------------------------------------------------- helpers
+  pure val EMPTY_VIEW: View = { milestone: 0, lastId: NULL_ID, flowNext: FLOWS.mapBy(_ => 0) }
+
+  pure def applyCommits(fn: str -> int, cs: List[Commit]): str -> int =
+    cs.foldl(fn, (acc, c) => acc.set(c.flow, c.vp + 1))
+
+  pure def applyEvent(v: View, m: int, e: Event): View =
+    { milestone: m, lastId: e.id, flowNext: applyCommits(v.flowNext, e.commits) }
+
+  // Ordered replay of the durable Timeline through Milestone `upTo`.
+  def replayTL(upTo: int): View =
+    range(1, MAX_MILESTONE + 1).foldl(EMPTY_VIEW, (v, m) =>
+      if (m <= upTo and timeline.keys().contains(m)) applyEvent(v, m, timeline.get(m)) else v)
+
+  def durableTail: int = timeline.keys().size()
+
+  // Expected next viewpoint per flow over the prefix including prepared
+  // batches.
+  def expectedNext(s: str): str -> int =
+    pipeline.get(s).foldl(view.get(s).flowNext, (fn, b) => applyCommits(fn, b.commits))
+
+  def lastPreparedMilestone(s: str): int =
+    if (pipeline.get(s).length() == 0) view.get(s).milestone
+    else pipeline.get(s)[pipeline.get(s).length() - 1].milestone
+
+  def lastPreparedId(s: str): int =
+    if (pipeline.get(s).length() == 0) view.get(s).lastId
+    else pipeline.get(s)[pipeline.get(s).length() - 1].id
+
+  pure def hasReq(cs: List[Commit], r: int): bool = cs.foldl(false, (a, c) => a or c.req == r)
+
+  // Responses for every request a server holds (pipeline + queue).
+  def heldReqs(s: str): Set[int] =
+    pipeline.get(s).foldl(Set(), (acc, b) =>
+      acc.union(b.rejects).union(b.commits.foldl(Set(), (a2, c) => a2.union(Set(c.req)))))
+    .union(queue.get(s).foldl(Set(), (acc, r) => acc.union(Set(r.req))))
+
+  pure def respondAll(rs: int -> Response, reqs: Set[int], resp: Response): int -> Response =
+    reqs.fold(rs, (acc, r) => acc.put(r, resp))
+
+  // ---------------------------------------------------------------- init
+  action init = all {
+    timeline' = Map(),
+    alive' = SERVERS.mapBy(_ => true),
+    view' = SERVERS.mapBy(_ => EMPTY_VIEW),
+    pipeline' = SERVERS.mapBy(_ => List()),
+    queue' = SERVERS.mapBy(_ => List()),
+    probed' = SERVERS.mapBy(_ => false),
+    nextReq' = 1,
+    nextId' = 1,
+    responses' = Map(),
+    ghost' = { requests: Map(), lost: Set(), restarted: Set(), maxPipeline: 0,
+               probeTail: SERVERS.mapBy(_ => 0), basis: SERVERS.mapBy(_ => 0),
+               staleLoss: false },
+  }
+
+  // ---------------------------------------------------------------- actions
+  // A client submits PUT /api/v0/epilogue {flow, viewpoint}; content checks
+  // (400/422) pass and the request is admitted to the queue.
+  action submitImpl(s: str, f: str, vp: int): bool = all {
+    alive.get(s),
+    nextReq <= MAX_REQS,
+    queue.get(s).length() < QUEUE_MAX,
+    val r = { req: nextReq, flow: f, vp: vp }
+    all {
+      queue' = queue.set(s, queue.get(s).append(r)),
+      nextReq' = nextReq + 1,
+      ghost' = { ...ghost, requests: ghost.requests.put(nextReq, r) },
+    },
+    timeline' = timeline, alive' = alive, view' = view, pipeline' = pipeline,
+    probed' = probed, nextId' = nextId, responses' = responses,
+  }
+
+  // Probe the next Milestone from a drained pipeline; catch up (ingest other
+  // writers' events) only when it exists.  Ingestion happens only here, so
+  // only from a drained pipeline.
+  action probeImpl(s: str): bool = all {
+    alive.get(s),
+    pipeline.get(s).length() == 0,
+    not(probed.get(s)),
+    view' = if (timeline.keys().contains(view.get(s).milestone + 1))
+              view.set(s, replayTL(durableTail))
+            else view,
+    probed' = probed.set(s, true),
+    ghost' = { ...ghost, probeTail: ghost.probeTail.set(s, durableTail) },
+    timeline' = timeline, alive' = alive, pipeline' = pipeline, queue' = queue,
+    nextReq' = nextReq, nextId' = nextId, responses' = responses,
+  }
+
+  // Close a batch of the first k queued requests and prepare it at the next
+  // Milestone after the last prepared one.  Viewpoints are validated against
+  // the prefix including earlier prepared batches and earlier requests of this
+  // batch.  Requests failing the check get 409 once their prefix is durable:
+  // they ride on this batch, or, if it would be empty, on the last prepared
+  // batch, or are answered at once when the pipeline is drained (see GAPS).
+  action prepareImpl(s: str, k: int): bool = {
+    val p = pipeline.get(s)
+    val q = queue.get(s)
+    val taken = q.slice(0, k)
+    val res = taken.foldl({ fn: expectedNext(s), commits: List(), rejects: Set() },
+      (acc, r) =>
+        if (acc.fn.get(r.flow) == r.vp)
+          { ...acc, fn: acc.fn.set(r.flow, r.vp + 1),
+            commits: acc.commits.append({ req: r.req, flow: r.flow, vp: r.vp }) }
+        else { ...acc, rejects: acc.rejects.union(Set(r.req)) })
+    val m = lastPreparedMilestone(s) + 1
+    val b = { id: nextId, milestone: m, parent: lastPreparedId(s),
+              commits: res.commits, rejects: res.rejects }
+    all {
+      alive.get(s),
+      k >= 1, k <= BATCH_MAX, k <= q.length(),
+      p.length() < PIPELINE_MAX,
+      // probe-before-prepare from a drained pipeline
+      p.length() > 0 or probed.get(s),
+      queue' = queue.set(s, q.slice(k, q.length())),
+      probed' = probed.set(s, false),
+      if (res.commits.length() > 0) all {
+        m <= MAX_MILESTONE,
+        pipeline' = pipeline.set(s, p.append(b)),
+        nextId' = nextId + 1,
+        responses' = responses,
+        ghost' = { ...ghost,
+          maxPipeline: if (p.length() + 1 > ghost.maxPipeline) p.length() + 1 else ghost.maxPipeline,
+          basis: if (p.length() > 0) ghost.basis
+                 else ghost.basis.set(s, if (probed.get(s)) ghost.probeTail.get(s) else MAX_MILESTONE + 1),
+        },
+      } else if (p.length() > 0) all {
+        val lastB = p[p.length() - 1]
+        pipeline' = pipeline.set(s, p.replaceAt(p.length() - 1,
+                      { ...lastB, rejects: lastB.rejects.union(res.rejects) })),
+        nextId' = nextId,
+        responses' = responses,
+        ghost' = ghost,
+      } else all {
+        pipeline' = pipeline,
+        nextId' = nextId,
+        responses' = respondAll(responses, res.rejects, { code: 409, server: s }),
+        ghost' = ghost,
+      },
+      timeline' = timeline, alive' = alive, view' = view, nextReq' = nextReq,
+    }
+  }
+
+  // Conditional PUT (If-None-Match: *) of the head batch at its Milestone.
+  // Success: durable; acknowledge (all predecessors are already durable since
+  // publication is strictly in pipeline order).  Failure: lose the race.
+  action publishImpl(s: str): bool = {
+    val p = pipeline.get(s)
+    val b = p[0]
+    all {
+      alive.get(s),
+      p.length() > 0,
+      if (not(timeline.keys().contains(b.milestone))) {
+        val e = { id: b.id, parent: b.parent, writer: s, commits: b.commits }
+        all {
+          timeline' = timeline.put(b.milestone, e),
+          view' = view.set(s, applyEvent(view.get(s), b.milestone, e)),
+          pipeline' = pipeline.set(s, p.slice(1, p.length())),
+          responses' = respondAll(
+            respondAll(responses, b.commits.foldl(Set(), (a, c) => a.union(Set(c.req))),
+                       { code: 201, server: s }),
+            b.rejects, { code: 409, server: s }),
+          alive' = alive, queue' = queue, probed' = probed, ghost' = ghost,
+        }
+      } else all {
+        // Lost the race: fail unpublished batches and queued requests, exit.
+        timeline' = timeline,
+        view' = view.set(s, EMPTY_VIEW),
+        pipeline' = pipeline.set(s, List()),
+        queue' = queue.set(s, List()),
+        probed' = probed.set(s, false),
+        responses' = respondAll(responses, heldReqs(s), { code: 500, server: s }),
+        alive' = alive.set(s, false),
+        ghost' = { ...ghost, lost: ghost.lost.union(Set(s)),
+                   staleLoss: ghost.staleLoss or b.milestone <= ghost.basis.get(s) },
+      },
+      nextReq' = nextReq, nextId' = nextId,
+    }
+  }
+
+  // Shutdown/crash: held requests receive 503 (outcome unknown).
+  action crashImpl(s: str): bool = all {
+    alive.get(s),
+    timeline' = timeline,
+    view' = view.set(s, EMPTY_VIEW),
+    pipeline' = pipeline.set(s, List()),
+    queue' = queue.set(s, List()),
+    probed' = probed.set(s, false),
+    responses' = respondAll(responses, heldReqs(s), { code: 503, server: s }),
+    alive' = alive.set(s, false),
+    nextReq' = nextReq, nextId' = nextId, ghost' = ghost,
+  }
+
+  // Restart recovers by replaying the durable Timeline from Milestone 1.
+  action restartImpl(s: str): bool = all {
+    not(alive.get(s)),
+    alive' = alive.set(s, true),
+    view' = view.set(s, replayTL(durableTail)),
+    ghost' = { ...ghost, restarted: ghost.restarted.union(Set(s)) },
+    timeline' = timeline, pipeline' = pipeline, queue' = queue, probed' = probed,
+    nextReq' = nextReq, nextId' = nextId, responses' = responses,
+  }
+
+  // ---------------------------------------------------------- named steps
+  action submit = {
+    nondet s = SERVERS.oneOf()
+    nondet flow = FLOWS.oneOf()
+    nondet vp = 0.to(MAX_VP).oneOf()
+    submitImpl(s, flow, vp)
+  }
+  action probe = { nondet s = SERVERS.oneOf() probeImpl(s) }
+  action prepare = { nondet s = SERVERS.oneOf() nondet k = 1.to(BATCH_MAX).oneOf() prepareImpl(s, k) }
+  action publish = { nondet s = SERVERS.oneOf() publishImpl(s) }
+  action crash = { nondet s = SERVERS.oneOf() crashImpl(s) }
+  action restart = { nondet s = SERVERS.oneOf() restartImpl(s) }
+
+  action step = any { submit, probe, prepare, publish, crash, restart }
+
+  // ---------------------------------------------------------------- invariants
+  // Milestones are gapless from 1.
+  val milestonesGapless: bool =
+    timeline.keys().forall(m => m >= 1 and (m == 1 or timeline.keys().contains(m - 1)))
+
+  // Each event's parent is the identity (digest) of the actual predecessor.
+  val parentLinks: bool =
+    timeline.keys().forall(m =>
+      timeline.get(m).parent == (if (m == 1) NULL_ID else timeline.get(m - 1).id))
+
+  // Acknowledged (201) requests are in exactly one durable event, with the
+  // flow and viewpoint the client asked for.
+  val ackedDurable: bool =
+    responses.keys().forall(r => responses.get(r).code == 201 implies
+      timeline.keys().filter(m => hasReq(timeline.get(m).commits, r)).size() == 1)
+
+  val durableMatchesRequests: bool =
+    timeline.keys().forall(m => timeline.get(m).commits.foldl(true, (ok, c) =>
+      ok and ghost.requests.keys().contains(c.req) and ghost.requests.get(c.req).flow == c.flow and
+      ghost.requests.get(c.req).vp == c.vp))
+
+  // No durable request is reported as failed or rejected.
+  val durableNotFailed: bool =
+    timeline.keys().forall(m => timeline.get(m).commits.foldl(true, (ok, c) =>
+      ok and (responses.keys().contains(c.req) implies responses.get(c.req).code == 201)))
+
+  // Per-Flow viewpoints increase from zero without gaps in Timeline order.
+  val flowViewpointsGapless: bool =
+    range(1, MAX_MILESTONE + 1).foldl({ ok: true, fn: FLOWS.mapBy(_ => 0) }, (acc, m) =>
+      if (timeline.keys().contains(m))
+        timeline.get(m).commits.foldl(acc, (a, c) =>
+          { ok: a.ok and a.fn.get(c.flow) == c.vp, fn: a.fn.set(c.flow, c.vp + 1) })
+      else acc).ok
+
+  // Every live server's materialized state equals the replay of the durable
+  // Timeline through its Milestone, which never exceeds the durable tail.
+  val viewIsReplay: bool =
+    SERVERS.forall(s => alive.get(s) implies
+      (view.get(s).milestone <= durableTail and view.get(s) == replayTL(view.get(s).milestone)))
+
+  // Pipeline shape: at most two batches, consecutive Milestones after the view,
+  // chained by parent identities.
+  val pipelineShape: bool =
+    SERVERS.forall(s => {
+      val p = pipeline.get(s)
+      p.length() <= PIPELINE_MAX and
+      range(0, PIPELINE_MAX).foldl(true, (ok, i) =>
+        ok and (i < p.length() implies
+          (p[i].milestone == view.get(s).milestone + 1 + i and
+           p[i].parent == (if (i == 0) view.get(s).lastId else p[i - 1].id))))
+    })
+
+  // "A drained server probes first, so it loses only races that begin between
+  // that probe and its PUT": the winning event's Milestone was absent when the
+  // probe backing this pipeline ran.
+  val lossOnlyAfterProbe: bool = not(ghost.staleLoss)
+
+  val safety: bool = lossOnlyAfterProbe and milestonesGapless and parentLinks and ackedDurable and
+    durableMatchesRequests and durableNotFailed and flowViewpointsGapless and
+    viewIsReplay and pipelineShape
+
+  // ---------------------------------------------------------------- witnesses
+  // EXPECTED TO BE VIOLATED (reachability checks).
+  val witnessRaceLost: bool = ghost.lost.size() == 0
+  val witnessRestartAfterLoss: bool = ghost.lost.intersect(ghost.restarted).size() == 0
+  val witnessTwoBatchesInFlight: bool = ghost.maxPipeline < 2
+  val witnessBothWritersPublished: bool =
+    not(SERVERS.forall(s => timeline.keys().exists(m => timeline.get(m).writer == s)))
+  val witness409: bool = not(responses.keys().exists(r => responses.get(r).code == 409))
+  val witnessFailedAfterAck: bool =
+    // a server with durable acknowledgements later loses a race
+    not(SERVERS.exists(s => ghost.lost.contains(s) and
+      responses.keys().exists(r => responses.get(r).code == 201 and responses.get(r).server == s) and
+      responses.keys().exists(r => responses.get(r).code == 500 and responses.get(r).server == s)))
+  val witnessFullTimeline: bool = durableTail < MAX_MILESTONE
+  val witnessBatchOfTwo: bool =
+    not(timeline.keys().exists(m => timeline.get(m).commits.length() == 2))
+}

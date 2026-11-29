@@ -1,0 +1,363 @@
+// -*- mode: Bluespec; -*-
+//
+// Epilogue commits with conditional, first-writer-wins writes.
+//
+// Sources (docs/ only):
+//   docs/diy/0zg0/261022-shallow-epilogue-commits/README.md
+//   docs/epilogue-protocol.md
+//   docs/glossary/{conditional-write,empty-sentinel,margin,conditional-read,etag}.md
+//
+// Model summary
+//   * One Epilogue: a key per viewpoint position (0 .. MAX_POS-1).  Each key is
+//     absent, an empty sentinel (zero bytes, with an ETag), or a nonempty
+//     object (an EnvBuf-framed CommitMarker with a trailing u64 counter margin).
+//   * Several servers, each believing a "nextVp" viewpoint.  A server handles one
+//     commit at a time (0zg0 has no batching; batching is in timeline.qnt).
+//   * PUT uses If-None-Match: *.  On 412 the writer reads the key: an empty
+//     sentinel is replaced with If-Match on its observed ETag; a nonempty
+//     object means another writer won, and the loser terminates (0zg0 step 2:
+//     "return an error and terminate after write failure").
+//   * ETag postcondition: the provider may return the empty reference's ETag
+//     for a nonempty upload (modelled as a nondeterministic `collide` flag).
+//     The writer then increments the trailing counter margin and rewrites with
+//     If-Match on that observed validator until the ETag is distinct.
+//   * Recovery: LIST the lowest key (highest viewpoint) skipping zero-byte
+//     sentinels; nonempty objects, including publications in progress whose
+//     ETag equals the empty reference, count as published.
+//   * Operators may place empty sentinels at absent positions (servers never
+//     create them) and may rewrite their metadata (new ETag).
+//
+// Model-based testing (quint-connect): every action reachable from `step` is a
+// named, parameterless action whose nondeterministic choices are bound with
+// `nondet` and then passed to a parameterised `*Impl` action.  Run with
+// `quint run --mbt` to obtain `mbt::actionTaken` / `mbt::nondetPicks`.
+// The `ghost` variable is bookkeeping for invariants/witnesses
+// and need not be mirrored by an implementation driver.
+
+module epilogue {
+  // ---------------------------------------------------------------- constants
+  pure val SERVERS = Set("s1", "s2")
+  pure val CONTENTS = Set("x", "y")
+  pure val MAX_POS = 3
+  pure val POSITIONS = 0.to(MAX_POS - 1)
+  // Bound on margin counter for finiteness: at MAX_MARGIN the provider is
+  // assumed to return a distinct ETag (the docs say "retry until distinct",
+  // and the u64 counter never wraps).
+  pure val MAX_MARGIN = 2
+  pure val NONE = ""
+
+  // -------------------------------------------------------------------- types
+  // kind: "absent" | "sentinel" | "data"
+  // etag: for sentinels, the observed sentinel ETag version; for data,
+  //       EMPTY_ETAG when the provider returned the empty reference's ETag,
+  //       otherwise a positive distinct validator.
+  type Obj = {
+    kind: str,
+    writer: str,
+    content: str,
+    etag: int,
+    margin: int,
+  }
+
+  // phase: "idle" | "put" (If-None-Match: *) | "replace" (If-Match on an
+  //        observed sentinel ETag) | "margin" (If-Match on the colliding ETag)
+  type Op = { phase: str, vp: int, content: str, observed: int }
+
+  type Ack = { server: str, vp: int, content: str }
+
+  type Response = { server: str, code: int, vp: int, next: int }
+
+  pure val EMPTY_ETAG = 0
+  pure val DISTINCT_ETAG = 1
+  pure val ABSENT: Obj = { kind: "absent", writer: NONE, content: NONE, etag: -1, margin: 0 }
+  pure val IDLE: Op = { phase: "idle", vp: -1, content: NONE, observed: -1 }
+  pure val NO_RESPONSE: Response = { server: NONE, code: 0, vp: -1, next: -1 }
+
+  type Ghost = {
+    acked: Set[Ack],
+    winners: int -> { writer: str, content: str },
+    lost: Set[str],
+    replaced: bool,
+    collided: bool,
+    restarted: bool,
+    rejected409: bool,
+  }
+
+  // ---------------------------------------------------------------- state
+  var bucket: int -> Obj
+  var alive: str -> bool
+  var nextVp: str -> int
+  var op: str -> Op
+  var lastResponse: Response
+  var sentinelSeq: int
+  // bookkeeping for invariants/witnesses only
+  var ghost: Ghost
+
+  // ---------------------------------------------------------------- helpers
+  pure def isData(o: Obj): bool = o.kind == "data"
+
+  // Number of published (nonempty) positions; gapless, so this is the tail.
+  def publishedTail: int = POSITIONS.filter(p => isData(bucket.get(p))).size()
+
+  // Recovery: lowest nonempty key = highest published viewpoint, skipping
+  // sentinels (exclusive bounds).  Zero when the Epilogue is empty.
+  def recoverNext: int =
+    POSITIONS.fold(0, (acc, p) => if (isData(bucket.get(p)) and p + 1 > acc) p + 1 else acc)
+
+  pure def mkData(s: str, c: str, collide: bool, m: int): Obj =
+    { kind: "data", writer: s, content: c,
+      etag: if (collide) EMPTY_ETAG else DISTINCT_ETAG, margin: m }
+
+  // Effect of a nonempty write landing at op.vp for server s: either the ETag
+  // postcondition holds (201, advance) or it fails (stay in "margin").
+  action landWrite(s: str, collide: bool, replaced: bool): bool = {
+    val o = op.get(s)
+    all {
+      bucket' = bucket.set(o.vp, mkData(s, o.content, collide, 0)),
+      alive' = alive,
+      sentinelSeq' = sentinelSeq,
+      nextVp' = if (collide) nextVp else nextVp.set(s, o.vp + 1),
+      op' = if (collide) op.set(s, { ...o, phase: "margin", observed: EMPTY_ETAG })
+            else op.set(s, IDLE),
+      lastResponse' = if (collide) NO_RESPONSE
+                      else { server: s, code: 201, vp: o.vp, next: o.vp + 1 },
+      ghost' = { ...ghost,
+        winners: ghost.winners.put(o.vp, { writer: s, content: o.content }),
+        collided: ghost.collided or collide,
+        replaced: ghost.replaced or replaced,
+        acked: if (collide) ghost.acked
+               else ghost.acked.union(Set({ server: s, vp: o.vp, content: o.content })),
+      },
+    }
+  }
+
+  // The writer loses: another nonempty object occupies the position.  0zg0:
+  // return an error and terminate.
+  action loseRace(s: str): bool = all {
+    bucket' = bucket,
+    alive' = alive.set(s, false),
+    nextVp' = nextVp,
+    op' = op.set(s, IDLE),
+    lastResponse' = { server: s, code: 500, vp: op.get(s).vp, next: nextVp.get(s) },
+    sentinelSeq' = sentinelSeq,
+    ghost' = { ...ghost, lost: ghost.lost.union(Set(s)) },
+  }
+
+  // Only the op changes (re-read after 412 and retry with another precondition).
+  action retryWith(s: str, o: Op): bool = all {
+    bucket' = bucket, alive' = alive, nextVp' = nextVp,
+    op' = op.set(s, o),
+    lastResponse' = NO_RESPONSE,
+    sentinelSeq' = sentinelSeq, ghost' = ghost,
+  }
+
+  // ---------------------------------------------------------------- init
+  action init = all {
+    bucket' = POSITIONS.mapBy(_ => ABSENT),
+    alive' = SERVERS.mapBy(_ => true),
+    nextVp' = SERVERS.mapBy(_ => 0),
+    op' = SERVERS.mapBy(_ => IDLE),
+    lastResponse' = NO_RESPONSE,
+    sentinelSeq' = 1,
+    ghost' = { acked: Set(), winners: Map(), lost: Set(), replaced: false,
+               collided: false, restarted: false, rejected409: false },
+  }
+
+  // ---------------------------------------------------------------- actions
+  // A client sends PUT /api/v0/epilogue to server s.  Checks in order: content
+  // (digest, 422) then viewpoint (409).  Rejection never advances.
+  action commitRequestImpl(s: str, vp: int, c: str, digestOk: bool): bool = all {
+    alive.get(s),
+    op.get(s).phase == "idle",
+    bucket' = bucket, alive' = alive, nextVp' = nextVp, sentinelSeq' = sentinelSeq,
+    if (not(digestOk)) all {
+      op' = op,
+      lastResponse' = { server: s, code: 422, vp: vp, next: nextVp.get(s) },
+      ghost' = ghost,
+    } else if (vp != nextVp.get(s)) all {
+      op' = op,
+      lastResponse' = { server: s, code: 409, vp: vp, next: nextVp.get(s) },
+      ghost' = { ...ghost, rejected409: true },
+    } else all {
+      op' = op.set(s, { phase: "put", vp: vp, content: c, observed: -1 }),
+      lastResponse' = NO_RESPONSE,
+      ghost' = ghost,
+    },
+  }
+
+  // PUT If-None-Match: *.
+  action putImpl(s: str, collide: bool): bool = {
+    val o = op.get(s)
+    val cur = bucket.get(o.vp)
+    all {
+      alive.get(s),
+      o.phase == "put",
+      if (cur.kind == "absent") landWrite(s, collide, false)
+      // 412, read: zero length => replace with If-Match on its observed ETag.
+      else if (cur.kind == "sentinel") retryWith(s, { ...o, phase: "replace", observed: cur.etag })
+      // 412, read: nonempty => another writer won.
+      else loseRace(s),
+    }
+  }
+
+  // PUT If-Match: <observed sentinel ETag>.
+  action replaceImpl(s: str, collide: bool): bool = {
+    val o = op.get(s)
+    val cur = bucket.get(o.vp)
+    all {
+      alive.get(s),
+      o.phase == "replace",
+      if (cur.kind == "sentinel" and cur.etag == o.observed) landWrite(s, collide, true)
+      // 412: sentinel metadata was rewritten; re-read and retry on its new ETag.
+      else if (cur.kind == "sentinel") retryWith(s, { ...o, observed: cur.etag })
+      // nonempty (nothing deletes sentinels) => lost.
+      else loseRace(s),
+    }
+  }
+
+  // ETag postcondition retry: increment trailing margin, If-Match on the
+  // observed (empty-reference) validator.  Only the object's own writer does
+  // this; competing writers treat the nonempty object as a winner.
+  action marginRetryImpl(s: str, collide: bool): bool = {
+    val o = op.get(s)
+    val cur = bucket.get(o.vp)
+    val m = cur.margin + 1
+    val c2 = collide and m < MAX_MARGIN
+    all {
+      alive.get(s),
+      o.phase == "margin",
+      isData(cur), cur.writer == s, cur.etag == o.observed,
+      bucket' = bucket.set(o.vp, mkData(s, cur.content, c2, m)),
+      alive' = alive,
+      sentinelSeq' = sentinelSeq,
+      nextVp' = if (c2) nextVp else nextVp.set(s, o.vp + 1),
+      op' = if (c2) op else op.set(s, IDLE),
+      lastResponse' = if (c2) NO_RESPONSE
+                      else { server: s, code: 201, vp: o.vp, next: o.vp + 1 },
+      ghost' = { ...ghost,
+        collided: ghost.collided or c2,
+        acked: if (c2) ghost.acked
+               else ghost.acked.union(Set({ server: s, vp: o.vp, content: o.content })),
+      },
+    }
+  }
+
+  // Process crash/stop at an arbitrary point: in-flight work is abandoned
+  // (503 stopped, outcome unknown).
+  action crashImpl(s: str): bool = all {
+    alive.get(s),
+    bucket' = bucket,
+    alive' = alive.set(s, false),
+    nextVp' = nextVp,
+    op' = op.set(s, IDLE),
+    lastResponse' = if (op.get(s).phase != "idle")
+                      { server: s, code: 503, vp: op.get(s).vp, next: nextVp.get(s) }
+                    else NO_RESPONSE,
+    sentinelSeq' = sentinelSeq,
+    ghost' = ghost,
+  }
+
+  // Restart: recover next viewpoint from the lowest non-sentinel key.
+  action restartImpl(s: str): bool = all {
+    not(alive.get(s)),
+    bucket' = bucket,
+    alive' = alive.set(s, true),
+    nextVp' = nextVp.set(s, recoverNext),
+    op' = op.set(s, IDLE),
+    lastResponse' = NO_RESPONSE,
+    sentinelSeq' = sentinelSeq,
+    ghost' = { ...ghost, restarted: true },
+  }
+
+  // An operator places an empty sentinel at an absent position, or rewrites an
+  // existing sentinel's metadata (yielding a new observed ETag).
+  action placeSentinelImpl(p: int): bool = all {
+    bucket.get(p).kind != "data",
+    sentinelSeq < 4,
+    bucket' = bucket.set(p, { kind: "sentinel", writer: NONE, content: NONE,
+                              etag: 100 + sentinelSeq, margin: 0 }),
+    alive' = alive, nextVp' = nextVp, op' = op, lastResponse' = NO_RESPONSE,
+    sentinelSeq' = sentinelSeq + 1,
+    ghost' = ghost,
+  }
+
+  // ---------------------------------------------------------- named steps
+  action commitRequest = {
+    nondet s = SERVERS.oneOf()
+    nondet vp = POSITIONS.oneOf()
+    nondet content = CONTENTS.oneOf()
+    nondet digestOk = Bool.oneOf()
+    commitRequestImpl(s, vp, content, digestOk)
+  }
+  action putIfNoneMatch = { nondet s = SERVERS.oneOf() nondet collide = Bool.oneOf() putImpl(s, collide) }
+  action replaceSentinel = { nondet s = SERVERS.oneOf() nondet collide = Bool.oneOf() replaceImpl(s, collide) }
+  action marginRetry = { nondet s = SERVERS.oneOf() nondet collide = Bool.oneOf() marginRetryImpl(s, collide) }
+  action crash = { nondet s = SERVERS.oneOf() crashImpl(s) }
+  action restart = { nondet s = SERVERS.oneOf() restartImpl(s) }
+  action placeSentinel = { nondet p = POSITIONS.oneOf() placeSentinelImpl(p) }
+
+  action step = any {
+    commitRequest, putIfNoneMatch, replaceSentinel, marginRetry, crash, restart, placeSentinel,
+  }
+
+  // ---------------------------------------------------------------- invariants
+  // Published (nonempty) positions form a gapless prefix from viewpoint 0.
+  val gaplessPrefix: bool =
+    POSITIONS.forall(p => isData(bucket.get(p)) implies
+      POSITIONS.forall(q => q < p implies isData(bucket.get(q))))
+
+  // Once a nonempty object exists at a position, its writer and content are
+  // the first writer's forever (only its own margin may change).
+  val winnerNeverChanges: bool =
+    POSITIONS.forall(p =>
+      (isData(bucket.get(p)) iff ghost.winners.keys().contains(p)) and
+      (isData(bucket.get(p)) implies
+        (bucket.get(p).writer == ghost.winners.get(p).writer and
+         bucket.get(p).content == ghost.winners.get(p).content)))
+
+  // Acknowledged commits are durable, match the winning content, and passed
+  // the ETag postcondition.
+  val ackedDurable: bool =
+    ghost.acked.forall(a =>
+      isData(bucket.get(a.vp)) and bucket.get(a.vp).writer == a.server and
+      bucket.get(a.vp).content == a.content and bucket.get(a.vp).etag != EMPTY_ETAG)
+
+  // At most one acknowledgement per viewpoint.
+  val uniqueAcks: bool =
+    ghost.acked.forall(a => ghost.acked.forall(b => a.vp == b.vp implies a == b))
+
+  // A live server never believes in a viewpoint beyond the published publishedTail.
+  val nextNotAhead: bool =
+    SERVERS.forall(s => alive.get(s) implies nextVp.get(s) <= publishedTail)
+
+  // An in-flight margin retry is always on the writer's own object.
+  val marginOnOwnObject: bool =
+    SERVERS.forall(s => op.get(s).phase == "margin" implies
+      (isData(bucket.get(op.get(s).vp)) and bucket.get(op.get(s).vp).writer == s))
+
+  // Rejections (409/422) report without advancing (checked structurally:
+  // nextVp only changes on 201 or restart).  Responses report a consistent nextVp.
+  val rejectNoAdvance: bool =
+    (lastResponse.code == 409 or lastResponse.code == 422) implies
+      nextVp.get(lastResponse.server) == lastResponse.next
+
+  val safety: bool = gaplessPrefix and winnerNeverChanges and ackedDurable and
+    uniqueAcks and nextNotAhead and marginOnOwnObject and rejectNoAdvance
+
+  // ---------------------------------------------------------------- witnesses
+  // Each witness is EXPECTED TO BE VIOLATED; a violation is a trace reaching
+  // the interesting state.
+  val witnessRaceLost: bool = ghost.lost.size() == 0
+  val witnessSentinelReplaced: bool = not(ghost.replaced)
+  val witnessEtagCollisionRetried: bool =
+    not(ghost.collided and ghost.acked.exists(a => bucket.get(a.vp).margin > 0))
+  val witnessRestartAfterLoss: bool =
+    not(ghost.restarted and ghost.lost.size() > 0 and ghost.acked.size() >= 2)
+  val witnessRejected409: bool = not(ghost.rejected409)
+  val witnessFullEpilogue: bool = publishedTail < MAX_POS
+  val witnessUnackedInProgressRecovered: bool =
+    // a crashed writer left an empty-ETag nonempty object, and someone else
+    // published after it (recovery counted it as published)
+    not(POSITIONS.exists(p => p + 1 < MAX_POS and isData(bucket.get(p)) and
+        bucket.get(p).etag == EMPTY_ETAG and isData(bucket.get(p + 1))))
+}

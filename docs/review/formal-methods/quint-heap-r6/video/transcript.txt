@@ -1,0 +1,212 @@
+Quint: Heap model · r6
+Locally synthesized narration; archived verification results are identified as archived, not rerun.
+
+1 · Read the actual source
+This walkthrough reads one complete heap model from the r6 cleanroom edition. You already know the basinsync operation. We will connect its state, allowed actions, safety properties, and reachability witnesses to the actual source. Other editions have separate linked walkthroughs so their different assumptions stay visible.
+
+1 · Read the actual source
+A set contains distinct members, and a map associates keys with values. A record has named fields; dot reads a field. Set and Map construct collections; get reads a map entry, set updates an existing entry, and put can add an entry. All combines required conditions and updates. Any chooses an enabled alternative. Nondet chooses a parameter. No probability or fairness is implied by that choice.
+
+1 · Read the actual source
+An arrow inside a function expression passes each member into a calculation. Filter selects members; map transforms them; fold accumulates a result. Powerset means all subsets, so a model can choose different root sets or batches. A tuple is a fixed ordered group, while a record names its fields. Record spread copies existing fields before replacing selected ones. A helper definition computes a value; an action changes modeled state. A ghost variable records observations for checking, such as lost races; it does not represent an extra stored object. A record variant such as Marker or Sentinel is a tagged alternative, selected by match.
+
+1 · Read the actual source
+The safety conjunction collects properties intended to remain true. A witness often says that a race, promotion, or recovery has never happened. Its expected violation demonstrates reachability. A run block is a concrete trace test; then sequences actions and expect checks an observation. None of these is an unbounded production proof. This video preserves actual formulas, including weaker historical witnesses, so evaluate what they really detect.
+
+2 · 261124-claude-r6
+This is the latest cleanroom model linked by the review. Its archived bounded verification remains limited to its declared finite domains and reported depth. We will show its complete executable specification. Identical definitions already explained elsewhere in this video are mapped to the same slides in the coverage index; the complete file, including comments, remains linked.
+
+2 · 261124-claude-r6
+The module groups this version of the specification. Its source branch and immutable commit identify the implementation assumptions being reviewed. These are historical alternatives, not pieces to combine into one larger protocol.
+
+2 · 261124-claude-r6
+The declarations here introduce NODES, HEIGHT, CHILDREN, MAX_HEIGHT, MAX_VP, VPS. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live.
+
+2 · 261124-claude-r6
+The declarations here introduce rows, edges, young, old, erased, issued. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live.
+
+2 · 261124-claude-r6
+Continue the same source definition. The declarations here introduce rows, edges, young, old, erased, issued. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261124-claude-r6
+This helper checks whether the node identifier currently has an allocation row. The helper has Row supplies part of the heap calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper pairs node identity with the current allocation revision. The helper obj supplies part of the heap calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper tests whether the required revision exists in either young or old storage. The helper stored supplies part of the heap calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper selects nodes held by a particular retainer. The helper retained By supplies part of the heap calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper tests whether any live edge still keeps the node allocated. The helper retained supplies part of the heap calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper finds child edges owned by the parent. The helper outgoing supplies part of the heap calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper checks that the row is live, verified, and backed by the required object. The helper usable supplies part of the heap calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper expands roots into the transitive child graph. The helper graph supplies part of the heap calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper computes the graph reachable from live staging and marker retainers. The helper live Reach supplies part of the heap calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper records which allocation objects have been verified. The helper cache Etags supplies part of the heap calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+This helper sets the freed state only after no retainers remain. The helper free If Unretained supplies part of the heap calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same definition. The next-state assignments here update signs, freedCount, deepFrees, reclaimed, reallocs. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Allocates a node revision and its staging retainer before granting upload work. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same definition. The next-state assignments here update rows, edges, nextRev, issued, reallocs. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same source definition. Allocates a node revision and its staging retainer before granting upload work. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261124-claude-r6
+Models arrival of young-generation bytes, including the revision attached to the upload. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Confirms the expected uploaded object before it can participate in a commit. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Turns a requested operation into a modeled commit; read which writes and replies this version combines. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same source definition. Turns a requested operation into a modeled commit; read which writes and replies this version combines. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261124-claude-r6
+Removes one eligible staging edge, preserving all other retainers. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same source definition. Removes one eligible staging edge, preserving all other retainers. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261124-claude-r6
+Removes a sweep task only when its eligible staging edges are gone. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Removes one child retainer after its parent is freed. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same definition. The next-state assignments here update signs, reclaimed, reallocs. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Deletes the freed node current revision from the young generation. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Drops only a row whose reclamation conditions are satisfied. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Marks a node after its children are marked. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+This helper checks marked status, child promotion, and object availability before promotion. The helper promotable supplies part of the heap calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.
+
+2 · 261124-claude-r6
+Copies the exact current revision to old storage before young deletion. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Deletes young only after the destination object exists. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Records promotion only after the storage phases have completed. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Records the sign certifying promotion of the complete graph. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Removes a marking task only after its sign has been published. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same source definition. Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261124-claude-r6
+Continue the same source definition. Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261124-claude-r6
+The safety property here is reclamation Safety. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is live Not Freed. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is freed Unretained. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is erased Only Freed. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is edges Well Formed. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is promoted Old Exists. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is marked After Children. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is promoted After Children. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is marked Never Freed. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is sign Implies Promoted. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is task Removed Only After Sign. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is marker Graph Retained. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness node Freed. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness deep Free. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness row Reclaimed. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness id Reused. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness promoted. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness deep Promoted. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness sign Published. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness mark Task Done. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness orphan Young. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness promoted And Swept. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+3 · Evidence and review
+The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire PUT outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.

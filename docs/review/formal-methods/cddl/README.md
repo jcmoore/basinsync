@@ -1,7 +1,7 @@
 [Cargo]: <../examples/cddl-check/Cargo.toml>
 [README]: <../README.md>
-[cddl-tests]: <https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/crates/server/tests/cddl.rs>
 [cddl]: <https://www.rfc-editor.org/rfc/rfc8610.html>
+[cddl-tests]: <https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/crates/server/tests/cddl.rs>
 [commit-marker]: <../../../glossary/commit-marker.md>
 [flexbuffers]: <../../../glossary/flexbuffers.md>
 [main]: <../examples/cddl-check/src/main.rs>

@@ -1,0 +1,403 @@
+//! Kani harnesses for the codecs. Bounds are recorded in `crates/codec/KANI.md`.
+//! Run: `PATH=$PWD/tools/bin:$PATH cargo kani -p basinsync-codec`.
+
+use crate::{crc32c, diffuse16, envbuf, flexbuffers, json0, lexidecimal, sha384};
+
+/// Text bound for Lexidecimal/Diffuse16 decoders and digit bound for round trips.
+const LEX_TEXT: usize = 22;
+const LEX_DIGITS: usize = 18;
+// 18 digits reach the width-2 size prefix (`0zw..`, `0yZ..`); loops unwind
+// to the text bound + 3.
+
+/// A nondeterministic ASCII string of length `<= N`.
+fn any_ascii<const N: usize>(buf: &mut [u8; N]) -> &str {
+    *buf = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= N);
+    for i in 0..N {
+        kani::assume(buf[i] < 128);
+    }
+    core::str::from_utf8(&buf[..len]).unwrap()
+}
+
+/// A nondeterministic byte slice of length `<= N`.
+fn any_bytes<const N: usize>(buf: &mut [u8; N]) -> &[u8] {
+    *buf = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= N);
+    &buf[..len]
+}
+
+// ----------------------------------------------------------------- Lexidecimal
+//
+// Harnesses target the allocation-free cores (`*_into`); the `String`/`Vec`
+// front ends only size a buffer and wrap the result.
+
+/// Minimal hex digit vectors (values 0..=15) of length 1..=N.
+fn any_digits<const N: usize>(buf: &mut [u8; N]) -> &[u8] {
+    *buf = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len >= 1 && len <= N);
+    for i in 0..N {
+        kani::assume(buf[i] < 16);
+    }
+    kani::assume(len == 1 || buf[0] != 0);
+    &buf[..len]
+}
+
+/// Arbitrary bytes (any value, not only ASCII) of length <= N.
+fn any_text<const N: usize>(buf: &mut [u8; N]) -> &[u8] {
+    any_bytes(buf)
+}
+
+#[kani::proof]
+#[kani::unwind(26)]
+fn lex_decode_no_panic() {
+    let mut b = [0u8; LEX_TEXT];
+    let t = any_text(&mut b);
+    let mut d = [0u8; LEX_TEXT];
+    let _ = lexidecimal::decode_parts_into(t, &mut d);
+}
+
+/// Canonical strings reproduce themselves when re-encoded, so every
+/// noncanonical spelling (non-minimal size width or payload) is rejected.
+#[kani::proof]
+#[kani::unwind(26)]
+fn lex_canonical_reencode() {
+    let mut b = [0u8; LEX_TEXT];
+    let t = any_text(&mut b);
+    let mut d = [0u8; LEX_TEXT];
+    if let Ok((neg, n)) = lexidecimal::decode_parts_into(t, &mut d) {
+        let mut out = [0u8; LEX_TEXT];
+        let w = lexidecimal::encode_parts_into(neg, &d[..n], &mut out).unwrap();
+        assert!(&out[..w] == t);
+    }
+}
+
+/// decode(encode(sign, digits)) == (sign, digits).
+#[kani::proof]
+#[kani::unwind(26)]
+fn lex_roundtrip_parts() {
+    let mut b = [0u8; LEX_DIGITS];
+    let d = any_digits(&mut b);
+    let neg: bool = kani::any();
+    let mut out = [0u8; LEX_DIGITS + 5];
+    let w = lexidecimal::encode_parts_into(neg, d, &mut out).unwrap();
+    let mut d2 = [0u8; LEX_DIGITS + 5];
+    match lexidecimal::decode_parts_into(&out[..w], &mut d2) {
+        Ok((n2, k)) => assert!(n2 == neg && &d2[..k] == d),
+        Err(_) => panic!("canonical encoding rejected"),
+    }
+}
+
+/// Encodings of distinct parts preserve numeric order lexicographically
+/// (checked on the i8 front end).
+#[kani::proof]
+#[kani::unwind(6)]
+fn lex_order_i8() {
+    let a: i8 = kani::any();
+    let b: i8 = kani::any();
+    kani::assume(a < b);
+    let ea = lexidecimal::encode_i128(a as i128);
+    let eb = lexidecimal::encode_i128(b as i128);
+    assert!(ea.as_bytes() < eb.as_bytes());
+}
+
+// ------------------------------------------------------------------- Diffuse16
+
+#[kani::proof]
+#[kani::unwind(26)]
+fn diffuse16_decode_no_panic() {
+    let mut b = [0u8; LEX_TEXT];
+    let t = any_text(&mut b);
+    let mut d = [0u8; LEX_TEXT];
+    let _ = diffuse16::decode_parts_into(t, &mut d);
+}
+
+#[kani::proof]
+#[kani::unwind(26)]
+fn diffuse16_canonical_reencode() {
+    let mut b = [0u8; LEX_TEXT];
+    let t = any_text(&mut b);
+    let mut d = [0u8; LEX_TEXT];
+    if let Ok((neg, n)) = diffuse16::decode_parts_into(t, &mut d) {
+        let mut out = [0u8; LEX_TEXT + 3];
+        let w = diffuse16::encode_parts_into(neg, &d[..n], &mut out);
+        assert!(&out[..w] == t);
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(26)]
+fn diffuse16_roundtrip_parts() {
+    let mut b = [0u8; LEX_DIGITS];
+    let d = any_digits(&mut b);
+    let neg: bool = kani::any();
+    let mut out = [0u8; LEX_DIGITS + 3];
+    let w = diffuse16::encode_parts_into(neg, d, &mut out);
+    let mut d2 = [0u8; LEX_DIGITS + 3];
+    match diffuse16::decode_parts_into(&out[..w], &mut d2) {
+        Ok((n2, k)) => assert!(n2 == neg && &d2[..k] == d),
+        Err(_) => panic!("canonical encoding rejected"),
+    }
+}
+
+// ---------------------------------------------------------------------- EnvBuf
+
+#[kani::proof]
+#[kani::unwind(41)]
+fn envbuf_parse_no_panic() {
+    let mut b = [0u8; 40];
+    let buf = any_bytes(&mut b);
+    let start: usize = kani::any();
+    kani::assume(start <= 41);
+    let end: usize = kani::any();
+    kani::assume(end <= 41);
+    // Progress and bounds: these are the only facts `parse_feed` and
+    // `strip_trailing_margins` rely on, so their loops terminate in bounds.
+    if let Ok(e) = envbuf::parse_at(buf, start) {
+        assert!(e.start == start && e.end > start && e.end <= buf.len());
+        assert!(e.message_start + e.message_length <= e.end);
+    }
+    if let Ok(e) = envbuf::parse_before(buf, end) {
+        assert!(e.end == end && e.start < end);
+    }
+}
+
+fn any_format() -> envbuf::Format {
+    match kani::any::<u8>() % 4 {
+        0 => envbuf::Format::Raw,
+        1 => envbuf::Format::Nested,
+        2 => envbuf::Format::FlexBuffers,
+        _ => envbuf::Format::Margin,
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(50)]
+fn envbuf_roundtrip() {
+    let mut m = [0u8; 16];
+    let msg = any_bytes(&mut m);
+    let power: u8 = kani::any();
+    kani::assume(power <= 4);
+    let format = any_format();
+    let mut e = [0u8; 48];
+    let n = envbuf::encode_into(format, power, msg, &mut e).unwrap();
+    let e = &e[..n];
+    assert!(n % (1usize << power) == 0);
+    let a = envbuf::parse_at(e, 0).unwrap();
+    assert!(a.format == format && a.alignment_power == power && a.end == n);
+    assert!(a.message(e) == msg);
+    let b = envbuf::parse_before(e, n).unwrap();
+    assert!(a == b);
+}
+
+/// Any buffer that parses is exactly the canonical encoding of its fields,
+/// so noncanonical framing (padding, header/footer mismatch) is rejected.
+#[kani::proof]
+#[kani::unwind(41)]
+fn envbuf_canonical() {
+    let mut b = [0u8; 40];
+    let buf = any_bytes(&mut b);
+    if let Ok(env) = envbuf::parse_at(buf, 0) {
+        let mut out = [0u8; 40];
+        let n = envbuf::encode_into(env.format, env.alignment_power, env.message(buf), &mut out).unwrap();
+        assert!(n == env.end && &out[..n] == &buf[..n]);
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(50)]
+fn envbuf_rejects_bad_padding() {
+    let mut m = [0u8; 8];
+    let msg = any_bytes(&mut m);
+    let power: u8 = kani::any();
+    kani::assume(power <= 4);
+    let mut e = [0u8; 32];
+    let n = envbuf::encode_into(envbuf::Format::Raw, power, msg, &mut e).unwrap();
+    let i: usize = kani::any();
+    kani::assume(i < n);
+    kani::assume(i >= 8 + msg.len() && i + 8 < n);
+    let v: u8 = kani::any();
+    kani::assume(v != envbuf::PADDING);
+    e[i] = v;
+    assert!(envbuf::parse_at(&e[..n], 0) == Err(envbuf::EnvError::BadPadding));
+}
+
+// ------------------------------------------------------ FlexBuffers extensions
+
+/// Bigint payloads: decoding never panics, and every accepted payload is
+/// reproduced by re-encoding (nonminimal magnitudes are rejected).
+#[kani::proof]
+#[kani::unwind(6)]
+fn flex_ext_magnitude_canonical() {
+    let mut b = [0u8; 4];
+    let bytes = any_bytes(&mut b);
+    kani::assume(!bytes.is_empty() && (bytes[0] == b'x' || bytes[0] == b'~'));
+    if let Ok(e) = flexbuffers::decode_ext(bytes) {
+        let re = flexbuffers::encode_ext(&e).unwrap();
+        assert!(&re[..] == bytes);
+    }
+}
+
+/// Symbol payloads (`#`, `$`, and unknown prefixes; ASCII payloads up to 5
+/// bytes): no panic, canonical re-encode.
+#[kani::proof]
+#[kani::unwind(9)]
+fn flex_ext_symbol_canonical() {
+    let mut b = [0u8; 6];
+    let bytes = any_bytes(&mut b);
+    for c in bytes {
+        kani::assume(*c < 128);
+    }
+    kani::assume(bytes.is_empty() || (bytes[0] != b'x' && bytes[0] != b'~'));
+    if let Ok(e) = flexbuffers::decode_ext(bytes) {
+        let re = flexbuffers::encode_ext(&e).unwrap();
+        assert!(&re[..] == bytes);
+    }
+}
+
+/// `encode_ext` lays out exactly `prefix ++ magnitude` and refuses only
+/// nonminimal magnitudes. With `flex_ext_magnitude_canonical`
+/// (`encode(decode(b)) == b`) and the injectivity of this layout, this gives
+/// the round trip `decode(encode(e)) == e`. (A direct composed harness
+/// exhausted 10 GB in CBMC's propositional reduction; see KANI.md.)
+#[kani::proof]
+#[kani::unwind(6)]
+fn flex_ext_magnitude_layout() {
+    let mut b = [0u8; 3];
+    let m = any_bytes(&mut b);
+    let neg: bool = kani::any();
+    let v = m.to_vec();
+    let e = if neg { flexbuffers::Ext::Negative(v) } else { flexbuffers::Ext::NonNegative(v) };
+    match flexbuffers::encode_ext(&e) {
+        Ok(bytes) => {
+            assert!(bytes.len() == m.len() + 1);
+            assert!(bytes[0] == if neg { b'~' } else { b'x' });
+            assert!(&bytes[1..] == m);
+        }
+        Err(_) => assert!(m.is_empty() || (m.len() > 1 && m[0] == 0)),
+    }
+}
+
+// ------------------------------------------------------------------------ JSON0
+//
+// Harnesses target the allocation-free prefix classifier and escape core used
+// by `decode_str`/`encode_str`; payload decoders (hex, base64, decimal) are
+// third-party or covered by unit tests.
+
+/// Escaping any string yields a literal whose payload is the original string:
+/// decode(encode(s)) == s.
+#[kani::proof]
+#[kani::unwind(10)]
+fn json0_literal_roundtrip() {
+    let mut b = [0u8; 8];
+    let s = any_bytes(&mut b);
+    let mut out = [0u8; 9];
+    let n = json0::escape_into(s, &mut out);
+    match json0::classify(&out[..n]) {
+        json0::Prefix::Literal(skip) => assert!(&out[skip..n] == s),
+        _ => panic!("escaped literal reinterpreted"),
+    }
+}
+
+/// A literal that decodes from a canonical (writer-produced) spelling is
+/// re-escaped to the same spelling: encode(decode(t)) == t.
+#[kani::proof]
+#[kani::unwind(10)]
+fn json0_literal_canonical() {
+    let mut b = [0u8; 8];
+    let t = any_bytes(&mut b);
+    if let json0::Prefix::Literal(skip) = json0::classify(t) {
+        let payload = &t[skip..];
+        let mut out = [0u8; 9];
+        let n = json0::escape_into(payload, &mut out);
+        // `"00"` decodes to `"0"`, which writers emit unescaped: it is the
+        // only noncanonical literal spelling (GAPS.md G-CODEC-6).
+        let canonical = skip == 0 || payload.len() >= 2;
+        if canonical {
+            assert!(&out[..n] == t);
+        }
+    }
+}
+
+/// Classification never panics, and reserved prefixes (`0w`, `0y`, `0z`,
+/// `0[A-Z]`, anything unassigned) are never accepted as values.
+#[kani::proof]
+#[kani::unwind(10)]
+fn json0_classify_reserved() {
+    let mut b = [0u8; 8];
+    let t = any_bytes(&mut b);
+    let p = json0::classify(t);
+    if t.len() >= 2 && t[0] == b'0' {
+        let c = t[1];
+        if c == b'w' || c == b'y' || c == b'z' || c.is_ascii_uppercase() {
+            assert!(p == json0::Prefix::Reserved);
+        }
+        assert!(p != json0::Prefix::Literal(0));
+    } else {
+        assert!(p == json0::Prefix::Literal(0));
+    }
+}
+
+// ---------------------------------------------------------------------- CRC32C
+
+#[kani::proof]
+#[kani::unwind(7)]
+fn crc32c_incremental() {
+    let mut ab = [0u8; 3];
+    let mut bb = [0u8; 3];
+    let a = any_bytes(&mut ab);
+    let b = any_bytes(&mut bb);
+    let mut cat = [0u8; 6];
+    cat[..a.len()].copy_from_slice(a);
+    cat[a.len()..a.len() + b.len()].copy_from_slice(b);
+    let whole = &cat[..a.len() + b.len()];
+    assert_eq!(crc32c::append(crc32c::append(0, a), b), crc32c::checksum(whole));
+}
+
+#[kani::proof]
+#[kani::unwind(10)]
+fn crc32c_hex_roundtrip() {
+    let x: u32 = kani::any();
+    let h = crc32c::to_hex(x);
+    assert_eq!(h.len(), 8);
+    assert_eq!(crc32c::from_hex(&h), Some(x));
+}
+
+#[kani::proof]
+#[kani::unwind(10)]
+fn crc32c_hex_canonical() {
+    let mut b = [0u8; 8];
+    let s = any_ascii(&mut b);
+    if let Some(x) = crc32c::from_hex(s) {
+        assert_eq!(crc32c::to_hex(x), s);
+    }
+}
+
+// --------------------------------------------------------------------- SHA-384
+
+#[kani::proof]
+#[kani::unwind(50)]
+fn sha384_hex_roundtrip() {
+    let d: [u8; 48] = kani::any();
+    let h = sha384::to_hex(&d);
+    assert_eq!(sha384::from_hex(&h), Some(d));
+}
+
+/// Canonical lowercase hex: decoding then re-encoding reproduces the text, so
+/// uppercase or wrong-length spellings are rejected. Checked on the shared
+/// length-generic core at 4 bytes (8 digits); `from_hex` applies it at 48.
+#[kani::proof]
+#[kani::unwind(10)]
+fn sha384_hex_canonical() {
+    let b: [u8; 8] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= 8);
+    let mut out = [0u8; 4];
+    if sha384::decode_hex_into(&b[..len], &mut out) {
+        assert!(len == 8);
+        let h = sha384::to_hex(&out);
+        assert!(h.as_bytes() == &b[..]);
+    }
+}

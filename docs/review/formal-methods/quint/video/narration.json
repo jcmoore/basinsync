@@ -1,5 +1,5 @@
 {
-  "id": "review-quint",
+  "id": "quint",
   "title": "Quint: exploring basinsync protocol steps",
   "description": "Learn state, actions, invariants, witnesses, simulation, and bounded verification through a small runnable model and the archived cleanroom specifications.",
   "strapline": "BASINSYNC · REVIEW PR #5",
@@ -768,6 +768,106 @@
           "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/crates/mbt/tests/epilogue.rs"
         }
       ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model",
+      "title": "Complete publication teaching model · 1/3",
+      "term": "",
+      "definition": "Actual source · teaching · Quint",
+      "narration": "This is the complete runnable teaching model used earlier. Publish requires an empty owner, ack requires the same owner, and durable quantifies over every acknowledged writer. The deliberately bad acknowledgment drops the owner guard. The two run tests exercise the successful path and the expected mutation failure. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Complete publication teaching model · teaching",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "teaching · lines 2–13",
+          "language": "quint",
+          "text": "module publication {\n  pure val SERVERS = Set(\"A\", \"B\")\n  var owner: str\n  var acked: Set[str]\n  action init = all { owner' = \"none\", acked' = Set() }\n  action publish(s: str): bool = all {\n    owner == \"none\",\n    owner' = s,\n    acked' = acked,\n  }\n  action ack(s: str): bool = all {\n    owner == s,"
+        }
+      ],
+      "links": [
+        {
+          "label": "examples/publication.qnt · teaching",
+          "url": "../../source-text/teaching/examples/publication.qnt.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model",
+      "title": "Complete publication teaching model · 2/3",
+      "term": "",
+      "definition": "Actual source · teaching · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update owner, acked. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Complete publication teaching model · teaching",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "teaching · lines 14–27",
+          "language": "quint",
+          "text": "    owner' = owner,\n    acked' = acked.union(Set(s)),\n  }\n  action step = any {\n    nondet s = SERVERS.oneOf()\n    publish(s),\n    nondet s = SERVERS.oneOf()\n    ack(s),\n  }\n  val durable = acked.forall(s => owner == s)\n  val noAck = acked == Set()\n  action badAck(s: str): bool = all {"
+        }
+      ],
+      "links": [
+        {
+          "label": "examples/publication.qnt · teaching",
+          "url": "../../source-text/teaching/examples/publication.qnt.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model",
+      "title": "Complete publication teaching model · 3/3",
+      "term": "",
+      "definition": "Actual source · teaching · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update owner, acked. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Complete publication teaching model · teaching",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "teaching · lines 28–39",
+          "language": "quint",
+          "text": "    owner' = owner,\n    acked' = acked.union(Set(s)),\n  }\n  action unsafeStep = any {\n    nondet s = SERVERS.oneOf()\n    publish(s),\n    nondet s = SERVERS.oneOf()\n    badAck(s),\n  }\n  run success = init.then(publish(\"A\")).then(ack(\"A\")).expect(durable)\n  run mutation = init.then(badAck(\"A\")).expect(not(durable))\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "examples/publication.qnt · teaching",
+          "url": "../../source-text/teaching/examples/publication.qnt.txt"
+        }
+      ]
     }
-  ]
+  ],
+  "output_fps": 10
 }

@@ -1,0 +1,2249 @@
+{
+  "id": "quint-timeline-r6",
+  "title": "Quint: Timeline model · r6",
+  "description": "Complete r6 cleanroom Timeline model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Ava (Premium)",
+  "words_per_minute": 150,
+  "narration_type": "Locally synthesized narration; archived verification results are identified as archived, not rerun.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync",
+      "pr": 5,
+      "head": "a1c5027e2eb99673053595cd0efc13b3f12f9bb2"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261124-claude-r6",
+      "head": "936affd1ed6c616cc0124fc124500d9c186e3756"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261123-claude-codec1",
+      "head": "470717377de796dc81c185ef45e5f7bb3827f998"
+    }
+  ],
+  "scope": [
+    "Teaching excerpts are labeled separately from upstream definitions.",
+    "The miniature Quint model omits sentinels, ETags, retries, crashes, and compaction.",
+    "Archived Kani and Apalache reports are not new proof runs in this PR."
+  ],
+  "prerequisites": [
+    "quint"
+  ],
+  "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides.",
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Start with the basinsync operation being modeled.",
+      "term": "",
+      "definition": "A model keeps the state needed for one precise protocol question.",
+      "narration": "This walkthrough reads one complete timeline model from the r6 cleanroom edition. You already know the basinsync operation. We will connect its state, allowed actions, safety properties, and reachability witnesses to the actual source. Other editions have separate linked walkthroughs so their different assumptions stay visible.",
+      "items": [
+        [
+          "Object of study",
+          "Timeline"
+        ],
+        [
+          "Method",
+          "Read state → actions → properties"
+        ]
+      ],
+      "call": "Read the highlighted source with its basinsync operation.",
+      "takeaway": "Every source edition stays identified; their results are not interchangeable."
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Read the notation as a before-and-after diagram.",
+      "term": "",
+      "definition": "var stores state; action describes an allowed step; a prime names the next value.",
+      "narration": "A set contains distinct members, and a map associates keys with values. A record has named fields; dot reads a field. Set and Map construct collections; get reads a map entry, set updates an existing entry, and put can add an entry. All combines required conditions and updates. Any chooses an enabled alternative. Nondet chooses a parameter. No probability or fairness is implied by that choice.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Before: p absent → guard true → after: p maps to blob",
+      "takeaway": "Model atomicity is a choice: compare it with the real PUT/GET boundaries.",
+      "code": [
+        {
+          "label": "Teaching notation",
+          "language": "quint",
+          "text": "var store: int -> str\naction write(p: int, blob: str) = all {\n  not(store.keys().contains(p)),\n  store' = store.put(p, blob),\n}"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Collection formulas describe whole families of cases.",
+      "term": "",
+      "definition": "forall = every; exists = at least one; implies = if this, then that.",
+      "narration": "An arrow inside a function expression passes each member into a calculation. Filter selects members; map transforms them; fold accumulates a result. Powerset means all subsets, so a model can choose different root sets or batches. A tuple is a fixed ordered group, while a record names its fields. Record spread copies existing fields before replacing selected ones. A helper definition computes a value; an action changes modeled state. A ghost variable records observations for checking, such as lost races; it does not represent an extra stored object. A record variant such as Marker or Sentinel is a tagged alternative, selected by match.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Read the highlighted source with its basinsync operation.",
+      "takeaway": "These formulas range over the bounded domains declared in each edition.",
+      "code": [
+        {
+          "label": "Teaching notation",
+          "language": "quint",
+          "text": "Set(0, 1).forall(p => p >= 0)\nSet(\"a\", \"b\").exists(n => n == \"a\")\nacked.forall(a => durable.contains(a))\noldSafe implies newSafe\n{ ...row, promoted: true }"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "An invariant and a witness ask opposite questions.",
+      "term": "",
+      "definition": "Safety stays true; a witness is often written so an interesting trace makes it false.",
+      "narration": "The safety conjunction collects properties intended to remain true. A witness often says that a race, promotion, or recovery has never happened. Its expected violation demonstrates reachability. A run block is a concrete trace test; then sequences actions and expect checks an observation. None of these is an unbounded production proof. This video preserves actual formulas, including weaker historical witnesses, so evaluate what they really detect.",
+      "items": [
+        [
+          "Invariant",
+          "Must hold throughout exploration"
+        ],
+        [
+          "Witness",
+          "Expected violation reaches a scenario"
+        ],
+        [
+          "Run test",
+          "One specified trace"
+        ]
+      ],
+      "call": "Read the highlighted source with its basinsync operation.",
+      "takeaway": "The claim is limited to the displayed definitions and assumptions."
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "Read edition 261124-claude-r6.",
+      "term": "",
+      "definition": "Same basinsync problem; a distinct model and evidence boundary.",
+      "narration": "This is the latest cleanroom model linked by the review. Its archived bounded verification remains limited to its declared finite domains and reported depth. We will show its complete executable specification. Identical definitions already explained elsewhere in this video are mapped to the same slides in the coverage index; the complete file, including comments, remains linked.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Edition: 936affd1ed6c",
+      "takeaway": "The branch name identifies the model, not a stronger proof result.",
+      "links": [
+        {
+          "label": "specs/timeline.qnt",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "module timeline",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The module groups this version of the specification. Its source branch and immutable commit identify the implementation assumptions being reviewed. These are historical alternatives, not pieces to combine into one larger protocol.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: module timeline · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 96–96",
+          "language": "quint",
+          "text": "module timeline {"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L96"
+        },
+        {
+          "label": "261121-claude-core · specs/timeline.qnt",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/timeline.qnt#L15"
+        },
+        {
+          "label": "261121-claude-r2 · specs/timeline.qnt",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/timeline.qnt#L14"
+        },
+        {
+          "label": "261122-claude-r3 · specs/timeline.qnt",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/specs/timeline.qnt#L18"
+        },
+        {
+          "label": "261123-claude-r4 · specs/timeline.qnt",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/95e976dfe424225c44ecf4f3126a429a1fc2a6e4/specs/timeline.qnt#L34"
+        },
+        {
+          "label": "261123-claude-r5 · specs/timeline.qnt",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/60e88afb3452b6686428153f4301742e478c4055/specs/timeline.qnt#L37"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "Declarations · 1/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The declarations here introduce SERVERS, FLOWS, REQ_ORDER, REQS, REQ_FLOW, REQ_VP. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Declarations · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 98–110",
+          "language": "quint",
+          "text": "  pure val SERVERS = Set(\"s1\", \"s2\")\n  pure val FLOWS = Set(\"f1\", \"f2\")\n  pure val REQ_ORDER = [\"r1\", \"r2\", \"r3\", \"r4\"]\n  pure val REQS = Set(\"r1\", \"r2\", \"r3\", \"r4\")\n  pure val REQ_FLOW = Map(\"r1\" -> \"f1\", \"r2\" -> \"f1\", \"r3\" -> \"f2\", \"r4\" -> \"f1\")\n  pure val REQ_VP = Map(\"r1\" -> 0, \"r2\" -> 1, \"r3\" -> 0, \"r4\" -> 0)\n  pure val BATCH_MAX = 2\n  pure val PIPELINE = 2\n  pure val MAX_MS = 4\n  pure val MILESTONES = 1.to(MAX_MS)\n  pure val NO_ID = 1000000\n  type Commit = { req: str, flow: str, vp: int }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L98"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "Declarations · 2/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same source definition. The declarations here introduce SERVERS, FLOWS, REQ_ORDER, REQS, REQ_FLOW, REQ_VP. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Declarations · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 111–115",
+          "language": "quint",
+          "text": "  type Event = { kind: str, batch: int, writer: str, commits: Set[Commit] }\n  type Batch = { id: int, ms: int, commits: Set[Commit], accepted: Set[str], rejected: Set[str],\n    durable: bool }\n  pure val ZERO: str -> int = FLOWS.mapBy(f => 0)\n  pure val NO_BATCH: Batch = { id: NO_ID, ms: 0, commits: Set(), accepted: Set(), rejected: Set(),\n    durable: true }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L111"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "Declarations · 1/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The declarations here introduce timeline, up, applied, view, prepared, queue. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Declarations · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 118–129",
+          "language": "quint",
+          "text": "  var timeline: int -> Event\n  var up: str -> bool\n  var applied: str -> int\n  var view: str -> (str -> int)\n  var prepared: str -> Set[Batch]\n  var queue: str -> Set[str]\n  var reqStatus: str -> str\n  var reqMs: str -> int\n  var anchors: int -> (str -> int)\n  var nextBatchId: int\n  var lostRaces: int\n  var ambiguousFails: int"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L118"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "Declarations · 2/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same source definition. The declarations here introduce timeline, up, applied, view, prepared, queue. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Declarations · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 130–131",
+          "language": "quint",
+          "text": "  var catchUps: int\n  var anchorRestarts: int"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L130"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "isData",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper recognizes a durable data event rather than an absent position or sentinel. The helper is Data supplies part of the timeline calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: isData · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 134–134",
+          "language": "quint",
+          "text": "  def isData(tl: int -> Event, m: int): bool = tl.keys().contains(m) and tl.get(m).kind == \"data\""
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L134"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "dataMs",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper selects the Milestones whose stored objects contain data. The helper data Ms supplies part of the timeline calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: dataMs · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 135–135",
+          "language": "quint",
+          "text": "  def dataMs(tl: int -> Event): Set[int] = MILESTONES.filter(m => isData(tl, m))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L135"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "tailOf",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper finds the highest stored data Milestone. The helper tail Of supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: tailOf · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 136–136",
+          "language": "quint",
+          "text": "  def tailOf(tl: int -> Event): int = dataMs(tl).fold(0, (a, m) => if (m > a) m else a)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L136"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "tlTail",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper names that durable tail for the current Timeline. The helper tl Tail supplies part of the timeline calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: tlTail · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 137–137",
+          "language": "quint",
+          "text": "  val tlTail: int = tailOf(timeline)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L137"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "countFlow",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper counts commits for one Flow so its next Viewpoint can be derived. The helper count Flow supplies part of the timeline calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: countFlow · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 138–138",
+          "language": "quint",
+          "text": "  def countFlow(cs: Set[Commit], f: str): int = cs.filter(c => c.flow == f).size()"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L138"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "addCommits",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper applies the included commits to the per-Flow next-Viewpoint map. The helper add Commits supplies part of the timeline calculation. MapBy makes a map from every member of a finite set to its computed value. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: addCommits · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 139–139",
+          "language": "quint",
+          "text": "  def addCommits(v: str -> int, cs: Set[Commit]): str -> int = FLOWS.mapBy(f => v.get(f) +\n    countFlow(cs, f))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L139"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "replay",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Reconstructs materialized Flow state from a selected durable Timeline prefix. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: replay · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 141–143",
+          "language": "quint",
+          "text": "  def replay(tl: int -> Event, base: str -> int, lo: int, hi: int): str -> int =\n    FLOWS.mapBy(f => base.get(f) +\n      dataMs(tl).filter(m => m >= lo and m <= hi).fold(0, (acc, m) => acc +\n    countFlow(tl.get(m).commits, f)))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L141"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "allCommits",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper collects commits from all durable Timeline events. The helper all Commits supplies part of the timeline calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. The set operations combine reachable nodes or collected commits without introducing duplicate members. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: allCommits · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 144–144",
+          "language": "quint",
+          "text": "  val allCommits: Set[Commit] = dataMs(timeline).map(m => timeline.get(m).commits).flatten()"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L144"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "nondurable",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper selects prepared batches whose storage publication is not yet confirmed. The helper nondurable supplies part of the timeline calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: nondurable · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 146–146",
+          "language": "quint",
+          "text": "  def nondurable(s: str): Set[Batch] = prepared.get(s).filter(b => not(b.durable))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L146"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "minBatch",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper selects the earliest outstanding batch for ordered publication. The helper min Batch supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: minBatch · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 147–147",
+          "language": "quint",
+          "text": "  def minBatch(bs: Set[Batch]): Batch = bs.fold(NO_BATCH, (a, b) => if (b.id < a.id) b else a)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L147"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "drained",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper tests whether a server has no outstanding non-durable batches. The helper drained supplies part of the timeline calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: drained · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 148–148",
+          "language": "quint",
+          "text": "  def drained(s: str): bool = nondurable(s) == Set()"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L148"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "prefixView",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper computes the prepared prefix against which queued Viewpoints are checked. The helper prefix View supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: prefixView · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 149–149",
+          "language": "quint",
+          "text": "  def prefixView(s: str): str -> int = nondurable(s).fold(view.get(s), (v, b) => addCommits(v, b.commits))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L149"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "nextMs",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper chooses the Milestone following the prepared or durable prefix. The helper next Ms supplies part of the timeline calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: nextMs · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 150–150",
+          "language": "quint",
+          "text": "  def nextMs(s: str): int = applied.get(s) + nondurable(s).filter(b => b.ms > 0).size() + 1"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L150"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inBatches",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This helper finds requests already included in prepared batches so they cannot be queued twice. The helper in Batches supplies part of the timeline calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inBatches · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 151–151",
+          "language": "quint",
+          "text": "  def inBatches(bs: Set[Batch], r: str): bool = bs.exists(b => b.accepted.contains(r) or\n    b.rejected.contains(r))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L151"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "init · 1/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: init · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 154–165",
+          "language": "quint",
+          "text": "  action init = all {\n    timeline' = Map(),\n    up' = SERVERS.mapBy(s => true),\n    applied' = SERVERS.mapBy(s => 0),\n    view' = SERVERS.mapBy(s => ZERO),\n    prepared' = SERVERS.mapBy(s => Set()),\n    queue' = SERVERS.mapBy(s => Set()),\n    reqStatus' = REQS.mapBy(r => \"new\"),\n    reqMs' = REQS.mapBy(r => 0),\n    anchors' = Map(),\n    nextBatchId' = 1,\n    lostRaces' = 0,"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L154"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "init · 2/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update ambiguousFails, catchUps, anchorRestarts. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: init · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 166–169",
+          "language": "quint",
+          "text": "    ambiguousFails' = 0,\n    catchUps' = 0,\n    anchorRestarts' = 0,\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L166"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "submit",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Accepts a client request into the model, subject to the server phase and request checks. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: submit · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 172–182",
+          "language": "quint",
+          "text": "  action submit(s: str, r: str): bool = all {\n    up.get(s),\n    reqStatus.get(r).in(Set(\"new\", \"503\", \"noreply\")),\n    queue.get(s).size() < PIPELINE * BATCH_MAX,\n    queue' = queue.set(s, queue.get(s).union(Set(r))),\n    reqStatus' = reqStatus.set(r, \"queued\"),\n    timeline' = timeline, up' = up, applied' = applied, view' = view, prepared' = prepared,\n    reqMs' = reqMs, anchors' = anchors, nextBatchId' = nextBatchId,\n    lostRaces' = lostRaces, ambiguousFails' = ambiguousFails, catchUps' = catchUps,\n    anchorRestarts' = anchorRestarts,\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L172"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "prepare · 1/3",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Groups queued requests into a batch and computes its projected state before durable publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: prepare · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 184–195",
+          "language": "quint",
+          "text": "  action prepare(s: str, b: Set[str]): bool = {\n    val res = REQ_ORDER.foldl({ v: prefixView(s), commits: Set(), acc: Set(), rej: Set() }, (st, r) =>\n      if (not(b.contains(r))) st\n      else if (REQ_VP.get(r) == st.v.get(REQ_FLOW.get(r)))\n        { v: st.v.set(REQ_FLOW.get(r), st.v.get(REQ_FLOW.get(r)) + 1),\n          commits: st.commits.union(Set({ req: r, flow: REQ_FLOW.get(r), vp: REQ_VP.get(r) })),\n          acc: st.acc.union(Set(r)), rej: st.rej }\n      else { v: st.v, commits: st.commits, acc: st.acc, rej: st.rej.union(Set(r)) })\n    val hasCommits = res.acc != Set()\n    val batch: Batch = { id: nextBatchId, ms: if (hasCommits) nextMs(s) else 0, commits: res.commits,\n                         accepted: res.acc, rejected: res.rej, durable: not(hasCommits) }\n    all {"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L184"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "prepare · 2/3",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update prepared, queue, reqStatus, nextBatchId, timeline. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: prepare · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 196–208",
+          "language": "quint",
+          "text": "      up.get(s),\n      b != Set(), b.subseteq(queue.get(s)), b.size() <= BATCH_MAX,\n      nondurable(s).size() < PIPELINE,\n      drained(s) implies not(isData(timeline, applied.get(s) + 1)),\n      prepared' = prepared.set(s, prepared.get(s).union(Set(batch))),\n      queue' = queue.set(s, queue.get(s).exclude(b)),\n      reqStatus' = REQS.mapBy(r => if (b.contains(r)) \"prepared\" else reqStatus.get(r)),\n      nextBatchId' = nextBatchId + 1,\n      timeline' = timeline, up' = up, applied' = applied, view' = view,\n      reqMs' = reqMs, anchors' = anchors,\n      lostRaces' = lostRaces, ambiguousFails' = ambiguousFails, catchUps' = catchUps,\n      anchorRestarts' = anchorRestarts,"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L196"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "prepare · 3/3",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same source definition. Groups queued requests into a batch and computes its projected state before durable publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: prepare · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 209–210",
+          "language": "quint",
+          "text": "    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L209"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "stopServer · 1/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Settles the appropriate pending requests and stops a server after publication failure. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: stopServer · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 215–226",
+          "language": "quint",
+          "text": "  action stopServer(s: str, tl2: int -> Event): bool = {\n    val firstNd = minBatch(nondurable(s)).id\n    val settled = prepared.get(s).filter(b => b.durable and b.id < firstNd)\n    val unsettled = prepared.get(s).exclude(settled)\n    all {\n      timeline' = tl2,\n      reqStatus' = REQS.mapBy(r =>\n        if (queue.get(s).contains(r)) \"503\"\n        else if (settled.exists(b => b.accepted.contains(r))) \"201\"\n        else if (settled.exists(b => b.rejected.contains(r))) \"409\"\n        else if (inBatches(unsettled, r)) \"503\"\n        else reqStatus.get(r)),"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L215"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "stopServer · 2/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update reqMs, up, prepared, queue, applied. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: stopServer · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 227–237",
+          "language": "quint",
+          "text": "      reqMs' = REQS.mapBy(r =>\n        if (settled.exists(b => b.accepted.contains(r))) settled.filter(b =>\n    b.accepted.contains(r)).fold(0, (a, b) => b.ms)\n        else if (queue.get(s).contains(r) or inBatches(prepared.get(s), r)) applied.get(s)\n        else reqMs.get(r)),\n      up' = up.set(s, false),\n      prepared' = prepared.set(s, Set()),\n      queue' = queue.set(s, Set()),\n      applied' = applied, view' = view, anchors' = anchors, nextBatchId' = nextBatchId,\n      catchUps' = catchUps, anchorRestarts' = anchorRestarts,\n    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L227"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "publish · 1/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Conditionally publishes the next event in Milestone order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: publish · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 239–250",
+          "language": "quint",
+          "text": "  action publish(s: str): bool = {\n    val b = minBatch(nondurable(s))\n    all {\n      up.get(s),\n      not(drained(s)),\n      if (not(isData(timeline, b.ms))) all {\n        timeline' = timeline.put(b.ms, { kind: \"data\", batch: b.id, writer: s, commits: b.commits }),\n        prepared' = prepared.set(s, prepared.get(s).exclude(Set(b)).union(Set({ ...b, durable: true }))),\n        applied' = applied.set(s, b.ms),\n        view' = view.set(s, addCommits(view.get(s), b.commits)),\n        up' = up, queue' = queue, reqStatus' = reqStatus, reqMs' = reqMs, anchors' = anchors,\n        nextBatchId' = nextBatchId, lostRaces' = lostRaces, ambiguousFails' = ambiguousFails,"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L239"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "publish · 2/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update catchUps, anchorRestarts, lostRaces, ambiguousFails. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: publish · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 251–257",
+          "language": "quint",
+          "text": "        catchUps' = catchUps, anchorRestarts' = anchorRestarts,\n      } else all {\n        stopServer(s, timeline),\n        lostRaces' = lostRaces + 1, ambiguousFails' = ambiguousFails,\n      },\n    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L251"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "publishFail",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Models an unknown write outcome: the event may have landed even though the server must report failure. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: publishFail · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 259–269",
+          "language": "quint",
+          "text": "  action publishFail(s: str, written: bool): bool = {\n    val b = minBatch(nondurable(s))\n    all {\n      up.get(s),\n      not(drained(s)),\n      stopServer(s, if (written and not(isData(timeline, b.ms)))\n                      timeline.put(b.ms, { kind: \"data\", batch: b.id, writer: s, commits: b.commits })\n                    else timeline),\n      lostRaces' = lostRaces, ambiguousFails' = ambiguousFails + 1,\n    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L259"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "ack · 1/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Replies only for the durable batch at the front of the response order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: ack · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 271–281",
+          "language": "quint",
+          "text": "  action ack(s: str): bool = {\n    val h = minBatch(prepared.get(s))\n    all {\n      up.get(s),\n      prepared.get(s) != Set(),\n      h.durable,\n      reqStatus' = REQS.mapBy(r =>\n        if (h.accepted.contains(r)) \"201\" else if (h.rejected.contains(r)) \"409\" else reqStatus.get(r)),\n      reqMs' = REQS.mapBy(r =>\n        if (h.accepted.contains(r)) h.ms else if (h.rejected.contains(r)) applied.get(s) else\n    reqMs.get(r)),\n      prepared' = prepared.set(s, prepared.get(s).exclude(Set(h))),"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L271"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "ack · 2/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update timeline, up, applied, view, queue. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: ack · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 282–286",
+          "language": "quint",
+          "text": "      timeline' = timeline, up' = up, applied' = applied, view' = view, queue' = queue,\n      anchors' = anchors, nextBatchId' = nextBatchId, lostRaces' = lostRaces,\n      ambiguousFails' = ambiguousFails, catchUps' = catchUps, anchorRestarts' = anchorRestarts,\n    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L282"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "catchUp · 1/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Replays new durable work only at the allowed drained-pipeline boundary. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: catchUp · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 288–299",
+          "language": "quint",
+          "text": "  action catchUp(s: str): bool = {\n    val m = applied.get(s) + 1\n    all {\n      up.get(s),\n      drained(s),\n      isData(timeline, m),\n      applied' = applied.set(s, m),\n      view' = view.set(s, addCommits(view.get(s), timeline.get(m).commits)),\n      catchUps' = catchUps + 1,\n      timeline' = timeline, up' = up, prepared' = prepared, queue' = queue,\n      reqStatus' = reqStatus, reqMs' = reqMs, anchors' = anchors, nextBatchId' = nextBatchId,\n      lostRaces' = lostRaces, ambiguousFails' = ambiguousFails, anchorRestarts' = anchorRestarts,"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L288"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "catchUp · 2/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same source definition. Replays new durable work only at the allowed drained-pipeline boundary. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: catchUp · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 300–301",
+          "language": "quint",
+          "text": "    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L300"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "crash",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: crash · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 303–313",
+          "language": "quint",
+          "text": "  action crash(s: str): bool = all {\n    up.get(s),\n    up' = up.set(s, false),\n    reqStatus' = REQS.mapBy(r =>\n      if (queue.get(s).contains(r) or inBatches(prepared.get(s), r)) \"noreply\" else reqStatus.get(r)),\n    prepared' = prepared.set(s, Set()),\n    queue' = queue.set(s, Set()),\n    timeline' = timeline, applied' = applied, view' = view, reqMs' = reqMs,\n    anchors' = anchors, nextBatchId' = nextBatchId, lostRaces' = lostRaces,\n    ambiguousFails' = ambiguousFails, catchUps' = catchUps, anchorRestarts' = anchorRestarts,\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L303"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "restart · 1/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: restart · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 315–326",
+          "language": "quint",
+          "text": "  action restart(s: str): bool = {\n    val m0 = anchors.keys().fold(0, (a, m) => if (m > a) m else a)\n    val base = if (m0 > 0) anchors.get(m0) else ZERO\n    all {\n      not(up.get(s)),\n      up' = up.set(s, true),\n      applied' = applied.set(s, tlTail),\n      view' = view.set(s, replay(timeline, base, m0 + 1, tlTail)),\n      anchorRestarts' = if (m0 > 0) anchorRestarts + 1 else anchorRestarts,\n      prepared' = prepared, queue' = queue,\n      timeline' = timeline, reqStatus' = reqStatus, reqMs' = reqMs,\n      anchors' = anchors, nextBatchId' = nextBatchId, lostRaces' = lostRaces,"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L315"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "restart · 2/2",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update ambiguousFails, catchUps. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: restart · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 327–329",
+          "language": "quint",
+          "text": "      ambiguousFails' = ambiguousFails, catchUps' = catchUps,\n    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L327"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "backup",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Records a recovery anchor whose state must equal replay at that Milestone. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: backup · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 331–340",
+          "language": "quint",
+          "text": "  action backup(s: str): bool = all {\n    up.get(s),\n    applied.get(s) > 0,\n    not(anchors.keys().contains(applied.get(s))),\n    anchors' = anchors.put(applied.get(s), view.get(s)),\n    timeline' = timeline, up' = up, applied' = applied, view' = view, prepared' = prepared,\n    queue' = queue, reqStatus' = reqStatus, reqMs' = reqMs, nextBatchId' = nextBatchId,\n    lostRaces' = lostRaces, ambiguousFails' = ambiguousFails, catchUps' = catchUps,\n    anchorRestarts' = anchorRestarts,\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L331"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "placeSentinel",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Lets an external actor create a zero-byte boundary at an eligible position. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: placeSentinel · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 342–350",
+          "language": "quint",
+          "text": "  action placeSentinel(m: int): bool = all {\n    not(timeline.keys().contains(m)),\n    m > tlTail,\n    timeline' = timeline.put(m, { kind: \"sentinel\", batch: 0, writer: \"\", commits: Set() }),\n    up' = up, applied' = applied, view' = view, prepared' = prepared,\n    queue' = queue, reqStatus' = reqStatus, reqMs' = reqMs, anchors' = anchors,\n    nextBatchId' = nextBatchId, lostRaces' = lostRaces, ambiguousFails' = ambiguousFails,\n    catchUps' = catchUps, anchorRestarts' = anchorRestarts,\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L342"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "step · 1/3",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: step · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 352–363",
+          "language": "quint",
+          "text": "  action step = any {\n    nondet s = SERVERS.oneOf()\n    nondet r = REQS.oneOf()\n    submit(s, r),\n    nondet s = SERVERS.oneOf()\n    nondet b = REQS.powerset().oneOf()\n    prepare(s, b),\n    nondet s = SERVERS.oneOf()\n    publish(s),\n    nondet s = SERVERS.oneOf()\n    nondet written = Set(true, false).oneOf()\n    publishFail(s, written),"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L352"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "step · 2/3",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same source definition. Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: step · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 364–375",
+          "language": "quint",
+          "text": "    nondet s = SERVERS.oneOf()\n    ack(s),\n    nondet s = SERVERS.oneOf()\n    catchUp(s),\n    nondet s = SERVERS.oneOf()\n    crash(s),\n    nondet s = SERVERS.oneOf()\n    restart(s),\n    nondet s = SERVERS.oneOf()\n    backup(s),\n    nondet m = MILESTONES.oneOf()\n    placeSentinel(m),"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L364"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "step · 3/3",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "Continue the same source definition. Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: step · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 376–376",
+          "language": "quint",
+          "text": "  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L376"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_pipelineBound",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is pipeline Bound. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_pipelineBound · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 380–380",
+          "language": "quint",
+          "text": "  val inv_pipelineBound: bool = SERVERS.forall(s => nondurable(s).size() <= PIPELINE)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L380"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_milestonesGapless",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is milestones Gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_milestonesGapless · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 383–385",
+          "language": "quint",
+          "text": "  val inv_milestonesGapless: bool =\n    dataMs(timeline).forall(m => MILESTONES.forall(k => k <= m implies isData(timeline, k))) and\n    timeline.keys().forall(m => timeline.get(m).kind == \"sentinel\" implies m > tlTail)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L383"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_flowViewpointsGapless",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is flow Viewpoints Gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_flowViewpointsGapless · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 389–395",
+          "language": "quint",
+          "text": "  val inv_flowViewpointsGapless: bool = FLOWS.forall(f => {\n    val cs = allCommits.filter(c => c.flow == f)\n    cs.forall(c => c.vp >= 0 and c.vp < cs.size()) and cs.forall(c => cs.forall(d => c.vp == d.vp\n    implies c == d))\n  }) and dataMs(timeline).forall(m => dataMs(timeline).forall(n =>\n    m < n implies timeline.get(m).commits.forall(c => timeline.get(n).commits.forall(d =>\n      c.flow == d.flow implies c.vp < d.vp))))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L389"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_requestCommittedOnce",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is request Committed Once. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_requestCommittedOnce · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 398–398",
+          "language": "quint",
+          "text": "  val inv_requestCommittedOnce: bool = REQS.forall(r => allCommits.filter(c => c.req == r).size() <= 1)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L398"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_ackedDurable",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_ackedDurable · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 402–404",
+          "language": "quint",
+          "text": "  val inv_ackedDurable: bool = REQS.forall(r => reqStatus.get(r) == \"201\" implies\n    (isData(timeline, reqMs.get(r)) and\n     timeline.get(reqMs.get(r)).commits.contains({ req: r, flow: REQ_FLOW.get(r), vp: REQ_VP.get(r) })))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L402"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_answeredMilestoneDurable",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is answered Milestone Durable. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_answeredMilestoneDurable · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 407–408",
+          "language": "quint",
+          "text": "  val inv_answeredMilestoneDurable: bool = REQS.forall(r =>\n    reqStatus.get(r).in(Set(\"201\", \"409\", \"503\")) implies reqMs.get(r) <= tlTail)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L407"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_durableBatchesPublished",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is durable Batches Published. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_durableBatchesPublished · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 412–414",
+          "language": "quint",
+          "text": "  val inv_durableBatchesPublished: bool = SERVERS.forall(s => up.get(s) implies\n    prepared.get(s).forall(b => (b.durable and b.ms > 0) implies\n      (isData(timeline, b.ms) and timeline.get(b.ms).batch == b.id)))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L412"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_viewIsReplay",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is view Is Replay. It must hold in the initial state and after every explored step. The materialized state must equal replay of the reported durable prefix, not merely a plausible local view. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_viewIsReplay · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 418–419",
+          "language": "quint",
+          "text": "  val inv_viewIsReplay: bool = SERVERS.forall(s => up.get(s) implies\n    (applied.get(s) <= tlTail and view.get(s) == replay(timeline, ZERO, 1, applied.get(s))))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L418"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_publishAtNext",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is publish At Next. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_publishAtNext · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 422–423",
+          "language": "quint",
+          "text": "  val inv_publishAtNext: bool = SERVERS.forall(s => (up.get(s) and not(drained(s))) implies\n    minBatch(nondurable(s)).ms == applied.get(s) + 1)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L422"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_anchorsAreReplay",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "The safety property here is anchors Are Replay. It must hold in the initial state and after every explored step. The materialized state must equal replay of the reported durable prefix, not merely a plausible local view. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_anchorsAreReplay · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 426–427",
+          "language": "quint",
+          "text": "  val inv_anchorsAreReplay: bool = anchors.keys().forall(m =>\n    m <= tlTail and anchors.get(m) == replay(timeline, ZERO, 1, m))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L426"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "inv_all",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: inv_all · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 429–433",
+          "language": "quint",
+          "text": "  val inv_all: bool = and {\n    inv_pipelineBound, inv_milestonesGapless, inv_flowViewpointsGapless,\n    inv_requestCommittedOnce, inv_ackedDurable, inv_answeredMilestoneDurable,\n    inv_durableBatchesPublished, inv_viewIsReplay, inv_publishAtNext, inv_anchorsAreReplay,\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L429"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "witness_raceLost",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This witness forbids the interesting state named witness race Lost. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: witness_raceLost · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 436–436",
+          "language": "quint",
+          "text": "  val witness_raceLost: bool = lostRaces == 0"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L436"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "witness_twoInFlight",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This witness forbids the interesting state named witness two In Flight. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: witness_twoInFlight · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 437–437",
+          "language": "quint",
+          "text": "  val witness_twoInFlight: bool = SERVERS.forall(s => nondurable(s).size() < 2)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L437"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "witness_caughtUp",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This witness forbids the interesting state named witness caught Up. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: witness_caughtUp · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 438–438",
+          "language": "quint",
+          "text": "  val witness_caughtUp: bool = catchUps == 0"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L438"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "witness_restartFromAnchor",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This witness forbids the interesting state named witness restart From Anchor. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: witness_restartFromAnchor · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 439–439",
+          "language": "quint",
+          "text": "  val witness_restartFromAnchor: bool = anchorRestarts == 0"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L439"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "witness_conflict409",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This witness forbids the interesting state named witness conflict409. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: witness_conflict409 · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 440–440",
+          "language": "quint",
+          "text": "  val witness_conflict409: bool = REQS.forall(r => reqStatus.get(r) != \"409\")"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L440"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "witness_batchOfTwo",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This witness forbids the interesting state named witness batch Of Two. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: witness_batchOfTwo · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 441–441",
+          "language": "quint",
+          "text": "  val witness_batchOfTwo: bool = dataMs(timeline).forall(m => timeline.get(m).commits.size() < 2)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L441"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "witness_ambiguousCommitted",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This witness forbids the interesting state named witness ambiguous Committed. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: witness_ambiguousCommitted · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 443–444",
+          "language": "quint",
+          "text": "  val witness_ambiguousCommitted: bool = not(REQS.exists(r =>\n    reqStatus.get(r).in(Set(\"503\", \"noreply\")) and allCommits.exists(c => c.req == r)))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L443"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "witness_twoWriters",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This witness forbids the interesting state named witness two Writers. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: witness_twoWriters · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 445–446",
+          "language": "quint",
+          "text": "  val witness_twoWriters: bool = not(dataMs(timeline).exists(m => dataMs(timeline).exists(n =>\n    timeline.get(m).writer != timeline.get(n).writer)))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L445"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261124-claude-r6",
+      "title": "witness_allFlowsAcked",
+      "term": "",
+      "definition": "Actual source · 261124-claude-r6 · Quint",
+      "narration": "This witness forbids the interesting state named witness all Flows Acked. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: witness_allFlowsAcked · 261124-claude-r6",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261124-claude-r6 · lines 447–448",
+          "language": "quint",
+          "text": "  val witness_allFlowsAcked: bool = not(FLOWS.forall(f => REQS.exists(r => REQ_FLOW.get(r) == f and\n    reqStatus.get(r) == \"201\")))\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/timeline.qnt · 261124-claude-r6",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/timeline.qnt#L447"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Evidence and review",
+      "title": "Review model coverage and the archived result separately.",
+      "term": "",
+      "definition": "Reading every definition does not rerun a checker.",
+      "narration": "The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire PUT outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Model + finite domains + property + depth + tool result",
+      "takeaway": "Archived verification and fresh media validation answer different questions."
+    }
+  ],
+  "output_fps": 10
+}

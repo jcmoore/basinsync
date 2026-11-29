@@ -10,6 +10,7 @@ Assets live beside this script or in the skill package's assets/ directory.
 import argparse
 import array
 import hashlib
+import fcntl
 import json
 import math
 import os
@@ -62,7 +63,7 @@ def prepare(spec_path, work, voice, speed):
     voice = voice or spec["voice"]
     speed = speed or spec["words_per_minute"]
     # Reuse spoken segments even when inserting or reordering scenes.
-    cache = clips / "by-text"
+    cache = Path(os.environ.get("EXPLAINER_VOICE_CACHE", str(clips / "by-text"))).resolve()
     cache.mkdir(exist_ok=True)
     for old_stamp in clips.glob("*.sha256"):
         old_wav = old_stamp.with_suffix(".wav")
@@ -88,11 +89,13 @@ def prepare(spec_path, work, voice, speed):
                 stem = cache / fingerprint
                 wav = stem.with_suffix(".wav")
                 stamp = stem.with_suffix(".sha256")
-                if not wav.exists():
-                    stem.with_suffix(".txt").write_text(speech)
-                    run(["say", "-v", voice, "-r", speed, "-f", stem.with_suffix(".txt"), "-o", stem.with_suffix(".aiff")])
-                    run(["afconvert", "-f", "WAVE", "-d", f"LEI16@{RATE}", "-c", "1", stem.with_suffix(".aiff"), wav])
-                    stamp.write_text(fingerprint)
+                with stem.with_suffix(".lock").open("a") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    if not wav.exists():
+                        stem.with_suffix(".txt").write_text(speech)
+                        run(["say", "-v", voice, "-r", speed, "-f", stem.with_suffix(".txt"), "-o", stem.with_suffix(".aiff")])
+                        run(["afconvert", "-f", "WAVE", "-d", f"LEI16@{RATE}", "-c", "1", stem.with_suffix(".aiff"), wav])
+                        stamp.write_text(fingerprint)
                 with wave.open(str(wav), "rb") as clip:
                     assert clip.getnchannels() == 1 and clip.getsampwidth() == 2 and clip.getframerate() == RATE
                     part = clip.readframes(clip.getnframes())
@@ -116,19 +119,19 @@ def prepare(spec_path, work, voice, speed):
             cursor += length
             print(f"Voice {i + 1}/{len(spec['scenes'])}: {duration:.1f}s", flush=True)
     srt = "\n\n".join(f"{i+1}\n{clock(a)} --> {clock(b)}\n" + "\n".join(textwrap.wrap(text, 92)) for i, (a,b,text) in enumerate(cues)) + "\n"
-    vtt = "WEBVTT\n\n" + "\n\n".join(f"{clock(a,True)} --> {clock(b,True)}\n" + "\n".join(textwrap.wrap(text, 92)) for a,b,text in cues) + "\n"
+    vtt = "WEBVTT\n\n" + "\n\n".join(f"{clock(a,True)} --> {clock(b,True)} line:2% position:50% align:center\n" + "\n".join(textwrap.wrap(text, 92)) for a,b,text in cues) + "\n"
     (out / "captions.srt").write_text(srt)
     (out / "captions.vtt").write_text(vtt)
     ass = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1920", "PlayResY: 1080", "WrapStyle: 0", "", "[V4+ Styles]",
            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-           "Style: Default,Arial,30,&H00FFFFFF,&H00FFFFFF,&H60000000,&H60000000,0,0,0,0,100,100,0,0,3,7,0,2,135,135,25,1",
+           "Style: Default,Arial,30,&H00FFFFFF,&H00FFFFFF,&H60000000,&H60000000,0,0,0,0,100,100,0,0,3,7,0,8,135,135,20,1",
            "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     for a, b, text in cues:
         caption = "\\N".join(textwrap.wrap(text, 92))
         ass += [f"Dialogue: 0,{clock(a,True)[:-1]},{clock(b,True)[:-1]},Default,,0,0,0,,{caption}"]
     (work / "captions.ass").write_text("\n".join(ass) + "\n")
     (out / "transcript.txt").write_text(spec["title"] + "\n" + spec["narration_type"] + "\n\n" + "\n\n".join(s["chapter"] + "\n" + s["narration"] for s in timeline) + "\n")
-    plan = dict(video_file=spec.get("video_file", "explainer.mp4"), id=spec["id"], title=spec["title"], strapline=spec.get("strapline", "EXPLAINED STEP BY STEP"), output=str(out), voice=voice, speed=speed, duration=round(cursor,3), fps=FPS, scenes=timeline)
+    plan = dict(output_fps=spec.get("output_fps",30), video_file=spec.get("video_file", "explainer.mp4"), id=spec["id"], title=spec["title"], strapline=spec.get("strapline", "EXPLAINED STEP BY STEP"), output=str(out), voice=voice, speed=speed, duration=round(cursor,3), fps=FPS, scenes=timeline)
     (work / "timeline.json").write_text(json.dumps(plan, indent=2))
     (work / "cue-timing.json").write_text(json.dumps(cues, indent=2))
     (work / "capture.html").write_text(capture_page(plan))
@@ -155,15 +158,18 @@ def watch_page(spec, details, timeline):
         if i and s["chapter_id"] == timeline[i-1]["chapter_id"]: continue
         m,sec=divmod(round(s["start"]),60)
         chapters.append(f'<li><button data-start="{s["start"]}">{m}:{sec:02} · {escape(s["chapter"])}</button></li>')
+    slide_options = "".join(f'<option value="{scene["start"]}">{i+1} / {len(timeline)} · {escape(scene["title"])}</option>' for i,scene in enumerate(timeline))
     return """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>""" + escape(spec["title"]) + """</title><style>
-:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:1280px;margin:32px auto;padding:0 20px}h1{font-size:1.4rem;font-weight:500}video{display:block;width:100%;aspect-ratio:16/9;background:#17181c}p{line-height:1.5}a,button{color:inherit}button{font:inherit;background:transparent;border:0;text-align:left;text-decoration:underline;padding:8px 0}ol{padding-left:24px}
+:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:1280px;margin:32px auto;padding:0 20px}h1{font-size:1.4rem;font-weight:500}video{display:block;width:100%;aspect-ratio:16/9;background:#17181c}p{line-height:1.5}a,button{color:inherit}button{font:inherit;background:transparent;border:0;text-align:left;text-decoration:underline;padding:8px 0}ol{padding-left:24px}select{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:10px;font:inherit;overflow:hidden;text-overflow:ellipsis}label{display:block;min-width:0}
 </style></head><body><h1>""" + escape(spec["title"]) + "</h1>" + details + "<p>" + escape(spec["description"]) + """</p>
 <video controls preload="metadata"><source src="explainer.mp4" type="video/mp4"><track src="captions.vtt" kind="captions" srclang="en" label="English"><a href="explainer.mp4">Open the MP4</a></video>
-<p>Captions are visible in the picture. Narration uses a locally synthesized voice.</p>
+<p>Captions appear at the top of the picture. Narration uses a locally synthesized voice.</p>
+<label>Jump to slide <select id="jump-slide">""" + slide_options + """</select></label>
+<p><a id="slide-source" href="slides.html#slide=1">Read this slide and its sources</a> · <a href="../../coverage.html">Find any definition</a></p>
 <nav aria-label="Video chapters"><ol>""" + "".join(chapters) + """</ol></nav>
 <p><a href="transcript.txt">Transcript</a> · <a href="captions.srt">SRT captions</a> · <a href="narration.json">Editable scene source</a> · <a href="../README.md">Review guide</a>""" + schema_link + """</p>
-<script>document.querySelector('nav').addEventListener('click',event=>{const b=event.target.closest('button[data-start]');if(!b)return;const v=document.querySelector('video');v.currentTime=Number(b.dataset.start);v.play().catch(()=>{});});</script>
+<script>document.querySelector('nav').addEventListener('click',event=>{const b=event.target.closest('button[data-start]');if(!b)return;const v=document.querySelector('video');v.currentTime=Number(b.dataset.start);v.play().catch(()=>{});});const jump=document.getElementById('jump-slide'),video=document.querySelector('video');function jumpTo(i){jump.selectedIndex=Math.max(0,Math.min(jump.options.length-1,i));video.currentTime=Number(jump.value);document.getElementById('slide-source').href=`slides.html#slide=${jump.selectedIndex+1}`;}jump.onchange=()=>jumpTo(jump.selectedIndex);video.addEventListener('loadedmetadata',()=>{const i=Number(location.hash.match(/slide=(\d+)/)?.[1]||1)-1;if(i>0)jumpTo(i)});video.addEventListener('timeupdate',()=>{let i=0;while(i+1<jump.options.length&&Number(jump.options[i+1].value)<=video.currentTime)i++;jump.selectedIndex=i;document.getElementById('slide-source').href=`slides.html#slide=${i+1}`;});</script>
 </body></html>"""
 
 
@@ -206,11 +212,15 @@ def assemble(work, ffmpeg):
     temporary = work / "render.mp4"
     # Expand sparse stills BEFORE drawing captions: output-only frame duplication
     # would freeze each caption throughout a long hold and truncate the final hold.
-    filter_text = f"fps=30,tpad=stop_mode=clone:stop_duration=1,ass=filename='{ffquote(work / 'captions.ass')}'"
+    output_fps = json.loads((Path(plan["output"])/"narration.json").read_text()).get("output_fps",30)
+    plan["output_fps"]=output_fps
+    (work/"timeline.json").write_text(json.dumps(plan,indent=2))
+    assert output_fps in (10,30)
+    filter_text = f"fps={output_fps},tpad=stop_mode=clone:stop_duration=1,ass=filename='{ffquote(work / 'captions.ass')}'"
     run([ffmpeg, "-hide_banner", "-y", "-f", "concat", "-safe", "0", "-i", concat,
          "-i", work / "narration.wav", "-i", metadata,
          "-map", "0:v:0", "-map", "1:a:0", "-map_metadata", "2", "-map_chapters", "2",
-         "-vf", filter_text, "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+         "-vf", filter_text, "-r", str(output_fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-b:a", "128k", "-af", "loudnorm=I=-16:TP=-3:LRA=11,aresample=48000,alimiter=limit=0.5:level=false,volume=1dB", "-ar", "48000",
          "-metadata:s:a:0", "language=eng", "-metadata", "title=" + plan["title"],
          "-metadata", "comment=Synthetic narration; scripted tutorial visualization", "-movflags", "+faststart",

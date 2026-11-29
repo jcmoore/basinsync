@@ -1,0 +1,343 @@
+1
+00:00:00,800 --> 00:00:04,287
+A schema names the allowed fields and types of a message.
+
+2
+00:00:04,467 --> 00:00:08,815
+The introductory CDDL lesson explains the full notation.
+
+3
+00:00:08,995 --> 00:00:18,496
+Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and
+bstr means bytes.
+
+4
+00:00:18,676 --> 00:00:23,244
+A question mark makes a field optional; a slash chooses an alternative.
+
+5
+00:00:23,424 --> 00:00:26,998
+Null is an explicit value, not an omitted key.
+
+6
+00:00:27,178 --> 00:00:29,780
+Closed maps reject additional keys.
+
+7
+00:00:31,400 --> 00:00:38,197
+A map entry written star text arrow value permits any number of text-keyed entries of that
+value type.
+
+8
+00:00:38,377 --> 00:00:45,046
+An array with plus has at least one element; an array listing one bstr requires exactly one.
+
+9
+00:00:45,226 --> 00:00:50,080
+Dot size constrains length, and dot regexp constrains a text spelling.
+
+10
+00:00:50,260 --> 00:00:54,653
+A tag preserves a type distinction such as bigint versus plain integer.
+
+11
+00:00:54,833 --> 00:01:00,016
+A generic definition has named parameters supplied by angle-bracket arguments.
+
+12
+00:01:00,196 --> 00:01:06,445
+These are shape checks; digest correctness and numeric relations still need semantic
+validation.
+
+13
+00:01:08,100 --> 00:01:17,602
+A Basin root identifies the Turso version, covered Milestone, exclusive coordinate,
+cumulative CRC32C,
+
+14
+00:01:17,782 --> 00:01:21,886
+parent event digest, and the two database backup nodes.
+
+15
+00:01:22,066 --> 00:01:26,557
+Each node records its id, revision, length, and digest.
+
+16
+00:01:26,737 --> 00:01:32,847
+A root schema checks these fields, while consistency between them remains a semantic
+obligation.
+
+17
+00:01:34,500 --> 00:01:38,497
+Commitkernel is how a backup root is published into the Timeline.
+
+18
+00:01:38,677 --> 00:01:47,105
+Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the
+exact root blob
+
+19
+00:01:47,285 --> 00:01:48,112
+bytes.
+
+20
+00:01:48,292 --> 00:01:55,181
+Re-encoding a nested map can change bytes even when values are equal; preserving the
+original blob makes
+
+21
+00:01:55,361 --> 00:01:57,711
+digest identity explicit.
+
+22
+00:01:59,400 --> 00:02:03,746
+Commitflow maps normalized Flow names to full commit markers.
+
+23
+00:02:03,926 --> 00:02:12,198
+Each marker carries a decimal Viewpoint, hexadecimal digest, raw blob bytes, context map,
+and edge list.
+
+24
+00:02:12,378 --> 00:02:16,143
+The star on context and edges permits empty collections.
+
+25
+00:02:16,323 --> 00:02:23,187
+These are stored marker fields; the client request can use different typed values and
+multipart framing.
+
+26
+00:02:24,800 --> 00:02:31,189
+The command tuple starts with a well-known species symbol, the fixed host, a path, and a
+query.
+
+27
+00:02:31,369 --> 00:02:33,484
+The path chooses the command rule.
+
+28
+00:02:33,664 --> 00:02:40,706
+Tags two and three distinguish bigints; tag three represents negative values using minus one
+minus the
+
+29
+00:02:40,886 --> 00:02:42,516
+encoded magnitude.
+
+30
+00:02:42,696 --> 00:02:49,826
+Decimal and hexadecimal patterns bound spelling; canonical key and numeric rules still apply
+separately.
+
+31
+00:02:51,500 --> 00:02:55,497
+Commitkernel is how a backup root is published into the Timeline.
+
+32
+00:02:55,677 --> 00:03:04,105
+Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the
+exact root blob
+
+33
+00:03:04,285 --> 00:03:05,112
+bytes.
+
+34
+00:03:05,292 --> 00:03:12,181
+Re-encoding a nested map can change bytes even when values are equal; preserving the
+original blob makes
+
+35
+00:03:12,361 --> 00:03:14,711
+digest identity explicit.
+
+36
+00:03:16,400 --> 00:03:21,931
+This deliberately small teaching schema introduces a saved marker one field at a time.
+
+37
+00:03:22,111 --> 00:03:26,621
+It omits production fields and is not the authoritative stored-message rule.
+
+38
+00:03:26,801 --> 00:03:30,916
+Work up to the complete commit-marker shown in the publication lesson.
+
+39
+00:03:32,600 --> 00:03:38,304
+This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule.
+
+40
+00:03:38,484 --> 00:03:44,816
+Follow the command parameters into the marker map and compare byte strings with hexadecimal
+digests.
+
+41
+00:03:44,996 --> 00:03:48,612
+It is an excerpt, not the full set of production messages.
+
+42
+00:03:50,300 --> 00:03:52,638
+Continue the same source definition.
+
+43
+00:03:52,818 --> 00:03:58,522
+This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule.
+
+44
+00:03:58,702 --> 00:04:05,035
+Follow the command parameters into the marker map and compare byte strings with hexadecimal
+digests.
+
+45
+00:04:05,215 --> 00:04:08,831
+It is an excerpt, not the full set of production messages.
+
+46
+00:04:09,011 --> 00:04:14,076
+This is the continuation of the genuine source, not a simplified replacement.
+
+47
+00:04:15,700 --> 00:04:20,836
+This is an authored API projection for teaching data transfer expectations.
+
+48
+00:04:21,016 --> 00:04:28,509
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+49
+00:04:28,689 --> 00:04:31,802
+defines the client API in CDDL.
+
+50
+00:04:31,982 --> 00:04:37,316
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+51
+00:04:39,000 --> 00:04:41,338
+Continue the same source definition.
+
+52
+00:04:41,518 --> 00:04:46,655
+This is an authored API projection for teaching data transfer expectations.
+
+53
+00:04:46,835 --> 00:04:54,327
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+54
+00:04:54,507 --> 00:04:57,620
+defines the client API in CDDL.
+
+55
+00:04:57,800 --> 00:05:03,135
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+56
+00:05:03,315 --> 00:05:08,380
+This is the continuation of the genuine source, not a simplified replacement.
+
+57
+00:05:10,000 --> 00:05:12,338
+Continue the same source definition.
+
+58
+00:05:12,518 --> 00:05:17,655
+This is an authored API projection for teaching data transfer expectations.
+
+59
+00:05:17,835 --> 00:05:25,327
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+60
+00:05:25,507 --> 00:05:28,620
+defines the client API in CDDL.
+
+61
+00:05:28,800 --> 00:05:34,135
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+62
+00:05:34,315 --> 00:05:39,380
+This is the continuation of the genuine source, not a simplified replacement.
+
+63
+00:05:41,000 --> 00:05:43,338
+Continue the same source definition.
+
+64
+00:05:43,518 --> 00:05:48,655
+This is an authored API projection for teaching data transfer expectations.
+
+65
+00:05:48,835 --> 00:05:56,327
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+66
+00:05:56,507 --> 00:05:59,620
+defines the client API in CDDL.
+
+67
+00:05:59,800 --> 00:06:05,135
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+68
+00:06:05,315 --> 00:06:10,380
+This is the continuation of the genuine source, not a simplified replacement.
+
+69
+00:06:12,000 --> 00:06:14,338
+Continue the same source definition.
+
+70
+00:06:14,518 --> 00:06:19,655
+This is an authored API projection for teaching data transfer expectations.
+
+71
+00:06:19,835 --> 00:06:27,327
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+72
+00:06:27,507 --> 00:06:30,620
+defines the client API in CDDL.
+
+73
+00:06:30,800 --> 00:06:36,135
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+74
+00:06:36,315 --> 00:06:41,380
+This is the continuation of the genuine source, not a simplified replacement.
+
+75
+00:06:43,000 --> 00:06:49,112
+The coverage index links each schema occurrence and variant to its slides, including the
+authored teaching
+
+76
+00:06:49,292 --> 00:06:50,409
+projections.
+
+77
+00:06:50,589 --> 00:06:57,595
+Use the complete upstream rules for stored messages and keep validator rewrites local to
+their adapters.
+
+78
+00:06:57,775 --> 00:07:06,186
+Then review the semantic checks: digest identity, canonical keys, ordered ends, event
+boundaries, database
+
+79
+00:07:06,366 --> 00:07:09,221
+consistency, and durable publication.
+
+80
+00:07:09,401 --> 00:07:12,923
+A schema alone does not establish those relationships.

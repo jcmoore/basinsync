@@ -1,0 +1,1506 @@
+{
+  "id": "kani-values",
+  "title": "Kani: typed values and JSON0",
+  "description": "FlexBuffers extensions, JSON0 escaping, base64 and UTF-8 proof contracts.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Ava (Premium)",
+  "words_per_minute": 150,
+  "narration_type": "Locally synthesized narration; archived verification results are identified as archived, not rerun.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync",
+      "pr": 5,
+      "head": "a1c5027e2eb99673053595cd0efc13b3f12f9bb2"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261124-claude-r6",
+      "head": "936affd1ed6c616cc0124fc124500d9c186e3756"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261123-claude-codec1",
+      "head": "470717377de796dc81c185ef45e5f7bb3827f998"
+    }
+  ],
+  "scope": [
+    "Teaching excerpts are labeled separately from upstream definitions.",
+    "The miniature Quint model omits sentinels, ETags, retries, crashes, and compaction.",
+    "Archived Kani and Apalache reports are not new proof runs in this PR."
+  ],
+  "prerequisites": [
+    "kani"
+  ],
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "A proof harness checks a precise codec property.",
+      "term": "Harness · symbolic · assume · assert",
+      "definition": "Symbolic input means every value allowed by its type and assumptions.",
+      "narration": "Kani turns a small Rust program, called a proof harness, into a question about every allowed input. An assumption restricts which inputs count. An assertion states what must then hold. A bound limits input size or loop expansion. This video walks through the actual harnesses for one group of basinsync codecs. The introductory Kani lesson explains the solver and counterexamples.",
+      "items": [
+        [
+          "Input",
+          "All allowed bit patterns"
+        ],
+        [
+          "Work",
+          "Actual Rust codec"
+        ],
+        [
+          "Claim",
+          "assert! must hold"
+        ]
+      ],
+      "call": "kani::any() → kani::assume(...) → codec → assert!(...)",
+      "takeaway": "Every harness is a separate claim, with its own scope."
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Read Rust notation before the first harness.",
+      "term": "",
+      "definition": "u8 is one byte; u64 and i128 are fixed-width unsigned and signed integers.",
+      "narration": "Square brackets describe arrays or slices. An array such as u eight semicolon eight has room for eight bytes. A slice up to len uses only the selected prefix. Ok means a successful result; if let Ok checks only successful decodings. Unwrap requires success and panics otherwise. A generic constant N chooses a fixed buffer bound. The unwind annotation limits loop expansion, and incomplete unwinding does not establish the claim. Bitwise operators inspect or complement encoded bits. Mem forget deliberately skips destruction of a temporary value; any skipped destructor is outside that harness claim. Allocation-free cores avoid heap allocation, so their wrapper behavior needs separate review.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Teaching notation only; actual harnesses follow.",
+      "takeaway": "Accepted-input canonicality is conditional on a successful decode.",
+      "code": [
+        {
+          "label": "Notation key",
+          "language": "rust",
+          "text": "let b: [u8; 8] = kani::any();\nlet len: usize = kani::any();\nkani::assume(len <= 8);\nlet input = &b[..len];\nif let Ok(value) = decode(input) {\n    assert!(encode(value) == input);\n}"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Typed extensions preserve distinctions JSON cannot express.",
+      "term": "",
+      "definition": "FlexBuffers is binary; JSON0 uses prefixes inside strings to carry extra value types.",
+      "narration": "A bigint is an integer beyond the fixed numeric type. A magnitude is its unsigned size; the negative extension uses the complement convention. A symbol is a named value distinct from an ordinary string. Canonical encodings avoid redundant leading zeros or alternate spellings. Base64 spells bytes using text characters; URL-safe base64 uses a different alphabet and padding rule. UTF eight encodes text as bytes, while ASCII is its simple one-byte subset.",
+      "items": [
+        [
+          "Binary value",
+          "FlexBuffers extension"
+        ],
+        [
+          "JSON text",
+          "JSON0 prefix"
+        ],
+        [
+          "Text transport",
+          "base64 / UTF-8"
+        ]
+      ],
+      "call": "Read the highlighted source with its basinsync operation.",
+      "takeaway": "The claim is limited to the displayed definitions and assumptions."
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "flex_ext_magnitude_canonical",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_magnitude_canonical · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 231–241",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn flex_ext_magnitude_canonical() {\n    let mut b = [0u8; 4];\n    let bytes = any_bytes(&mut b);\n    kani::assume(!bytes.is_empty() && (bytes[0] == b'x' || bytes[0] == b'~'));\n    if let Ok(e) = flexbuffers::decode_ext(bytes) {\n        let re = flexbuffers::encode_ext(&e).unwrap();\n        assert!(&re[..] == bytes);\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L231"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "flex_ext_symbol_canonical · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. The symbol extension must carry the permitted name bytes and retain its distinction from ordinary text. This harness sets the loop-expansion limit to 9.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_symbol_canonical · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 245–256",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(9)]\nfn flex_ext_symbol_canonical() {\n    let mut b = [0u8; 6];\n    let bytes = any_bytes(&mut b);\n    for c in bytes {\n        kani::assume(*c < 128);\n    }\n    kani::assume(bytes.is_empty() || (bytes[0] != b'x' && bytes[0] != b'~'));\n    if let Ok(e) = flexbuffers::decode_ext(bytes) {\n        let re = flexbuffers::encode_ext(&e).unwrap();\n        assert!(&re[..] == bytes);"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L245"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "flex_ext_symbol_canonical · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Continue the same source definition. Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. The symbol extension must carry the permitted name bytes and retain its distinction from ordinary text. This harness sets the loop-expansion limit to 9. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_symbol_canonical · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 257–258",
+          "language": "rust",
+          "text": "    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L257"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "flex_ext_magnitude_layout · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_magnitude_layout · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 265–276",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn flex_ext_magnitude_layout() {\n    let mut b = [0u8; 3];\n    let m = any_bytes(&mut b);\n    let neg: bool = kani::any();\n    let v = m.to_vec();\n    let e = if neg { flexbuffers::Ext::Negative(v) } else { flexbuffers::Ext::NonNegative(v) };\n    match flexbuffers::encode_ext(&e) {\n        Ok(bytes) => {\n            assert!(bytes.len() == m.len() + 1);\n            assert!(bytes[0] == if neg { b'~' } else { b'x' });"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L265"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "flex_ext_magnitude_layout · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_magnitude_layout · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 277–281",
+          "language": "rust",
+          "text": "            assert!(&bytes[1..] == m);\n        }\n        Err(_) => assert!(m.is_empty() || (m.len() > 1 && m[0] == 0)),\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L277"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "json0_literal_roundtrip",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported PR adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_literal_roundtrip · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 291–302",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn json0_literal_roundtrip() {\n    let mut b = [0u8; 8];\n    let s = any_bytes(&mut b);\n    let mut out = [0u8; 9];\n    let n = json0::escape_into(s, &mut out);\n    match json0::classify(&out[..n]) {\n        json0::Prefix::Literal(skip) => assert!(&out[skip..n] == s),\n        _ => panic!(\"escaped literal reinterpreted\"),\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L291"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "json0_literal_canonical · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported PR adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_literal_canonical · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 306–319",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn json0_literal_canonical() {\n    let mut b = [0u8; 8];\n    let t = any_bytes(&mut b);\n    if let json0::Prefix::Literal(skip) = json0::classify(t) {\n        let payload = &t[skip..];\n        let mut out = [0u8; 9];\n        let n = json0::escape_into(payload, &mut out);\n        let canonical = skip == 0 || payload.len() >= 2;\n        if canonical {\n            assert!(&out[..n] == t);"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L306"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "json0_literal_canonical · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Continue the same source definition. Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported PR adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 10. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_literal_canonical · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 320–322",
+          "language": "rust",
+          "text": "        }\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L320"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "json0_classify_reserved · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Reserved prefixes must classify as reserved rather than becoming ordinary strings or implemented extension types. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_classify_reserved · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 326–337",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn json0_classify_reserved() {\n    let mut b = [0u8; 8];\n    let t = any_bytes(&mut b);\n    let p = json0::classify(t);\n    if t.len() >= 2 && t[0] == b'0' {\n        let c = t[1];\n        if c == b'w' || c == b'y' || c == b'z' || c.is_ascii_uppercase() {\n            assert!(p == json0::Prefix::Reserved);\n        }\n        assert!(p != json0::Prefix::Literal(0));"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L326"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "json0_classify_reserved · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_classify_reserved · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 338–341",
+          "language": "rust",
+          "text": "    } else {\n        assert!(p == json0::Prefix::Literal(0));\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L338"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-r2",
+      "title": "flexbuffers_extension_structure_no_panic",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flexbuffers_extension_structure_no_panic · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 182–188",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn flexbuffers_extension_structure_no_panic() {\n    let (wire, len) = any_input::<8>();\n    let mut out = [0u8; 8];\n    let _ = flexbuffers::extension_elements_raw_into(&wire[..len], &mut out);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/basinsync-codec/src/proofs.rs · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/crates/basinsync-codec/src/proofs.rs#L182"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-r2",
+      "title": "flexbuffers_extension_validate_no_panic",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 8.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flexbuffers_extension_validate_no_panic · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 190–195",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(8)]\nfn flexbuffers_extension_validate_no_panic() {\n    let (elems, n) = any_input::<6>();\n    let _ = flexbuffers::validate_extension_elements(&elems[..n]);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/basinsync-codec/src/proofs.rs · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/crates/basinsync-codec/src/proofs.rs#L190"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-r2",
+      "title": "flexbuffers_extension_rejects_noncanonical",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 8.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flexbuffers_extension_rejects_noncanonical · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 199–206",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(8)]\nfn flexbuffers_extension_rejects_noncanonical() {\n    let (elems, n) = any_input::<6>();\n    if n >= 1 && (elems[0] == b'x' || elems[0] == b'~') && (n == 1 || (n > 2 && elems[1] == 0)) {\n        assert!(flexbuffers::validate_extension_elements(&elems[..n]).is_err());\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/basinsync-codec/src/proofs.rs · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/crates/basinsync-codec/src/proofs.rs#L199"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-r2",
+      "title": "flexbuffers_extension_roundtrip",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Kani",
+      "narration": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flexbuffers_extension_roundtrip · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 209–218",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn flexbuffers_extension_roundtrip() {\n    let (elems, n) = any_input::<4>();\n    let mut wire = [0u8; 8];\n    let m = flexbuffers::encode_extension_elements_into(&elems[..n], &mut wire).unwrap();\n    let mut out = [0u8; 8];\n    let k = flexbuffers::extension_elements_raw_into(&wire[..m], &mut out).unwrap();\n    assert!(k == n && out[..k] == elems[..n]);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/basinsync-codec/src/proofs.rs · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/crates/basinsync-codec/src/proofs.rs#L209"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-r2",
+      "title": "flexbuffers_extension_canonical · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flexbuffers_extension_canonical · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 224–235",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn flexbuffers_extension_canonical() {\n    let (wire, len) = any_input::<7>();\n    let mut out = [0u8; 7];\n    if let Ok(k) = flexbuffers::extension_elements_raw_into(&wire[..len], &mut out) {\n        if wire[len - 1] != 1 {\n            return;\n        }\n        let loc = len - 3;\n        let t = loc - wire[loc] as usize;\n        let cw = 1usize << (wire[len - 2] & 3);"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/basinsync-codec/src/proofs.rs · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/crates/basinsync-codec/src/proofs.rs#L224"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-r2",
+      "title": "flexbuffers_extension_canonical · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flexbuffers_extension_canonical · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 236–245",
+          "language": "rust",
+          "text": "        if t + k * cw > loc {\n            return;\n        }\n        let mut again = [0u8; 11];\n        let m = flexbuffers::encode_extension_elements_into(&out[..k], &mut again).unwrap();\n        if m == len {\n            assert!(again[..m] == wire[..len]);\n        }\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/basinsync-codec/src/proofs.rs · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/crates/basinsync-codec/src/proofs.rs#L236"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flex_ext_decode_no_panic",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_decode_no_panic · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 216–221",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn flex_ext_decode_no_panic() {\n    let (arr, len) = any_slice!(8);\n    let _ = flexbuffers::validate_extension(&arr[..len]);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L216"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flex_ext_roundtrip · 1/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 8.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_roundtrip · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 224–235",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(8)]\nfn flex_ext_roundtrip() {\n    let (arr, len) = any_slice!(3);\n    let payload = &arr[..len];\n    let prefix: u8 = kani::any();\n    let mut out = [0u8; 56];\n    if let Ok(n) = flexbuffers::encode_extension_into(prefix, payload, &mut out) {\n        let v = flexbuffers::validate_extension(&out[..n]).unwrap();\n        assert!(v.prefix == prefix && v.payload_len == len);\n        let mut i = 0;\n        while i < len {"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L224"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flex_ext_roundtrip · 2/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_roundtrip · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 236–240",
+          "language": "rust",
+          "text": "            assert!(v.byte(&out[..n], i) == payload[i]);\n            i += 1;\n        }\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L236"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flex_ext_decode_canonical_minimal_layout · 1/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_decode_canonical_minimal_layout · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 243–256",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn flex_ext_decode_canonical_minimal_layout() {\n    let (arr, len) = any_slice!(8);\n    let b = &arr[..len];\n    kani::assume(len >= 4 && b[len - 1] == 1 && b[len - 2] == 0x30);\n    if let Ok(v) = flexbuffers::validate_extension(b) {\n        let p = v.payload_len;\n        if b[0] as usize == p + 1 && len == p + 5 && b[p + 2] as usize == p + 1 {\n            let mut payload = [0u8; 8];\n            let mut i = 0;\n            while i < v.payload_len {"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L243"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flex_ext_decode_canonical_minimal_layout · 2/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_decode_canonical_minimal_layout · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 257–265",
+          "language": "rust",
+          "text": "                payload[i] = v.byte(b, i);\n                i += 1;\n            }\n            let mut out = [0u8; 96];\n            let n = flexbuffers::encode_extension_into(v.prefix, &payload[..v.payload_len], &mut\n    out).unwrap();\n            assert!(&out[..n] == b);\n        }\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L257"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flex_ext_rejects_noncanonical_magnitude · 1/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 8.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_rejects_noncanonical_magnitude · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 268–280",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(8)]\nfn flex_ext_rejects_noncanonical_magnitude() {\n    let (arr, len) = any_slice!(3);\n    let payload = &arr[..len];\n    let neg: bool = kani::any();\n    let prefix = if neg { b'~' } else { b'x' };\n    kani::assume(len == 0 || (len > 1 && payload[0] == 0));\n    let mut out = [0u8; 56];\n    assert!(flexbuffers::encode_extension_into(prefix, payload, &mut out).is_err());\n    let mut wire = [0u8; 8];\n    wire[0] = len as u8 + 1;"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L268"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flex_ext_rejects_noncanonical_magnitude · 2/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_ext_rejects_noncanonical_magnitude · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 281–291",
+          "language": "rust",
+          "text": "    wire[1] = prefix;\n    let mut i = 0;\n    while i < len {\n        wire[2 + i] = payload[i];\n        i += 1;\n    }\n    wire[2 + len] = len as u8 + 1;\n    wire[3 + len] = 0x30;\n    wire[4 + len] = 1;\n    assert!(flexbuffers::validate_extension(&wire[..len + 5]).is_err());\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L281"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flex_decode_no_panic",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_decode_no_panic · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 293–299",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn flex_decode_no_panic() {\n    let (arr, len) = any_slice!(3);\n    let _ = flexbuffers::decode(&arr[..len]);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L293"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "json0_literal_escape · 1/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported PR adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 7.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_literal_escape · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 391–402",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(7)]\nfn json0_literal_escape() {\n    let (arr, len) = any_slice!(5);\n    let s = &arr[..len];\n    let _ = json0::classify(s);\n    let w = json0::escape_literal(s);\n    match json0::classify(&w) {\n        Ok(json0::Prefix::Plain) => assert!(w.as_slice() == s),\n        Ok(json0::Prefix::Literal) => assert!(&w[1..] == s),\n        _ => panic!(\"escaped literal must read back as a literal\"),\n    }"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L391"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "json0_literal_escape · 2/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Continue the same source definition. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported PR adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 7. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_literal_escape · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 403–403",
+          "language": "rust",
+          "text": "}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L403"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "fb_validate_no_panic",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 12.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: fb_validate_no_panic · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 243–254",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(12)]\nfn fb_validate_no_panic() {\n    let (b, len) = any_bytes::<10>();\n    let w = &b[..len];\n    if let Ok((p, v)) = flexbuffers::validate(w) {\n        if p == flexbuffers::prefix::BIGINT || p == flexbuffers::prefix::NEGATIVE_BIGINT {\n            assert!(v.len >= 2);\n            assert!(v.len == 2 || flexbuffers::element(w, &v, 1).unwrap() != 0);\n        }\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L243"
+        },
+        {
+          "label": "pr5 · scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs#L243"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "fb_roundtrip · 1/3",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: fb_roundtrip · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 259–270",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn fb_roundtrip() {\n    let (payload, len) = any_bytes::<4>();\n    let prefix: u8 = kani::any();\n    kani::assume(prefix == b'x' || prefix == b'~' || prefix == b'$');\n    if prefix == b'$' {\n        let mut i = 0;\n        while i < len {\n            kani::assume(payload[i] < 0x80);\n            i += 1;\n        }"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L259"
+        },
+        {
+          "label": "pr5 · scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs#L259"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "fb_roundtrip · 2/3",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: fb_roundtrip · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 271–282",
+          "language": "rust",
+          "text": "    } else {\n        kani::assume(len >= 1 && (len == 1 || payload[0] != 0));\n    }\n    let mut out = [0u8; 16];\n    let n = flexbuffers::encode_into(prefix, &payload[..len], &mut out).unwrap();\n    let (p, v) = flexbuffers::validate(&out[..n]).unwrap();\n    assert!(p == prefix && v.len == len + 1);\n    let mut i = 0;\n    while i < len {\n        assert!(flexbuffers::element(&out[..n], &v, i + 1) == Ok(payload[i]));\n        i += 1;\n    }"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L271"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "fb_roundtrip · 3/3",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "Continue the same source definition. Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 10. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: fb_roundtrip · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 283–283",
+          "language": "rust",
+          "text": "}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L283"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "json0_number_grammar_no_panic",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This exercises the JSON numeric spelling checker on bounded arbitrary bytes. It concerns numeric syntax, not the full JSON0 value tree. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_number_grammar_no_panic · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 339–344",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn json0_number_grammar_no_panic() {\n    let (b, len) = any_bytes::<8>();\n    let _ = json0::is_json_number(&b[..len]);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L339"
+        },
+        {
+          "label": "pr5 · scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs#L355"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "json0_base64_canonical · 1/2",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. Check the URL-safe versus standard alphabet and whether padding is required. The accepted-input condition determines which canonical re-encoding is demanded. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_base64_canonical · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 349–360",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn json0_base64_canonical() {\n    let (b, len) = any_bytes::<8>();\n    let url: bool = kani::any();\n    let t = &b[..len];\n    let mut bytes = [0u8; 8];\n    if let Ok(n) = json0::base64_decode_into(t, url, &mut bytes) {\n        let padded = len > 0 && t[len - 1] == b'=';\n        if url != padded {\n            let mut enc = [0u8; 12];\n            let m = json0::base64_encode_into(&bytes[..n], url, &mut enc).unwrap();"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L349"
+        },
+        {
+          "label": "pr5 · scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs#L365"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "json0_base64_canonical · 2/2",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_base64_canonical · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 361–365",
+          "language": "rust",
+          "text": "            assert!(m == len);\n            assert!(&enc[..m] == t);\n        }\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L361"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-r4",
+      "title": "flex_decode_no_panic",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r4 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_decode_no_panic · 261123-claude-r4",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r4 · lines 122–128",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn flex_decode_no_panic() {\n    let (b, len) = any_bytes::<4>();\n    core::mem::forget(flex::decode(&b[..len]));\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261123-claude-r4",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/95e976dfe424225c44ecf4f3126a429a1fc2a6e4/crates/codec/src/proofs.rs#L122"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-r4",
+      "title": "flex_extension_bytes_canonical",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r4 · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 7.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flex_extension_bytes_canonical · 261123-claude-r4",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r4 · lines 132–141",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(7)]\nfn flex_extension_bytes_canonical() {\n    let (b, len) = any_bytes::<4>();\n    let r = flex::decode_extension_bytes(&b[..len]);\n    if let Ok(v) = &r {\n        assert!(flex::extension_bytes(v).unwrap().as_slice() == &b[..len]);\n    }\n    core::mem::forget(r);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261123-claude-r4",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/95e976dfe424225c44ecf4f3126a429a1fc2a6e4/crates/codec/src/proofs.rs#L132"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-r4",
+      "title": "b64_roundtrip",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r4 · Kani",
+      "narration": "This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: b64_roundtrip · 261123-claude-r4",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r4 · lines 156–163",
+          "language": "rust",
+          "text": "fn b64_roundtrip<const N: usize>() {\n    let b: [u8; N] = kani::any();\n    let enc = base64::encode_url(&b);\n    let dec = base64::decode_url(&enc);\n    assert!(dec.as_deref() == Some(&b[..]));\n    core::mem::forget(dec);\n    core::mem::forget(enc);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261123-claude-r4",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/95e976dfe424225c44ecf4f3126a429a1fc2a6e4/crates/codec/src/proofs.rs#L156"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-r4",
+      "title": "base64url_roundtrip",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r4 · Kani",
+      "narration": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. Check the URL-safe versus standard alphabet and whether padding is required. The accepted-input condition determines which canonical re-encoding is demanded. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: base64url_roundtrip · 261123-claude-r4",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r4 · lines 167–173",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn base64url_roundtrip() {\n    b64_roundtrip::<1>();\n    b64_roundtrip::<2>();\n    b64_roundtrip::<3>();\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261123-claude-r4",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/95e976dfe424225c44ecf4f3126a429a1fc2a6e4/crates/codec/src/proofs.rs#L167"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-r4",
+      "title": "utf8_validator_no_panic",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r4 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This checks that the text validator does not panic and that ASCII inputs are accepted. It does not by itself prove every non-ASCII decoding rule. This harness sets the loop-expansion limit to 7.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: utf8_validator_no_panic · 261123-claude-r4",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r4 · lines 176–184",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(7)]\nfn utf8_validator_no_panic() {\n    let (b, len) = any_bytes::<5>();\n    let ok = crate::int::validate_utf8(&b[..len]);\n    if b[..len].iter().all(|c| *c < 0x80) {\n        assert!(ok);\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261123-claude-r4",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/95e976dfe424225c44ecf4f3126a429a1fc2a6e4/crates/codec/src/proofs.rs#L176"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-r4",
+      "title": "base64url_decode_no_panic",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r4 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. Check the URL-safe versus standard alphabet and whether padding is required. The accepted-input condition determines which canonical re-encoding is demanded. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: base64url_decode_no_panic · 261123-claude-r4",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r4 · lines 187–199",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn base64url_decode_no_panic() {\n    let (b, len) = any_bytes::<4>();\n    for i in 0..4 {\n        if i < len {\n            kani::assume(b[i] < 0x80);\n        }\n    }\n    let s = unsafe { core::str::from_utf8_unchecked(&b[..len]) };\n    core::mem::forget(base64::decode_url(s));\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261123-claude-r4",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/95e976dfe424225c44ecf4f3126a429a1fc2a6e4/crates/codec/src/proofs.rs#L187"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · pr5",
+      "title": "json0_literal_round_trip · 1/2",
+      "term": "",
+      "definition": "Actual source · pr5 · Kani",
+      "narration": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported PR adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_literal_round_trip · pr5",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "pr5 · lines 332–343",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn json0_literal_round_trip() {\n    let (t, len) = any_bytes::<4>();\n    let text = &t[..len];\n    let mut w = [0u8; 5];\n    let mut n = 0;\n    if json0::literal_needs_zero(text) {\n        w[0] = b'0';\n        n = 1;\n    }\n    let mut i = 0;"
+        }
+      ],
+      "links": [
+        {
+          "label": "scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs · pr5",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs#L332"
+        },
+        {
+          "label": "teaching · examples/json0-literal.rs",
+          "url": "../../source-text/teaching/examples/json0-literal.rs.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · pr5",
+      "title": "json0_literal_round_trip · 2/2",
+      "term": "",
+      "definition": "Actual source · pr5 · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: json0_literal_round_trip · pr5",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "pr5 · lines 344–352",
+          "language": "rust",
+          "text": "    while i < len {\n        w[n + i] = text[i];\n        i += 1;\n    }\n    match json0::literal_offset(&w[..n + len]) {\n        Ok(Some(k)) => assert!(&w[k..n + len] == text),\n        _ => panic!(\"a literal's spelling must read back as that literal\"),\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs · pr5",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs#L344"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Evidence and review",
+      "title": "Read the evidence beside the harness you just saw.",
+      "term": "",
+      "definition": "A harness is a proposed claim; a successful, complete run supplies evidence for it.",
+      "narration": "The coverage index links every harness to its exact branch and slides. Bounds and implementations differ across rebuilds, so similar names do not transfer a proof between branches. Archived run reports are historical evidence only. This update does not rerun Kani. Check the reported tool version, result, unwind completion, and timeout for the specific harness you intend to rely on.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Source + assumptions + bounds + complete tool result",
+      "takeaway": "No new Kani proof run is claimed."
+    }
+  ],
+  "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides."
+}

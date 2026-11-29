@@ -1,0 +1,179 @@
+Quint: Timeline model · r3
+Locally synthesized narration; archived verification results are identified as archived, not rerun.
+
+1 · Read the actual source
+This walkthrough reads one complete timeline model from the r3 cleanroom edition. You already know the basinsync operation. We will connect its state, allowed actions, safety properties, and reachability witnesses to the actual source. Other editions have separate linked walkthroughs so their different assumptions stay visible.
+
+1 · Read the actual source
+A set contains distinct members, and a map associates keys with values. A record has named fields; dot reads a field. Set and Map construct collections; get reads a map entry, set updates an existing entry, and put can add an entry. All combines required conditions and updates. Any chooses an enabled alternative. Nondet chooses a parameter. No probability or fairness is implied by that choice.
+
+1 · Read the actual source
+An arrow inside a function expression passes each member into a calculation. Filter selects members; map transforms them; fold accumulates a result. Powerset means all subsets, so a model can choose different root sets or batches. A tuple is a fixed ordered group, while a record names its fields. Record spread copies existing fields before replacing selected ones. A helper definition computes a value; an action changes modeled state. A ghost variable records observations for checking, such as lost races; it does not represent an extra stored object. A record variant such as Marker or Sentinel is a tagged alternative, selected by match.
+
+1 · Read the actual source
+The safety conjunction collects properties intended to remain true. A witness often says that a race, promotion, or recovery has never happened. Its expected violation demonstrates reachability. A run block is a concrete trace test; then sequences actions and expect checks an observation. None of these is an unbounded production proof. This video preserves actual formulas, including weaker historical witnesses, so evaluate what they really detect.
+
+2 · 261122-claude-r3
+This version includes parameterized helpers and explicit trace tests. Those tests are particular executions; the safety invariant remains a separate check. We will show its complete executable specification. Identical definitions already explained elsewhere in this video are mapped to the same slides in the coverage index; the complete file, including comments, remains linked.
+
+2 · 261122-claude-r3
+The declarations here introduce SERVERS, FLOWS, MAX_VP, MAX_MS, MAX_REQ, MAX_INBOX. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.
+
+2 · 261122-claude-r3
+Continue the same source definition. The declarations here introduce SERVERS, FLOWS, MAX_VP, MAX_MS, MAX_REQ, MAX_INBOX. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261122-claude-r3
+The declarations here introduce timeline, servers, nextReq, nextEid, acks, rejects. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.
+
+2 · 261122-claude-r3
+The declarations here introduce ZERO_FLOWS. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.
+
+2 · 261122-claude-r3
+Continue the same source definition. The declarations here introduce ZERO_FLOWS. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261122-claude-r3
+Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Continue the same source definition. Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261122-claude-r3
+Turns a requested operation into a modeled commit; read which writes and replies this version combines. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Groups queued requests into a batch and computes its projected state before durable publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Continue the same definition. The next-state assignments here update rejects, servers, nextEid. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Continue the same definition. The next-state assignments here update timeline, nextReq, acks, failures, lastReport. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Conditionally publishes the next event in Milestone order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Continue the same definition. The next-state assignments here update acks, failures, timeline, servers. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Continue the same source definition. Conditionally publishes the next event in Milestone order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261122-claude-r3
+Reports an observed durable prefix; check whether this version refreshes before answering. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Continue the same source definition. Reports an observed durable prefix; check whether this version refreshes before answering. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261122-claude-r3
+Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Turns a requested operation into a modeled commit; read which writes and replies this version combines. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Groups queued requests into a batch and computes its projected state before durable publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Conditionally publishes the next event in Milestone order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Reports an observed durable prefix; check whether this version refreshes before answering. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Allows a step that leaves every state variable unchanged. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261122-claude-r3
+The safety property here is milestones Gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+The safety property here is parent Chain. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+The safety property here is digests Unique. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+The safety property here is flows Gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+The safety property here is no Double Ack. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+The safety property here is rejected Not Published. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+The safety property here is materialized Is Replay. It must hold in the initial state and after every explored step. The materialized state must equal replay of the reported durable prefix, not merely a plausible local view. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+The safety property here is pipeline Chained. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+The safety property here is status Durable Monotonic. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261122-claude-r3
+This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.
+
+2 · 261122-claude-r3
+This witness forbids the interesting state named witness Race Lost. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261122-claude-r3
+This witness forbids the interesting state named witness Recovery. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261122-claude-r3
+This witness forbids the interesting state named witness Multi Flow Event. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261122-claude-r3
+This witness forbids the interesting state named witness Same Flow Event. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261122-claude-r3
+This witness forbids the interesting state named witness Pipeline Full. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261122-claude-r3
+This witness forbids the interesting state named witness Two Servers Publish. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261122-claude-r3
+This witness forbids the interesting state named witness Causal Reverse. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261122-claude-r3
+This witness forbids the interesting state named witness Rejected. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261122-claude-r3
+This witness forbids the interesting state named witness Full Timeline. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261122-claude-r3
+This trace submits Viewpoint zero for two different Flows to one server, prepares a batch, and publishes it. The assertions require one durable Milestone, two acknowledgments, and both Flow positions advanced to one. It demonstrates that one event may commit work for multiple Flows while each retains its own Viewpoint sequence.
+
+2 · 261122-claude-r3
+Both servers prepare a batch, but server two publishes first. Server one then loses the publication race. The assertions require server one to stop and record the first request as a race failure. The final line begins its restart. This is an ordered example trace, with the winner chosen explicitly.
+
+2 · 261122-claude-r3
+After restart, server one has recovered Flow two at one and Flow one still at zero. It can therefore submit Flow one at zero again, prepare, and publish the second event. The assertions check Milestone two, its parent link to the first event identity, and the invariant. Recovery must use the durable winner, not the lost prepared batch.
+
+2 · 261122-claude-r3
+Server one commits Flow one at zero. Server two next requests Viewpoint one. In this r3 model, preparing the second operation refreshes its view enough for publication to succeed. The final assertions require two Milestones, no failures, and the invariant. Keep that modeled refresh boundary distinct from the action boundaries in other editions.
+
+2 · 261122-claude-r3
+This run prepares two consecutive requests for the same Flow before publishing either. The intermediate assertion requires a pipeline of length two. Publishing twice must then produce two Milestones and two acknowledgments while preserving the invariant. The example separates prepared work in memory from the later durable publication steps.
+
+2 · 261122-claude-r3
+The requested Flow Viewpoint is one while the expected value is zero. Preparation must record a rejection containing both values. The assertions also require an empty Timeline and an empty pipeline. This demonstrates that a rejected-only batch publishes no event in this model. It is one executable scenario, separate from the safety invariant.
+
+2 · 261122-claude-r3
+Server one publishes an event and reports its Flow state. A status read from stale server two then makes reverseSeen true: the observer can see an older prefix after the newer one. A later refreshing status read must report Milestone one and preserve the invariant. This trace exposes a modeled cross-server observation, rather than silently assuming every reader is current.
+
+3 · Evidence and review
+The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire PUT outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.

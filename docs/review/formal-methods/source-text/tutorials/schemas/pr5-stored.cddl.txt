@@ -1,0 +1,68 @@
+; PR #5 head a1c5027e2eb99673053595cd0efc13b3f12f9bb2
+; Verbatim CDDL blocks; comments identify their source files.
+
+; docs/message-schemas.md
+; Shared definitions for stored messages.
+big = #6.2(bstr) / #6.3(bstr)
+well-known-symbol<name> = #6.60000(name)
+global-symbol = #6.60001(tstr)
+species = well-known-symbol<"species">
+host = "sync.memoremix.com"
+command<path, query> = [species, host, path, query]
+command-prefix = [species, host, tstr]
+decimal = tstr .regexp "0|[1-9][0-9]*"
+positive-lexidecimal = tstr .regexp "0z[0-9a-z]+"
+hex384 = tstr .regexp "[0-9a-f]{96}"
+hex-crc32c = tstr .regexp "[0-9a-f]{8}"
+
+; docs/diy/0zg1/261023-basin-timeline-race/README.md
+commitflow-command = command<"sts/0/databasin/commitflow", {
+  markers: { * tstr => commit-marker }
+}>
+commit-marker = {
+  viewpoint: decimal, sha384: hex384, blob: bstr,
+  context: { * tstr => tstr }, edges: [* tstr],
+}
+
+; docs/diy/0zg2/261023-turso-reservoir-vfs/README.md
+; Each tuple has its own EnvBuf; append after the commitflow chunks.
+ingestturso-command = command<"sts/0/databasin/ingestturso", {
+  turso: { * tstr => turso-delta }
+}>
+
+; docs/basin-timeline.md
+commitkernel-command = command<"sts/0/databasin/commitkernel", {
+  viewpoint: decimal, sha384: hex384, blob: bstr,  ; blob: a basin-root message
+}>
+
+; docs/basin-backup.md
+basin-root = {
+  version: tstr,           ; Turso release and revision
+  milestone: decimal,      ; covered Milestone M
+  coordinate: decimal,     ; exclusive coordinate
+  crc32c: hex-crc32c,      ; cumulative CRC32C
+  parent: hex384,          ; event SHA-384 at M
+  databases: { "default.turso": backup-node, "kernel.turso": backup-node },
+}
+backup-node = { id: tstr, revision: tstr, length: uint, sha384: hex384 }
+
+; docs/glossary/range-manifest.md
+rangemanifest-command = command<"sts/0/databasin/rangemanifest", {
+  coordinate: big, envelopes: range-envelopes,
+}>
+range-envelopes = { * tstr => (command-prefix / null) }  ; keys: positive Lexidecimal
+
+; docs/glossary/bulk-manifest.md
+bulkmanifest-command = command<"sts/0/databasin/bulkmanifest", {
+  lowest: big, coordinate: big, ends: [+ uint],
+}>
+
+; docs/turso-state.md
+turso-delta = {
+  version: tstr,
+  logical: { base: bstr / null, header: bstr .size 56, frames: [bstr] },
+  physical: {
+    format: "sqlite-wal/1", base: decimal, milestone: decimal,
+    parent: hex384 / null, base_sha384: hex384 / null, segments: [* bstr],
+  },
+}

@@ -1,0 +1,200 @@
+//! Kani proof harnesses for the codecs. Bounds are recorded in README.md.
+//!
+//! Inputs are built from symbolic bytes of a symbolic length up to a small
+//! bound. Text inputs are restricted to ASCII and converted without
+//! `str::from_utf8` (whose word-at-a-time scan defeats CBMC).
+
+use crate::int::BigInt;
+use crate::{base64, core64, crc32c, envbuf, flex};
+use alloc::vec::Vec;
+
+fn any_bytes<const N: usize>() -> ([u8; N], usize) {
+    let bytes: [u8; N] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= N);
+    (bytes, len)
+}
+
+
+// ------------------------------------------------------------ Lexidecimal (64-bit core)
+
+/// Round-trip for every 64-bit complement magnitude and sign.
+#[kani::proof]
+#[kani::unwind(18)]
+fn lexi_roundtrip_u64() {
+    let negative: bool = kani::any();
+    let m: u64 = kani::any();
+    let mut buf = [0u8; core64::BUF];
+    let len = core64::lexi_encode(negative, m, &mut buf);
+    assert!(core64::lexi_decode(&buf[..len]) == Ok((negative, m)));
+}
+
+/// No panics on arbitrary bytes up to 8; accepted spellings are canonical
+/// (re-encoding reproduces them), so noncanonical spellings are rejected.
+#[kani::proof]
+#[kani::unwind(10)]
+fn lexi_decode_no_panic_and_canonical() {
+    let (b, len) = any_bytes::<8>();
+    if let Ok((negative, m)) = core64::lexi_decode(&b[..len]) {
+        let mut buf = [0u8; core64::BUF];
+        let n = core64::lexi_encode(negative, m, &mut buf);
+        assert!(&buf[..n] == &b[..len]);
+    }
+}
+
+/// Lexicographic order of encodings follows numeric order (i16 range).
+#[kani::proof]
+#[kani::unwind(10)]
+fn lexi_order_i16() {
+    let a: i16 = kani::any();
+    let b: i16 = kani::any();
+    kani::assume(a < b);
+    let enc = |v: i16, buf: &mut [u8; core64::BUF]| {
+        if v < 0 { core64::lexi_encode(true, !(v as i64) as u64, buf) } else { core64::lexi_encode(false, v as u64, buf) }
+    };
+    let (mut x, mut y) = ([0u8; core64::BUF], [0u8; core64::BUF]);
+    let (lx, ly) = (enc(a, &mut x), enc(b, &mut y));
+    assert!(x[..lx] < y[..ly]);
+}
+
+// ------------------------------------------------------------ Diffuse16 (64-bit core)
+
+#[kani::proof]
+#[kani::unwind(18)]
+fn diffuse16_roundtrip_u64() {
+    let negative: bool = kani::any();
+    let m: u64 = kani::any();
+    let mut buf = [0u8; core64::BUF];
+    let len = core64::diffuse_encode(negative, m, &mut buf);
+    assert!(core64::diffuse_decode(&buf[..len]) == Ok((negative, m)));
+}
+
+#[kani::proof]
+#[kani::unwind(10)]
+fn diffuse16_decode_no_panic_and_canonical() {
+    let (b, len) = any_bytes::<8>();
+    if let Ok((negative, m)) = core64::diffuse_decode(&b[..len]) {
+        let mut buf = [0u8; core64::BUF];
+        let n = core64::diffuse_encode(negative, m, &mut buf);
+        assert!(&buf[..n] == &b[..len]);
+    }
+}
+
+// ------------------------------------------------------------ EnvBuf
+
+/// No panics on arbitrary wire bytes up to 24 bytes, and every accepted
+/// envelope re-encodes to exactly the same bytes, so noncanonical lengths,
+/// padding, or footers are rejected.
+#[kani::proof]
+#[kani::unwind(34)]
+fn envbuf_decode_no_panic_and_canonical() {
+    let (b, len) = any_bytes::<32>();
+    // Nested (100) envelopes need at least 32 bytes; excluding the format
+    // keeps CBMC from unrolling the (unreachable) recursion.
+    kani::assume(b[3] >> 5 != envbuf::FORMAT_NESTED);
+    let wire = &b[..len];
+    if let Ok(env) = envbuf::decode_one(wire) {
+        let mut out = [0u8; 32];
+        let n = envbuf::write_envelope(env.format, env.alignment_power, &wire[env.message.clone()], &mut out).unwrap();
+        assert!(&out[..n] == wire);
+    }
+}
+
+/// Round-trip for messages up to 4 bytes and alignment powers up to 3.
+#[kani::proof]
+#[kani::unwind(26)]
+fn envbuf_roundtrip() {
+    let (msg, len) = any_bytes::<4>();
+    let power: u8 = kani::any();
+    kani::assume(power <= 3);
+    let format: u8 = kani::any();
+    kani::assume(envbuf::is_supported_format(format) && format != envbuf::FORMAT_NESTED);
+    let mut out = [0u8; 24];
+    let n = envbuf::write_envelope(format, power, &msg[..len], &mut out).unwrap();
+    let env = envbuf::decode_one(&out[..n]).unwrap();
+    assert!(env.format == format && env.alignment_power == power);
+    assert!(&out[env.message] == &msg[..len]);
+}
+
+// ------------------------------------------------------------ FlexBuffers
+
+/// No panics on arbitrary documents up to 4 bytes (nesting depth 1 under Kani).
+#[kani::proof]
+#[kani::unwind(6)]
+fn flex_decode_no_panic() {
+    let (b, len) = any_bytes::<4>();
+    // Skip the recursive drop glue of `Value` (not under test).
+    core::mem::forget(flex::decode(&b[..len]));
+}
+
+/// Extension payloads: accepted element sequences (up to 4 bytes) are
+/// canonical and re-encode identically.
+#[kani::proof]
+#[kani::unwind(7)]
+fn flex_extension_bytes_canonical() {
+    let (b, len) = any_bytes::<4>();
+    let r = flex::decode_extension_bytes(&b[..len]);
+    if let Ok(v) = &r {
+        assert!(flex::extension_bytes(v).unwrap().as_slice() == &b[..len]);
+    }
+    core::mem::forget(r);
+}
+
+// ------------------------------------------------------------ CRC32C, base64, UTF-8
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn crc32c_incremental() {
+    let a: [u8; 2] = kani::any();
+    let b: [u8; 2] = kani::any();
+    let mut ab = Vec::new();
+    ab.extend_from_slice(&a);
+    ab.extend_from_slice(&b);
+    assert!(crc32c::append(crc32c::checksum(&a), &b) == crc32c::checksum(&ab));
+}
+
+fn b64_roundtrip<const N: usize>() {
+    let b: [u8; N] = kani::any();
+    let enc = base64::encode_url(&b);
+    let dec = base64::decode_url(&enc);
+    assert!(dec.as_deref() == Some(&b[..]));
+    core::mem::forget(dec);
+    core::mem::forget(enc);
+}
+
+/// base64url round-trip for every 1-, 2- and 3-byte input (covers every
+/// padding case; longer inputs repeat full 3-byte groups).
+#[kani::proof]
+#[kani::unwind(6)]
+fn base64url_roundtrip() {
+    b64_roundtrip::<1>();
+    b64_roundtrip::<2>();
+    b64_roundtrip::<3>();
+}
+
+/// The custom UTF-8 validator never panics and accepts all ASCII.
+#[kani::proof]
+#[kani::unwind(7)]
+fn utf8_validator_no_panic() {
+    let (b, len) = any_bytes::<5>();
+    let ok = crate::int::validate_utf8(&b[..len]);
+    if b[..len].iter().all(|c| *c < 0x80) {
+        assert!(ok);
+    }
+}
+
+/// base64url decoding never panics on arbitrary text up to 4 bytes.
+#[kani::proof]
+#[kani::unwind(6)]
+fn base64url_decode_no_panic() {
+    let (b, len) = any_bytes::<4>();
+    for i in 0..4 {
+        if i < len {
+            kani::assume(b[i] < 0x80);
+        }
+    }
+    // SAFETY: ASCII.
+    let s = unsafe { core::str::from_utf8_unchecked(&b[..len]) };
+    core::mem::forget(base64::decode_url(s));
+}
+

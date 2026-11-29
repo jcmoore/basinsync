@@ -1,0 +1,77 @@
+Kani: checksums, digests, and Flow identifiers
+Locally synthesized narration; archived verification results are identified as archived, not rerun.
+
+1 · Read the actual source
+Kani turns a small Rust program, called a proof harness, into a question about every allowed input. An assumption restricts which inputs count. An assertion states what must then hold. A bound limits input size or loop expansion. This video walks through the actual harnesses for one group of basinsync codecs. The introductory Kani lesson explains the solver and counterexamples.
+
+1 · Read the actual source
+Square brackets describe arrays or slices. An array such as u eight semicolon eight has room for eight bytes. A slice up to len uses only the selected prefix. Ok means a successful result; if let Ok checks only successful decodings. Unwrap requires success and panics otherwise. A generic constant N chooses a fixed buffer bound. The unwind annotation limits loop expansion, and incomplete unwinding does not establish the claim. Bitwise operators inspect or complement encoded bits. Mem forget deliberately skips destruction of a temporary value; any skipped destructor is outside that harness claim. Allocation-free cores avoid heap allocation, so their wrapper behavior needs separate review.
+
+1 · Read the actual source
+An incremental checksum processes a prefix and then a suffix, and should agree with processing their concatenation. A table implementation can be compared with a simple bitwise definition. Digest-to-hex proofs check representation, not collision resistance. A single known SHA vector checks a concrete output, not every message. Normalizing a Flow identifier means producing the permitted lowercase spelling without changing its identity.
+
+2 · 261121-claude-core
+The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 7.
+
+2 · 261121-claude-core
+Continue the same source definition. The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 7. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261121-claude-core
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. The checksum of concatenated bytes must match incremental processing. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.
+
+2 · 261121-claude-core
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. The checksum of concatenated bytes must match incremental processing. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.
+
+2 · 261121-claude-core
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 50.
+
+2 · 261121-claude-core
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.
+
+2 · 261121-claude-core
+Continue the same source definition. Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261121-claude-r2
+The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 6.
+
+2 · 261122-claude-r3
+The checksum of concatenated bytes must match incremental processing. The table-driven implementation is also compared with the bitwise reference for the shown seeds and messages. This harness sets the loop-expansion limit to 9.
+
+2 · 261122-claude-r3
+The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 5.
+
+2 · 261122-claude-r3
+The checksum of concatenated bytes must match incremental processing. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.
+
+2 · 261122-claude-r3
+Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.
+
+2 · 261122-claude-r3
+Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 6.
+
+2 · 261122-claude-r3
+Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 3.
+
+2 · 261122-claude-r3
+Accepted Flow identifiers keep their length, become lowercase, and normalize idempotently: normalizing twice changes nothing further. This harness sets the loop-expansion limit to 7.
+
+2 · 261122-claude-r3
+Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.
+
+2 · 261123-claude-codec1
+Accepted Flow identifiers keep their length, become lowercase, and normalize idempotently: normalizing twice changes nothing further. This harness sets the loop-expansion limit to 10.
+
+2 · 261123-claude-codec1
+Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.
+
+2 · 261123-claude-codec1
+The checksum of concatenated bytes must match incremental processing. The table-driven implementation is also compared with the bitwise reference for the shown seeds and messages. This harness sets the loop-expansion limit to 10.
+
+2 · 261123-claude-codec1
+This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This checks selected bytes of the known abc digest and absence of panic for one symbolic byte. It is a narrow concrete-vector claim; this harness was later removed when SHA moved out of the imported kit. This harness sets the loop-expansion limit to 129.
+
+2 · 261123-claude-r4
+The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 6.
+
+3 · Evidence and review
+The coverage index links every harness to its exact branch and slides. Bounds and implementations differ across rebuilds, so similar names do not transfer a proof between branches. Archived run reports are historical evidence only. This update does not rerun Kani. Check the reported tool version, result, unwind completion, and timeout for the specific harness you intend to rely on.

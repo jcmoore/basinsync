@@ -1,0 +1,167 @@
+Quint: Epilogue model · r6
+Locally synthesized narration; archived verification results are identified as archived, not rerun.
+
+1 · Read the actual source
+This walkthrough reads one complete epilogue model from the r6 cleanroom edition. You already know the basinsync operation. We will connect its state, allowed actions, safety properties, and reachability witnesses to the actual source. Other editions have separate linked walkthroughs so their different assumptions stay visible.
+
+1 · Read the actual source
+A set contains distinct members, and a map associates keys with values. A record has named fields; dot reads a field. Set and Map construct collections; get reads a map entry, set updates an existing entry, and put can add an entry. All combines required conditions and updates. Any chooses an enabled alternative. Nondet chooses a parameter. No probability or fairness is implied by that choice.
+
+1 · Read the actual source
+An arrow inside a function expression passes each member into a calculation. Filter selects members; map transforms them; fold accumulates a result. Powerset means all subsets, so a model can choose different root sets or batches. A tuple is a fixed ordered group, while a record names its fields. Record spread copies existing fields before replacing selected ones. A helper definition computes a value; an action changes modeled state. A ghost variable records observations for checking, such as lost races; it does not represent an extra stored object. A record variant such as Marker or Sentinel is a tagged alternative, selected by match.
+
+1 · Read the actual source
+The safety conjunction collects properties intended to remain true. A witness often says that a race, promotion, or recovery has never happened. Its expected violation demonstrates reachability. A run block is a concrete trace test; then sequences actions and expect checks an observation. None of these is an unbounded production proof. This video preserves actual formulas, including weaker historical witnesses, so evaluate what they really detect.
+
+2 · 261124-claude-r6
+This is the latest cleanroom model linked by the review. Its archived bounded verification remains limited to its declared finite domains and reported depth. We will show its complete executable specification. Identical definitions already explained elsewhere in this video are mapped to the same slides in the coverage index; the complete file, including comments, remains linked.
+
+2 · 261124-claude-r6
+The module groups this version of the specification. Its source branch and immutable commit identify the implementation assumptions being reviewed. These are historical alternatives, not pieces to combine into one larger protocol.
+
+2 · 261124-claude-r6
+The declarations here introduce SERVERS, BLOBS, MAX_VP, POSITIONS, MAX_MARGIN, EMPTY_ETAG. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises.
+
+2 · 261124-claude-r6
+Continue the same source definition. The declarations here introduce SERVERS, BLOBS, MAX_VP, POSITIONS, MAX_MARGIN, EMPTY_ETAG. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261124-claude-r6
+The declarations here introduce store, srv, nextEtag, acks, lastResponse, everTombstoned. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises.
+
+2 · 261124-claude-r6
+Recognizes non-sentinel data and retired positions that bound recovery. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Finds one plus the highest published position, treating sentinels as boundaries. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Names the recovered tail in the current state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Separates an accepted PUT with an empty-reference ETag from a write that can be acknowledged. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same definition. The next-state assignments here update viaIfMatch. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Stops the losing writer and preserves the durable store while recording its failure. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Accepts a client request into the model, subject to the server phase and request checks. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same definition. The next-state assignments here update lastResponse, store, nextEtag, acks, everTombstoned. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Models conditional creation: an occupied key produces a precondition failure instead of a second winner. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same definition. The next-state assignments here update store, nextEtag, srv, acks, lastResponse. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Reads after a precondition failure and distinguishes a replaceable zero-byte sentinel from nonempty data. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same definition. The next-state assignments here update store, nextEtag, acks, lastResponse, everTombstoned. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Replaces only an object whose observed ETag still matches. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same definition. The next-state assignments here update everTombstoned, lostRaces, restarts. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Increments the trailing counter and retries under If-Match without changing the saved message. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same definition. The next-state assignments here update clobbered, everTombstoned, lostRaces, restarts. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Lets an external actor create a zero-byte boundary at an eligible position. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Retires an eligible older position to a tombstone while retaining its boundary. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.
+
+2 · 261124-claude-r6
+Continue the same source definition. Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261124-claude-r6
+Continue the same source definition. Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · 261124-claude-r6
+The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is one Ack Per Position. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is tombstones Immutable. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is sentinels Past Tail. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is server Not Ahead. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is pending At Next. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is reject No Advance. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is 409 Only Wrong Viewpoint. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+The safety property here is 201 Advances By One. It must hold in the initial state and after every explored step. Forall means every member; implies requires the right side whenever the left side is true. A false property produces a trace to inspect, within the model and exploration bounds.
+
+2 · 261124-claude-r6
+This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness race Lost. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness sentinel Replaced. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness margin Bumped. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness rejected409. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness rejected422. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness compacted. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness two Writers Committed. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness commit After Restart. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness full Sequence. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+2 · 261124-claude-r6
+This witness forbids the interesting state named witness in Progress Clobbered. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.
+
+3 · Evidence and review
+The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire PUT outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.

@@ -66,3 +66,12 @@ The r6 report records Quint zero point thirty-three point one and Apalache zero 
 
 3 · Review the evidence and its limits
 Start with one promise you recognize from basinsync. Find the state that represents it, the actions that can change that state, and the invariant that should protect it. Check witnesses, mutation results, and the limits of the exploration. Finally inspect the adapter. Together, CDDL, Kani, Quint, and integration tests answer different questions about the same system.
+
+4 · Complete teaching model
+This is the complete runnable teaching model used earlier. Publish requires an empty owner, ack requires the same owner, and durable quantifies over every acknowledged writer. The deliberately bad acknowledgment drops the owner guard. The two run tests exercise the successful path and the expected mutation failure. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.
+
+4 · Complete teaching model
+Continue the same definition. The next-state assignments here update owner, acked. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.
+
+4 · Complete teaching model
+Continue the same definition. The next-state assignments here update owner, acked. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.

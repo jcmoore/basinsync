@@ -1,0 +1,115 @@
+WEBVTT
+
+00:00:00.800 --> 00:00:04.287 line:2% position:50% align:center
+A schema names the allowed fields and types of a message.
+
+00:00:04.467 --> 00:00:08.815 line:2% position:50% align:center
+The introductory CDDL lesson explains the full notation.
+
+00:00:08.995 --> 00:00:18.496 line:2% position:50% align:center
+Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and
+bstr means bytes.
+
+00:00:18.676 --> 00:00:23.244 line:2% position:50% align:center
+A question mark makes a field optional; a slash chooses an alternative.
+
+00:00:23.424 --> 00:00:26.998 line:2% position:50% align:center
+Null is an explicit value, not an omitted key.
+
+00:00:27.178 --> 00:00:29.780 line:2% position:50% align:center
+Closed maps reject additional keys.
+
+00:00:31.400 --> 00:00:38.197 line:2% position:50% align:center
+A map entry written star text arrow value permits any number of text-keyed entries of that
+value type.
+
+00:00:38.377 --> 00:00:45.046 line:2% position:50% align:center
+An array with plus has at least one element; an array listing one bstr requires exactly one.
+
+00:00:45.226 --> 00:00:50.080 line:2% position:50% align:center
+Dot size constrains length, and dot regexp constrains a text spelling.
+
+00:00:50.260 --> 00:00:54.653 line:2% position:50% align:center
+A tag preserves a type distinction such as bigint versus plain integer.
+
+00:00:54.833 --> 00:01:00.016 line:2% position:50% align:center
+A generic definition has named parameters supplied by angle-bracket arguments.
+
+00:01:00.196 --> 00:01:06.445 line:2% position:50% align:center
+These are shape checks; digest correctness and numeric relations still need semantic
+validation.
+
+00:01:08.100 --> 00:01:11.715 line:2% position:50% align:center
+Ingestturso maps database names to Turso deltas.
+
+00:01:11.895 --> 00:01:15.648 line:2% position:50% align:center
+A missing database entry means no delta for that database.
+
+00:01:15.828 --> 00:01:20.640 line:2% position:50% align:center
+It is different from an explicit null logical base inside an included delta.
+
+00:01:20.820 --> 00:01:25.734 line:2% position:50% align:center
+The command wrapper preserves the fixed host and path used by event dispatch.
+
+00:01:27.400 --> 00:01:31.504 line:2% position:50% align:center
+A Turso delta has logical and physical views of the same change.
+
+00:01:31.684 --> 00:01:39.130 line:2% position:50% align:center
+Logical base may be bytes or null, the header must be fifty-six bytes, and frames contains
+exactly one byte
+
+00:01:39.310 --> 00:01:40.081 line:2% position:50% align:center
+string.
+
+00:01:40.261 --> 00:01:48.101 line:2% position:50% align:center
+The physical record fixes the WAL format, base and Milestone, nullable parent and base
+digest, and a list of
+
+00:01:48.281 --> 00:01:49.238 line:2% position:50% align:center
+segments.
+
+00:01:49.418 --> 00:01:55.748 line:2% position:50% align:center
+These lists have different cardinality rules; do not infer that every starred list contains
+an element.
+
+00:01:57.400 --> 00:02:01.504 line:2% position:50% align:center
+A Turso delta has logical and physical views of the same change.
+
+00:02:01.684 --> 00:02:09.130 line:2% position:50% align:center
+Logical base may be bytes or null, the header must be fifty-six bytes, and frames contains
+exactly one byte
+
+00:02:09.310 --> 00:02:10.081 line:2% position:50% align:center
+string.
+
+00:02:10.261 --> 00:02:18.101 line:2% position:50% align:center
+The physical record fixes the WAL format, base and Milestone, nullable parent and base
+digest, and a list of
+
+00:02:18.281 --> 00:02:19.238 line:2% position:50% align:center
+segments.
+
+00:02:19.418 --> 00:02:25.748 line:2% position:50% align:center
+These lists have different cardinality rules; do not infer that every starred list contains
+an element.
+
+00:02:27.400 --> 00:02:33.512 line:2% position:50% align:center
+The coverage index links each schema occurrence and variant to its slides, including the
+authored teaching
+
+00:02:33.692 --> 00:02:34.809 line:2% position:50% align:center
+projections.
+
+00:02:34.989 --> 00:02:41.995 line:2% position:50% align:center
+Use the complete upstream rules for stored messages and keep validator rewrites local to
+their adapters.
+
+00:02:42.175 --> 00:02:50.586 line:2% position:50% align:center
+Then review the semantic checks: digest identity, canonical keys, ordered ends, event
+boundaries, database
+
+00:02:50.766 --> 00:02:53.621 line:2% position:50% align:center
+consistency, and durable publication.
+
+00:02:53.801 --> 00:02:57.323 line:2% position:50% align:center
+A schema alone does not establish those relationships.

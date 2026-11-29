@@ -1,0 +1,1402 @@
+WEBVTT
+
+00:00:00.800 --> 00:00:05.668 line:2% position:50% align:center
+This walkthrough reads one complete heap model from the r5 cleanroom edition.
+
+00:00:05.848 --> 00:00:08.639 line:2% position:50% align:center
+You already know the basinsync operation.
+
+00:00:08.819 --> 00:00:15.428 line:2% position:50% align:center
+We will connect its state, allowed actions, safety properties, and reachability witnesses to
+the actual
+
+00:00:15.608 --> 00:00:16.519 line:2% position:50% align:center
+source.
+
+00:00:16.699 --> 00:00:21.743 line:2% position:50% align:center
+Other editions have separate linked walkthroughs so their different assumptions stay
+visible.
+
+00:00:23.400 --> 00:00:28.302 line:2% position:50% align:center
+A set contains distinct members, and a map associates keys with values.
+
+00:00:28.482 --> 00:00:31.703 line:2% position:50% align:center
+A record has named fields; dot reads a field.
+
+00:00:31.883 --> 00:00:39.632 line:2% position:50% align:center
+Set and Map construct collections; get reads a map entry, set updates an existing entry, and
+put can add an
+
+00:00:39.812 --> 00:00:40.584 line:2% position:50% align:center
+entry.
+
+00:00:40.764 --> 00:00:43.959 line:2% position:50% align:center
+All combines required conditions and updates.
+
+00:00:44.139 --> 00:00:46.430 line:2% position:50% align:center
+Any chooses an enabled alternative.
+
+00:00:46.610 --> 00:00:48.611 line:2% position:50% align:center
+Nondet chooses a parameter.
+
+00:00:48.791 --> 00:00:52.407 line:2% position:50% align:center
+No probability or fairness is implied by that choice.
+
+00:00:54.100 --> 00:00:58.981 line:2% position:50% align:center
+An arrow inside a function expression passes each member into a calculation.
+
+00:00:59.161 --> 00:01:04.482 line:2% position:50% align:center
+Filter selects members; map transforms them; fold accumulates a result.
+
+00:01:04.662 --> 00:01:10.008 line:2% position:50% align:center
+Powerset means all subsets, so a model can choose different root sets or batches.
+
+00:01:10.188 --> 00:01:14.385 line:2% position:50% align:center
+A tuple is a fixed ordered group, while a record names its fields.
+
+00:01:14.565 --> 00:01:19.364 line:2% position:50% align:center
+Record spread copies existing fields before replacing selected ones.
+
+00:01:19.544 --> 00:01:24.529 line:2% position:50% align:center
+A helper definition computes a value; an action changes modeled state.
+
+00:01:24.709 --> 00:01:31.631 line:2% position:50% align:center
+A ghost variable records observations for checking, such as lost races; it does not
+represent an extra
+
+00:01:31.811 --> 00:01:33.116 line:2% position:50% align:center
+stored object.
+
+00:01:33.296 --> 00:01:38.827 line:2% position:50% align:center
+A record variant such as Marker or Sentinel is a tagged alternative, selected by match.
+
+00:01:40.500 --> 00:01:44.542 line:2% position:50% align:center
+The safety conjunction collects properties intended to remain true.
+
+00:01:44.722 --> 00:01:49.811 line:2% position:50% align:center
+A witness often says that a race, promotion, or recovery has never happened.
+
+00:01:49.991 --> 00:01:53.352 line:2% position:50% align:center
+Its expected violation demonstrates reachability.
+
+00:01:53.532 --> 00:01:59.713 line:2% position:50% align:center
+A run block is a concrete trace test; then sequences actions and expect checks an
+observation.
+
+00:01:59.893 --> 00:02:02.627 line:2% position:50% align:center
+None of these is an unbounded production proof.
+
+00:02:02.807 --> 00:02:10.004 line:2% position:50% align:center
+This video preserves actual formulas, including weaker historical witnesses, so evaluate
+what they really
+
+00:02:10.184 --> 00:02:11.049 line:2% position:50% align:center
+detect.
+
+00:02:12.700 --> 00:02:18.626 line:2% position:50% align:center
+This is another independent rebuild, with its own helper actions, ghost bookkeeping, and
+bounds.
+
+00:02:18.806 --> 00:02:23.687 line:2% position:50% align:center
+Some documentation schemas still use the older nested backup-root form.
+
+00:02:23.867 --> 00:02:27.342 line:2% position:50% align:center
+We will show its complete executable specification.
+
+00:02:27.522 --> 00:02:33.587 line:2% position:50% align:center
+Identical definitions already explained elsewhere in this video are mapped to the same
+slides in the
+
+00:02:33.767 --> 00:02:38.741 line:2% position:50% align:center
+coverage index; the complete file, including comments, remains linked.
+
+00:02:40.400 --> 00:02:47.499 line:2% position:50% align:center
+The declarations here introduce NODES, HEIGHT, CHILDREN, MAX_HEIGHT, FLOWS, MAX_VP.
+
+00:02:47.679 --> 00:02:51.388 line:2% position:50% align:center
+A pure value is fixed independently of the current state.
+
+00:02:51.568 --> 00:02:54.638 line:2% position:50% align:center
+Small domains keep exploration finite.
+
+00:02:54.818 --> 00:03:00.197 line:2% position:50% align:center
+The maximum values are exploration bounds, not production capacity limits.
+
+00:03:00.377 --> 00:03:07.378 line:2% position:50% align:center
+Keep row identity and revision separate from object availability in young and old storage;
+retainers explain
+
+00:03:07.558 --> 00:03:09.371 line:2% position:50% align:center
+why a node stays live.
+
+00:03:11.000 --> 00:03:13.338 line:2% position:50% align:center
+Continue the same source definition.
+
+00:03:13.518 --> 00:03:20.617 line:2% position:50% align:center
+The declarations here introduce NODES, HEIGHT, CHILDREN, MAX_HEIGHT, FLOWS, MAX_VP.
+
+00:03:20.797 --> 00:03:24.506 line:2% position:50% align:center
+A pure value is fixed independently of the current state.
+
+00:03:24.686 --> 00:03:27.756 line:2% position:50% align:center
+Small domains keep exploration finite.
+
+00:03:27.936 --> 00:03:33.315 line:2% position:50% align:center
+The maximum values are exploration bounds, not production capacity limits.
+
+00:03:33.495 --> 00:03:40.496 line:2% position:50% align:center
+Keep row identity and revision separate from object availability in young and old storage;
+retainers explain
+
+00:03:40.676 --> 00:03:42.490 line:2% position:50% align:center
+why a node stays live.
+
+00:03:42.670 --> 00:03:47.735 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:03:49.400 --> 00:03:56.336 line:2% position:50% align:center
+The declarations here introduce rows, edges, nextVp, sweeping, marking, roots.
+
+00:03:56.516 --> 00:03:58.680 line:2% position:50% align:center
+A var is mutable model state.
+
+00:03:58.860 --> 00:04:01.685 line:2% position:50% align:center
+A type describes the shape of its values.
+
+00:04:01.865 --> 00:04:06.259 line:2% position:50% align:center
+Maps associate keys with values; sets contain distinct members.
+
+00:04:06.439 --> 00:04:13.440 line:2% position:50% align:center
+Keep row identity and revision separate from object availability in young and old storage;
+retainers explain
+
+00:04:13.620 --> 00:04:15.434 line:2% position:50% align:center
+why a node stays live.
+
+00:04:17.100 --> 00:04:19.438 line:2% position:50% align:center
+Continue the same source definition.
+
+00:04:19.618 --> 00:04:26.554 line:2% position:50% align:center
+The declarations here introduce rows, edges, nextVp, sweeping, marking, roots.
+
+00:04:26.734 --> 00:04:28.898 line:2% position:50% align:center
+A var is mutable model state.
+
+00:04:29.078 --> 00:04:31.903 line:2% position:50% align:center
+A type describes the shape of its values.
+
+00:04:32.083 --> 00:04:36.477 line:2% position:50% align:center
+Maps associate keys with values; sets contain distinct members.
+
+00:04:36.657 --> 00:04:43.658 line:2% position:50% align:center
+Keep row identity and revision separate from object availability in young and old storage;
+retainers explain
+
+00:04:43.838 --> 00:04:45.652 line:2% position:50% align:center
+why a node stays live.
+
+00:04:45.832 --> 00:04:50.898 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:04:52.500 --> 00:04:55.924 line:2% position:50% align:center
+This helper finds every retainer that still holds the node.
+
+00:04:56.104 --> 00:05:00.103 line:2% position:50% align:center
+The helper retainers Of supplies part of the heap calculation.
+
+00:05:00.283 --> 00:05:06.871 line:2% position:50% align:center
+Filter keeps only members satisfying the condition; inspect whether it selects durable
+entries, live
+
+00:05:07.051 --> 00:05:09.239 line:2% position:50% align:center
+retainers, or pending work.
+
+00:05:09.419 --> 00:05:14.103 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:05:15.800 --> 00:05:19.723 line:2% position:50% align:center
+The helper has Retainer supplies part of the heap calculation.
+
+00:05:19.903 --> 00:05:25.874 line:2% position:50% align:center
+This names a reusable formula over the model state, rather than performing a storage
+request.
+
+00:05:26.054 --> 00:05:30.262 line:2% position:50% align:center
+Follow its inputs into the callers that use it as a guard or invariant.
+
+00:05:30.442 --> 00:05:35.126 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:05:36.800 --> 00:05:40.723 line:2% position:50% align:center
+The helper has Outgoing supplies part of the heap calculation.
+
+00:05:40.903 --> 00:05:46.874 line:2% position:50% align:center
+This names a reusable formula over the model state, rather than performing a storage
+request.
+
+00:05:47.054 --> 00:05:51.262 line:2% position:50% align:center
+Follow its inputs into the callers that use it as a guard or invariant.
+
+00:05:51.442 --> 00:05:56.126 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:05:57.800 --> 00:06:01.863 line:2% position:50% align:center
+This helper computes the current revision-specific object key.
+
+00:06:02.043 --> 00:06:05.612 line:2% position:50% align:center
+The helper key Of supplies part of the heap calculation.
+
+00:06:05.792 --> 00:06:12.672 line:2% position:50% align:center
+Get looks up the value associated with a map key; the surrounding conditions explain when
+that key exists.
+
+00:06:12.852 --> 00:06:17.536 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:06:19.200 --> 00:06:23.808 line:2% position:50% align:center
+This helper tests whether the specified revision exists in storage.
+
+00:06:23.988 --> 00:06:27.709 line:2% position:50% align:center
+The helper present supplies part of the heap calculation.
+
+00:06:27.889 --> 00:06:33.860 line:2% position:50% align:center
+This names a reusable formula over the model state, rather than performing a storage
+request.
+
+00:06:34.040 --> 00:06:38.247 line:2% position:50% align:center
+Follow its inputs into the callers that use it as a guard or invariant.
+
+00:06:38.427 --> 00:06:43.111 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:06:44.800 --> 00:06:50.488 line:2% position:50% align:center
+This helper checks whether the graph can be validated against available live rows and
+objects.
+
+00:06:50.668 --> 00:06:54.667 line:2% position:50% align:center
+The helper verifiable supplies part of the heap calculation.
+
+00:06:54.847 --> 00:07:01.469 line:2% position:50% align:center
+Fold accumulates a result across a collection, such as finding a tail or rebuilding graph
+reachability.
+
+00:07:01.649 --> 00:07:08.528 line:2% position:50% align:center
+Get looks up the value associated with a map key; the surrounding conditions explain when
+that key exists.
+
+00:07:08.708 --> 00:07:13.392 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:07:15.000 --> 00:07:19.817 line:2% position:50% align:center
+This helper unites roots held by live reservations and committed markers.
+
+00:07:19.997 --> 00:07:24.844 line:2% position:50% align:center
+The helper staged Or Committed Roots supplies part of the heap calculation.
+
+00:07:25.024 --> 00:07:31.612 line:2% position:50% align:center
+Filter keeps only members satisfying the condition; inspect whether it selects durable
+entries, live
+
+00:07:31.792 --> 00:07:33.980 line:2% position:50% align:center
+retainers, or pending work.
+
+00:07:34.160 --> 00:07:38.844 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:07:40.500 --> 00:07:44.667 line:2% position:50% align:center
+This helper selects child nodes represented by the current edge set.
+
+00:07:44.847 --> 00:07:48.777 line:2% position:50% align:center
+The helper edge Children supplies part of the heap calculation.
+
+00:07:48.957 --> 00:07:55.545 line:2% position:50% align:center
+Filter keeps only members satisfying the condition; inspect whether it selects durable
+entries, live
+
+00:07:55.725 --> 00:07:57.912 line:2% position:50% align:center
+retainers, or pending work.
+
+00:07:58.092 --> 00:08:02.776 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:08:04.400 --> 00:08:09.020 line:2% position:50% align:center
+This helper computes the transitive graph kept alive by current retainers.
+
+00:08:09.200 --> 00:08:13.384 line:2% position:50% align:center
+The helper retained Closure supplies part of the heap calculation.
+
+00:08:13.564 --> 00:08:20.186 line:2% position:50% align:center
+Fold accumulates a result across a collection, such as finding a tail or rebuilding graph
+reachability.
+
+00:08:20.366 --> 00:08:26.686 line:2% position:50% align:center
+The set operations combine reachable nodes or collected commits without introducing
+duplicate members.
+
+00:08:26.866 --> 00:08:31.550 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:08:33.200 --> 00:08:37.750 line:2% position:50% align:center
+This helper updates cached verification state for the selected nodes.
+
+00:08:37.930 --> 00:08:41.709 line:2% position:50% align:center
+The helper set Etags supplies part of the heap calculation.
+
+00:08:41.889 --> 00:08:48.510 line:2% position:50% align:center
+Fold accumulates a result across a collection, such as finding a tail or rebuilding graph
+reachability.
+
+00:08:48.690 --> 00:08:55.570 line:2% position:50% align:center
+Get looks up the value associated with a map key; the surrounding conditions explain when
+that key exists.
+
+00:08:55.750 --> 00:09:00.434 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:09:02.100 --> 00:09:07.440 line:2% position:50% align:center
+This helper recognizes a delete that would remove data still needed by a live allocation.
+
+00:09:07.620 --> 00:09:11.898 line:2% position:50% align:center
+The helper deletion Unsafe supplies part of the heap calculation.
+
+00:09:12.078 --> 00:09:18.957 line:2% position:50% align:center
+Get looks up the value associated with a map key; the surrounding conditions explain when
+that key exists.
+
+00:09:19.137 --> 00:09:23.821 line:2% position:50% align:center
+This keeps the model expression connected to the corresponding basinsync state.
+
+00:09:25.500 --> 00:09:29.499 line:2% position:50% align:center
+Sets every state variable to the initial empty-system state.
+
+00:09:29.679 --> 00:09:32.679 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:09:32.859 --> 00:09:39.363 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:09:39.543 --> 00:09:42.810 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:09:42.990 --> 00:09:48.624 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:09:50.300 --> 00:09:52.360 line:2% position:50% align:center
+Continue the same definition.
+
+00:09:52.540 --> 00:09:57.605 line:2% position:50% align:center
+The next-state assignments here update deleteAcks, nextRev, ghost.
+
+00:09:57.785 --> 00:10:04.268 line:2% position:50% align:center
+A prime means the value after this step; an assignment back to the unprimed name preserves
+that part of
+
+00:10:04.448 --> 00:10:05.301 line:2% position:50% align:center
+state.
+
+00:10:05.481 --> 00:10:09.526 line:2% position:50% align:center
+Follow these assignments together with the guard on the preceding slide.
+
+00:10:09.706 --> 00:10:15.339 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:10:17.000 --> 00:10:22.299 line:2% position:50% align:center
+Allocates a node revision and its staging retainer before granting upload work.
+
+00:10:22.479 --> 00:10:25.479 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:10:25.659 --> 00:10:32.163 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:10:32.343 --> 00:10:35.610 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:10:35.790 --> 00:10:41.423 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:10:43.100 --> 00:10:45.160 line:2% position:50% align:center
+Continue the same definition.
+
+00:10:45.340 --> 00:10:51.960 line:2% position:50% align:center
+The next-state assignments here update edges, nextRev, issued, nextVp, sweeping.
+
+00:10:52.140 --> 00:10:58.624 line:2% position:50% align:center
+A prime means the value after this step; an assignment back to the unprimed name preserves
+that part of
+
+00:10:58.804 --> 00:10:59.656 line:2% position:50% align:center
+state.
+
+00:10:59.836 --> 00:11:03.882 line:2% position:50% align:center
+Follow these assignments together with the guard on the preceding slide.
+
+00:11:04.062 --> 00:11:09.695 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:11:11.300 --> 00:11:16.875 line:2% position:50% align:center
+Models arrival of young-generation bytes, including the revision attached to the upload.
+
+00:11:17.055 --> 00:11:20.056 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:11:20.236 --> 00:11:26.739 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:11:26.919 --> 00:11:30.186 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:11:30.366 --> 00:11:36.000 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:11:37.600 --> 00:11:44.062 line:2% position:50% align:center
+Turns a requested operation into a modeled commit; read which writes and replies this
+version combines.
+
+00:11:44.242 --> 00:11:47.243 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:11:47.423 --> 00:11:53.927 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:11:54.107 --> 00:11:57.374 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:11:57.554 --> 00:12:03.187 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:12:04.800 --> 00:12:06.860 line:2% position:50% align:center
+Continue the same definition.
+
+00:12:07.040 --> 00:12:12.964 line:2% position:50% align:center
+The next-state assignments here update deletes, deleteAcks, nextRev, ghost.
+
+00:12:13.144 --> 00:12:19.627 line:2% position:50% align:center
+A prime means the value after this step; an assignment back to the unprimed name preserves
+that part of
+
+00:12:19.807 --> 00:12:20.660 line:2% position:50% align:center
+state.
+
+00:12:20.840 --> 00:12:24.885 line:2% position:50% align:center
+Follow these assignments together with the guard on the preceding slide.
+
+00:12:25.065 --> 00:12:30.699 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:12:32.300 --> 00:12:38.722 line:2% position:50% align:center
+Removes obsolete staging retainers and propagates newly unretained nodes toward reclamation.
+
+00:12:38.902 --> 00:12:41.903 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:12:42.083 --> 00:12:48.586 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:12:48.766 --> 00:12:52.033 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:12:52.213 --> 00:12:57.847 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:12:59.500 --> 00:13:01.838 line:2% position:50% align:center
+Continue the same source definition.
+
+00:13:02.018 --> 00:13:08.440 line:2% position:50% align:center
+Removes obsolete staging retainers and propagates newly unretained nodes toward reclamation.
+
+00:13:08.620 --> 00:13:11.621 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:13:11.801 --> 00:13:18.305 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:13:18.485 --> 00:13:21.752 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:13:21.931 --> 00:13:27.565 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:13:27.745 --> 00:13:32.811 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:13:34.500 --> 00:13:39.669 line:2% position:50% align:center
+Releases one obsolete graph edge and recomputes which nodes become unretained.
+
+00:13:39.849 --> 00:13:42.850 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:13:43.030 --> 00:13:49.533 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:13:49.713 --> 00:13:52.980 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:13:53.160 --> 00:13:58.794 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:14:00.400 --> 00:14:02.460 line:2% position:50% align:center
+Continue the same definition.
+
+00:14:02.640 --> 00:14:07.972 line:2% position:50% align:center
+The next-state assignments here update deletes, deleteAcks, nextRev.
+
+00:14:08.152 --> 00:14:14.635 line:2% position:50% align:center
+A prime means the value after this step; an assignment back to the unprimed name preserves
+that part of
+
+00:14:14.815 --> 00:14:15.668 line:2% position:50% align:center
+state.
+
+00:14:15.848 --> 00:14:19.893 line:2% position:50% align:center
+Follow these assignments together with the guard on the preceding slide.
+
+00:14:20.073 --> 00:14:25.706 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:14:27.400 --> 00:14:31.979 line:2% position:50% align:center
+Records the exact node revision targeted by an asynchronous delete.
+
+00:14:32.159 --> 00:14:35.160 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:14:35.340 --> 00:14:41.843 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:14:42.023 --> 00:14:45.290 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:14:45.470 --> 00:14:51.104 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:14:52.800 --> 00:14:57.330 line:2% position:50% align:center
+Delivers the storage delete independently of later process bookkeeping.
+
+00:14:57.510 --> 00:15:00.511 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:15:00.691 --> 00:15:07.194 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:15:07.374 --> 00:15:10.641 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:15:10.821 --> 00:15:16.455 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:15:18.100 --> 00:15:20.160 line:2% position:50% align:center
+Continue the same definition.
+
+00:15:20.340 --> 00:15:24.627 line:2% position:50% align:center
+The next-state assignments here update issued, nextRev.
+
+00:15:24.807 --> 00:15:31.290 line:2% position:50% align:center
+A prime means the value after this step; an assignment back to the unprimed name preserves
+that part of
+
+00:15:31.470 --> 00:15:32.323 line:2% position:50% align:center
+state.
+
+00:15:32.503 --> 00:15:36.548 line:2% position:50% align:center
+Follow these assignments together with the guard on the preceding slide.
+
+00:15:36.728 --> 00:15:42.362 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:15:44.000 --> 00:15:49.401 line:2% position:50% align:center
+Checks the completion identity so stale work cannot reclaim a newly reused row.
+
+00:15:49.581 --> 00:15:52.582 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:15:52.762 --> 00:15:59.265 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:15:59.445 --> 00:16:02.712 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:16:02.892 --> 00:16:08.526 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:16:10.200 --> 00:16:12.538 line:2% position:50% align:center
+Continue the same source definition.
+
+00:16:12.718 --> 00:16:18.120 line:2% position:50% align:center
+Checks the completion identity so stale work cannot reclaim a newly reused row.
+
+00:16:18.300 --> 00:16:21.300 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:16:21.480 --> 00:16:27.984 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:16:28.164 --> 00:16:31.431 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:16:31.611 --> 00:16:37.244 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:16:37.424 --> 00:16:42.490 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:16:44.100 --> 00:16:47.774 line:2% position:50% align:center
+Marks a retained graph in child-before-parent order.
+
+00:16:47.954 --> 00:16:50.954 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:16:51.134 --> 00:16:57.638 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:16:57.818 --> 00:17:01.085 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:17:01.265 --> 00:17:06.899 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:17:08.500 --> 00:17:11.964 line:2% position:50% align:center
+Performs the old-generation copy phase of promotion.
+
+00:17:12.144 --> 00:17:15.144 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:17:15.324 --> 00:17:21.828 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:17:22.008 --> 00:17:25.275 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:17:25.455 --> 00:17:31.088 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:17:32.700 --> 00:17:35.956 line:2% position:50% align:center
+Finishes a promotion and records the completed state.
+
+00:17:36.136 --> 00:17:39.136 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:17:39.316 --> 00:17:45.820 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:17:46.000 --> 00:17:49.267 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:17:49.447 --> 00:17:55.080 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:17:56.700 --> 00:17:59.038 line:2% position:50% align:center
+Continue the same source definition.
+
+00:17:59.218 --> 00:18:02.474 line:2% position:50% align:center
+Finishes a promotion and records the completed state.
+
+00:18:02.654 --> 00:18:05.654 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:18:05.834 --> 00:18:12.338 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:18:12.518 --> 00:18:15.785 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:18:15.965 --> 00:18:21.598 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:18:21.778 --> 00:18:26.844 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:18:28.500 --> 00:18:33.241 line:2% position:50% align:center
+Publishes a PromotionSign only after the committed graph is fully promoted.
+
+00:18:33.421 --> 00:18:36.421 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:18:36.601 --> 00:18:43.105 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:18:43.285 --> 00:18:46.552 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:18:46.732 --> 00:18:52.365 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:18:54.000 --> 00:18:57.624 line:2% position:50% align:center
+Removes completed marking work after the sign exists.
+
+00:18:57.804 --> 00:19:00.805 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:19:00.985 --> 00:19:07.488 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:19:07.668 --> 00:19:10.935 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:19:11.115 --> 00:19:16.749 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:19:18.400 --> 00:19:21.702 line:2% position:50% align:center
+The declarations here introduce TASKS, KEYS.
+
+00:19:21.882 --> 00:19:25.591 line:2% position:50% align:center
+A pure value is fixed independently of the current state.
+
+00:19:25.771 --> 00:19:28.842 line:2% position:50% align:center
+Small domains keep exploration finite.
+
+00:19:29.022 --> 00:19:34.400 line:2% position:50% align:center
+The maximum values are exploration bounds, not production capacity limits.
+
+00:19:34.580 --> 00:19:41.581 line:2% position:50% align:center
+Keep row identity and revision separate from object availability in young and old storage;
+retainers explain
+
+00:19:41.761 --> 00:19:43.575 line:2% position:50% align:center
+why a node stays live.
+
+00:19:45.200 --> 00:19:50.499 line:2% position:50% align:center
+Allocates a node revision and its staging retainer before granting upload work.
+
+00:19:50.679 --> 00:19:53.679 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:19:53.859 --> 00:20:00.363 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:20:00.543 --> 00:20:03.810 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:20:03.990 --> 00:20:09.623 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:20:11.300 --> 00:20:16.875 line:2% position:50% align:center
+Models arrival of young-generation bytes, including the revision attached to the upload.
+
+00:20:17.055 --> 00:20:20.056 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:20:20.236 --> 00:20:26.739 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:20:26.919 --> 00:20:30.186 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:20:30.366 --> 00:20:36.000 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:20:37.600 --> 00:20:44.062 line:2% position:50% align:center
+Turns a requested operation into a modeled commit; read which writes and replies this
+version combines.
+
+00:20:44.242 --> 00:20:47.243 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:20:47.423 --> 00:20:53.927 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:20:54.107 --> 00:20:57.374 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:20:57.554 --> 00:21:03.187 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:21:04.800 --> 00:21:11.222 line:2% position:50% align:center
+Removes obsolete staging retainers and propagates newly unretained nodes toward reclamation.
+
+00:21:11.402 --> 00:21:14.403 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:21:14.583 --> 00:21:21.086 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:21:21.266 --> 00:21:24.533 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:21:24.713 --> 00:21:30.347 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:21:32.000 --> 00:21:37.169 line:2% position:50% align:center
+Releases one obsolete graph edge and recomputes which nodes become unretained.
+
+00:21:37.349 --> 00:21:40.350 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:21:40.530 --> 00:21:47.033 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:21:47.213 --> 00:21:50.480 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:21:50.660 --> 00:21:56.294 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:21:57.900 --> 00:22:02.479 line:2% position:50% align:center
+Records the exact node revision targeted by an asynchronous delete.
+
+00:22:02.659 --> 00:22:05.660 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:22:05.840 --> 00:22:12.343 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:22:12.523 --> 00:22:15.790 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:22:15.970 --> 00:22:21.604 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:22:23.300 --> 00:22:27.830 line:2% position:50% align:center
+Delivers the storage delete independently of later process bookkeeping.
+
+00:22:28.010 --> 00:22:31.011 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:22:31.191 --> 00:22:37.694 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:22:37.874 --> 00:22:41.141 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:22:41.321 --> 00:22:46.955 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:22:48.600 --> 00:22:54.001 line:2% position:50% align:center
+Checks the completion identity so stale work cannot reclaim a newly reused row.
+
+00:22:54.181 --> 00:22:57.182 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:22:57.362 --> 00:23:03.866 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:23:04.046 --> 00:23:07.312 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:23:07.492 --> 00:23:13.126 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:23:14.800 --> 00:23:18.474 line:2% position:50% align:center
+Marks a retained graph in child-before-parent order.
+
+00:23:18.654 --> 00:23:21.654 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:23:21.834 --> 00:23:28.338 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:23:28.518 --> 00:23:31.785 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:23:31.965 --> 00:23:37.599 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:23:39.200 --> 00:23:42.664 line:2% position:50% align:center
+Performs the old-generation copy phase of promotion.
+
+00:23:42.844 --> 00:23:45.844 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:23:46.024 --> 00:23:52.528 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:23:52.708 --> 00:23:55.975 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:23:56.155 --> 00:24:01.788 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:24:03.400 --> 00:24:06.656 line:2% position:50% align:center
+Finishes a promotion and records the completed state.
+
+00:24:06.836 --> 00:24:09.836 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:24:10.016 --> 00:24:16.520 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:24:16.700 --> 00:24:19.967 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:24:20.147 --> 00:24:25.780 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:24:27.400 --> 00:24:32.141 line:2% position:50% align:center
+Publishes a PromotionSign only after the committed graph is fully promoted.
+
+00:24:32.321 --> 00:24:35.321 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:24:35.501 --> 00:24:42.005 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:24:42.185 --> 00:24:45.452 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:24:45.632 --> 00:24:51.265 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:24:52.900 --> 00:24:56.524 line:2% position:50% align:center
+Removes completed marking work after the sign exists.
+
+00:24:56.704 --> 00:24:59.705 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:24:59.885 --> 00:25:06.388 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:25:06.568 --> 00:25:09.835 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:25:10.015 --> 00:25:15.649 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:25:17.300 --> 00:25:23.350 line:2% position:50% align:center
+Chooses one enabled action and its bounded parameters, exploring alternative interleavings.
+
+00:25:23.530 --> 00:25:26.530 line:2% position:50% align:center
+The guard must hold before the action is enabled.
+
+00:25:26.710 --> 00:25:33.214 line:2% position:50% align:center
+Primed assignments specify next-state components; a caller may supply the remaining
+assignments.
+
+00:25:33.394 --> 00:25:36.661 line:2% position:50% align:center
+Explicit self-assignments preserve components.
+
+00:25:36.841 --> 00:25:42.474 line:2% position:50% align:center
+Check whether this branch combines several real requests into one atomic model step.
+
+00:25:44.100 --> 00:25:47.591 line:2% position:50% align:center
+The safety property here is no Delete While Retained.
+
+00:25:47.771 --> 00:25:51.966 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:25:52.146 --> 00:25:57.684 line:2% position:50% align:center
+The property connects graph liveness, row identity, and physical object availability.
+
+00:25:57.864 --> 00:26:01.689 line:2% position:50% align:center
+A stale delete must never remove a newer retained revision.
+
+00:26:01.869 --> 00:26:07.679 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:26:07.859 --> 00:26:13.437 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:26:15.100 --> 00:26:18.626 line:2% position:50% align:center
+The safety property here is retained Objects Present.
+
+00:26:18.806 --> 00:26:23.000 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:26:23.180 --> 00:26:28.719 line:2% position:50% align:center
+The property connects graph liveness, row identity, and physical object availability.
+
+00:26:28.899 --> 00:26:32.724 line:2% position:50% align:center
+A stale delete must never remove a newer retained revision.
+
+00:26:32.904 --> 00:26:38.714 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:26:38.894 --> 00:26:44.472 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:26:46.100 --> 00:26:49.405 line:2% position:50% align:center
+The safety property here is freed Iff Unretained.
+
+00:26:49.585 --> 00:26:53.780 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:26:53.960 --> 00:26:59.498 line:2% position:50% align:center
+The property connects graph liveness, row identity, and physical object availability.
+
+00:26:59.678 --> 00:27:03.503 line:2% position:50% align:center
+A stale delete must never remove a newer retained revision.
+
+00:27:03.683 --> 00:27:09.494 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:27:09.674 --> 00:27:15.252 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:27:16.900 --> 00:27:20.240 line:2% position:50% align:center
+The safety property here is retained Closure Live.
+
+00:27:20.420 --> 00:27:24.615 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:27:24.795 --> 00:27:30.333 line:2% position:50% align:center
+The property connects graph liveness, row identity, and physical object availability.
+
+00:27:30.513 --> 00:27:34.338 line:2% position:50% align:center
+A stale delete must never remove a newer retained revision.
+
+00:27:34.518 --> 00:27:40.328 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:27:40.508 --> 00:27:46.086 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:27:47.700 --> 00:27:51.417 line:2% position:50% align:center
+The safety property here is live Parents Retain Children.
+
+00:27:51.597 --> 00:27:55.792 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:27:55.972 --> 00:28:01.510 line:2% position:50% align:center
+The property connects graph liveness, row identity, and physical object availability.
+
+00:28:01.690 --> 00:28:05.515 line:2% position:50% align:center
+A stale delete must never remove a newer retained revision.
+
+00:28:05.695 --> 00:28:11.505 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:28:11.685 --> 00:28:17.263 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:28:18.900 --> 00:28:21.752 line:2% position:50% align:center
+The safety property here is edges Well Formed.
+
+00:28:21.932 --> 00:28:26.127 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:28:26.307 --> 00:28:32.117 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:28:32.297 --> 00:28:37.875 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:28:39.500 --> 00:28:42.561 line:2% position:50% align:center
+The safety property here is marked Children Marked.
+
+00:28:42.741 --> 00:28:46.936 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:28:47.116 --> 00:28:53.607 line:2% position:50% align:center
+The property ties child-before-parent progress to object availability and the sign that
+certifies
+
+00:28:53.787 --> 00:28:54.831 line:2% position:50% align:center
+completion.
+
+00:28:55.011 --> 00:29:00.821 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:29:01.001 --> 00:29:06.579 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:29:08.200 --> 00:29:11.761 line:2% position:50% align:center
+The safety property here is promoted Children Promoted.
+
+00:29:11.941 --> 00:29:16.135 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:29:16.315 --> 00:29:22.806 line:2% position:50% align:center
+The property ties child-before-parent progress to object availability and the sign that
+certifies
+
+00:29:22.986 --> 00:29:24.030 line:2% position:50% align:center
+completion.
+
+00:29:24.210 --> 00:29:30.020 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:29:30.200 --> 00:29:35.779 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:29:37.400 --> 00:29:40.392 line:2% position:50% align:center
+The safety property here is promoted In Old.
+
+00:29:40.572 --> 00:29:44.766 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:29:44.946 --> 00:29:51.437 line:2% position:50% align:center
+The property ties child-before-parent progress to object availability and the sign that
+certifies
+
+00:29:51.617 --> 00:29:52.661 line:2% position:50% align:center
+completion.
+
+00:29:52.841 --> 00:29:58.652 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:29:58.832 --> 00:30:04.410 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:30:06.100 --> 00:30:09.626 line:2% position:50% align:center
+The safety property here is sign Implies Promoted.
+
+00:30:09.806 --> 00:30:14.000 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:30:14.180 --> 00:30:20.671 line:2% position:50% align:center
+The property ties child-before-parent progress to object availability and the sign that
+certifies
+
+00:30:20.851 --> 00:30:21.896 line:2% position:50% align:center
+completion.
+
+00:30:22.076 --> 00:30:27.886 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:30:28.066 --> 00:30:33.644 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:30:35.300 --> 00:30:39.151 line:2% position:50% align:center
+The safety property here is marking Removed Only After Sign.
+
+00:30:39.331 --> 00:30:43.526 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:30:43.706 --> 00:30:50.196 line:2% position:50% align:center
+The property ties child-before-parent progress to object availability and the sign that
+certifies
+
+00:30:50.376 --> 00:30:51.421 line:2% position:50% align:center
+completion.
+
+00:30:51.601 --> 00:30:57.411 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:30:57.591 --> 00:31:03.169 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:31:04.800 --> 00:31:08.407 line:2% position:50% align:center
+The safety property here is stale Never Removes Live.
+
+00:31:08.587 --> 00:31:12.782 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:31:12.962 --> 00:31:18.500 line:2% position:50% align:center
+The property connects graph liveness, row identity, and physical object availability.
+
+00:31:18.680 --> 00:31:22.505 line:2% position:50% align:center
+A stale delete must never remove a newer retained revision.
+
+00:31:22.685 --> 00:31:28.495 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:31:28.675 --> 00:31:34.254 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:31:35.900 --> 00:31:38.938 line:2% position:50% align:center
+The safety property here is committed Roots Live.
+
+00:31:39.118 --> 00:31:43.313 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:31:43.493 --> 00:31:49.031 line:2% position:50% align:center
+The property connects graph liveness, row identity, and physical object availability.
+
+00:31:49.211 --> 00:31:53.036 line:2% position:50% align:center
+A stale delete must never remove a newer retained revision.
+
+00:31:53.216 --> 00:31:59.027 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:31:59.207 --> 00:32:04.785 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:32:06.400 --> 00:32:09.996 line:2% position:50% align:center
+The safety property here is erased Only After Own Delete.
+
+00:32:10.176 --> 00:32:14.370 line:2% position:50% align:center
+It must hold in the initial state and after every explored step.
+
+00:32:14.550 --> 00:32:20.089 line:2% position:50% align:center
+The property connects graph liveness, row identity, and physical object availability.
+
+00:32:20.269 --> 00:32:24.094 line:2% position:50% align:center
+A stale delete must never remove a newer retained revision.
+
+00:32:24.274 --> 00:32:30.084 line:2% position:50% align:center
+Forall means every member; implies requires the right side whenever the left side is true.
+
+00:32:30.264 --> 00:32:35.842 line:2% position:50% align:center
+A false property produces a trace to inspect, within the model and exploration bounds.
+
+00:32:37.500 --> 00:32:42.132 line:2% position:50% align:center
+This conjunction requires all of its listed safety properties together.
+
+00:32:42.312 --> 00:32:45.846 line:2% position:50% align:center
+Each comma inside and is another required obligation.
+
+00:32:46.026 --> 00:32:52.922 line:2% position:50% align:center
+Compare the actual list when moving between editions; a successful run of one component is
+not a result for
+
+00:32:53.102 --> 00:32:54.395 line:2% position:50% align:center
+the entire group.
+
+00:32:56.000 --> 00:32:59.916 line:2% position:50% align:center
+This witness forbids the interesting state named witness Erased.
+
+00:33:00.096 --> 00:33:05.790 line:2% position:50% align:center
+We intentionally search for a violation: a counterexample shows that state can be reached.
+
+00:33:05.970 --> 00:33:12.894 line:2% position:50% align:center
+Such a violation is a useful exercise of the model, not a failure of the protocol safety
+invariant.
+
+00:33:13.074 --> 00:33:17.526 line:2% position:50% align:center
+Read the Boolean expression to see exactly what state it recognizes.
+
+00:33:19.200 --> 00:33:23.325 line:2% position:50% align:center
+This witness forbids the interesting state named witness Id Reused.
+
+00:33:23.505 --> 00:33:29.199 line:2% position:50% align:center
+We intentionally search for a violation: a counterexample shows that state can be reached.
+
+00:33:29.379 --> 00:33:36.303 line:2% position:50% align:center
+Such a violation is a useful exercise of the model, not a failure of the protocol safety
+invariant.
+
+00:33:36.483 --> 00:33:40.935 line:2% position:50% align:center
+Read the Boolean expression to see exactly what state it recognizes.
+
+00:33:42.600 --> 00:33:47.642 line:2% position:50% align:center
+This witness forbids the interesting state named witness Stale Delete After Reuse.
+
+00:33:47.822 --> 00:33:53.516 line:2% position:50% align:center
+We intentionally search for a violation: a counterexample shows that state can be reached.
+
+00:33:53.696 --> 00:34:00.620 line:2% position:50% align:center
+Such a violation is a useful exercise of the model, not a failure of the protocol safety
+invariant.
+
+00:34:00.800 --> 00:34:05.252 line:2% position:50% align:center
+Read the Boolean expression to see exactly what state it recognizes.
+
+00:34:06.900 --> 00:34:11.199 line:2% position:50% align:center
+This witness forbids the interesting state named witness Recursive Free.
+
+00:34:11.379 --> 00:34:17.073 line:2% position:50% align:center
+We intentionally search for a violation: a counterexample shows that state can be reached.
+
+00:34:17.253 --> 00:34:24.177 line:2% position:50% align:center
+Such a violation is a useful exercise of the model, not a failure of the protocol safety
+invariant.
+
+00:34:24.357 --> 00:34:28.809 line:2% position:50% align:center
+Read the Boolean expression to see exactly what state it recognizes.
+
+00:34:30.500 --> 00:34:34.544 line:2% position:50% align:center
+This witness forbids the interesting state named witness Deep Promoted.
+
+00:34:34.724 --> 00:34:40.418 line:2% position:50% align:center
+We intentionally search for a violation: a counterexample shows that state can be reached.
+
+00:34:40.598 --> 00:34:47.522 line:2% position:50% align:center
+Such a violation is a useful exercise of the model, not a failure of the protocol safety
+invariant.
+
+00:34:47.702 --> 00:34:52.153 line:2% position:50% align:center
+Read the Boolean expression to see exactly what state it recognizes.
+
+00:34:53.800 --> 00:34:57.869 line:2% position:50% align:center
+This witness forbids the interesting state named witness Deep Sign.
+
+00:34:58.049 --> 00:35:03.743 line:2% position:50% align:center
+We intentionally search for a violation: a counterexample shows that state can be reached.
+
+00:35:03.923 --> 00:35:10.847 line:2% position:50% align:center
+Such a violation is a useful exercise of the model, not a failure of the protocol safety
+invariant.
+
+00:35:11.027 --> 00:35:15.478 line:2% position:50% align:center
+Read the Boolean expression to see exactly what state it recognizes.
+
+00:35:17.100 --> 00:35:21.492 line:2% position:50% align:center
+This witness forbids the interesting state named witness Empty Graph Sign.
+
+00:35:21.672 --> 00:35:27.366 line:2% position:50% align:center
+We intentionally search for a violation: a counterexample shows that state can be reached.
+
+00:35:27.546 --> 00:35:34.470 line:2% position:50% align:center
+Such a violation is a useful exercise of the model, not a failure of the protocol safety
+invariant.
+
+00:35:34.650 --> 00:35:39.102 line:2% position:50% align:center
+Read the Boolean expression to see exactly what state it recognizes.
+
+00:35:40.800 --> 00:35:44.890 line:2% position:50% align:center
+This witness forbids the interesting state named witness Marking Done.
+
+00:35:45.070 --> 00:35:50.764 line:2% position:50% align:center
+We intentionally search for a violation: a counterexample shows that state can be reached.
+
+00:35:50.944 --> 00:35:57.868 line:2% position:50% align:center
+Such a violation is a useful exercise of the model, not a failure of the protocol safety
+invariant.
+
+00:35:58.048 --> 00:36:02.500 line:2% position:50% align:center
+Read the Boolean expression to see exactly what state it recognizes.
+
+00:36:04.100 --> 00:36:08.469 line:2% position:50% align:center
+This witness forbids the interesting state named witness Orphan Recreated.
+
+00:36:08.649 --> 00:36:14.343 line:2% position:50% align:center
+We intentionally search for a violation: a counterexample shows that state can be reached.
+
+00:36:14.523 --> 00:36:21.447 line:2% position:50% align:center
+Such a violation is a useful exercise of the model, not a failure of the protocol safety
+invariant.
+
+00:36:21.627 --> 00:36:26.078 line:2% position:50% align:center
+Read the Boolean expression to see exactly what state it recognizes.
+
+00:36:27.700 --> 00:36:32.417 line:2% position:50% align:center
+The source coverage index maps every edition and definition to these slides.
+
+00:36:32.597 --> 00:36:39.592 line:2% position:50% align:center
+Review state abstraction, atomicity, bounds, and property strength before reading archived
+results.
+
+00:36:39.772 --> 00:36:47.614 line:2% position:50% align:center
+For example, a model may choose one entire PUT outcome atomically, omit a network failure,
+or bound a retry
+
+00:36:47.794 --> 00:36:48.647 line:2% position:50% align:center
+counter.
+
+00:36:48.827 --> 00:36:51.131 line:2% position:50% align:center
+Those choices limit its evidence.
+
+00:36:51.311 --> 00:36:58.468 line:2% position:50% align:center
+This update adds explanatory media and source coverage; it does not rerun Apalache or assert
+that every
+
+00:36:58.648 --> 00:37:00.925 line:2% position:50% align:center
+historical invariant passed.

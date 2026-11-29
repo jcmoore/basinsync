@@ -1,0 +1,466 @@
+// -*- mode: Bluespec; -*-
+//
+// The UserSpace Heap: reservations, staging, sweeping, erasure, marking,
+// promotion, PromotionSigns, and reclamation safety.
+//
+// Sources (docs/ only):
+//   docs/heap-protocol.md
+//   docs/object-keys.md (retainers, key patterns)
+//   docs/diy/0zg3/261111-shallow-heap-management/README.md
+//   docs/diy/0zg4/261112-async-shallow-cleanup/README.md
+//   docs/diy/0zg5/261112-deep-heap-support/README.md
+//   docs/diy/0zg6/261112-commit-marker-edges-with-node-promotion/README.md
+//   docs/glossary/{retainer,heap-reservation,revision,sweeping-task,
+//     marking-task,node-promotion,promotion-sign,young-generation,
+//     old-generation,etag}.md
+//
+// Model summary
+//   * Database (durable; the Timeline ingestion path is abstracted as atomic
+//     durable transactions): `rows` (userspace_nodes: revision, cached etag,
+//     freed, marked, promoted), `edges` (userspace_edges: node <- retainer,
+//     retainer is `_a_${flow}/e.${vp}`, `_m_${flow}/e.${vp}`, or a parent
+//     node id), sweeping and marking tasks, and each committed marker's roots.
+//   * S3: young and old generation keys `(node_id, revision)`, PromotionSigns.
+//   * Node ids have a fixed height and child set (the id is derived from an
+//     access token, and existing nodes require an identical child set):
+//       a (height 2) -> {b, c};  b (height 1) -> {c};  c (height 0).
+//   * Clients upload with write URLs; old write URLs may later recreate a
+//     young object (an orphan for dusting, which is out of scope).
+//   * DELETE requests are asynchronous: issued, applied by S3 (possibly late,
+//     possibly after id reuse), and acknowledged; acknowledgements may be lost.
+//
+// Model-based testing: named parameterless actions in `step`; nondets bound in
+// the wrapper and passed to `*Impl`.  The `ghost` variable is bookkeeping.
+
+module heap {
+  // ---------------------------------------------------------------- constants
+  pure val NODES = Set("a", "b", "c")
+  pure val HEIGHT = Map("a" -> 2, "b" -> 1, "c" -> 0)
+  pure val CHILDREN = Map("a" -> Set("b", "c"), "b" -> Set("c"), "c" -> Set())
+  pure val MAX_HEIGHT = 2
+  pure val FLOWS = Set("f1", "f2")
+  pure val MAX_VP = 2       // commits per flow: viewpoints 0 .. MAX_VP-1
+  pure val MAX_REV = 5      // allocations (revisions) in a run
+  pure val NONE = ""
+
+  // -------------------------------------------------------------------- types
+  // kind: "a" staging area, "m" CommitMarker, "n" parent node
+  type Retainer = { kind: str, flow: str, vp: int, node: str }
+  type Edge = { node: str, ret: Retainer }
+  type Row = { rev: int, etag: bool, freed: bool, marked: bool, promoted: bool }
+  type Key = (str, int)          // (node_id, revision)
+  type Task = (str, int)         // (flow, viewpoint)
+
+  type Ghost = {
+    uploaded: Set[Key],          // keys ever uploaded (data that must survive)
+    erased: Set[Key],            // allocations whose rows were removed
+    deleted: Set[Key],           // keys whose young DELETE S3 applied
+    unsafeDelete: bool,          // some delete hit a retained allocation
+    staleDeleteApplied: bool,    // a DELETE for an old revision ran after reuse
+    recursiveFree: bool,         // a child was freed by its parent's release
+  }
+
+  // ---------------------------------------------------------------- state
+  var rows: str -> Row
+  var edges: Set[Edge]
+  var nextVp: str -> int
+  var sweeping: Set[Task]
+  var marking: Set[Task]
+  var roots: Task -> Set[str]
+  var signs: Set[Task]
+  var young: Set[Key]
+  var old: Set[Key]
+  var issued: Set[Key]           // write URLs handed out (any revision)
+  var deletes: Set[Key]          // DELETEs issued, not yet applied by S3
+  var deleteAcks: Set[Key]       // DELETEs applied, acknowledgement pending
+  var nextRev: int
+  var ghost: Ghost
+
+  // ---------------------------------------------------------------- helpers
+  pure def aRet(f: str, vp: int): Retainer = { kind: "a", flow: f, vp: vp, node: NONE }
+  pure def mRet(f: str, vp: int): Retainer = { kind: "m", flow: f, vp: vp, node: NONE }
+  pure def nRet(p: str): Retainer = { kind: "n", flow: NONE, vp: -1, node: p }
+
+  def retainersOf(n: str): Set[Retainer] = edges.filter(e => e.node == n).map(e => e.ret)
+  def hasRetainer(n: str): bool = edges.exists(e => e.node == n)
+  def hasOutgoing(p: str): bool = edges.exists(e => e.ret == nRet(p))
+
+  def keyOf(n: str): Key = (n, rows.get(n).rev)
+  def present(k: Key): bool = young.contains(k) or old.contains(k)
+
+  // A live allocation whose presence is verified: cached etag, or a
+  // conditional HEAD of young then old succeeds now.
+  def verifiable(n: str): bool =
+    rows.keys().contains(n) and not(rows.get(n).freed) and
+    (rows.get(n).etag or present(keyOf(n)))
+
+  pure def childrenOfSet(s: Set[str]): Set[str] = s.fold(Set(), (acc, n) => acc.union(CHILDREN.get(n)))
+  pure def reach(s: Set[str]): Set[str] =
+    1.to(MAX_HEIGHT).fold(s, (acc, _) => acc.union(childrenOfSet(acc)))
+
+  // Nodes transitively retained from `_a_` or `_m_` retainers through the
+  // edge table.
+  def stagedOrCommittedRoots: Set[str] =
+    edges.filter(e => e.ret.kind != "n").map(e => e.node)
+  def edgeChildren(s: Set[str]): Set[str] =
+    edges.filter(e => e.ret.kind == "n" and s.contains(e.ret.node)).map(e => e.node)
+  def retainedClosure: Set[str] =
+    1.to(MAX_HEIGHT).fold(stagedOrCommittedRoots, (acc, _) => acc.union(edgeChildren(acc)))
+
+  def setEtags(rs: str -> Row, ns: Set[str]): str -> Row =
+    ns.fold(rs, (acc, n) => acc.set(n, { ...acc.get(n), etag: true }))
+
+  // Rows freed because they have no retainers left in `es`.
+  pure def freeUnretained(rs: str -> Row, es: Set[Edge], cands: Set[str]): str -> Row =
+    cands.fold(rs, (acc, n) =>
+      if (acc.keys().contains(n) and not(es.exists(e => e.node == n)))
+        acc.set(n, { ...acc.get(n), freed: true })
+      else acc)
+
+  // Would deleting key k destroy the only copy of a retained allocation?
+  def deletionUnsafe(k: Key, alsoRemovesYoung: bool): bool = {
+    val n = k._1
+    rows.keys().contains(n) and rows.get(n).rev == k._2 and
+    hasRetainer(n) and not(old.contains(k))
+  }
+
+  // ---------------------------------------------------------------- init
+  action init = all {
+    rows' = Map(),
+    edges' = Set(),
+    nextVp' = FLOWS.mapBy(_ => 0),
+    sweeping' = Set(),
+    marking' = Set(),
+    roots' = Map(),
+    signs' = Set(),
+    young' = Set(),
+    old' = Set(),
+    issued' = Set(),
+    deletes' = Set(),
+    deleteAcks' = Set(),
+    nextRev' = 1,
+    ghost' = { uploaded: Set(), erased: Set(), deleted: Set(), unsafeDelete: false,
+               staleDeleteApplied: false, recursiveFree: false },
+  }
+
+  // ---------------------------------------------------------------- actions
+  // POST /api/v0/userspace/heap/reserve for one node at the Flow's expected
+  // next Viewpoint (a wrong viewpoint is a 409 without effects; omitted).
+  //  - existing, not freed: add the `_a_` edge idempotently (child set and
+  //    context are identical by construction of the id);
+  //  - existing but freed: rejected until reclamation completes (no change);
+  //  - new: every child needs a verifiable live allocation; insert a row with
+  //    a fresh revision, its `_a_` edge, and `(child, parent)` edges, caching
+  //    the children's etags.
+  action reserveImpl(f: str, n: str): bool = {
+    val vp = nextVp.get(f)
+    all {
+      vp < MAX_VP,
+      if (rows.keys().contains(n)) all {
+        not(rows.get(n).freed),
+        edges' = edges.union(Set({ node: n, ret: aRet(f, vp) })),
+        rows' = rows, nextRev' = nextRev, issued' = issued,
+      } else all {
+        nextRev <= MAX_REV,
+        CHILDREN.get(n).forall(c => verifiable(c)),
+        rows' = setEtags(rows, CHILDREN.get(n)).put(n,
+                  { rev: nextRev, etag: false, freed: false, marked: false, promoted: false }),
+        edges' = edges.union(Set({ node: n, ret: aRet(f, vp) }))
+                      .union(CHILDREN.get(n).map(c => { node: c, ret: nRet(n) })),
+        nextRev' = nextRev + 1,
+        issued' = issued.union(Set((n, nextRev))),
+      },
+      nextVp' = nextVp, sweeping' = sweeping, marking' = marking, roots' = roots,
+      signs' = signs, young' = young, old' = old, deletes' = deletes,
+      deleteAcks' = deleteAcks, ghost' = ghost,
+    }
+  }
+
+  // Client PUT to the young generation with If-None-Match: * using any write
+  // URL ever issued (old URLs can recreate orphans).
+  action uploadImpl(k: Key): bool = all {
+    issued.contains(k),
+    not(young.contains(k)),
+    young' = young.union(Set(k)),
+    ghost' = { ...ghost, uploaded: ghost.uploaded.union(Set(k)) },
+    rows' = rows, edges' = edges, nextVp' = nextVp, sweeping' = sweeping,
+    marking' = marking, roots' = roots, signs' = signs, old' = old,
+    issued' = issued, deletes' = deletes, deleteAcks' = deleteAcks, nextRev' = nextRev,
+  }
+
+  // Commit at the Flow's next Viewpoint with root edges R: verify every root,
+  // cache etags, insert `_m_` edges, advance, queue sweeping and marking
+  // tasks unconditionally (including for an empty graph).
+  action commitImpl(f: str, r: Set[str]): bool = {
+    val vp = nextVp.get(f)
+    all {
+      vp < MAX_VP,
+      r.forall(n => verifiable(n)),
+      rows' = setEtags(rows, r),
+      edges' = edges.union(r.map(n => { node: n, ret: mRet(f, vp) })),
+      nextVp' = nextVp.set(f, vp + 1),
+      sweeping' = sweeping.union(Set((f, vp))),
+      marking' = marking.union(Set((f, vp))),
+      roots' = roots.put((f, vp), r),
+      signs' = signs, young' = young, old' = old, issued' = issued,
+      deletes' = deletes, deleteAcks' = deleteAcks, nextRev' = nextRev, ghost' = ghost,
+    }
+  }
+
+  // Sweeping task: transactionally remove the task and its `_a_` edges; mark
+  // nodes freed when no retainers remain.
+  action sweepImpl(t: Task): bool = {
+    val es = edges.filter(e => e.ret != aRet(t._1, t._2))
+    val touched = edges.filter(e => e.ret == aRet(t._1, t._2)).map(e => e.node)
+    all {
+      sweeping.contains(t),
+      sweeping' = sweeping.exclude(Set(t)),
+      edges' = es,
+      rows' = freeUnretained(rows, es, touched),
+      nextVp' = nextVp, marking' = marking, roots' = roots, signs' = signs,
+      young' = young, old' = old, issued' = issued, deletes' = deletes,
+      deleteAcks' = deleteAcks, nextRev' = nextRev, ghost' = ghost,
+    }
+  }
+
+  // A freed parent releases one outgoing edge (bounded batch of size one);
+  // the child is freed when its last retainer disappears.
+  action releaseEdgeImpl(p: str, c: str): bool = {
+    val e = { node: c, ret: nRet(p) }
+    val es = edges.exclude(Set(e))
+    val rs = freeUnretained(rows, es, Set(c))
+    all {
+      rows.keys().contains(p), rows.get(p).freed,
+      edges.contains(e),
+      edges' = es,
+      rows' = rs,
+      ghost' = { ...ghost, recursiveFree: ghost.recursiveFree or rs.get(c).freed },
+      nextVp' = nextVp, sweeping' = sweeping, marking' = marking, roots' = roots,
+      signs' = signs, young' = young, old' = old, issued' = issued,
+      deletes' = deletes, deleteAcks' = deleteAcks, nextRev' = nextRev,
+    }
+  }
+
+  // Only after freeing is durable and no edges remain in either direction,
+  // issue a DELETE of the exact young key (node, revision).  Re-issue allowed.
+  action eraseIssueImpl(n: str): bool = all {
+    rows.keys().contains(n), rows.get(n).freed,
+    not(hasRetainer(n)), not(hasOutgoing(n)),
+    deletes' = deletes.union(Set(keyOf(n))),
+    rows' = rows, edges' = edges, nextVp' = nextVp, sweeping' = sweeping,
+    marking' = marking, roots' = roots, signs' = signs, young' = young,
+    old' = old, issued' = issued, deleteAcks' = deleteAcks, nextRev' = nextRev,
+    ghost' = ghost,
+  }
+
+  // S3 applies a DELETE (maybe late); its acknowledgement may be lost.
+  action s3DeleteImpl(k: Key, ackLost: bool): bool = all {
+    deletes.contains(k),
+    deletes' = deletes.exclude(Set(k)),
+    young' = young.exclude(Set(k)),
+    deleteAcks' = if (ackLost) deleteAcks else deleteAcks.union(Set(k)),
+    ghost' = { ...ghost,
+      deleted: ghost.deleted.union(Set(k)),
+      unsafeDelete: ghost.unsafeDelete or (young.contains(k) and deletionUnsafe(k, true)),
+      staleDeleteApplied: ghost.staleDeleteApplied or
+        (rows.keys().contains(k._1) and rows.get(k._1).rev != k._2) },
+    rows' = rows, edges' = edges, nextVp' = nextVp, sweeping' = sweeping,
+    marking' = marking, roots' = roots, signs' = signs, old' = old,
+    issued' = issued, nextRev' = nextRev,
+  }
+
+  // Confirmed deletion: remove the row only if the revision still matches,
+  // it is freed and has no edges; otherwise the stale ack is ignored.
+  action confirmEraseImpl(k: Key): bool = {
+    val n = k._1
+    val matches = rows.keys().contains(n) and rows.get(n).rev == k._2 and
+                  rows.get(n).freed and not(hasRetainer(n)) and not(hasOutgoing(n))
+    all {
+      deleteAcks.contains(k),
+      deleteAcks' = deleteAcks.exclude(Set(k)),
+      rows' = if (matches) rows.keys().exclude(Set(n)).mapBy(x => rows.get(x)) else rows,
+      ghost' = if (matches) { ...ghost, erased: ghost.erased.union(Set(keyOf(n))) } else ghost,
+      edges' = edges, nextVp' = nextVp, sweeping' = sweeping, marking' = marking,
+      roots' = roots, signs' = signs, young' = young, old' = old, issued' = issued,
+      deletes' = deletes, nextRev' = nextRev,
+    }
+  }
+
+  // Marking (postorder): a node reachable from a queued marking task's roots
+  // is marked only after all its children are marked.
+  action markImpl(t: Task, n: str): bool = all {
+    marking.contains(t),
+    reach(roots.get(t)).contains(n),
+    rows.keys().contains(n),
+    not(rows.get(n).marked),
+    CHILDREN.get(n).forall(c => rows.keys().contains(c) and rows.get(c).marked),
+    rows' = rows.set(n, { ...rows.get(n), marked: true }),
+    edges' = edges, nextVp' = nextVp, sweeping' = sweeping, marking' = marking,
+    roots' = roots, signs' = signs, young' = young, old' = old, issued' = issued,
+    deletes' = deletes, deleteAcks' = deleteAcks, nextRev' = nextRev, ghost' = ghost,
+  }
+
+  // Promotion step 1: HEAD old; if absent, COPY the exact young revision to old
+  // with If-None-Match: * (and source ETag match).  Children first.
+  action promoteCopyImpl(n: str): bool = all {
+    rows.keys().contains(n),
+    rows.get(n).marked, not(rows.get(n).promoted),
+    CHILDREN.get(n).forall(c => rows.keys().contains(c) and rows.get(c).promoted),
+    not(old.contains(keyOf(n))),
+    young.contains(keyOf(n)),
+    old' = old.union(Set(keyOf(n))),
+    rows' = rows, edges' = edges, nextVp' = nextVp, sweeping' = sweeping,
+    marking' = marking, roots' = roots, signs' = signs, young' = young,
+    issued' = issued, deletes' = deletes, deleteAcks' = deleteAcks,
+    nextRev' = nextRev, ghost' = ghost,
+  }
+
+  // Promotion step 2: verify the destination, DELETE young, then durably record
+  // `promoted` (young deletion and the record are one step here).
+  action promoteFinishImpl(n: str): bool = all {
+    rows.keys().contains(n),
+    rows.get(n).marked, not(rows.get(n).promoted),
+    CHILDREN.get(n).forall(c => rows.keys().contains(c) and rows.get(c).promoted),
+    old.contains(keyOf(n)),
+    young' = young.exclude(Set(keyOf(n))),
+    rows' = rows.set(n, { ...rows.get(n), promoted: true }),
+    ghost' = { ...ghost, unsafeDelete: ghost.unsafeDelete or
+                 (young.contains(keyOf(n)) and deletionUnsafe(keyOf(n), true)) },
+    edges' = edges, nextVp' = nextVp, sweeping' = sweeping, marking' = marking,
+    roots' = roots, signs' = signs, old' = old, issued' = issued,
+    deletes' = deletes, deleteAcks' = deleteAcks, nextRev' = nextRev,
+  }
+
+  // Once the entire committed graph is promoted, conditionally create its
+  // PromotionSign (including for an empty graph).
+  action createSignImpl(t: Task): bool = all {
+    marking.contains(t),
+    not(signs.contains(t)),
+    reach(roots.get(t)).forall(n => rows.keys().contains(n) and rows.get(n).promoted),
+    signs' = signs.union(Set(t)),
+    rows' = rows, edges' = edges, nextVp' = nextVp, sweeping' = sweeping,
+    marking' = marking, roots' = roots, young' = young, old' = old,
+    issued' = issued, deletes' = deletes, deleteAcks' = deleteAcks,
+    nextRev' = nextRev, ghost' = ghost,
+  }
+
+  // Remove the marking task only after the sign is confirmed in S3.
+  action finishMarkingImpl(t: Task): bool = all {
+    marking.contains(t), signs.contains(t),
+    marking' = marking.exclude(Set(t)),
+    rows' = rows, edges' = edges, nextVp' = nextVp, sweeping' = sweeping,
+    roots' = roots, signs' = signs, young' = young, old' = old,
+    issued' = issued, deletes' = deletes, deleteAcks' = deleteAcks,
+    nextRev' = nextRev, ghost' = ghost,
+  }
+
+  // ---------------------------------------------------------- named steps
+  pure val TASKS: Set[Task] = tuples(FLOWS, 0.to(MAX_VP - 1))
+  pure val KEYS: Set[Key] = tuples(NODES, 1.to(MAX_REV))
+
+  action reserve = { nondet flow = FLOWS.oneOf() nondet node = NODES.oneOf() reserveImpl(flow, node) }
+  action upload = { nondet key = KEYS.oneOf() uploadImpl(key) }
+  action commit = { nondet flow = FLOWS.oneOf() nondet rootSet = NODES.powerset().oneOf() commitImpl(flow, rootSet) }
+  action sweep = { nondet task = TASKS.oneOf() sweepImpl(task) }
+  action releaseEdge = { nondet parent = NODES.oneOf() nondet child = NODES.oneOf() releaseEdgeImpl(parent, child) }
+  action eraseIssue = { nondet node = NODES.oneOf() eraseIssueImpl(node) }
+  action s3Delete = { nondet key = KEYS.oneOf() nondet ackLost = Bool.oneOf() s3DeleteImpl(key, ackLost) }
+  action confirmErase = { nondet key = KEYS.oneOf() confirmEraseImpl(key) }
+  action mark = { nondet task = TASKS.oneOf() nondet node = NODES.oneOf() markImpl(task, node) }
+  action promoteCopy = { nondet node = NODES.oneOf() promoteCopyImpl(node) }
+  action promoteFinish = { nondet node = NODES.oneOf() promoteFinishImpl(node) }
+  action createSign = { nondet task = TASKS.oneOf() createSignImpl(task) }
+  action finishMarking = { nondet task = TASKS.oneOf() finishMarkingImpl(task) }
+
+  action step = any {
+    reserve, upload, commit, sweep, releaseEdge, eraseIssue, s3Delete,
+    confirmErase, mark, promoteCopy, promoteFinish, createSign, finishMarking,
+  }
+
+  // ---------------------------------------------------------------- invariants
+  // Reclamation safety (event form): no young or old object of an allocation
+  // was deleted while that allocation was still retained and had no other
+  // copy.
+  val noDeleteWhileRetained: bool = not(ghost.unsafeDelete)
+
+  // Reclamation safety (state form): uploaded data of a live allocation is
+  // present in one generation.
+  val retainedObjectsPresent: bool =
+    rows.keys().forall(n => (not(rows.get(n).freed) and ghost.uploaded.contains(keyOf(n)))
+      implies present(keyOf(n)))
+
+  // `freed` exactly when no retainer edge remains.
+  val freedIffUnretained: bool =
+    rows.keys().forall(n => rows.get(n).freed iff not(hasRetainer(n)))
+
+  // Transitive retention: nothing reachable from an `_a_`/`_m_` retainer is
+  // freed, and every live parent's child edges exist to live children.
+  val retainedClosureLive: bool =
+    retainedClosure.forall(n => rows.keys().contains(n) and not(rows.get(n).freed))
+  val liveParentsRetainChildren: bool =
+    rows.keys().forall(p => not(rows.get(p).freed) implies
+      CHILDREN.get(p).forall(c => edges.contains({ node: c, ret: nRet(p) })))
+
+  // Retainer order: `retainer < node` (parents have greater height); edges
+  // reference existing rows.
+  val edgesWellFormed: bool =
+    edges.forall(e => rows.keys().contains(e.node) and
+      (e.ret.kind == "n" implies
+        (rows.keys().contains(e.ret.node) and HEIGHT.get(e.ret.node) > HEIGHT.get(e.node))))
+
+  // Postorder marking and children-first promotion.
+  val markedChildrenMarked: bool =
+    rows.keys().forall(n => rows.get(n).marked implies
+      CHILDREN.get(n).forall(c => rows.keys().contains(c) and rows.get(c).marked))
+  val promotedChildrenPromoted: bool =
+    rows.keys().forall(n => rows.get(n).promoted implies
+      CHILDREN.get(n).forall(c => rows.keys().contains(c) and rows.get(c).promoted))
+  val promotedInOld: bool =
+    rows.keys().forall(n => rows.get(n).promoted implies old.contains(keyOf(n)))
+
+  // A PromotionSign exists only when the whole committed graph is promoted.
+  val signImpliesPromoted: bool =
+    signs.forall(t => reach(roots.get(t)).forall(n =>
+      rows.keys().contains(n) and rows.get(n).promoted))
+
+  // A marking task is removed only after its sign exists.
+  val markingRemovedOnlyAfterSign: bool =
+    roots.keys().forall(t => marking.contains(t) or signs.contains(t))
+
+  // Stale-revision acknowledgements never remove a newer allocation.
+  val staleNeverRemovesLive: bool =
+    ghost.erased.forall(k => not(rows.keys().contains(k._1) and rows.get(k._1).rev == k._2))
+
+  // Committed graphs stay retained (no compaction yet): `_m_` roots are live.
+  val committedRootsLive: bool =
+    roots.keys().forall(t => reach(roots.get(t)).forall(n =>
+      rows.keys().contains(n) and not(rows.get(n).freed)))
+
+  // A row is removed only after S3 applied the DELETE of its own exact young
+  // key (so stale acknowledgements cannot drop a newer allocation's row and
+  // leak its object).
+  val erasedOnlyAfterOwnDelete: bool = ghost.erased.subseteq(ghost.deleted)
+
+  val safety: bool = erasedOnlyAfterOwnDelete and noDeleteWhileRetained and retainedObjectsPresent and
+    freedIffUnretained and retainedClosureLive and liveParentsRetainChildren and
+    edgesWellFormed and markedChildrenMarked and promotedChildrenPromoted and
+    promotedInOld and signImpliesPromoted and markingRemovedOnlyAfterSign and
+    staleNeverRemovesLive and committedRootsLive
+
+  // ---------------------------------------------------------------- witnesses
+  // EXPECTED TO BE VIOLATED (reachability checks).
+  val witnessErased: bool = ghost.erased.size() == 0
+  val witnessIdReused: bool =
+    not(ghost.erased.exists(k => rows.keys().contains(k._1) and rows.get(k._1).rev != k._2))
+  val witnessStaleDeleteAfterReuse: bool = not(ghost.staleDeleteApplied)
+  val witnessRecursiveFree: bool = not(ghost.recursiveFree)
+  val witnessDeepPromoted: bool =
+    not(rows.keys().contains("a") and rows.get("a").promoted)
+  val witnessDeepSign: bool = not(signs.exists(t => roots.get(t).contains("a")))
+  val witnessEmptyGraphSign: bool = not(signs.exists(t => roots.get(t) == Set()))
+  val witnessMarkingDone: bool =
+    not(roots.keys().exists(t => roots.get(t).size() > 0 and not(marking.contains(t))))
+  val witnessOrphanRecreated: bool =
+    // an old write URL recreated a young object after the row was erased
+    not(ghost.erased.exists(k => young.contains(k)))
+}

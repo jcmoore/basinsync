@@ -1,0 +1,177 @@
+// The Basin Timeline: racing writers, ordering, and recovery.
+//
+// Source: docs/basin-timeline.md, docs/diy/0zg1/261023-basin-timeline-race,
+//         docs/diy/0zg2/261023-turso-reservoir-vfs (two-batch pipeline).
+//
+// Servers validate commit Viewpoints against their materialized state plus
+// speculatively prepared batches, gather requests into batches, and publish
+// each batch as one DifferentialEvent at the next Milestone with a
+// conditional create. At most two batches are in flight; PUTs complete in
+// Milestone order and requests are acknowledged only after their event and
+// all predecessors are durable. A lost race rejects queued work and
+// terminates the server. Idle servers refresh by ingesting newer events;
+// restarted servers replay the whole Timeline.
+module timeline {
+  pure val SERVERS = Set("s1", "s2")
+  pure val FLOWS = Set("a", "b")
+  pure val MAX_M = 4
+  pure val MS = 1.to(MAX_M)
+  pure val BATCH_MAX = 2
+  pure val PIPELINE = 2
+  pure val VPS = 0.to(MAX_M * BATCH_MAX)
+
+  type Commit = { flow: str, vp: int }
+  type Batch = { m: int, commits: List[Commit] }
+  type Obj = Absent | Sentinel | Event(List[Commit])
+  type Server = {
+    up: bool,
+    applied: int,            // materialized (durable) Milestone
+    durable: str -> int,     // next Viewpoint per Flow at `applied`
+    pending: List[Batch],    // prepared, awaiting ordered publication
+    open: List[Commit],      // gathered requests not yet sealed
+  }
+
+  var store: int -> Obj
+  var servers: str -> Server
+  // Acknowledged commits: (flow, viewpoint, milestone).
+  var acked: Set[(str, int, int)]
+
+  pure def isEvent(o: Obj): bool = match o { | Event(_) => true | _ => false }
+  pure def commitsOf(o: Obj): List[Commit] = match o { | Event(cs) => cs | _ => List() }
+  pure def emptyFlows: str -> int = FLOWS.mapBy(_ => 0)
+  pure def applyCommits(fl: str -> int, cs: List[Commit]): str -> int =
+    cs.foldl(fl, (acc, c) => acc.set(c.flow, acc.get(c.flow) + 1))
+
+  def eventCount(st: int -> Obj): int = MS.filter(m => isEvent(st.get(m))).size()
+  // Replay events 1..upTo in Milestone order.
+  def replay(st: int -> Obj, upTo: int): str -> int =
+    range(1, MAX_M + 1).foldl(emptyFlows, (acc, m) => if (m <= upTo) applyCommits(acc, commitsOf(st.get(m))) else acc)
+
+  pure def specFlows(srv: Server): str -> int =
+    applyCommits(srv.pending.foldl(srv.durable, (acc, b) => applyCommits(acc, b.commits)), srv.open)
+
+  pure val fresh: Server = { up: true, applied: 0, durable: emptyFlows, pending: List(), open: List() }
+
+  action init = all {
+    store' = MS.mapBy(_ => Absent),
+    servers' = SERVERS.mapBy(_ => fresh),
+    acked' = Set(),
+  }
+
+  // Validate a commit against the speculative state and gather it.
+  action submit(s: str, flow: str, vp: int): bool = {
+    val srv = servers.get(s)
+    all {
+      srv.up,
+      srv.open.length() < BATCH_MAX,
+      vp == specFlows(srv).get(flow),
+      servers' = servers.set(s, { ...srv, open: srv.open.append({ flow: flow, vp: vp }) }),
+      store' = store, acked' = acked,
+    }
+  }
+
+  // Close the open batch at the next unprepared Milestone.
+  action seal(s: str): bool = {
+    val srv = servers.get(s)
+    val m = srv.applied + srv.pending.length() + 1
+    all {
+      srv.up,
+      srv.open.length() > 0,
+      srv.pending.length() < PIPELINE,
+      m <= MAX_M,
+      servers' = servers.set(s, { ...srv, pending: srv.pending.append({ m: m, commits: srv.open }), open: List() }),
+      store' = store, acked' = acked,
+    }
+  }
+
+  // Conditionally PUT the oldest prepared batch (one PUT at a time).
+  action publish(s: str): bool = {
+    val srv = servers.get(s)
+    all {
+      srv.up,
+      srv.pending.length() > 0,
+      val b = srv.pending.head()
+      if (isEvent(store.get(b.m))) all {
+        // Lost the race: reject queued work and terminate.
+        servers' = servers.set(s, { ...srv, up: false, pending: List(), open: List() }),
+        store' = store, acked' = acked,
+      } else all {
+        store' = store.set(b.m, Event(b.commits)),
+        servers' = servers.set(s, { ...srv, applied: b.m, durable: applyCommits(srv.durable, b.commits), pending: srv.pending.tail() }),
+        acked' = acked.union(b.commits.foldl(Set(), (acc, c) => acc.union(Set((c.flow, c.vp, b.m))))),
+      },
+    }
+  }
+
+  // At a drained boundary, ingest every subsequently published event.
+  action refresh(s: str): bool = {
+    val srv = servers.get(s)
+    val n = eventCount(store)
+    all {
+      srv.up,
+      srv.pending.length() == 0,
+      srv.open.length() == 0,
+      n > srv.applied,
+      servers' = servers.set(s, { ...srv, applied: n,
+        durable: range(1, MAX_M + 1).foldl(srv.durable, (acc, m) => if (m > srv.applied and m <= n) applyCommits(acc, commitsOf(store.get(m))) else acc) }),
+      store' = store, acked' = acked,
+    }
+  }
+
+  // Restart: LIST the latest event and replay from Milestone one.
+  action restart(s: str): bool = all {
+    not(servers.get(s).up),
+    val n = eventCount(store)
+    servers' = servers.set(s, { ...fresh, applied: n, durable: replay(store, n) }),
+    store' = store, acked' = acked,
+  }
+
+  action placeSentinel(m: int): bool = all {
+    store.get(m) == Absent,
+    store' = store.set(m, Sentinel),
+    servers' = servers, acked' = acked,
+  }
+
+  action step = {
+    nondet s = SERVERS.oneOf()
+    nondet flow = FLOWS.oneOf()
+    nondet vp = 0.to(3).oneOf()
+    nondet m = MS.oneOf()
+    any {
+      submit(s, flow, vp),
+      seal(s),
+      publish(s),
+      refresh(s),
+      restart(s),
+      placeSentinel(m),
+    }
+  }
+
+  // ---------------------------------------------------------------- safety
+  val gapless = MS.forall(m => isEvent(store.get(m)) implies MS.forall(k => k <= m implies isEvent(store.get(k))))
+  // Replaying the Timeline, every commit names exactly its Flow's next
+  // Viewpoint: no Viewpoint is skipped or committed twice.
+  val flowSequences = range(1, MAX_M + 1).foldl({ fl: emptyFlows, ok: true }, (acc, m) =>
+    commitsOf(store.get(m)).foldl(acc, (a, c) => { fl: a.fl.set(c.flow, a.fl.get(c.flow) + 1), ok: a.ok and c.vp == a.fl.get(c.flow) })
+  ).ok
+  val ackedDurable = acked.forall(((f, v, m)) => commitsOf(store.get(m)).indices().exists(i => commitsOf(store.get(m))[i] == { flow: f, vp: v }))
+  // Running servers materialize exactly the durable prefix they applied.
+  val materializedPrefix = SERVERS.forall(s => {
+    val srv = servers.get(s)
+    srv.up implies (MS.forall(m => m <= srv.applied implies isEvent(store.get(m))) and srv.durable == replay(store, srv.applied))
+  })
+  // Prepared batches occupy consecutive Milestones after the applied prefix.
+  val orderedPipeline = SERVERS.forall(s => {
+    val srv = servers.get(s)
+    srv.pending.indices().forall(i => srv.pending[i].m == srv.applied + i + 1)
+  })
+  val safety = gapless and flowSequences and ackedDurable and materializedPrefix and orderedPipeline
+
+  // ------------------------------------------------------------- witnesses
+  val noRaceLost = SERVERS.forall(s => servers.get(s).up)
+  val noFullPipeline = SERVERS.forall(s => servers.get(s).pending.length() < PIPELINE)
+  val noMultiCommitEvent = MS.forall(m => commitsOf(store.get(m)).length() < 2)
+  val noRecoveredWriter = not(SERVERS.exists(s => servers.get(s).up and servers.get(s).applied >= 2)
+    and MS.exists(m => isEvent(store.get(m))) and acked.size() >= 3 and eventCount(store) >= 3)
+  val noRefreshFromOther = not(SERVERS.forall(s => servers.get(s).up and servers.get(s).applied >= 1) and eventCount(store) == 2 and acked.size() == 2)
+}

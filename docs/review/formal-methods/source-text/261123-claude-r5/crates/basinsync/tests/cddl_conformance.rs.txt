@@ -1,0 +1,165 @@
+//! Validate every stored FlexBuffers message the server writes against the
+//! CDDL assembled from every `cddl` block in `docs/` (message-schemas.md:8-11).
+
+mod common;
+
+use std::time::Duration;
+
+use basinsync::backup::marker_message;
+use basinsync::event;
+use basinsync::flex::{self, Fx};
+use basinsync_codec::json0::Value as J;
+use basinsync_codec::BigInt;
+use ciborium::value::Value as C;
+use common::*;
+
+const B: &str = "cddl";
+
+/// Concatenate every ```cddl block found under docs/.
+fn docs_cddl() -> String {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let mut out = String::new();
+    let mut stack = vec![root];
+    let mut files = vec![];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "md") {
+                files.push(p);
+            }
+        }
+    }
+    files.sort();
+    for f in files {
+        let t = std::fs::read_to_string(&f).unwrap();
+        let mut inside = false;
+        for line in t.lines() {
+            if line.trim_start().starts_with("```cddl") {
+                inside = true;
+                continue;
+            }
+            if inside && line.trim_start().starts_with("```") {
+                inside = false;
+                out.push('\n');
+                continue;
+            }
+            if inside {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+fn to_cbor(v: &Fx) -> C {
+    match v {
+        Fx::Null => C::Null,
+        Fx::Bool(b) => C::Bool(*b),
+        Fx::Int(i) => C::Integer((*i).into()),
+        Fx::UInt(u) => C::Integer((*u).into()),
+        Fx::Float(f) => C::Float(*f),
+        Fx::Str(s) => C::Text(s.clone()),
+        Fx::Blob(b) => C::Bytes(b.clone()),
+        Fx::Vec(xs) => C::Array(xs.iter().map(to_cbor).collect()),
+        Fx::Map(m) => C::Map(m.iter().map(|(k, v)| (C::Text(k.clone()), to_cbor(v))).collect()),
+        Fx::Ext(b'x', p) => C::Tag(62, Box::new(C::Bytes(p.clone()))),
+        Fx::Ext(b'~', p) => C::Tag(63, Box::new(C::Bytes(p.clone()))),
+        Fx::Ext(b'#', p) => C::Tag(60000, Box::new(C::Text(String::from_utf8(p.clone()).unwrap()))),
+        Fx::Ext(_, p) => C::Tag(60001, Box::new(C::Text(String::from_utf8(p.clone()).unwrap()))),
+    }
+}
+
+fn validate(schema: &str, rule: &str, doc: &Fx) {
+    // ciborium (used by the cddl crate) turns CBOR bignum tags 2/3 into
+    // integers; remap them to unused tags 62/63 in schema and data alike.
+    let schema = schema.replace("#6.2(bstr)", "#6.62(bstr)").replace("#6.3(bstr)", "#6.63(bstr)");
+    // The cddl crate cannot resolve a generic parameter inside a tag
+    // (`well-known-symbol<name> = #6.60000(name)`); inline `species`.
+    let schema = schema.replace("species = well-known-symbol<\"species\">", "species = #6.60000(\"species\")");
+    // The cddl crate mis-parses a parenthesized type choice as a map value.
+    let schema = schema.replace("(command-prefix / null)", "prefix-or-null") + "\nprefix-or-null = [species, host, tstr] / null\n";
+    let full = format!("root = {rule}\n{schema}");
+    let mut bytes = vec![];
+    ciborium::ser::into_writer(&to_cbor(doc), &mut bytes).unwrap();
+    if let Err(e) = cddl::validate_cbor_from_slice(&full, &bytes, None) {
+        panic!("{rule} failed CDDL validation: {e}\n{doc:?}");
+    }
+}
+
+fn rule_for(path: &str) -> &'static str {
+    match path {
+        event::COMMITFLOW => "commitflow-command",
+        event::COMMITKERNEL => "commitkernel-command",
+        event::INGESTTURSO => "ingestturso-command",
+        event::RANGEMANIFEST => "rangemanifest-command",
+        event::BULKMANIFEST => "bulkmanifest-command",
+        other => panic!("unknown command {other}"),
+    }
+}
+
+#[test]
+fn schema_parses() {
+    let s = docs_cddl();
+    assert!(s.contains("commitflow-command"));
+    // Smoke-validate a synthetic manifest.
+    let doc = Fx::command(event::RANGEMANIFEST, Fx::map(vec![("coordinate", Fx::big_u(0)), ("envelopes", Fx::Map(vec![("0zh18".into(), Fx::Vec(vec![Fx::species(), Fx::str(flex::HOST), Fx::str(event::COMMITFLOW)]))]))]));
+    validate(&s, "rangemanifest-command", &doc);
+}
+
+#[test]
+fn stored_messages_conform() {
+    let schema = docs_cddl();
+    let gw = Gateway::start();
+    let srv = Server::start(
+        &gw,
+        B,
+        &[("BASINSYNC_BACKUP_INTERVAL_MS", "300"), ("BASINSYNC_CLEANUP_INTERVAL_MS", "300"), ("BASINSYNC_BULK_MAX_AGE_MS", "300")],
+    );
+    let u = srv.url();
+    let tok = b"cddl-leaf";
+    let r = reserve(&u, &obj(vec![("flow", J::String("c".into())), ("viewpoint", J::BigInt(BigInt::from(0u64))), ("nodes", J::Array(vec![node(0, tok, 2, &[("k", "v")], vec![])]))]));
+    let a = path(&r.body, &["results", "0", "actions"]).unwrap().clone();
+    assert_eq!(act(get(&a, "write").unwrap(), "PUT", Some(b"hi".to_vec())).0, 200);
+    assert_eq!(commit(&u, "c", 0, b"one", &[("who", "x")], vec![edge(0, tok)]).status, 201);
+    assert_eq!(commit(&u, "c", 1, b"", &[], vec![]).status, 201);
+    assert!(wait_until(Duration::from_secs(30), || {
+        let ks = gw.keys(B);
+        ks.iter().any(|k| k.starts_with("kernelspace/basin/epilogue/0y")) && ks.iter().any(|k| k.starts_with("kernelspace/basin/analogue/"))
+    }));
+    std::thread::sleep(Duration::from_secs(1));
+    let mut seen = std::collections::BTreeSet::new();
+    for k in gw.keys(B) {
+        let bytes = object(&gw, B, &k).unwrap();
+        if k.starts_with("kernelspace/basin/timeline/") {
+            let ev = event::parse(&bytes).unwrap();
+            for c in &ev.commands {
+                validate(&schema, rule_for(&c.path), &c.doc);
+                seen.insert(c.path.clone());
+            }
+            // The range manifest itself (last non-margin inner envelope).
+            let outer = basinsync_codec::envbuf::parse_at(&bytes, 0).unwrap();
+            let inner = outer.message(&bytes);
+            let envs: Vec<_> = basinsync_codec::envbuf::envelopes(inner).map(|e| e.unwrap()).filter(|e| !e.is_margin()).collect();
+            let m = envs.last().unwrap();
+            validate(&schema, "rangemanifest-command", &flex::decode(m.message(inner)).unwrap());
+            seen.insert("rangemanifest".into());
+        } else if k.starts_with("kernelspace/basin/epilogue/0y") {
+            let root = flex::decode(marker_message(&bytes).unwrap()).unwrap();
+            validate(&schema, "basin-root", &root);
+            seen.insert("basin-root".into());
+        } else if k.starts_with("kernelspace/basin/analogue/") {
+            let (_, _, start, _) = basinsync::analogue::parse_key(&k).unwrap();
+            let env = basinsync_codec::envbuf::parse_at(&bytes, start as usize).unwrap();
+            let doc = flex::decode(env.message(&bytes)).unwrap();
+            validate(&schema, "bulkmanifest-command", &doc);
+            seen.insert("bulkmanifest".into());
+        }
+    }
+    // Range manifests are validated inside event::parse; validate one explicitly too.
+    for p in [event::COMMITFLOW, event::INGESTTURSO, event::COMMITKERNEL, "basin-root", "bulkmanifest", "rangemanifest"] {
+        assert!(seen.contains(p), "no stored {p} message was checked: {seen:?}");
+    }
+}

@@ -1,0 +1,32 @@
+CDDL: what the validators actually check
+Locally synthesized narration; archived verification results are identified as archived, not rerun.
+
+1 · Read the actual source
+A schema names the allowed fields and types of a message. The introductory CDDL lesson explains the full notation. Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and bstr means bytes. A question mark makes a field optional; a slash chooses an alternative. Null is an explicit value, not an omitted key. Closed maps reject additional keys.
+
+1 · Read the actual source
+A map entry written star text arrow value permits any number of text-keyed entries of that value type. An array with plus has at least one element; an array listing one bstr requires exactly one. Dot size constrains length, and dot regexp constrains a text spelling. A tag preserves a type distinction such as bigint versus plain integer. A generic definition has named parameters supplied by angle-bracket arguments. These are shape checks; digest correctness and numeric relations still need semantic validation.
+
+2 · Actual adapter code
+The r5 test remaps bigint tags to sixty-two and sixty-three to preserve their identity through the CBOR library. It also replaces the generic species instantiation and introduces a prefix-or-null alias. Both schema and converted data must use the same private tags. These are test-adapter choices, not changes to basinsync wire bytes.
+
+2 · Actual adapter code
+The r5 test remaps bigint tags to sixty-two and sixty-three to preserve their identity through the CBOR library. It also replaces the generic species instantiation and introduces a prefix-or-null alias. Both schema and converted data must use the same private tags. These are test-adapter choices, not changes to basinsync wire bytes.
+
+2 · Actual adapter code
+The r6 test uses private bigint tags sixty-five thousand two and three. It inlines species and replaces nullable command-prefix entries with command-prefix alone because its generated feeds contain no margin runs. That last replacement narrows the tested subset: it is not complete validation of every valid range manifest. Keep the actual nullable upstream schema visible when reviewing this test.
+
+2 · Actual adapter code
+The r6 test uses private bigint tags sixty-five thousand two and three. It inlines species and replaces nullable command-prefix entries with command-prefix alone because its generated feeds contain no margin runs. That last replacement narrows the tested subset: it is not complete validation of every valid range manifest. Keep the actual nullable upstream schema visible when reviewing this test.
+
+2 · Actual adapter code
+The PR checker preserves the documented bigint and symbol tags in its conversion. Its CDDL library rejects a one-element byte-string array, so it temporarily accepts one or more and separately requires exactly one frame. Both checks are necessary: the substitute schema alone would accept multiple logical frames. This is checker compatibility work, not a wire-format relaxation.
+
+2 · Actual adapter code
+The PR checker preserves the documented bigint and symbol tags in its conversion. Its CDDL library rejects a one-element byte-string array, so it temporarily accepts one or more and separately requires exactly one frame. Both checks are necessary: the substitute schema alone would accept multiple logical frames. This is checker compatibility work, not a wire-format relaxation.
+
+2 · Actual adapter code
+The PR checker preserves the documented bigint and symbol tags in its conversion. Its CDDL library rejects a one-element byte-string array, so it temporarily accepts one or more and separately requires exactly one frame. Both checks are necessary: the substitute schema alone would accept multiple logical frames. This is checker compatibility work, not a wire-format relaxation.
+
+3 · Review the contract
+The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships.

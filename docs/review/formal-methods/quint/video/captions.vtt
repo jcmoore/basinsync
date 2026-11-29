@@ -1,390 +1,450 @@
 WEBVTT
 
-00:00:00.800 --> 00:00:05.051
+00:00:00.800 --> 00:00:05.051 line:2% position:50% align:center
 You know the rule that a server must publish before acknowledging a commit.
 
-00:00:05.231 --> 00:00:09.539
+00:00:05.231 --> 00:00:09.539 line:2% position:50% align:center
 The difficult cases involve several steps and racing servers.
 
-00:00:09.719 --> 00:00:13.342
+00:00:09.719 --> 00:00:13.342 line:2% position:50% align:center
 Quint lets us write a small model of those possibilities.
 
-00:00:13.522 --> 00:00:20.132
+00:00:13.522 --> 00:00:20.132 line:2% position:50% align:center
 We will first use one object position and two writers, then connect the notation to the
 larger Epilogue,
 
-00:00:20.312 --> 00:00:23.912
+00:00:20.312 --> 00:00:23.912 line:2% position:50% align:center
 Timeline, and Heap models in the cleanroom archive.
 
-00:00:25.600 --> 00:00:31.154
+00:00:25.600 --> 00:00:31.154 line:2% position:50% align:center
 Our teaching model tracks the owner of one stored position and the writers already
 acknowledged.
 
-00:00:31.334 --> 00:00:37.771
+00:00:31.334 --> 00:00:37.771 line:2% position:50% align:center
 It omits byte encodings, ETags, sentinels, retries, crashes, and compaction.
 
-00:00:37.951 --> 00:00:41.845
+00:00:37.951 --> 00:00:41.845 line:2% position:50% align:center
 Owner represents the result of an atomic conditional publication.
 
-00:00:42.025 --> 00:00:47.333
+00:00:42.025 --> 00:00:47.333 line:2% position:50% align:center
 This is a deliberate simplification, not a replacement for the full Epilogue model.
 
-00:00:47.513 --> 00:00:51.448
+00:00:47.513 --> 00:00:51.448 line:2% position:50% align:center
 Those missing mechanisms return when we inspect the archive.
 
-00:00:53.100 --> 00:00:56.701
+00:00:53.100 --> 00:00:56.701 line:2% position:50% align:center
 These two declarations name the model's changing state.
 
-00:00:56.881 --> 00:01:00.195
+00:00:56.881 --> 00:01:00.195 line:2% position:50% align:center
 Owner is text, and acked is a set of text names.
 
-00:01:00.375 --> 00:01:03.967
+00:01:00.375 --> 00:01:03.967 line:2% position:50% align:center
 A snapshot might say owner A and acked containing A.
 
-00:01:04.147 --> 00:01:09.883
+00:01:04.147 --> 00:01:09.883 line:2% position:50% align:center
 The program is not yet doing anything: declarations say which facts a state contains.
 
-00:01:10.063 --> 00:01:16.198
+00:01:10.063 --> 00:01:16.198 line:2% position:50% align:center
 Other types in the full models include maps and records for objects, servers, and requests.
 
-00:01:17.800 --> 00:01:22.646
+00:01:17.800 --> 00:01:22.646 line:2% position:50% align:center
 Initialization says the next owner is none and the next acknowledged set is empty.
 
-00:01:22.826 --> 00:01:28.004
+00:01:22.826 --> 00:01:28.004 line:2% position:50% align:center
 The prime is read as next, not as a derivative or a database quotation mark.
 
-00:01:28.184 --> 00:01:32.017
+00:01:28.184 --> 00:01:32.017 line:2% position:50% align:center
 All joins the assignments into one starting-state condition.
 
-00:01:32.197 --> 00:01:38.275
+00:01:32.197 --> 00:01:38.275 line:2% position:50% align:center
 An action describes an allowed relationship between the current snapshot and the next one;
 it is not a
 
-00:01:38.455 --> 00:01:40.422
+00:01:38.455 --> 00:01:40.422 line:2% position:50% align:center
 network call by itself.
 
-00:01:42.100 --> 00:01:44.741
+00:01:42.100 --> 00:01:44.741 line:2% position:50% align:center
 Publish A can occur only when owner is none.
 
-00:01:44.921 --> 00:01:46.926
+00:01:44.921 --> 00:01:46.926 line:2% position:50% align:center
 That first line is the guard.
 
-00:01:47.106 --> 00:01:51.546
+00:01:47.106 --> 00:01:51.546 line:2% position:50% align:center
 The remaining lines make A the next owner and preserve the acknowledged set.
 
-00:01:51.726 --> 00:01:58.372
+00:01:51.726 --> 00:01:58.372 line:2% position:50% align:center
 In this miniature model the conditional storage operation is atomic: either this step is
 allowed or it is
 
-00:01:58.552 --> 00:01:59.254
+00:01:58.552 --> 00:01:59.254 line:2% position:50% align:center
 not.
 
-00:01:59.434 --> 00:02:04.232
+00:01:59.434 --> 00:02:04.232 line:2% position:50% align:center
 The full archived model expands the more detailed request and ETag sequence.
 
-00:02:05.900 --> 00:02:11.654
+00:02:05.900 --> 00:02:11.654 line:2% position:50% align:center
 The assignment acked next equals acked says publication does not acknowledge anyone yet.
 
-00:02:11.834 --> 00:02:15.565
+00:02:11.834 --> 00:02:15.565 line:2% position:50% align:center
 It is an explicit statement about what stays unchanged.
 
-00:02:15.745 --> 00:02:22.272
+00:02:15.745 --> 00:02:22.272 line:2% position:50% align:center
 When reading a larger action, account for every state variable: some change and some remain
 the same.
 
-00:02:22.452 --> 00:02:28.483
+00:02:22.452 --> 00:02:28.483 line:2% position:50% align:center
 An accidentally unconstrained or incorrectly updated variable can change what the model
 permits.
 
-00:02:30.100 --> 00:02:35.076
+00:02:30.100 --> 00:02:35.076 line:2% position:50% align:center
 The acknowledgement action requires owner to equal the writer being confirmed.
 
-00:02:35.256 --> 00:02:39.023
+00:02:35.256 --> 00:02:39.023 line:2% position:50% align:center
 It preserves owner and adds that writer to the acknowledged set.
 
-00:02:39.203 --> 00:02:43.712
+00:02:39.203 --> 00:02:43.712 line:2% position:50% align:center
 Separating publication and acknowledgement lets us ask about their order.
 
-00:02:43.892 --> 00:02:50.176
+00:02:43.892 --> 00:02:50.176 line:2% position:50% align:center
 The guard expresses the promise in this abstraction: a writer cannot be acknowledged merely
 because it
 
-00:02:50.356 --> 00:02:53.044
+00:02:50.356 --> 00:02:53.044 line:2% position:50% align:center
 requested a write or prepared a response.
 
-00:02:54.700 --> 00:02:59.427
+00:02:54.700 --> 00:02:59.427 line:2% position:50% align:center
 The step rule allows either writer to try a publication or an acknowledgement.
 
-00:02:59.607 --> 00:03:05.672
+00:02:59.607 --> 00:03:05.672 line:2% position:50% align:center
 Nondeterminism means the model leaves the choice open so a simulator or checker can explore
 it.
 
-00:03:05.852 --> 00:03:09.050
+00:03:05.852 --> 00:03:09.050 line:2% position:50% align:center
 It does not mean the server must use randomness.
 
-00:03:09.230 --> 00:03:12.149
+00:03:09.230 --> 00:03:12.149 line:2% position:50% align:center
 A disabled action cannot advance the model.
 
-00:03:12.329 --> 00:03:17.031
+00:03:12.329 --> 00:03:17.031 line:2% position:50% align:center
 Different allowed choices create different interleavings of the writers' steps.
 
-00:03:18.700 --> 00:03:20.271
+00:03:18.700 --> 00:03:20.271 line:2% position:50% align:center
 Follow one trace.
 
-00:03:20.451 --> 00:03:23.055
+00:03:20.451 --> 00:03:23.055 line:2% position:50% align:center
 Initialization leaves the position empty.
 
-00:03:23.235 --> 00:03:25.922
+00:03:23.235 --> 00:03:25.922 line:2% position:50% align:center
 A publishes, so owner becomes A.
 
-00:03:26.102 --> 00:03:28.961
+00:03:26.102 --> 00:03:28.961 line:2% position:50% align:center
 B's successful-put action is now disabled.
 
-00:03:29.141 --> 00:03:30.911
+00:03:29.141 --> 00:03:30.911 line:2% position:50% align:center
 A can then be acknowledged.
 
-00:03:31.091 --> 00:03:38.353
+00:03:31.091 --> 00:03:38.353 line:2% position:50% align:center
 In the small model, failed network requests are not separate actions, so a disabled B put
 does not itself
 
-00:03:38.533 --> 00:03:41.578
+00:03:38.533 --> 00:03:41.578 line:2% position:50% align:center
 record a 412 or 503.
 
-00:03:41.758 --> 00:03:45.395
+00:03:41.758 --> 00:03:45.395 line:2% position:50% align:center
 The archived model contains those protocol details.
 
-00:03:47.000 --> 00:03:50.917
+00:03:47.000 --> 00:03:50.917 line:2% position:50% align:center
 Our invariant says every acknowledged writer is the stored owner.
 
-00:03:51.097 --> 00:03:54.536
+00:03:51.097 --> 00:03:54.536 line:2% position:50% align:center
 Forall reads as for every writer in the acknowledged set.
 
-00:03:54.716 --> 00:03:59.180
+00:03:54.716 --> 00:03:59.180 line:2% position:50% align:center
 The condition is checked after initialization and along explored steps.
 
-00:03:59.360 --> 00:04:02.663
+00:03:59.360 --> 00:04:02.663 line:2% position:50% align:center
 It is a safety property: it forbids a bad state.
 
-00:04:02.843 --> 00:04:09.024
+00:04:02.843 --> 00:04:09.024 line:2% position:50% align:center
 It does not promise that any writer will eventually succeed, which would be a different kind
 of requirement.
 
-00:04:10.700 --> 00:04:16.638
+00:04:10.700 --> 00:04:16.638 line:2% position:50% align:center
 At initialization nobody has been acknowledged, so the condition holds without testing a
 successful
 
-00:04:16.818 --> 00:04:18.054
+00:04:16.818 --> 00:04:18.054 line:2% position:50% align:center
 acknowledgement.
 
-00:04:18.234 --> 00:04:23.055
+00:04:18.234 --> 00:04:23.055 line:2% position:50% align:center
 A broken model that never enables ack could keep the invariant true forever.
 
-00:04:23.235 --> 00:04:27.337
+00:04:23.235 --> 00:04:27.337 line:2% position:50% align:center
 We therefore also ask whether an acknowledged state can be reached.
 
-00:04:27.517 --> 00:04:33.847
+00:04:27.517 --> 00:04:33.847 line:2% position:50% align:center
 This is a reachability question, and it prevents a reassuring result from coming only from
 an uninteresting
 
-00:04:34.027 --> 00:04:34.763
+00:04:34.027 --> 00:04:34.763 line:2% position:50% align:center
 model.
 
-00:04:36.400 --> 00:04:42.086
+00:04:36.400 --> 00:04:42.086 line:2% position:50% align:center
 The local success test explicitly publishes and acknowledges A, then checks the invariant.
 
-00:04:42.266 --> 00:04:48.352
+00:04:42.266 --> 00:04:48.352 line:2% position:50% align:center
 The archived specs also use inverted witness conditions: for example, no lost race yet.
 
-00:04:48.532 --> 00:04:54.211
+00:04:48.532 --> 00:04:54.211 line:2% position:50% align:center
 A reported violation of that particular condition demonstrates a lost race was reached.
 
-00:04:54.391 --> 00:04:58.835
+00:04:54.391 --> 00:04:58.835 line:2% position:50% align:center
 That is expected witness success, not necessarily a protocol bug.
 
-00:04:59.015 --> 00:05:02.190
+00:04:59.015 --> 00:05:02.190 line:2% position:50% align:center
 Read the condition before interpreting a failure banner.
 
-00:05:03.800 --> 00:05:08.698
+00:05:03.800 --> 00:05:08.698 line:2% position:50% align:center
 Quint run samples traces and can find an invariant violation quickly.
 
-00:05:08.878 --> 00:05:14.386
+00:05:08.878 --> 00:05:14.386 line:2% position:50% align:center
 No violation in those samples is useful evidence, not proof about every path.
 
-00:05:14.566 --> 00:05:20.291
+00:05:14.566 --> 00:05:20.291 line:2% position:50% align:center
 Quint verify uses a model checker to check the stated model over a bounded number of steps.
 
-00:05:20.471 --> 00:05:23.425
+00:05:20.471 --> 00:05:23.425 line:2% position:50% align:center
 Record both the finite domains and the depth.
 
-00:05:23.605 --> 00:05:28.415
+00:05:23.605 --> 00:05:28.415 line:2% position:50% align:center
 Type checking only establishes that the specification is well formed and typed.
 
-00:05:30.100 --> 00:05:35.840
+00:05:30.100 --> 00:05:35.840 line:2% position:50% align:center
 This bad acknowledgement action preserves the stored owner but adds a writer without
 checking publication.
 
-00:05:36.020 --> 00:05:38.970
+00:05:36.020 --> 00:05:38.970 line:2% position:50% align:center
 It is a deliberate mutation of the teaching model.
 
-00:05:39.150 --> 00:05:43.160
+00:05:39.150 --> 00:05:43.160 line:2% position:50% align:center
 From initialization it can acknowledge A while owner is still none.
 
-00:05:43.340 --> 00:05:45.819
+00:05:43.340 --> 00:05:45.819 line:2% position:50% align:center
 Our invariant should reject that state.
 
-00:05:45.999 --> 00:05:51.228
+00:05:45.999 --> 00:05:51.228 line:2% position:50% align:center
 This checks whether the property can detect the exact ordering error we intended to forbid.
 
-00:05:52.900 --> 00:05:59.481
+00:05:52.900 --> 00:05:59.481 line:2% position:50% align:center
 For the mutation, the broken story is short: the position starts empty, then A is
 acknowledged anyway.
 
-00:05:59.661 --> 00:06:01.692
+00:05:59.661 --> 00:06:01.692 line:2% position:50% align:center
 Compare that with the good trace.
 
-00:06:01.872 --> 00:06:06.566
+00:06:01.872 --> 00:06:06.566 line:2% position:50% align:center
 The important fact is the state change, not the length of the tool's output.
 
-00:06:06.746 --> 00:06:13.391
+00:06:06.746 --> 00:06:13.391 line:2% position:50% align:center
 The included commands reproduce a simulator counterexample and the deterministic mutation
 test; their
 
-00:06:13.571 --> 00:06:17.940
+00:06:13.571 --> 00:06:17.940 line:2% position:50% align:center
 recorded results are separate from the archived model-checking reports.
 
-00:06:19.600 --> 00:06:27.289
+00:06:19.600 --> 00:06:27.289 line:2% position:50% align:center
 The r6 Epilogue model has object kinds, per-server phases, observed ETags, and counter
 margins.
 
-00:06:27.469 --> 00:06:35.681
+00:06:27.469 --> 00:06:35.681 line:2% position:50% align:center
 It models conditional writes, reads after 412, retries, crashes, restart, and compaction.
 
-00:06:35.861 --> 00:06:42.131
+00:06:35.861 --> 00:06:42.131 line:2% position:50% align:center
 Its acknowledged-durable invariant checks the writer, bytes, and ETag, with a tombstone
 case.
 
-00:06:42.311 --> 00:06:48.713
+00:06:42.311 --> 00:06:48.713 line:2% position:50% align:center
 Follow that exact rule instead of transferring the tiny owner invariant directly to the full
 protocol.
 
-00:06:50.400 --> 00:06:54.583
+00:06:50.400 --> 00:06:54.583 line:2% position:50% align:center
 The archived gap log records a subtle ETag interleaving.
 
-00:06:54.763 --> 00:07:01.676
+00:06:54.763 --> 00:07:01.676 line:2% position:50% align:center
 A writer reads an empty sentinel, another publishes bytes with the same empty-reference
 ETag, and the first
 
-00:07:01.856 --> 00:07:05.495
+00:07:01.856 --> 00:07:05.495 line:2% position:50% align:center
 writer's If Match can overwrite that in-progress object.
 
-00:07:05.675 --> 00:07:10.310
+00:07:05.675 --> 00:07:10.310 line:2% position:50% align:center
 The archive distinguishes this witness from its acknowledged-commit invariant.
 
-00:07:10.490 --> 00:07:16.656
+00:07:10.490 --> 00:07:16.656 line:2% position:50% align:center
 Treat it as a revision-specific modeling observation and inspect the stated assumptions
 before making a
 
-00:07:16.836 --> 00:07:18.688
+00:07:16.836 --> 00:07:18.688 line:2% position:50% align:center
 broader protocol claim.
 
-00:07:20.300 --> 00:07:28.048
+00:07:20.300 --> 00:07:28.048 line:2% position:50% align:center
 The Timeline model represents two servers, two Flows, small request domains, and a two-batch
 non-durable
 
-00:07:28.228 --> 00:07:29.168
+00:07:28.228 --> 00:07:29.168 line:2% position:50% align:center
 pipeline.
 
-00:07:29.348 --> 00:07:36.969
+00:07:29.348 --> 00:07:36.969 line:2% position:50% align:center
 It checks viewpoint preparation, ordered publication, answers, crash, and recovery at that
 abstraction
 
-00:07:37.149 --> 00:07:37.816
+00:07:37.149 --> 00:07:37.816 line:2% position:50% align:center
 level.
 
-00:07:37.996 --> 00:07:42.583
+00:07:37.996 --> 00:07:42.583 line:2% position:50% align:center
 Its acknowledgement invariant relates reported success to published history.
 
-00:07:42.763 --> 00:07:49.326
+00:07:42.763 --> 00:07:49.326 line:2% position:50% align:center
 The archived bounded check reaches five steps; longer sampled traces exercise deeper
 behavior.
 
-00:07:49.506 --> 00:07:53.830
+00:07:49.506 --> 00:07:53.830 line:2% position:50% align:center
 Neither result should silently become an unbounded server guarantee.
 
-00:07:55.500 --> 00:08:03.127
+00:07:55.500 --> 00:08:03.127 line:2% position:50% align:center
 The Heap model keeps a small fixed graph and tracks reservations, revisions, retention,
 sweeping, promotion,
 
-00:08:03.307 --> 00:08:04.368
+00:08:03.307 --> 00:08:04.368 line:2% position:50% align:center
 and signs.
 
-00:08:04.548 --> 00:08:10.055
+00:08:04.548 --> 00:08:10.055 line:2% position:50% align:center
 The archived mutation checks include deleting young before an old copy exists.
 
-00:08:10.235 --> 00:08:16.365
+00:08:10.235 --> 00:08:16.365 line:2% position:50% align:center
 That breaks a safety condition because a still-needed allocation can disappear from both
 generations.
 
-00:08:16.545 --> 00:08:23.152
+00:08:16.545 --> 00:08:23.152 line:2% position:50% align:center
 The model makes the ordering explicit, while its assumptions and unmodeled reclamation work
 remain part of
 
-00:08:23.332 --> 00:08:24.195
+00:08:23.332 --> 00:08:24.195 line:2% position:50% align:center
 the review.
 
-00:08:25.800 --> 00:08:30.027
+00:08:25.800 --> 00:08:30.027 line:2% position:50% align:center
 Quint Connect does not automatically prove the server implements the model.
 
-00:08:30.207 --> 00:08:37.617
+00:08:30.207 --> 00:08:37.617 line:2% position:50% align:center
 The r6 adapter maps each Epilogue action to the Rust sequence-write machine and compares
 modeled object and
 
-00:08:37.797 --> 00:08:42.271
+00:08:37.797 --> 00:08:42.271 line:2% position:50% align:center
 server state, acknowledgements, and responses after each step.
 
-00:08:42.451 --> 00:08:45.206
+00:08:42.451 --> 00:08:45.206 line:2% position:50% align:center
 The driver simulates bucket responses.
 
-00:08:45.386 --> 00:08:52.009
+00:08:45.386 --> 00:08:52.009 line:2% position:50% align:center
 Review that mapping and simulation boundary, because the adapter decides which
 implementation behavior is
 
-00:08:52.189 --> 00:08:53.941
+00:08:52.189 --> 00:08:53.941 line:2% position:50% align:center
 actually exercised.
 
-00:08:55.600 --> 00:09:03.196
+00:08:55.600 --> 00:09:03.196 line:2% position:50% align:center
 The r6 report records Quint zero point thirty-three point one and Apalache zero point sixty-
 two point four.
 
-00:09:03.376 --> 00:09:10.509
+00:09:03.376 --> 00:09:10.509 line:2% position:50% align:center
 Its bounded no-violation horizons are six steps for Epilogue, five for Timeline, and six for
 Heap.
 
-00:09:10.689 --> 00:09:15.547
+00:09:10.689 --> 00:09:15.547 line:2% position:50% align:center
 It separately reports longer simulations and expected witness violations.
 
-00:09:15.727 --> 00:09:17.716
+00:09:15.727 --> 00:09:17.716 line:2% position:50% align:center
 These are archived results.
 
-00:09:17.896 --> 00:09:24.566
+00:09:17.896 --> 00:09:24.566 line:2% position:50% align:center
 Our new miniature example has its own local type checks, trace tests, and simulator runs.
 
-00:09:26.200 --> 00:09:29.746
+00:09:26.200 --> 00:09:29.746 line:2% position:50% align:center
 Start with one promise you recognize from basinsync.
 
-00:09:29.926 --> 00:09:35.840
+00:09:29.926 --> 00:09:35.840 line:2% position:50% align:center
 Find the state that represents it, the actions that can change that state, and the invariant
 that should
 
-00:09:36.020 --> 00:09:36.950
+00:09:36.020 --> 00:09:36.950 line:2% position:50% align:center
 protect it.
 
-00:09:37.130 --> 00:09:41.869
+00:09:37.130 --> 00:09:41.869 line:2% position:50% align:center
 Check witnesses, mutation results, and the limits of the exploration.
 
-00:09:42.049 --> 00:09:44.132
+00:09:42.049 --> 00:09:44.132 line:2% position:50% align:center
 Finally inspect the adapter.
 
-00:09:44.312 --> 00:09:52.345
+00:09:44.312 --> 00:09:52.345 line:2% position:50% align:center
 Together, CDDL, Kani, Quint, and integration tests answer different questions about the same
 system.
+
+00:09:54.000 --> 00:09:57.487 line:2% position:50% align:center
+This is the complete runnable teaching model used earlier.
+
+00:09:57.667 --> 00:10:04.859 line:2% position:50% align:center
+Publish requires an empty owner, ack requires the same owner, and durable quantifies over
+every acknowledged
+
+00:10:05.039 --> 00:10:05.834 line:2% position:50% align:center
+writer.
+
+00:10:06.014 --> 00:10:09.443 line:2% position:50% align:center
+The deliberately bad acknowledgment drops the owner guard.
+
+00:10:09.623 --> 00:10:15.153 line:2% position:50% align:center
+The two run tests exercise the successful path and the expected mutation failure.
+
+00:10:15.333 --> 00:10:22.572 line:2% position:50% align:center
+The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery
+machinery.
+
+00:10:24.200 --> 00:10:26.260 line:2% position:50% align:center
+Continue the same definition.
+
+00:10:26.440 --> 00:10:30.088 line:2% position:50% align:center
+The next-state assignments here update owner, acked.
+
+00:10:30.268 --> 00:10:36.752 line:2% position:50% align:center
+A prime means the value after this step; an assignment back to the unprimed name preserves
+that part of
+
+00:10:36.932 --> 00:10:37.784 line:2% position:50% align:center
+state.
+
+00:10:37.964 --> 00:10:42.009 line:2% position:50% align:center
+Follow these assignments together with the guard on the preceding slide.
+
+00:10:42.189 --> 00:10:49.428 line:2% position:50% align:center
+The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery
+machinery.
+
+00:10:51.100 --> 00:10:53.160 line:2% position:50% align:center
+Continue the same definition.
+
+00:10:53.340 --> 00:10:56.988 line:2% position:50% align:center
+The next-state assignments here update owner, acked.
+
+00:10:57.168 --> 00:11:03.652 line:2% position:50% align:center
+A prime means the value after this step; an assignment back to the unprimed name preserves
+that part of
+
+00:11:03.832 --> 00:11:04.684 line:2% position:50% align:center
+state.
+
+00:11:04.864 --> 00:11:08.909 line:2% position:50% align:center
+Follow these assignments together with the guard on the preceding slide.
+
+00:11:09.089 --> 00:11:16.328 line:2% position:50% align:center
+The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery
+machinery.

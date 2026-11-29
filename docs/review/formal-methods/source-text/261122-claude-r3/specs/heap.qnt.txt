@@ -1,0 +1,569 @@
+// -*- mode: Bluespec; -*-
+// The UserSpace Heap: reservations, staging uploads, sweeping the young
+// generation after CommitMarkers publish, marking, promotion, PromotionSigns,
+// and reclamation safety.
+//
+// Sources: docs/heap-protocol.md, docs/object-keys.md,
+// docs/diy/0zg3/261111-shallow-heap-management/README.md,
+// docs/diy/0zg4/261112-async-shallow-cleanup/README.md,
+// docs/diy/0zg5/261112-deep-heap-support/README.md,
+// docs/diy/0zg6/261112-commit-marker-edges-with-node-promotion/README.md,
+// docs/glossary/{heap-reservation,retainer,sweeping-task,marking-task,
+// node-promotion,promotion-sign,young-generation,old-generation,revision}.md.
+//
+// The state mirrors the implementable protocol: database rows
+// (`userspace_nodes`, `userspace_edges`, `sweeping_tasks`, `marking_tasks`),
+// bucket objects (young and old generation keys `${node_id}/${revision}`,
+// PromotionSigns), and the cleanup worker's outstanding DELETEs.
+// Revisions (UUIDv4 in reality) are modelled as fresh integers.  Database
+// transactions (published through the ordered Timeline) are atomic steps;
+// object I/O is a separate step.  Every action in `step` is named and its
+// nondeterministic choices are named for `quint-connect`.
+module heap {
+  // ---------------------------------------------------------------- constants
+  // Node ids and their (id-derived) heights.
+  pure val NODES: Set[str] = Set("a", "b", "c", "d")
+  pure val HEIGHT: str -> int = Map("a" -> 0, "b" -> 0, "c" -> 1, "d" -> 2)
+  pure val MAX_HEIGHT: int = 2
+  pure val FLOWS: Set[str] = Set("f1", "f2")
+  // Viewpoints 0 .. MAX_VP-1 can be committed per Flow.
+  pure val MAX_VP: int = 2
+  // Bound on node allocations (revisions) per trace.
+  pure val MAX_REV: int = 6
+  // Competing cleanup workers.
+  pure val WORKERS: Set[str] = Set("w1", "w2")
+
+  // ------------------------------------------------------------------- types
+  // A `userspace_nodes` row (length and context omitted: they behave like the
+  // child set, fixed by the first reservation).
+  //   etag: a nonempty ETag is cached (presence verified)
+  //   freed / marked / promoted: the timestamp columns are nonempty
+  type Row = { rev: int, etag: bool, freed: bool, marked: bool, promoted: bool }
+  // A `userspace_edges` row (node, retainer).  The retainer is
+  //   kind "a": `_a_${flow}/v.0/e.${vp}`  (staging area, parent = "")
+  //   kind "m": `_m_${flow}/v.0/e.${vp}`  (CommitMarker, parent = "")
+  //   kind "n": the parent node id `parent` (flow = "", vp = 0)
+  type Edge = { node: str, kind: str, flow: str, vp: int, parent: str }
+  // A sweeping or marking task, or a PromotionSign, keyed by (flow, viewpoint).
+  type Task = { flow: str, vp: int }
+  // An object key `${node}/${rev}` in one generation.
+  type Obj = { node: str, rev: int }
+  // An outstanding or confirmed DELETE of a young key by one cleanup worker.
+  type Del = { node: str, rev: int, worker: str }
+
+  // ----------------------------------------------------------------- state
+  var rows: str -> Row
+  var edges: Set[Edge]
+  // Flow -> next expected Viewpoint.
+  var flows: str -> int
+  var sweeping: Set[Task]
+  var marking: Set[Task]
+  // Bucket: young and old generation objects, and PromotionSigns.
+  var young: Set[Obj]
+  var old: Set[Obj]
+  var signs: Set[Task]
+  // Cleanup workers: DELETEs issued and not yet confirmed; confirmed DELETEs
+  // whose row removal is pending.
+  var deleting: Set[Del]
+  var confirmed: Set[Del]
+  var nextRev: int
+  // Result of the last step (for trace replay): "ok", or an error code.
+  var outcome: str
+  // Ghosts: every allocation ever made (stale write URLs and DELETEs may target
+  // them), every DELETE ever issued, every successful upload, and every row
+  // removed after confirmed deletion.
+  var issued: Set[Obj]
+  var deleteLog: Set[Obj]
+  var uploaded: Set[Obj]
+  var reclaimed: Set[Obj]
+
+  // --------------------------------------------------------------- helpers
+  pure def aEdge(n: str, f: str, v: int): Edge = { node: n, kind: "a", flow: f, vp: v, parent: "" }
+  pure def mEdge(n: str, f: str, v: int): Edge = { node: n, kind: "m", flow: f, vp: v, parent: "" }
+  pure def nEdge(child: str, parent: str): Edge = { node: child, kind: "n", flow: "", vp: 0, parent: parent }
+
+  pure def childrenIn(es: Set[Edge], n: str): Set[str] =
+    es.filter(e => e.kind == "n" and e.parent == n).map(e => e.node)
+  pure def retainedIn(es: Set[Edge], n: str): bool = es.exists(e => e.node == n)
+  pure def rootsIn(es: Set[Edge], t: Task): Set[str] =
+    es.filter(e => e.kind == "m" and e.flow == t.flow and e.vp == t.vp).map(e => e.node)
+  // Nodes reachable from `roots` along node edges (heights bound the depth).
+  pure def reachIn(es: Set[Edge], roots: Set[str]): Set[str] =
+    range(0, MAX_HEIGHT + 1).foldl(roots, (acc, _i) =>
+      acc.union(es.filter(e => e.kind == "n" and acc.contains(e.parent)).map(e => e.node)))
+
+  def children(n: str): Set[str] = childrenIn(edges, n)
+  def hasRow(n: str): bool = rows.keys().contains(n)
+  def live(n: str): bool = hasRow(n) and not(rows.get(n).freed)
+  def objOf(n: str): Obj = { node: n, rev: rows.get(n).rev }
+  def stored(o: Obj): bool = young.contains(o) or old.contains(o)
+  // A child or root is acceptable when it has a live allocation whose stored
+  // object is verified (cached ETag, or conditional HEAD young then old).
+  def verifiable(n: str): bool = live(n) and (rows.get(n).etag or stored(objOf(n)))
+  def cacheEtags(rs: str -> Row, ns: Set[str]): str -> Row =
+    ns.fold(rs, (acc, n) => acc.set(n, { ...acc.get(n), etag: true }))
+  // Free every row in `ns` whose last retainer is gone (given edges `es`).
+  def freeUnretained(rs: str -> Row, es: Set[Edge], ns: Set[str]): str -> Row =
+    ns.fold(rs, (acc, n) =>
+      if (acc.keys().contains(n) and not(retainedIn(es, n))) acc.set(n, { ...acc.get(n), freed: true }) else acc)
+
+  // --------------------------------------------------------------- init
+  action init = all {
+    rows' = Map(), edges' = Set(), flows' = FLOWS.mapBy(_ => 0),
+    sweeping' = Set(), marking' = Set(), young' = Set(), old' = Set(), signs' = Set(),
+    deleting' = Set(), confirmed' = Set(), nextRev' = 1, outcome' = "init",
+    issued' = Set(), deleteLog' = Set(), uploaded' = Set(), reclaimed' = Set(),
+  }
+
+  // ---------------------------------------------------------- parameterised
+
+  // POST /api/v0/userspace/heap/reserve for one node at the Flow's expected
+  // next Viewpoint, with child set `kids`.
+  action reserve_with(flow: str, node: str, kids: Set[str]): bool = all {
+    kids.forall(c => HEIGHT.get(c) < HEIGHT.get(node)),
+    hasRow(node) or nextRev <= MAX_REV,
+    val v = flows.get(flow)
+    if (hasRow(node) and rows.get(node).freed) all {
+      // Reservations of freed nodes are rejected until reclamation completes.
+      outcome' = "freed", rows' = rows, edges' = edges, nextRev' = nextRev, issued' = issued,
+    } else if (hasRow(node) and children(node) != kids) all {
+      outcome' = "collision", rows' = rows, edges' = edges, nextRev' = nextRev, issued' = issued,
+    } else if (hasRow(node)) all {
+      // Existing allocation: add the staging edge idempotently.
+      outcome' = "ok", rows' = rows, edges' = edges.union(Set(aEdge(node, flow, v))),
+      nextRev' = nextRev, issued' = issued,
+    } else if (not(kids.forall(c => verifiable(c)))) all {
+      outcome' = "child_unverified", rows' = rows, edges' = edges, nextRev' = nextRev, issued' = issued,
+    } else all {
+      // New allocation with a fresh revision; cache the children's ETags and
+      // record (child, parent) edges plus the staging edge.
+      outcome' = "ok",
+      rows' = cacheEtags(rows, kids).put(node, { rev: nextRev, etag: false, freed: false, marked: false, promoted: false }),
+      edges' = edges.union(kids.map(c => nEdge(c, node))).union(Set(aEdge(node, flow, v))),
+      nextRev' = nextRev + 1,
+      issued' = issued.union(Set({ node: node, rev: nextRev })),
+    },
+    flows' = flows, sweeping' = sweeping, marking' = marking, young' = young, old' = old,
+    signs' = signs, deleting' = deleting, confirmed' = confirmed,
+    deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  // A client uses a write action (If-None-Match: *) for allocation `o`; stale
+  // write URLs for older revisions remain usable and may create orphans.
+  action upload_with(o: Obj): bool = all {
+    issued.contains(o), not(young.contains(o)),
+    young' = young.union(Set(o)),
+    uploaded' = uploaded.union(Set(o)),
+    outcome' = "ok",
+    rows' = rows, edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking,
+    old' = old, signs' = signs, deleting' = deleting, confirmed' = confirmed, nextRev' = nextRev,
+    issued' = issued, deleteLog' = deleteLog, reclaimed' = reclaimed,
+  }
+
+  // PUT /api/v0/epilogue at the Flow's next Viewpoint with root edges `roots`.
+  // Each root must have a live allocation with a verified stored object in
+  // either generation; otherwise the commit is rejected and nothing changes.
+  // The commit transaction caches ETags, inserts `_m_` edges, advances the
+  // Viewpoint and queues sweeping and marking tasks unconditionally.
+  action commit_with(flow: str, roots: Set[str]): bool = {
+    val v = flows.get(flow)
+    all {
+      v < MAX_VP,
+      if (roots.forall(r => verifiable(r))) all {
+        outcome' = "ok",
+        rows' = cacheEtags(rows, roots),
+        edges' = edges.union(roots.map(r => mEdge(r, flow, v))),
+        flows' = flows.set(flow, v + 1),
+        sweeping' = sweeping.union(Set({ flow: flow, vp: v })),
+        marking' = marking.union(Set({ flow: flow, vp: v })),
+      } else all {
+        outcome' = "rejected", rows' = rows, edges' = edges, flows' = flows,
+        sweeping' = sweeping, marking' = marking,
+      },
+      young' = young, old' = old, signs' = signs, deleting' = deleting, confirmed' = confirmed,
+      nextRev' = nextRev, issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+    }
+  }
+
+  // Sweeping: transactionally remove a task and its `_a_` staging edges; mark
+  // nodes freed when no retainers remain.
+  action sweep_with(t: Task): bool = {
+    val gone = edges.filter(e => e.kind == "a" and e.flow == t.flow and e.vp == t.vp)
+    val es = edges.exclude(gone)
+    all {
+      sweeping.contains(t),
+      sweeping' = sweeping.exclude(Set(t)),
+      edges' = es,
+      rows' = freeUnretained(rows, es, gone.map(e => e.node)),
+      outcome' = "ok",
+      flows' = flows, marking' = marking, young' = young, old' = old, signs' = signs,
+      deleting' = deleting, confirmed' = confirmed, nextRev' = nextRev,
+      issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+    }
+  }
+
+  // Recursive sweeping: a freed parent releases its outgoing edges; children
+  // whose last retainer disappears are freed.
+  action release_with(node: str): bool = {
+    val gone = edges.filter(e => e.kind == "n" and e.parent == node)
+    val es = edges.exclude(gone)
+    val rs = freeUnretained(rows, es, gone.map(e => e.node))
+    all {
+      hasRow(node), rows.get(node).freed, gone != Set(),
+      edges' = es,
+      rows' = rs,
+      outcome' = if (gone.exists(e => rs.get(e.node).freed)) "freed_children" else "ok",
+      flows' = flows, sweeping' = sweeping, marking' = marking, young' = young, old' = old, signs' = signs,
+      deleting' = deleting, confirmed' = confirmed, nextRev' = nextRev,
+      issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+    }
+  }
+
+  // Once freeing (and the release of all outgoing edges) is durable, issue a
+  // DELETE for the exact young-generation key.
+  action issueDelete_with(worker: str, node: str): bool = all {
+    hasRow(node), rows.get(node).freed, children(node) == Set(),
+    not(deleting.contains({ node: node, rev: rows.get(node).rev, worker: worker })),
+    not(confirmed.contains({ node: node, rev: rows.get(node).rev, worker: worker })),
+    deleting' = deleting.union(Set({ node: node, rev: rows.get(node).rev, worker: worker })),
+    deleteLog' = deleteLog.union(Set(objOf(node))),
+    outcome' = "ok",
+    rows' = rows, edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking,
+    young' = young, old' = old, signs' = signs, confirmed' = confirmed, nextRev' = nextRev,
+    issued' = issued, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  // S3 executes an outstanding DELETE.  `lost`: the reply is lost (or the
+  // DELETE failed after taking effect) and the request remains queued.
+  action s3Delete_with(o: Del, lost: bool): bool = all {
+    deleting.contains(o),
+    young' = young.exclude(Set({ node: o.node, rev: o.rev })),
+    deleting' = if (lost) deleting else deleting.exclude(Set(o)),
+    confirmed' = if (lost) confirmed else confirmed.union(Set(o)),
+    outcome' = if (lost) "lost" else "ok",
+    rows' = rows, edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking,
+    old' = old, signs' = signs, nextRev' = nextRev,
+    issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  // A delayed duplicate of any DELETE ever issued lands late; it deletes only
+  // its exact (old-revision) key.
+  action lateDelete_with(o: Obj): bool = all {
+    deleteLog.contains(o),
+    young' = young.exclude(Set(o)),
+    outcome' = "ok",
+    rows' = rows, edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking,
+    old' = old, signs' = signs, deleting' = deleting, confirmed' = confirmed, nextRev' = nextRev,
+    issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  // After confirmed deletion, remove the row in a durable transaction only
+  // when its revision matches and no edges remain in either direction; a
+  // stale acknowledgement for an older revision changes nothing else.
+  action removeRow_with(o: Del): bool = {
+    val ok = hasRow(o.node) and rows.get(o.node).rev == o.rev and rows.get(o.node).freed
+             and not(retainedIn(edges, o.node)) and children(o.node) == Set()
+    all {
+      confirmed.contains(o),
+      confirmed' = confirmed.exclude(Set(o)),
+      rows' = if (ok) rows.keys().exclude(Set(o.node)).mapBy(n => rows.get(n)) else rows,
+      reclaimed' = if (ok) reclaimed.union(Set({ node: o.node, rev: o.rev })) else reclaimed,
+      outcome' = if (ok) "removed" else "stale",
+      edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking, young' = young,
+      old' = old, signs' = signs, deleting' = deleting, nextRev' = nextRev,
+      issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded,
+    }
+  }
+
+  // Marking (depth-first postorder): a node reachable from the task's marker
+  // roots is marked only after all its children are marked.
+  action mark_with(t: Task, node: str): bool = all {
+    marking.contains(t),
+    reachIn(edges, rootsIn(edges, t)).contains(node),
+    hasRow(node), not(rows.get(node).marked),
+    children(node).forall(c => hasRow(c) and rows.get(c).marked),
+    rows' = rows.set(node, { ...rows.get(node), marked: true }),
+    outcome' = "ok",
+    edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking, young' = young,
+    old' = old, signs' = signs, deleting' = deleting, confirmed' = confirmed, nextRev' = nextRev,
+    issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  // Promotion step 1: the conditional HEAD finds the old key absent; COPY the
+  // exact young revision with destination If-None-Match: * and source ETag.
+  action copyNode_with(node: str): bool = all {
+    hasRow(node), rows.get(node).marked, not(rows.get(node).promoted),
+    children(node).forall(c => hasRow(c) and rows.get(c).promoted),
+    not(old.contains(objOf(node))), young.contains(objOf(node)),
+    old' = old.union(Set(objOf(node))),
+    outcome' = "ok",
+    rows' = rows, edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking,
+    young' = young, signs' = signs, deleting' = deleting, confirmed' = confirmed, nextRev' = nextRev,
+    issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  // Promotion step 2: verify the old object, DELETE the young one, then
+  // durably record `promoted` (children before parents).
+  action promoteNode_with(node: str): bool = all {
+    hasRow(node), rows.get(node).marked, not(rows.get(node).promoted),
+    children(node).forall(c => hasRow(c) and rows.get(c).promoted),
+    old.contains(objOf(node)),
+    young' = young.exclude(Set(objOf(node))),
+    rows' = rows.set(node, { ...rows.get(node), promoted: true }),
+    outcome' = "ok",
+    edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking,
+    old' = old, signs' = signs, deleting' = deleting, confirmed' = confirmed, nextRev' = nextRev,
+    issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  // Once the entire graph (possibly empty) is promoted, conditionally create
+  // the PromotionSign at the uncomplemented position.
+  action createSign_with(t: Task): bool = all {
+    marking.contains(t), not(signs.contains(t)),
+    reachIn(edges, rootsIn(edges, t)).forall(n => hasRow(n) and rows.get(n).promoted),
+    signs' = signs.union(Set(t)),
+    outcome' = "ok",
+    rows' = rows, edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking,
+    young' = young, old' = old, deleting' = deleting, confirmed' = confirmed, nextRev' = nextRev,
+    issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  // Confirm the sign (presence and matching upstream metadata), then remove
+  // the marking task.
+  action confirmSign_with(t: Task): bool = all {
+    marking.contains(t), signs.contains(t),
+    marking' = marking.exclude(Set(t)),
+    outcome' = "ok",
+    rows' = rows, edges' = edges, flows' = flows, sweeping' = sweeping,
+    young' = young, old' = old, signs' = signs, deleting' = deleting, confirmed' = confirmed, nextRev' = nextRev,
+    issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  // ------------------------------------------------------------ step actions
+  action reserve = {
+    nondet flow = FLOWS.oneOf()
+    nondet node = NODES.oneOf()
+    nondet kids = NODES.filter(c => HEIGHT.get(c) < HEIGHT.get(node)).powerset().oneOf()
+    reserve_with(flow, node, kids)
+  }
+  action upload = {
+    nondet obj = issued.oneOf()
+    upload_with(obj)
+  }
+  action commit = {
+    nondet flow = FLOWS.oneOf()
+    nondet roots = NODES.powerset().oneOf()
+    commit_with(flow, roots)
+  }
+  action sweep = {
+    nondet task = sweeping.oneOf()
+    sweep_with(task)
+  }
+  action release = {
+    nondet node = NODES.oneOf()
+    release_with(node)
+  }
+  action issueDelete = {
+    nondet worker = WORKERS.oneOf()
+    nondet node = NODES.oneOf()
+    issueDelete_with(worker, node)
+  }
+  action s3Delete = {
+    nondet del = deleting.oneOf()
+    nondet lost = Set(true, false).oneOf()
+    s3Delete_with(del, lost)
+  }
+  action lateDelete = {
+    nondet obj = deleteLog.oneOf()
+    lateDelete_with(obj)
+  }
+  action removeRow = {
+    nondet del = confirmed.oneOf()
+    removeRow_with(del)
+  }
+  action mark = {
+    nondet task = marking.oneOf()
+    nondet node = NODES.oneOf()
+    mark_with(task, node)
+  }
+  action copyNode = {
+    nondet node = NODES.oneOf()
+    copyNode_with(node)
+  }
+  action promoteNode = {
+    nondet node = NODES.oneOf()
+    promoteNode_with(node)
+  }
+  action createSign = {
+    nondet task = marking.oneOf()
+    createSign_with(task)
+  }
+  action confirmSign = {
+    nondet task = marking.oneOf()
+    confirmSign_with(task)
+  }
+  action stutter = all {
+    rows' = rows, edges' = edges, flows' = flows, sweeping' = sweeping, marking' = marking,
+    young' = young, old' = old, signs' = signs, deleting' = deleting, confirmed' = confirmed,
+    nextRev' = nextRev, outcome' = "stutter",
+    issued' = issued, deleteLog' = deleteLog, uploaded' = uploaded, reclaimed' = reclaimed,
+  }
+
+  action step = any {
+    reserve, upload, commit, sweep, release, issueDelete, s3Delete, lateDelete,
+    removeRow, mark, copyNode, promoteNode, createSign, confirmSign, stutter,
+  }
+
+  // ------------------------------------------------------------- invariants
+
+  // Reclamation safety (1): an uploaded allocation that is still retained by
+  // any retainer (staging, marker, or a live parent edge) is stored in some
+  // generation.
+  val reclamationSafety = rows.keys().forall(n =>
+    (retainedIn(edges, n) and uploaded.contains(objOf(n))) implies stored(objOf(n)))
+
+  // Reclamation safety (2): a live allocation with a cached (verified) ETag
+  // is stored in some generation.
+  val verifiedStored = rows.keys().forall(n =>
+    (rows.get(n).etag and not(rows.get(n).freed)) implies stored(objOf(n)))
+
+  // Reclamation safety (3): every node reachable from a committed marker is a
+  // live allocation whose object exists in some generation.
+  val committedGraphStored = edges.filter(e => e.kind == "m").forall(e =>
+    reachIn(edges, Set(e.node)).forall(n => live(n) and stored(objOf(n))))
+
+  // Freed nodes have no retainers (and none can be added).
+  val freedUnretained = rows.keys().forall(n => rows.get(n).freed implies not(retainedIn(edges, n)))
+
+  // No DELETE (issued or confirmed) targets the current revision of a live allocation.
+  val deletesTargetFreed = deleteLog.forall(o =>
+    (hasRow(o.node) and rows.get(o.node).rev == o.rev) implies rows.get(o.node).freed)
+
+  // Every edge refers to existing rows (rows are removed only without edges).
+  val edgesHaveRows = edges.forall(e => hasRow(e.node) and (e.kind != "n" or hasRow(e.parent)))
+
+  // Heights strictly decrease along node edges (retainer < node).
+  val heightsDecrease = edges.forall(e => e.kind == "n" implies HEIGHT.get(e.node) < HEIGHT.get(e.parent))
+
+  // Postorder marking: a marked node's children are all marked.
+  val markedChildren = rows.keys().forall(n => rows.get(n).marked implies
+    children(n).forall(c => hasRow(c) and rows.get(c).marked))
+
+  // Promotion follows marking, children first, and the old object exists.
+  val promotedSound = rows.keys().forall(n => rows.get(n).promoted implies and {
+    rows.get(n).marked, not(rows.get(n).freed), old.contains(objOf(n)),
+    children(n).forall(c => hasRow(c) and rows.get(c).promoted),
+  })
+
+  // A PromotionSign certifies that its whole committed graph is promoted.
+  val signComplete = signs.forall(t =>
+    reachIn(edges, rootsIn(edges, t)).forall(n => hasRow(n) and rows.get(n).promoted))
+
+  // Every committed Viewpoint keeps its marking task until its sign exists.
+  val markingRetained = FLOWS.forall(f => 0.to(MAX_VP - 1).filter(v => v < flows.get(f)).forall(v =>
+    marking.contains({ flow: f, vp: v }) or signs.contains({ flow: f, vp: v })))
+
+  // Staging edges only exist for a Flow's next Viewpoint or a committed
+  // Viewpoint whose sweeping task is still queued.
+  val stagingSwept = edges.forall(e => e.kind == "a" implies
+    (e.vp == flows.get(e.flow) or sweeping.contains({ flow: e.flow, vp: e.vp })))
+
+  // Each allocation has a distinct revision.
+  val revisionsFresh = rows.keys().forall(n => issued.contains(objOf(n)) and
+    rows.keys().forall(m => rows.get(n).rev == rows.get(m).rev implies n == m))
+
+  val inv = and {
+    reclamationSafety, verifiedStored, committedGraphStored, freedUnretained,
+    deletesTargetFreed, edgesHaveRows, heightsDecrease, markedChildren,
+    promotedSound, signComplete, markingRetained, stagingSwept, revisionsFresh,
+  }
+
+  // -------------------------------------------- witnesses (expected violated)
+  val witnessSweptDeleted = reclaimed == Set()
+  val witnessRecursiveFree = outcome != "freed_children"
+  val witnessPromoted = rows.keys().forall(n => not(rows.get(n).promoted))
+  val witnessDeepPromoted = rows.keys().forall(n => not(rows.get(n).promoted and HEIGHT.get(n) == 2))
+  val witnessSign = signs == Set()
+  val witnessSignNonEmpty = signs.forall(t => rootsIn(edges, t) == Set())
+  val witnessIdReuse = not(reclaimed.exists(o => hasRow(o.node) and rows.get(o.node).rev != o.rev))
+  val witnessStaleAck = outcome != "stale"
+  val witnessOrphan = not(young.exists(o => not(hasRow(o.node)) or rows.get(o.node).rev != o.rev))
+  val witnessSharedChild = not(NODES.exists(n => edges.filter(e => e.node == n and e.kind == "n").size() >= 2))
+  val witnessRejectedCommit = outcome != "rejected"
+  val witnessCollision = outcome != "collision"
+
+  // ------------------------------------------------------------------ tests
+
+  // Stage a node, upload it, commit without referencing it, sweep: freed,
+  // deleted, row removed; then the id is reused with a fresh revision and a
+  // late DELETE of the old revision does not touch the new object.
+  run reclaimAndReuseTest =
+    init
+      .then(reserve_with("f1", "a", Set()))
+      .then(upload_with({ node: "a", rev: 1 }))
+      .then(commit_with("f1", Set()))
+      .then(sweep_with({ flow: "f1", vp: 0 }))
+      .then(all { assert(rows.get("a").freed), stutter })
+      .then(issueDelete_with("w1", "a"))
+      .then(issueDelete_with("w2", "a"))
+      .then(s3Delete_with({ node: "a", rev: 1, worker: "w1" }, false))
+      .then(s3Delete_with({ node: "a", rev: 1, worker: "w2" }, false))
+      .then(removeRow_with({ node: "a", rev: 1, worker: "w1" }))
+      .then(all { assert(not(hasRow("a"))), assert(young == Set()), stutter })
+      .then(reserve_with("f1", "a", Set()))
+      .then(upload_with({ node: "a", rev: 2 }))
+      .then(lateDelete_with({ node: "a", rev: 1 }))
+      .then(removeRow_with({ node: "a", rev: 1, worker: "w2" }))
+      .then(all { assert(outcome == "stale"), assert(rows.get("a").rev == 2), assert(young == Set({ node: "a", rev: 2 })), assert(inv), stutter })
+
+  // A committed two-level graph is marked in postorder, promoted children
+  // first, and certified by a PromotionSign; the staging sweep frees nothing.
+  run promoteTest =
+    init
+      .then(reserve_with("f1", "a", Set()))
+      .then(upload_with({ node: "a", rev: 1 }))
+      .then(reserve_with("f1", "c", Set("a")))
+      .then(upload_with({ node: "c", rev: 2 }))
+      .then(commit_with("f1", Set("c")))
+      .then(sweep_with({ flow: "f1", vp: 0 }))
+      .then(all { assert(not(rows.get("a").freed)), assert(not(rows.get("c").freed)), stutter })
+      .then(mark_with({ flow: "f1", vp: 0 }, "a"))
+      .then(mark_with({ flow: "f1", vp: 0 }, "c"))
+      .then(copyNode_with("a"))
+      .then(promoteNode_with("a"))
+      .then(copyNode_with("c"))
+      .then(promoteNode_with("c"))
+      .then(createSign_with({ flow: "f1", vp: 0 }))
+      .then(confirmSign_with({ flow: "f1", vp: 0 }))
+      .then(all {
+        assert(young == Set()), assert(old == Set({ node: "a", rev: 1 }, { node: "c", rev: 2 })),
+        assert(marking == Set()), assert(inv), stutter })
+
+  // A freed parent releases its edges; its child becomes freed recursively.
+  run recursiveSweepTest =
+    init
+      .then(reserve_with("f1", "a", Set()))
+      .then(upload_with({ node: "a", rev: 1 }))
+      .then(reserve_with("f1", "c", Set("a")))
+      .then(commit_with("f1", Set()))
+      .then(sweep_with({ flow: "f1", vp: 0 }))
+      .then(all { assert(rows.get("c").freed), assert(not(rows.get("a").freed)), stutter })
+      .then(release_with("c"))
+      .then(all { assert(rows.get("a").freed), assert(outcome == "freed_children"), assert(inv), stutter })
+
+  // Committing an unuploaded root is rejected and changes nothing.
+  run rejectTest =
+    init
+      .then(reserve_with("f1", "a", Set()))
+      .then(commit_with("f1", Set("a")))
+      .then(all { assert(outcome == "rejected"), assert(flows.get("f1") == 0), assert(marking == Set()), stutter })
+
+  // An existing node requires the same child set.
+  run collisionTest =
+    init
+      .then(reserve_with("f1", "a", Set()))
+      .then(upload_with({ node: "a", rev: 1 }))
+      .then(reserve_with("f1", "c", Set("a")))
+      .then(reserve_with("f2", "c", Set()))
+      .then(all { assert(outcome == "collision"), assert(inv), stutter })
+}

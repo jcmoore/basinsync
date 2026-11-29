@@ -1,6 +1,7 @@
 [README]: <../README.md>
-[epilogue-model]: <https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt>
+[coverage]: <../coverage.html>
 [epilogue]: <../../../glossary/epilogue.md>
+[epilogue-model]: <https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt>
 [gaps]: <https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md>
 [heap-model]: <https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/heap.qnt>
 [mbt]: <https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/crates/mbt/tests/epilogue.rs>
@@ -67,3 +68,6 @@ implementation refines the model. Inspect the
 *Epilogue trace adapter*[~][mbt]: it drives the Rust sequence machine using
 simulated bucket responses and compares state after each step. Its mapping and
 simulation boundary are part of the review. It is not a live S3 test.
+
+The complete runnable teaching model now appears at the end of the slide deck.
+Use the *source coverage map*[~][coverage] for every full cleanroom model edition.

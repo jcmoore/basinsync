@@ -1,0 +1,99 @@
+WEBVTT
+
+00:00:00.800 --> 00:00:04.287 line:2% position:50% align:center
+A schema names the allowed fields and types of a message.
+
+00:00:04.467 --> 00:00:08.815 line:2% position:50% align:center
+The introductory CDDL lesson explains the full notation.
+
+00:00:08.995 --> 00:00:18.496 line:2% position:50% align:center
+Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and
+bstr means bytes.
+
+00:00:18.676 --> 00:00:23.244 line:2% position:50% align:center
+A question mark makes a field optional; a slash chooses an alternative.
+
+00:00:23.424 --> 00:00:26.998 line:2% position:50% align:center
+Null is an explicit value, not an omitted key.
+
+00:00:27.178 --> 00:00:29.780 line:2% position:50% align:center
+Closed maps reject additional keys.
+
+00:00:31.400 --> 00:00:38.197 line:2% position:50% align:center
+A map entry written star text arrow value permits any number of text-keyed entries of that
+value type.
+
+00:00:38.377 --> 00:00:45.046 line:2% position:50% align:center
+An array with plus has at least one element; an array listing one bstr requires exactly one.
+
+00:00:45.226 --> 00:00:50.080 line:2% position:50% align:center
+Dot size constrains length, and dot regexp constrains a text spelling.
+
+00:00:50.260 --> 00:00:54.653 line:2% position:50% align:center
+A tag preserves a type distinction such as bigint versus plain integer.
+
+00:00:54.833 --> 00:01:00.016 line:2% position:50% align:center
+A generic definition has named parameters supplied by angle-bracket arguments.
+
+00:01:00.196 --> 00:01:06.445 line:2% position:50% align:center
+These are shape checks; digest correctness and numeric relations still need semantic
+validation.
+
+00:01:08.100 --> 00:01:15.336 line:2% position:50% align:center
+The bulk manifest names the lowest covered Milestone, the starting coordinate, and one or
+more cumulative
+
+00:01:15.516 --> 00:01:16.517 line:2% position:50% align:center
+event ends.
+
+00:01:16.697 --> 00:01:23.599 line:2% position:50% align:center
+Unsigned integer type rejects negative ends, but strict increasing order, byte boundaries,
+and agreement
+
+00:01:23.779 --> 00:01:27.649 line:2% position:50% align:center
+with the actual feed need semantic checks beyond this shape rule.
+
+00:01:29.300 --> 00:01:35.684 line:2% position:50% align:center
+The range manifest records the feed coordinate and a map from encoded envelope end positions
+to command
+
+00:01:35.864 --> 00:01:37.333 line:2% position:50% align:center
+prefixes or null.
+
+00:01:37.513 --> 00:01:41.513 line:2% position:50% align:center
+Null identifies a margin run, not a missing map entry.
+
+00:01:41.693 --> 00:01:48.198 line:2% position:50% align:center
+The positive Lexidecimal pattern constrains characters but the full key grammar and ordering
+are additional
+
+00:01:48.378 --> 00:01:49.591 line:2% position:50% align:center
+requirements.
+
+00:01:49.771 --> 00:01:56.077 line:2% position:50% align:center
+A prefix has only the first three tuple elements because the manifest indexes the command
+rather than
+
+00:01:56.257 --> 00:01:57.670 line:2% position:50% align:center
+copying its query.
+
+00:01:59.300 --> 00:02:05.412 line:2% position:50% align:center
+The coverage index links each schema occurrence and variant to its slides, including the
+authored teaching
+
+00:02:05.592 --> 00:02:06.709 line:2% position:50% align:center
+projections.
+
+00:02:06.889 --> 00:02:13.895 line:2% position:50% align:center
+Use the complete upstream rules for stored messages and keep validator rewrites local to
+their adapters.
+
+00:02:14.075 --> 00:02:22.486 line:2% position:50% align:center
+Then review the semantic checks: digest identity, canonical keys, ordered ends, event
+boundaries, database
+
+00:02:22.666 --> 00:02:25.521 line:2% position:50% align:center
+consistency, and durable publication.
+
+00:02:25.701 --> 00:02:29.223 line:2% position:50% align:center
+A schema alone does not establish those relationships.

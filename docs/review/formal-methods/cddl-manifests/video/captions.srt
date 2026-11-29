@@ -1,0 +1,126 @@
+1
+00:00:00,800 --> 00:00:04,287
+A schema names the allowed fields and types of a message.
+
+2
+00:00:04,467 --> 00:00:08,815
+The introductory CDDL lesson explains the full notation.
+
+3
+00:00:08,995 --> 00:00:18,496
+Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and
+bstr means bytes.
+
+4
+00:00:18,676 --> 00:00:23,244
+A question mark makes a field optional; a slash chooses an alternative.
+
+5
+00:00:23,424 --> 00:00:26,998
+Null is an explicit value, not an omitted key.
+
+6
+00:00:27,178 --> 00:00:29,780
+Closed maps reject additional keys.
+
+7
+00:00:31,400 --> 00:00:38,197
+A map entry written star text arrow value permits any number of text-keyed entries of that
+value type.
+
+8
+00:00:38,377 --> 00:00:45,046
+An array with plus has at least one element; an array listing one bstr requires exactly one.
+
+9
+00:00:45,226 --> 00:00:50,080
+Dot size constrains length, and dot regexp constrains a text spelling.
+
+10
+00:00:50,260 --> 00:00:54,653
+A tag preserves a type distinction such as bigint versus plain integer.
+
+11
+00:00:54,833 --> 00:01:00,016
+A generic definition has named parameters supplied by angle-bracket arguments.
+
+12
+00:01:00,196 --> 00:01:06,445
+These are shape checks; digest correctness and numeric relations still need semantic
+validation.
+
+13
+00:01:08,100 --> 00:01:15,336
+The bulk manifest names the lowest covered Milestone, the starting coordinate, and one or
+more cumulative
+
+14
+00:01:15,516 --> 00:01:16,517
+event ends.
+
+15
+00:01:16,697 --> 00:01:23,599
+Unsigned integer type rejects negative ends, but strict increasing order, byte boundaries,
+and agreement
+
+16
+00:01:23,779 --> 00:01:27,649
+with the actual feed need semantic checks beyond this shape rule.
+
+17
+00:01:29,300 --> 00:01:35,684
+The range manifest records the feed coordinate and a map from encoded envelope end positions
+to command
+
+18
+00:01:35,864 --> 00:01:37,333
+prefixes or null.
+
+19
+00:01:37,513 --> 00:01:41,513
+Null identifies a margin run, not a missing map entry.
+
+20
+00:01:41,693 --> 00:01:48,198
+The positive Lexidecimal pattern constrains characters but the full key grammar and ordering
+are additional
+
+21
+00:01:48,378 --> 00:01:49,591
+requirements.
+
+22
+00:01:49,771 --> 00:01:56,077
+A prefix has only the first three tuple elements because the manifest indexes the command
+rather than
+
+23
+00:01:56,257 --> 00:01:57,670
+copying its query.
+
+24
+00:01:59,300 --> 00:02:05,412
+The coverage index links each schema occurrence and variant to its slides, including the
+authored teaching
+
+25
+00:02:05,592 --> 00:02:06,709
+projections.
+
+26
+00:02:06,889 --> 00:02:13,895
+Use the complete upstream rules for stored messages and keep validator rewrites local to
+their adapters.
+
+27
+00:02:14,075 --> 00:02:22,486
+Then review the semantic checks: digest identity, canonical keys, ordered ends, event
+boundaries, database
+
+28
+00:02:22,666 --> 00:02:25,521
+consistency, and durable publication.
+
+29
+00:02:25,701 --> 00:02:29,223
+A schema alone does not establish those relationships.

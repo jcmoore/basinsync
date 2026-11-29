@@ -1,0 +1,192 @@
+{
+  "id": "cddl-manifests",
+  "title": "CDDL: range and bulk manifests",
+  "description": "Actual coordinate, command-prefix, nullable margin, and cumulative end-offset rules.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Ava (Premium)",
+  "words_per_minute": 150,
+  "narration_type": "Locally synthesized narration; archived verification results are identified as archived, not rerun.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync",
+      "pr": 5,
+      "head": "a1c5027e2eb99673053595cd0efc13b3f12f9bb2"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261124-claude-r6",
+      "head": "936affd1ed6c616cc0124fc124500d9c186e3756"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261123-claude-codec1",
+      "head": "470717377de796dc81c185ef45e5f7bb3827f998"
+    }
+  ],
+  "scope": [
+    "Teaching excerpts are labeled separately from upstream definitions.",
+    "The miniature Quint model omits sentinels, ETags, retries, crashes, and compaction.",
+    "Archived Kani and Apalache reports are not new proof runs in this PR."
+  ],
+  "prerequisites": [
+    "cddl"
+  ],
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Read the contract beside the data being transferred.",
+      "term": "",
+      "definition": "CDDL describes value shape; FlexBuffers remains the stored binary encoding.",
+      "narration": "A schema names the allowed fields and types of a message. The introductory CDDL lesson explains the full notation. Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and bstr means bytes. A question mark makes a field optional; a slash chooses an alternative. Null is an explicit value, not an omitted key. Closed maps reject additional keys.",
+      "items": [
+        [
+          "Bytes",
+          "bstr; not hex text"
+        ],
+        [
+          "Text",
+          "tstr; patterns may constrain it"
+        ],
+        [
+          "Shape",
+          "Required fields and allowed choices"
+        ]
+      ],
+      "call": "Read the highlighted source with its basinsync operation.",
+      "takeaway": "Each displayed rule is labeled as upstream, a checker adaptation, or a teaching projection."
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Read repetition, tags, and named parameters.",
+      "term": "",
+      "definition": "* allows zero or more; + requires one or more; #6.n is a semantic tag.",
+      "narration": "A map entry written star text arrow value permits any number of text-keyed entries of that value type. An array with plus has at least one element; an array listing one bstr requires exactly one. Dot size constrains length, and dot regexp constrains a text spelling. A tag preserves a type distinction such as bigint versus plain integer. A generic definition has named parameters supplied by angle-bracket arguments. These are shape checks; digest correctness and numeric relations still need semantic validation.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Teaching notation → actual complete rules next",
+      "takeaway": "A byte string length and a decoded integer value are different constraints.",
+      "code": [
+        {
+          "label": "Notation examples",
+          "language": "cddl",
+          "text": "context = { * tstr => tstr }\nmaybe = bstr / null\nexactly-one = [bstr]\nat-least-one = [+ uint]\nheader = bstr .size 56\nbig = #6.2(bstr) / #6.3(bstr)"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "bulkmanifest-command",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r5 · CDDL",
+      "narration": "The bulk manifest names the lowest covered Milestone, the starting coordinate, and one or more cumulative event ends. Unsigned integer type rejects negative ends, but strict increasing order, byte boundaries, and agreement with the actual feed need semantic checks beyond this shape rule.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: bulkmanifest-command · 261123-claude-r5",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r5 · lines 17–19",
+          "language": "cddl",
+          "text": "bulkmanifest-command = command<\"sts/0/databasin/bulkmanifest\", {\n  lowest: big, coordinate: big, ends: [+ uint],\n}>"
+        }
+      ],
+      "links": [
+        {
+          "label": "docs/glossary/bulk-manifest.md · 261123-claude-r5",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/60e88afb3452b6686428153f4301742e478c4055/docs/glossary/bulk-manifest.md#L17"
+        },
+        {
+          "label": "261124-claude-r6 · docs/glossary/bulk-manifest.md",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/docs/glossary/bulk-manifest.md#L17"
+        },
+        {
+          "label": "pr5 · docs/glossary/bulk-manifest.md",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/docs/glossary/bulk-manifest.md#L17"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "rangemanifest-command",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r5 · CDDL",
+      "narration": "The range manifest records the feed coordinate and a map from encoded envelope end positions to command prefixes or null. Null identifies a margin run, not a missing map entry. The positive Lexidecimal pattern constrains characters but the full key grammar and ordering are additional requirements. A prefix has only the first three tuple elements because the manifest indexes the command rather than copying its query.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: rangemanifest-command · 261123-claude-r5",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r5 · lines 17–20",
+          "language": "cddl",
+          "text": "rangemanifest-command = command<\"sts/0/databasin/rangemanifest\", {\n  coordinate: big, envelopes: range-envelopes,\n}>\nrange-envelopes = { * tstr => (command-prefix / null) }  ; keys: positive Lexidecimal"
+        }
+      ],
+      "links": [
+        {
+          "label": "docs/glossary/range-manifest.md · 261123-claude-r5",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/60e88afb3452b6686428153f4301742e478c4055/docs/glossary/range-manifest.md#L17"
+        },
+        {
+          "label": "261124-claude-r6 · docs/glossary/range-manifest.md",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/docs/glossary/range-manifest.md#L17"
+        },
+        {
+          "label": "pr5 · docs/glossary/range-manifest.md",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/docs/glossary/range-manifest.md#L17"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the contract",
+      "title": "Shape checks need the surrounding protocol checks.",
+      "term": "",
+      "definition": "A conforming object can still have the wrong digest, coordinate, or history.",
+      "narration": "The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Schema shape + semantic validation + protocol execution",
+      "takeaway": "No schema excerpt silently replaces the genuine version."
+    }
+  ],
+  "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides.",
+  "output_fps": 10
+}

@@ -1,0 +1,149 @@
+// The Basin Timeline: racing writers, ordering, and recovery.
+//
+// Sources: docs/basin-timeline.md, docs/glossary/{timeline,milestone,
+// differential-event,conditional-write,leader}.md,
+// docs/diy/0zg1/261023-basin-timeline-race, docs/diy/0zg2/261023-turso-reservoir-vfs.
+//
+// Servers materialize the Basin by ingesting DifferentialEvents in Milestone
+// order. A write validates the requested Flow Viewpoint against the server's
+// materialized state and conditionally creates the event at the next
+// Milestone; the first conditional writer wins. A server that loses the race
+// returns an error and terminates; restarting replays the Timeline.
+// Refreshing (ingesting successors) is a separate step, so a stale server can
+// attempt a write and lose. Each event carries one commit here; the real
+// writer batches several, which does not change the ordering argument.
+module timeline {
+  type Commit = { flow: str, viewpoint: int }
+
+  pure val SERVERS = Set("s1", "s2")
+  pure val FLOWS = Set("a", "b")
+  pure val MAX_M = 5
+  pure val MAX_VP = 3
+
+  // Published DifferentialEvents by Milestone (1-based).
+  var timeline: int -> Commit
+  // Each server's applied Milestone and materialized next Viewpoint per Flow.
+  var applied: str -> int
+  var expected: str -> (str -> int)
+  var alive: str -> bool
+  // Acknowledged commits (acknowledged only after durable publication).
+  var acked: Set[Commit]
+  // Ghosts for witnesses.
+  var lostRace: bool
+  var recoveredAfterLoss: bool
+  var writers: Set[str]
+
+  def published: int = timeline.keys().size()
+
+  // Materialize the prefix 1..n (order-independent: per-Flow Viewpoints increase).
+  def replay(n: int): str -> int =
+    timeline.keys().fold(FLOWS.mapBy(_ => 0), (acc, m) =>
+      if (m <= n) {
+        val c = timeline.get(m)
+        if (c.viewpoint + 1 > acc.get(c.flow)) acc.set(c.flow, c.viewpoint + 1) else acc
+      } else acc)
+
+  action init = all {
+    timeline' = Map(),
+    applied' = SERVERS.mapBy(_ => 0),
+    expected' = SERVERS.mapBy(_ => FLOWS.mapBy(_ => 0)),
+    alive' = SERVERS.mapBy(_ => true),
+    acked' = Set(),
+    lostRace' = false,
+    recoveredAfterLoss' = false,
+    writers' = Set(),
+  }
+
+  // Ingest the next published event (one probe + GET).
+  action refresh(s: str): bool = {
+    val m = applied.get(s) + 1
+    all {
+      alive.get(s),
+      timeline.keys().contains(m),
+      val c = timeline.get(m)
+      all {
+        applied' = applied.set(s, m),
+        expected' = expected.setBy(s, e => e.set(c.flow, c.viewpoint + 1)),
+      },
+      timeline' = timeline,
+      alive' = alive,
+      acked' = acked,
+      lostRace' = lostRace,
+      recoveredAfterLoss' = recoveredAfterLoss,
+      writers' = writers,
+    }
+  }
+
+  // A client commit (flow, viewpoint) handled by server s.
+  action write(s: str, f: str, v: int): bool = {
+    val m = applied.get(s) + 1
+    all {
+      alive.get(s),
+      m <= MAX_M,
+      if (v != expected.get(s).get(f)) all {
+        // Viewpoint mismatch: 409, state unchanged.
+        timeline' = timeline, applied' = applied, expected' = expected, alive' = alive,
+        acked' = acked, lostRace' = lostRace, writers' = writers,
+      } else if (timeline.keys().contains(m)) all {
+        // Lost the conditional write: error reply, terminate.
+        timeline' = timeline, applied' = applied, expected' = expected,
+        alive' = alive.set(s, false),
+        acked' = acked, lostRace' = true, writers' = writers,
+      } else all {
+        timeline' = timeline.put(m, { flow: f, viewpoint: v }),
+        applied' = applied.set(s, m),
+        expected' = expected.setBy(s, e => e.set(f, v + 1)),
+        alive' = alive,
+        acked' = acked.union(Set({ flow: f, viewpoint: v })),
+        lostRace' = lostRace,
+        writers' = writers.union(Set(s)),
+      },
+      recoveredAfterLoss' = recoveredAfterLoss,
+    }
+  }
+
+  // Restart: LIST the latest Milestone and replay the whole Timeline.
+  action restart(s: str): bool = all {
+    applied' = applied.set(s, published),
+    expected' = expected.set(s, replay(published)),
+    alive' = alive.set(s, true),
+    recoveredAfterLoss' = (recoveredAfterLoss or not(alive.get(s))),
+    timeline' = timeline,
+    acked' = acked,
+    lostRace' = lostRace,
+    writers' = writers,
+  }
+
+  action step = {
+    nondet s = SERVERS.oneOf()
+    nondet f = FLOWS.oneOf()
+    nondet v = 0.to(MAX_VP - 1).oneOf()
+    any {
+      refresh(s),
+      write(s, f, v),
+      restart(s),
+    }
+  }
+
+  // ---- Invariants
+  // Milestones start at one and increase without gaps.
+  val gapless = timeline.keys().forall(m => m >= 1 and m <= published)
+  // Servers never run ahead of durable publication.
+  val appliedBounded = SERVERS.forall(s => applied.get(s) <= published)
+  // Every live server's materialized state equals replay of its prefix.
+  val serversArePrefixes = SERVERS.forall(s => alive.get(s) implies expected.get(s) == replay(applied.get(s)))
+  // Each Flow's Viewpoints appear in Milestone order without gaps or duplicates.
+  val flowsGapless = timeline.keys().forall(m => {
+    val c = timeline.get(m)
+    timeline.keys().filter(k => k < m and timeline.get(k).flow == c.flow).size() == c.viewpoint
+  })
+  // Acknowledged commits are durable, and durable commits were acknowledged.
+  val ackedDurable = acked == timeline.keys().map(m => timeline.get(m))
+  val safety = gapless and appliedBounded and serversArePrefixes and flowsGapless and ackedDurable
+
+  // ---- Witnesses (expected to be violated)
+  val witnessRaceLost = not(lostRace)
+  val witnessRecoveredAfterLoss = not(recoveredAfterLoss)
+  val witnessBothWriters = writers != SERVERS
+  val witnessFull = published < MAX_M
+}

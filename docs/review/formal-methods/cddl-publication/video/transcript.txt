@@ -1,0 +1,50 @@
+CDDL: commands, commit markers, and backup roots
+Locally synthesized narration; archived verification results are identified as archived, not rerun.
+
+1 · Read the actual source
+A schema names the allowed fields and types of a message. The introductory CDDL lesson explains the full notation. Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and bstr means bytes. A question mark makes a field optional; a slash chooses an alternative. Null is an explicit value, not an omitted key. Closed maps reject additional keys.
+
+1 · Read the actual source
+A map entry written star text arrow value permits any number of text-keyed entries of that value type. An array with plus has at least one element; an array listing one bstr requires exactly one. Dot size constrains length, and dot regexp constrains a text spelling. A tag preserves a type distinction such as bigint versus plain integer. A generic definition has named parameters supplied by angle-bracket arguments. These are shape checks; digest correctness and numeric relations still need semantic validation.
+
+2 · Complete source rules
+A Basin root identifies the Turso version, covered Milestone, exclusive coordinate, cumulative CRC32C, parent event digest, and the two database backup nodes. Each node records its id, revision, length, and digest. A root schema checks these fields, while consistency between them remains a semantic obligation.
+
+2 · Complete source rules
+Commitkernel is how a backup root is published into the Timeline. Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the exact root blob bytes. Re-encoding a nested map can change bytes even when values are equal; preserving the original blob makes digest identity explicit.
+
+2 · Complete source rules
+Commitflow maps normalized Flow names to full commit markers. Each marker carries a decimal Viewpoint, hexadecimal digest, raw blob bytes, context map, and edge list. The star on context and edges permits empty collections. These are stored marker fields; the client request can use different typed values and multipart framing.
+
+2 · Complete source rules
+The command tuple starts with a well-known species symbol, the fixed host, a path, and a query. The path chooses the command rule. Tags two and three distinguish bigints; tag three represents negative values using minus one minus the encoded magnitude. Decimal and hexadecimal patterns bound spelling; canonical key and numeric rules still apply separately.
+
+2 · Complete source rules
+Commitkernel is how a backup root is published into the Timeline. Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the exact root blob bytes. Re-encoding a nested map can change bytes even when values are equal; preserving the original blob makes digest identity explicit.
+
+2 · Complete source rules
+This deliberately small teaching schema introduces a saved marker one field at a time. It omits production fields and is not the authoritative stored-message rule. Work up to the complete commit-marker shown in the publication lesson.
+
+2 · Complete source rules
+This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule. Follow the command parameters into the marker map and compare byte strings with hexadecimal digests. It is an excerpt, not the full set of production messages.
+
+2 · Complete source rules
+Continue the same source definition. This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule. Follow the command parameters into the marker map and compare byte strings with hexadecimal digests. It is an excerpt, not the full set of production messages. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · Complete source rules
+This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+2 · Complete source rules
+Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · Complete source rules
+Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · Complete source rules
+Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · Complete source rules
+Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.
+
+3 · Review the contract
+The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships.

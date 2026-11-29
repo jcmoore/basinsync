@@ -1,340 +1,340 @@
 WEBVTT
 
-00:00:00.800 --> 00:00:03.695
+00:00:00.800 --> 00:00:03.695 line:2% position:50% align:center
 You already know what a saved marker means.
 
-00:00:03.875 --> 00:00:08.326
+00:00:03.875 --> 00:00:08.326 line:2% position:50% align:center
 A rebuild still needs to agree on its exact fields and value types.
 
-00:00:08.506 --> 00:00:12.585
+00:00:08.506 --> 00:00:12.585 line:2% position:50% align:center
 A schema makes that agreement explicit enough for a tool to check.
 
-00:00:12.765 --> 00:00:19.800
+00:00:12.765 --> 00:00:19.800 line:2% position:50% align:center
 We will use basinsync's stored markers, commands, and backup roots to learn the notation
 before looking at
 
-00:00:19.980 --> 00:00:20.806
+00:00:19.980 --> 00:00:20.806 line:2% position:50% align:center
 the checker.
 
-00:00:22.500 --> 00:00:27.079
+00:00:22.500 --> 00:00:27.079 line:2% position:50% align:center
 CDDL is the name of the shape language used in this pull request.
 
-00:00:27.259 --> 00:00:32.268
+00:00:27.259 --> 00:00:32.268 line:2% position:50% align:center
 Formal methods begin by making a claim precise enough to analyze mechanically.
 
-00:00:32.448 --> 00:00:35.402
+00:00:32.448 --> 00:00:35.402 line:2% position:50% align:center
 That does not give every tool the same job.
 
-00:00:35.582 --> 00:00:43.214
+00:00:35.582 --> 00:00:43.214 line:2% position:50% align:center
 CDDL checks a message's structure; later, Kani will check Rust code, and Quint will describe
 possible
 
-00:00:43.394 --> 00:00:44.823
+00:00:43.394 --> 00:00:44.823 line:2% position:50% align:center
 protocol steps.
 
-00:00:46.500 --> 00:00:51.358
+00:00:46.500 --> 00:00:51.358 line:2% position:50% align:center
 Start with this teaching projection, a smaller shape than the full stored marker.
 
-00:00:51.538 --> 00:00:54.838
+00:00:51.538 --> 00:00:54.838 line:2% position:50% align:center
 The name marker shape is followed by an equals sign.
 
-00:00:55.018 --> 00:00:57.318
+00:00:55.018 --> 00:00:57.318 line:2% position:50% align:center
 Braces enclose named fields.
 
-00:00:57.498 --> 00:01:01.183
+00:00:57.498 --> 00:01:01.183 line:2% position:50% align:center
 Viewpoint must be text, and blob must be bytes.
 
-00:01:01.363 --> 00:01:08.450
+00:01:01.363 --> 00:01:08.450 line:2% position:50% align:center
 This first rule describes values after decoding; it does not ask the client to upload this
 notation.
 
-00:01:10.100 --> 00:01:14.753
+00:01:10.100 --> 00:01:14.753 line:2% position:50% align:center
 Text and bytes can carry the same visible letters but remain different types.
 
-00:01:14.933 --> 00:01:20.511
+00:01:14.933 --> 00:01:20.511 line:2% position:50% align:center
 The string DATA is text; the four byte values that spell DATA are a byte string.
 
-00:01:20.691 --> 00:01:25.816
+00:01:20.691 --> 00:01:25.816 line:2% position:50% align:center
 Uint permits nonnegative ordinary integers, while int also permits negatives.
 
-00:01:25.996 --> 00:01:28.403
+00:01:25.996 --> 00:01:28.403 line:2% position:50% align:center
 Bool and null have their usual meanings.
 
-00:01:28.583 --> 00:01:33.534
+00:01:28.583 --> 00:01:33.534 line:2% position:50% align:center
 Basinsync's arbitrary-size integers use a separate mapped type later.
 
-00:01:35.200 --> 00:01:37.956
+00:01:35.200 --> 00:01:37.956 line:2% position:50% align:center
 The two entries in this rule are required.
 
-00:01:38.136 --> 00:01:40.486
+00:01:38.136 --> 00:01:40.486 line:2% position:50% align:center
 Omitting blob fails the shape check.
 
-00:01:40.666 --> 00:01:44.536
+00:01:40.666 --> 00:01:44.536 line:2% position:50% align:center
 Adding a token field also fails because it was not named.
 
-00:01:44.716 --> 00:01:51.432
+00:01:44.716 --> 00:01:51.432 line:2% position:50% align:center
 This matters when rebuilding the marker format: silently accepting an extra field can hide a
 disagreement
 
-00:01:51.612 --> 00:01:53.283
+00:01:51.612 --> 00:01:53.283 line:2% position:50% align:center
 between implementations.
 
-00:01:53.463 --> 00:01:57.833
+00:01:53.463 --> 00:01:57.833 line:2% position:50% align:center
 The shape rule is deliberately narrower than an arbitrary dictionary.
 
-00:01:59.500 --> 00:02:03.038
+00:01:59.500 --> 00:02:03.038 line:2% position:50% align:center
 The question mark means the context field may be missing.
 
-00:02:03.218 --> 00:02:09.213
+00:02:03.218 --> 00:02:09.213 line:2% position:50% align:center
 The slash introduces a choice, so the parent field on the right is required but may contain
 null.
 
-00:02:09.393 --> 00:02:11.534
+00:02:09.393 --> 00:02:11.534 line:2% position:50% align:center
 These are different contracts.
 
-00:02:11.714 --> 00:02:18.488
+00:02:11.714 --> 00:02:18.488 line:2% position:50% align:center
 A client cannot replace an omitted optional field with null unless the value type also
 permits null.
 
-00:02:18.668 --> 00:02:23.766
+00:02:18.668 --> 00:02:23.766 line:2% position:50% align:center
 The examples isolate the notation rather than defining new basinsync messages.
 
-00:02:25.400 --> 00:02:29.942
+00:02:25.400 --> 00:02:29.942 line:2% position:50% align:center
 Context labels form a map whose keys and values are both text.
 
-00:02:30.122 --> 00:02:34.295
+00:02:30.122 --> 00:02:34.295 line:2% position:50% align:center
 A star means there can be zero, one, or many such entries.
 
-00:02:34.475 --> 00:02:39.101
+00:02:34.475 --> 00:02:39.101 line:2% position:50% align:center
 The double arrow separates the allowed key type from the allowed value type.
 
-00:02:39.281 --> 00:02:45.694
+00:02:39.281 --> 00:02:45.694 line:2% position:50% align:center
 This is how a schema can allow application labels without treating every unrecognized named
 field in the
 
-00:02:45.874 --> 00:02:48.282
+00:02:45.874 --> 00:02:48.282 line:2% position:50% align:center
 surrounding marker as acceptable.
 
-00:02:49.900 --> 00:02:52.493
+00:02:49.900 --> 00:02:52.493 line:2% position:50% align:center
 Square brackets describe arrays.
 
-00:02:52.673 --> 00:02:56.278
+00:02:52.673 --> 00:02:56.278 line:2% position:50% align:center
 A command tuple gives each position a specific meaning.
 
-00:02:56.458 --> 00:03:03.150
+00:02:56.458 --> 00:03:03.150 line:2% position:50% align:center
 Edges can contain zero or more strings, while a bulk manifest requires at least one end
 offset.
 
-00:03:03.330 --> 00:03:10.290
+00:03:03.330 --> 00:03:10.290 line:2% position:50% align:center
 Pay special attention to frames followed by one byte-string type: that means exactly one
 item, not an
 
-00:03:10.470 --> 00:03:11.890
+00:03:10.470 --> 00:03:11.890 line:2% position:50% align:center
 arbitrary array.
 
-00:03:12.070 --> 00:03:14.820
+00:03:12.070 --> 00:03:14.820 line:2% position:50% align:center
 The repetition marks change the contract.
 
-00:03:16.500 --> 00:03:19.894
+00:03:16.500 --> 00:03:19.894 line:2% position:50% align:center
 The backup root names two exact image allocations.
 
-00:03:20.074 --> 00:03:26.302
+00:03:20.074 --> 00:03:26.302 line:2% position:50% align:center
 Each descriptor shares the backup node shape, so the schema names that shape once and uses
 it twice.
 
-00:03:26.482 --> 00:03:31.175
+00:03:26.482 --> 00:03:31.175 line:2% position:50% align:center
 Composition means building a larger description from named smaller descriptions.
 
-00:03:31.355 --> 00:03:37.848
+00:03:31.355 --> 00:03:37.848 line:2% position:50% align:center
 It makes the paired-image requirement easier to review without confusing the images with
 bytes embedded in
 
-00:03:38.028 --> 00:03:39.212
+00:03:38.028 --> 00:03:39.212 line:2% position:50% align:center
 the root itself.
 
-00:03:40.900 --> 00:03:43.703
+00:03:40.900 --> 00:03:43.703 line:2% position:50% align:center
 An API digest is forty-eight bytes.
 
-00:03:43.883 --> 00:03:48.334
+00:03:43.883 --> 00:03:48.334 line:2% position:50% align:center
 A stored hexadecimal digest is ninety-six text characters.
 
-00:03:48.514 --> 00:03:55.241
+00:03:48.514 --> 00:03:55.241 line:2% position:50% align:center
 The size control counts bytes for the byte string, while the pattern restricts hexadecimal
 characters in the
 
-00:03:55.421 --> 00:03:56.637
+00:03:55.421 --> 00:03:56.637 line:2% position:50% align:center
 text form.
 
-00:03:56.817 --> 00:04:00.990
+00:03:56.817 --> 00:04:00.990 line:2% position:50% align:center
 Neither rule calculates a hash or checks its agreement with the blob.
 
-00:04:01.170 --> 00:04:04.794
+00:04:01.170 --> 00:04:04.794 line:2% position:50% align:center
 Well-shaped digest text can still be the wrong digest.
 
-00:04:06.400 --> 00:04:10.562
+00:04:06.400 --> 00:04:10.562 line:2% position:50% align:center
 Angle brackets declare two parameters named path and query.
 
-00:04:10.742 --> 00:04:15.540
+00:04:10.742 --> 00:04:15.540 line:2% position:50% align:center
 The command shape then puts their values into the third and fourth tuple positions.
 
-00:04:15.720 --> 00:04:19.882
+00:04:15.720 --> 00:04:19.882 line:2% position:50% align:center
 A particular command supplies a route and that route's payload type.
 
-00:04:20.062 --> 00:04:26.404
+00:04:20.062 --> 00:04:26.404 line:2% position:50% align:center
 This is substitution of shape descriptions, not a function call that sends a message or runs
 the server.
 
-00:04:28.100 --> 00:04:35.046
+00:04:28.100 --> 00:04:35.046 line:2% position:50% align:center
 The pull request maps FlexBuffers values onto the value model understood by the CDDL
 validator.
 
-00:04:35.226 --> 00:04:39.395
+00:04:35.226 --> 00:04:39.395 line:2% position:50% align:center
 That mapping does not turn stored objects into CBOR messages.
 
-00:04:39.575 --> 00:04:44.524
+00:04:39.575 --> 00:04:44.524 line:2% position:50% align:center
 The on-disk object still has its EnvBuf framing and FlexBuffers contents.
 
-00:04:44.704 --> 00:04:49.701
+00:04:44.704 --> 00:04:49.701 line:2% position:50% align:center
 Decoding first gives the checker values whose types and structure it can inspect.
 
-00:04:51.400 --> 00:04:55.399
+00:04:51.400 --> 00:04:55.399 line:2% position:50% align:center
 Some FlexBuffers vectors have special basinsync meanings.
 
-00:04:55.579 --> 00:05:02.209
+00:04:55.579 --> 00:05:02.209 line:2% position:50% align:center
 The validator bridge represents arbitrary-size integers with the conventional positive or
 negative magnitude
 
-00:05:02.389 --> 00:05:03.172
+00:05:02.389 --> 00:05:03.172 line:2% position:50% align:center
 tags.
 
-00:05:03.352 --> 00:05:07.466
+00:05:03.352 --> 00:05:07.466 line:2% position:50% align:center
 It represents symbols with the project's dedicated symbol tags.
 
-00:05:07.646 --> 00:05:13.108
+00:05:07.646 --> 00:05:13.108 line:2% position:50% align:center
 Species is therefore a typed symbol, not ordinary text containing that word.
 
-00:05:13.288 --> 00:05:19.279
+00:05:13.288 --> 00:05:19.279 line:2% position:50% align:center
 These numbers are annotations in the checker model, not extra bytes to add to an API
 request.
 
-00:05:20.900 --> 00:05:24.075
+00:05:20.900 --> 00:05:24.075 line:2% position:50% align:center
 Return to the full marker with the notation in place.
 
-00:05:24.255 --> 00:05:31.027
+00:05:24.255 --> 00:05:31.027 line:2% position:50% align:center
 Viewpoint is canonical decimal text, the digest is hexadecimal text, and blob is raw bytes.
 
-00:05:31.207 --> 00:05:35.480
+00:05:31.207 --> 00:05:35.480 line:2% position:50% align:center
 Context is a text map and edges is a list of node identifiers.
 
-00:05:35.660 --> 00:05:42.720
+00:05:35.660 --> 00:05:42.720 line:2% position:50% align:center
 This stored representation differs from API details, where the position is a bigint and the
 digest is bytes.
 
-00:05:42.900 --> 00:05:45.609
+00:05:42.900 --> 00:05:45.609 line:2% position:50% align:center
 The schema keeps that distinction visible.
 
-00:05:47.300 --> 00:05:51.601
+00:05:47.300 --> 00:05:51.601 line:2% position:50% align:center
 A ninety-six-character digest of all zeros has the right shape.
 
-00:05:51.781 --> 00:05:55.064
+00:05:51.781 --> 00:05:55.064 line:2% position:50% align:center
 Pairing it with DATA will usually give the wrong digest.
 
-00:05:55.244 --> 00:06:00.310
+00:05:55.244 --> 00:06:00.310 line:2% position:50% align:center
 Similarly, a well-shaped edge identifier can refer to a missing allocation.
 
-00:06:00.490 --> 00:06:08.274
+00:06:00.490 --> 00:06:08.274 line:2% position:50% align:center
 Schema validation is one useful layer, while digest verification, graph rules, and
 transaction ordering
 
-00:06:08.454 --> 00:06:10.560
+00:06:08.454 --> 00:06:10.560 line:2% position:50% align:center
 establish different properties.
 
-00:06:10.740 --> 00:06:14.507
+00:06:10.740 --> 00:06:14.507 line:2% position:50% align:center
 A pass must be read as an answer to the question actually asked.
 
-00:06:16.200 --> 00:06:20.290
+00:06:16.200 --> 00:06:20.290 line:2% position:50% align:center
 The commit kernel change is a concrete example of this distinction.
 
-00:06:20.470 --> 00:06:25.244
+00:06:20.470 --> 00:06:25.244 line:2% position:50% align:center
 The old nested-map form required replay to reconstruct the root's encoding.
 
-00:06:25.424 --> 00:06:31.070
+00:06:25.424 --> 00:06:31.070 line:2% position:50% align:center
 A different valid FlexBuffers encoder could produce different bytes, breaking the digest.
 
-00:06:31.250 --> 00:06:35.314
+00:06:31.250 --> 00:06:35.314 line:2% position:50% align:center
 The new blob field preserves the accepted root bytes directly.
 
-00:06:35.494 --> 00:06:42.569
+00:06:35.494 --> 00:06:42.569 line:2% position:50% align:center
 CDDL confirms that blob is bytes; the surrounding contract supplies the byte-identity
 requirement.
 
-00:06:44.200 --> 00:06:49.531
+00:06:44.200 --> 00:06:49.531 line:2% position:50% align:center
 The checker library used in the pull request mishandles the one-item array notation.
 
-00:06:49.711 --> 00:06:53.465
+00:06:49.711 --> 00:06:53.465 line:2% position:50% align:center
 The published Turso rule still says exactly one frame.
 
-00:06:53.645 --> 00:07:00.336
+00:06:53.645 --> 00:07:00.336 line:2% position:50% align:center
 The checker temporarily accepts one or more frames through the library, then explicitly
 requires a count of
 
-00:07:00.516 --> 00:07:01.195
+00:07:00.516 --> 00:07:01.195 line:2% position:50% align:center
 one.
 
-00:07:01.375 --> 00:07:03.343
+00:07:01.375 --> 00:07:03.343 line:2% position:50% align:center
 Review both pieces together.
 
-00:07:03.522 --> 00:07:08.517
+00:07:03.522 --> 00:07:08.517 line:2% position:50% align:center
 Removing that second check would silently accept messages the schema rejects.
 
-00:07:10.200 --> 00:07:18.493
+00:07:10.200 --> 00:07:18.493 line:2% position:50% align:center
 The schema checker reads the stored object's framing, extracts its message, decodes
 FlexBuffers, maps values
 
-00:07:18.673 --> 00:07:22.847
+00:07:18.673 --> 00:07:22.847 line:2% position:50% align:center
 into the validator's data model, and selects the rule for that message.
 
-00:07:23.027 --> 00:07:27.653
+00:07:23.027 --> 00:07:27.653 line:2% position:50% align:center
 A malformed envelope fails before CDDL can inspect a map.
 
-00:07:27.833 --> 00:07:34.807
+00:07:27.833 --> 00:07:34.807 line:2% position:50% align:center
 The cleanroom's stored-object tests exercise this pipeline too; their branch links let you
 inspect the
 
-00:07:34.987 --> 00:07:37.691
+00:07:34.987 --> 00:07:37.691 line:2% position:50% align:center
 actual implementation and fixtures.
 
-00:07:39.300 --> 00:07:42.993
+00:07:39.300 --> 00:07:42.993 line:2% position:50% align:center
 The stored-object checker is part of the cleanroom evaluation.
 
-00:07:43.173 --> 00:07:49.877
+00:07:43.173 --> 00:07:49.877 line:2% position:50% align:center
 A fixture can intentionally contain a corrupt root or a legacy event, so a raw failure count
 is not
 
-00:07:50.057 --> 00:07:52.651
+00:07:50.057 --> 00:07:52.651 line:2% position:50% align:center
 meaningful without its expected outcome.
 
-00:07:52.831 --> 00:07:58.861
+00:07:52.831 --> 00:07:58.861 line:2% position:50% align:center
 Inspect which object failed, which rule was selected, and whether the fixture was designed
 to fail.
 
-00:07:59.041 --> 00:08:04.502
+00:07:59.041 --> 00:08:04.502 line:2% position:50% align:center
 This is review evidence, not a blanket proof of every possible stored object.
 
-00:08:06.200 --> 00:08:12.264
+00:08:06.200 --> 00:08:12.264 line:2% position:50% align:center
 For this pull request, start with the shared definitions, then follow a marker or root rule
 into the
 
-00:08:12.444 --> 00:08:13.190
+00:08:12.444 --> 00:08:13.190 line:2% position:50% align:center
 checker.
 
-00:08:13.370 --> 00:08:20.930
+00:08:13.370 --> 00:08:20.930 line:2% position:50% align:center
 Ask whether required fields, nullable values, repeated entries, and byte types match the
 intended message.
 
-00:08:21.110 --> 00:08:25.190
+00:08:21.110 --> 00:08:25.190 line:2% position:50% align:center
 Check the exact-one workaround and the exact-root-byte rule.
 
-00:08:25.370 --> 00:08:31.656
+00:08:25.370 --> 00:08:31.656 line:2% position:50% align:center
 Then hand the code properties and multi-step protocol properties to tools designed for those
 questions.

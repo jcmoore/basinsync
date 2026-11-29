@@ -1,6 +1,6 @@
 [README]: <../README.md>
-[json0-literal]: <../examples/json0-literal.rs>
 [json0]: <../../../glossary/json0.md>
+[json0-literal]: <../examples/json0-literal.rs>
 [kani-guide]: <https://model-checking.github.io/kani/tutorial.html>
 [kani-proof-source]: <https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs>
 [kani-report]: <https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md>

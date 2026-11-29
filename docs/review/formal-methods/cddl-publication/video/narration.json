@@ -1,0 +1,567 @@
+{
+  "id": "cddl-publication",
+  "title": "CDDL: commands, commit markers, and backup roots",
+  "description": "Actual shared rules, Flow markers, backup root objects, and old versus current commitkernel forms.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Ava (Premium)",
+  "words_per_minute": 150,
+  "narration_type": "Locally synthesized narration; archived verification results are identified as archived, not rerun.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync",
+      "pr": 5,
+      "head": "a1c5027e2eb99673053595cd0efc13b3f12f9bb2"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261124-claude-r6",
+      "head": "936affd1ed6c616cc0124fc124500d9c186e3756"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261123-claude-codec1",
+      "head": "470717377de796dc81c185ef45e5f7bb3827f998"
+    }
+  ],
+  "scope": [
+    "Teaching excerpts are labeled separately from upstream definitions.",
+    "The miniature Quint model omits sentinels, ETags, retries, crashes, and compaction.",
+    "Archived Kani and Apalache reports are not new proof runs in this PR."
+  ],
+  "prerequisites": [
+    "cddl"
+  ],
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Read the contract beside the data being transferred.",
+      "term": "",
+      "definition": "CDDL describes value shape; FlexBuffers remains the stored binary encoding.",
+      "narration": "A schema names the allowed fields and types of a message. The introductory CDDL lesson explains the full notation. Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and bstr means bytes. A question mark makes a field optional; a slash chooses an alternative. Null is an explicit value, not an omitted key. Closed maps reject additional keys.",
+      "items": [
+        [
+          "Bytes",
+          "bstr; not hex text"
+        ],
+        [
+          "Text",
+          "tstr; patterns may constrain it"
+        ],
+        [
+          "Shape",
+          "Required fields and allowed choices"
+        ]
+      ],
+      "call": "Read the highlighted source with its basinsync operation.",
+      "takeaway": "Each displayed rule is labeled as upstream, a checker adaptation, or a teaching projection."
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Read repetition, tags, and named parameters.",
+      "term": "",
+      "definition": "* allows zero or more; + requires one or more; #6.n is a semantic tag.",
+      "narration": "A map entry written star text arrow value permits any number of text-keyed entries of that value type. An array with plus has at least one element; an array listing one bstr requires exactly one. Dot size constrains length, and dot regexp constrains a text spelling. A tag preserves a type distinction such as bigint versus plain integer. A generic definition has named parameters supplied by angle-bracket arguments. These are shape checks; digest correctness and numeric relations still need semantic validation.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Teaching notation → actual complete rules next",
+      "takeaway": "A byte string length and a decoded integer value are different constraints.",
+      "code": [
+        {
+          "label": "Notation examples",
+          "language": "cddl",
+          "text": "context = { * tstr => tstr }\nmaybe = bstr / null\nexactly-one = [bstr]\nat-least-one = [+ uint]\nheader = bstr .size 56\nbig = #6.2(bstr) / #6.3(bstr)"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "basin-root",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r5 · CDDL",
+      "narration": "A Basin root identifies the Turso version, covered Milestone, exclusive coordinate, cumulative CRC32C, parent event digest, and the two database backup nodes. Each node records its id, revision, length, and digest. A root schema checks these fields, while consistency between them remains a semantic obligation.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: basin-root · 261123-claude-r5",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r5 · lines 40–48",
+          "language": "cddl",
+          "text": "basin-root = {\n  version: tstr,           ; Turso release and revision\n  milestone: decimal,      ; covered Milestone M\n  coordinate: decimal,     ; exclusive coordinate\n  crc32c: hex-crc32c,      ; cumulative CRC32C\n  parent: hex384,          ; event SHA-384 at M\n  databases: { \"default.turso\": backup-node, \"kernel.turso\": backup-node },\n}\nbackup-node = { id: tstr, revision: tstr, length: uint, sha384: hex384 }"
+        }
+      ],
+      "links": [
+        {
+          "label": "docs/basin-backup.md · 261123-claude-r5",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/60e88afb3452b6686428153f4301742e478c4055/docs/basin-backup.md#L40"
+        },
+        {
+          "label": "261124-claude-r6 · docs/basin-backup.md",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/docs/basin-backup.md#L40"
+        },
+        {
+          "label": "pr5 · docs/basin-backup.md",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/docs/basin-backup.md#L40"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "commitkernel-command",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r5 · CDDL",
+      "narration": "Commitkernel is how a backup root is published into the Timeline. Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the exact root blob bytes. Re-encoding a nested map can change bytes even when values are equal; preserving the original blob makes digest identity explicit.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: commitkernel-command · 261123-claude-r5",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r5 · lines 65–67",
+          "language": "cddl",
+          "text": "commitkernel-command = command<\"sts/0/databasin/commitkernel\", {\n  viewpoint: decimal, graph: basin-root,\n}>"
+        }
+      ],
+      "links": [
+        {
+          "label": "docs/basin-timeline.md · 261123-claude-r5",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/60e88afb3452b6686428153f4301742e478c4055/docs/basin-timeline.md#L65"
+        },
+        {
+          "label": "261124-claude-r6 · docs/basin-timeline.md",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/docs/basin-timeline.md#L67"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "commitflow-command",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r5 · CDDL",
+      "narration": "Commitflow maps normalized Flow names to full commit markers. Each marker carries a decimal Viewpoint, hexadecimal digest, raw blob bytes, context map, and edge list. The star on context and edges permits empty collections. These are stored marker fields; the client request can use different typed values and multipart framing.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: commitflow-command · 261123-claude-r5",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r5 · lines 61–67",
+          "language": "cddl",
+          "text": "commitflow-command = command<\"sts/0/databasin/commitflow\", {\n  markers: { * tstr => commit-marker }\n}>\ncommit-marker = {\n  viewpoint: decimal, sha384: hex384, blob: bstr,\n  context: { * tstr => tstr }, edges: [* tstr],\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "docs/diy/0zg1/261023-basin-timeline-race/README.md · 261123-claude-r5",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/60e88afb3452b6686428153f4301742e478c4055/docs/diy/0zg1/261023-basin-timeline-race/README.md#L61"
+        },
+        {
+          "label": "261124-claude-r6 · docs/diy/0zg1/261023-basin-timeline-race/README.md",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/docs/diy/0zg1/261023-basin-timeline-race/README.md#L61"
+        },
+        {
+          "label": "pr5 · docs/diy/0zg1/261023-basin-timeline-race/README.md",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/docs/diy/0zg1/261023-basin-timeline-race/README.md#L61"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "big",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r5 · CDDL",
+      "narration": "The command tuple starts with a well-known species symbol, the fixed host, a path, and a query. The path chooses the command rule. Tags two and three distinguish bigints; tag three represents negative values using minus one minus the encoded magnitude. Decimal and hexadecimal patterns bound spelling; canonical key and numeric rules still apply separately.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: big · 261123-claude-r5",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r5 · lines 30–41",
+          "language": "cddl",
+          "text": "; Shared definitions for stored messages.\nbig = #6.2(bstr) / #6.3(bstr)\nwell-known-symbol<name> = #6.60000(name)\nglobal-symbol = #6.60001(tstr)\nspecies = well-known-symbol<\"species\">\nhost = \"sync.memoremix.com\"\ncommand<path, query> = [species, host, path, query]\ncommand-prefix = [species, host, tstr]\ndecimal = tstr .regexp \"0|[1-9][0-9]*\"\npositive-lexidecimal = tstr .regexp \"0z[0-9a-z]+\"\nhex384 = tstr .regexp \"[0-9a-f]{96}\"\nhex-crc32c = tstr .regexp \"[0-9a-f]{8}\""
+        }
+      ],
+      "links": [
+        {
+          "label": "docs/message-schemas.md · 261123-claude-r5",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/60e88afb3452b6686428153f4301742e478c4055/docs/message-schemas.md#L30"
+        },
+        {
+          "label": "261124-claude-r6 · docs/message-schemas.md",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/docs/message-schemas.md#L30"
+        },
+        {
+          "label": "pr5 · docs/message-schemas.md",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/docs/message-schemas.md#L30"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "commitkernel-command",
+      "term": "",
+      "definition": "Actual source · pr5 · CDDL",
+      "narration": "Commitkernel is how a backup root is published into the Timeline. Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the exact root blob bytes. Re-encoding a nested map can change bytes even when values are equal; preserving the original blob makes digest identity explicit.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: commitkernel-command · pr5",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "pr5 · lines 73–75",
+          "language": "cddl",
+          "text": "commitkernel-command = command<\"sts/0/databasin/commitkernel\", {\n  viewpoint: decimal, sha384: hex384, blob: bstr,  ; blob: a basin-root message\n}>"
+        }
+      ],
+      "links": [
+        {
+          "label": "docs/basin-timeline.md · pr5",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/docs/basin-timeline.md#L73"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "marker-shape",
+      "term": "",
+      "definition": "Actual source · teaching · CDDL",
+      "narration": "This deliberately small teaching schema introduces a saved marker one field at a time. It omits production fields and is not the authoritative stored-message rule. Work up to the complete commit-marker shown in the publication lesson.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: marker-shape · teaching",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "teaching · lines 1–7",
+          "language": "cddl",
+          "text": "; Teaching projection of a saved marker, used for the first schema examples.\n; Full stored-message definitions are in messages.cddl.\nmarker-shape = {\n  viewpoint: tstr,\n  blob: bstr,\n  ? context: { * tstr => tstr },\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "examples/message-shape.cddl · teaching",
+          "url": "../../source-text/teaching/examples/message-shape.cddl.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "big · 1/2",
+      "term": "",
+      "definition": "Actual source · teaching · CDDL",
+      "narration": "This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule. Follow the command parameters into the marker map and compare byte strings with hexadecimal digests. It is an excerpt, not the full set of production messages.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: big · teaching",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "teaching · lines 1–12",
+          "language": "cddl",
+          "text": "; Shared definitions for stored messages.\nbig = #6.2(bstr) / #6.3(bstr)\nwell-known-symbol<name> = #6.60000(name)\nglobal-symbol = #6.60001(tstr)\nspecies = well-known-symbol<\"species\">\nhost = \"sync.memoremix.com\"\ncommand<path, query> = [species, host, path, query]\ncommand-prefix = [species, host, tstr]\ndecimal = tstr .regexp \"0|[1-9][0-9]*\"\npositive-lexidecimal = tstr .regexp \"0z[0-9a-z]+\"\nhex384 = tstr .regexp \"[0-9a-f]{96}\"\nhex-crc32c = tstr .regexp \"[0-9a-f]{8}\""
+        }
+      ],
+      "links": [
+        {
+          "label": "examples/messages.cddl · teaching",
+          "url": "../../source-text/teaching/examples/messages.cddl.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "big · 2/2",
+      "term": "",
+      "definition": "Actual source · teaching · CDDL",
+      "narration": "Continue the same source definition. This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule. Follow the command parameters into the marker map and compare byte strings with hexadecimal digests. It is an excerpt, not the full set of production messages. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: big · teaching",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "teaching · lines 14–20",
+          "language": "cddl",
+          "text": "commitflow-command = command<\"sts/0/databasin/commitflow\", {\n  markers: { * tstr => commit-marker }\n}>\ncommit-marker = {\n  viewpoint: decimal, sha384: hex384, blob: bstr,\n  context: { * tstr => tstr }, edges: [* tstr],\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "examples/messages.cddl · teaching",
+          "url": "../../source-text/teaching/examples/messages.cddl.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "big · 1/5",
+      "term": "",
+      "definition": "Actual source · tutorials · CDDL",
+      "narration": "This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: big · tutorials",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "tutorials · lines 1–13",
+          "language": "cddl",
+          "text": "; PR #5 head a1c5027e2eb99673053595cd0efc13b3f12f9bb2\n; Verbatim CDDL blocks; comments identify their source files.\n; docs/message-schemas.md\n; Shared definitions for stored messages.\nbig = #6.2(bstr) / #6.3(bstr)\nwell-known-symbol<name> = #6.60000(name)\nglobal-symbol = #6.60001(tstr)\nspecies = well-known-symbol<\"species\">\nhost = \"sync.memoremix.com\"\ncommand<path, query> = [species, host, path, query]\ncommand-prefix = [species, host, tstr]\ndecimal = tstr .regexp \"0|[1-9][0-9]*\""
+        }
+      ],
+      "links": [
+        {
+          "label": "schemas/pr5-stored.cddl · tutorials",
+          "url": "../../source-text/tutorials/schemas/pr5-stored.cddl.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "big · 2/5",
+      "term": "",
+      "definition": "Actual source · tutorials · CDDL",
+      "narration": "Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: big · tutorials",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "tutorials · lines 14–27",
+          "language": "cddl",
+          "text": "positive-lexidecimal = tstr .regexp \"0z[0-9a-z]+\"\nhex384 = tstr .regexp \"[0-9a-f]{96}\"\nhex-crc32c = tstr .regexp \"[0-9a-f]{8}\"\n; docs/diy/0zg1/261023-basin-timeline-race/README.md\ncommitflow-command = command<\"sts/0/databasin/commitflow\", {\n  markers: { * tstr => commit-marker }\n}>\ncommit-marker = {\n  viewpoint: decimal, sha384: hex384, blob: bstr,\n  context: { * tstr => tstr }, edges: [* tstr],\n}\n; docs/diy/0zg2/261023-turso-reservoir-vfs/README.md"
+        }
+      ],
+      "links": [
+        {
+          "label": "schemas/pr5-stored.cddl · tutorials",
+          "url": "../../source-text/tutorials/schemas/pr5-stored.cddl.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "big · 3/5",
+      "term": "",
+      "definition": "Actual source · tutorials · CDDL",
+      "narration": "Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: big · tutorials",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "tutorials · lines 28–41",
+          "language": "cddl",
+          "text": "; Each tuple has its own EnvBuf; append after the commitflow chunks.\ningestturso-command = command<\"sts/0/databasin/ingestturso\", {\n  turso: { * tstr => turso-delta }\n}>\n; docs/basin-timeline.md\ncommitkernel-command = command<\"sts/0/databasin/commitkernel\", {\n  viewpoint: decimal, sha384: hex384, blob: bstr,  ; blob: a basin-root message\n}>\n; docs/basin-backup.md\nbasin-root = {\n  version: tstr,           ; Turso release and revision\n  milestone: decimal,      ; covered Milestone M"
+        }
+      ],
+      "links": [
+        {
+          "label": "schemas/pr5-stored.cddl · tutorials",
+          "url": "../../source-text/tutorials/schemas/pr5-stored.cddl.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "big · 4/5",
+      "term": "",
+      "definition": "Actual source · tutorials · CDDL",
+      "narration": "Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: big · tutorials",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "tutorials · lines 42–55",
+          "language": "cddl",
+          "text": "  coordinate: decimal,     ; exclusive coordinate\n  crc32c: hex-crc32c,      ; cumulative CRC32C\n  parent: hex384,          ; event SHA-384 at M\n  databases: { \"default.turso\": backup-node, \"kernel.turso\": backup-node },\n}\nbackup-node = { id: tstr, revision: tstr, length: uint, sha384: hex384 }\n; docs/glossary/range-manifest.md\nrangemanifest-command = command<\"sts/0/databasin/rangemanifest\", {\n  coordinate: big, envelopes: range-envelopes,\n}>\nrange-envelopes = { * tstr => (command-prefix / null) }  ; keys: positive Lexidecimal\n; docs/glossary/bulk-manifest.md"
+        }
+      ],
+      "links": [
+        {
+          "label": "schemas/pr5-stored.cddl · tutorials",
+          "url": "../../source-text/tutorials/schemas/pr5-stored.cddl.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Complete source rules",
+      "title": "big · 5/5",
+      "term": "",
+      "definition": "Actual source · tutorials · CDDL",
+      "narration": "Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "CDDL: big · tutorials",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "tutorials · lines 56–68",
+          "language": "cddl",
+          "text": "bulkmanifest-command = command<\"sts/0/databasin/bulkmanifest\", {\n  lowest: big, coordinate: big, ends: [+ uint],\n}>\n; docs/turso-state.md\nturso-delta = {\n  version: tstr,\n  logical: { base: bstr / null, header: bstr .size 56, frames: [bstr] },\n  physical: {\n    format: \"sqlite-wal/1\", base: decimal, milestone: decimal,\n    parent: hex384 / null, base_sha384: hex384 / null, segments: [* bstr],\n  },\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "schemas/pr5-stored.cddl · tutorials",
+          "url": "../../source-text/tutorials/schemas/pr5-stored.cddl.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the contract",
+      "title": "Shape checks need the surrounding protocol checks.",
+      "term": "",
+      "definition": "A conforming object can still have the wrong digest, coordinate, or history.",
+      "narration": "The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Schema shape + semantic validation + protocol execution",
+      "takeaway": "No schema excerpt silently replaces the genuine version."
+    }
+  ],
+  "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides.",
+  "output_fps": 10
+}

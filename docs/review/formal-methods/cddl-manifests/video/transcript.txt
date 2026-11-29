@@ -1,0 +1,17 @@
+CDDL: range and bulk manifests
+Locally synthesized narration; archived verification results are identified as archived, not rerun.
+
+1 · Read the actual source
+A schema names the allowed fields and types of a message. The introductory CDDL lesson explains the full notation. Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and bstr means bytes. A question mark makes a field optional; a slash chooses an alternative. Null is an explicit value, not an omitted key. Closed maps reject additional keys.
+
+1 · Read the actual source
+A map entry written star text arrow value permits any number of text-keyed entries of that value type. An array with plus has at least one element; an array listing one bstr requires exactly one. Dot size constrains length, and dot regexp constrains a text spelling. A tag preserves a type distinction such as bigint versus plain integer. A generic definition has named parameters supplied by angle-bracket arguments. These are shape checks; digest correctness and numeric relations still need semantic validation.
+
+2 · Complete source rules
+The bulk manifest names the lowest covered Milestone, the starting coordinate, and one or more cumulative event ends. Unsigned integer type rejects negative ends, but strict increasing order, byte boundaries, and agreement with the actual feed need semantic checks beyond this shape rule.
+
+2 · Complete source rules
+The range manifest records the feed coordinate and a map from encoded envelope end positions to command prefixes or null. Null identifies a margin run, not a missing map entry. The positive Lexidecimal pattern constrains characters but the full key grammar and ordering are additional requirements. A prefix has only the first three tuple elements because the manifest indexes the command rather than copying its query.
+
+3 · Review the contract
+The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships.

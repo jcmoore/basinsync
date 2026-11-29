@@ -1,0 +1,448 @@
+// -*- mode: Bluespec; -*-
+/*
+ * timeline.qnt -- the Basin Timeline: racing server processes, ordered durable
+ * publication through a two-batch pipeline, and restart recovery.
+ *
+ * Written only from the basinsync documentation (docs/).
+ *
+ * Sources (file:line, raw line numbers of the doc files, as `cat -n` prints them):
+ *   BT = docs/basin-timeline.md
+ *   E  = docs/epilogue-protocol.md
+ *   T1 = docs/diy/0zg1/261023-basin-timeline-race/README.md
+ *   BB = docs/basin-backup.md
+ *   T3 = docs/diy/0zg3/261024-basin-backup-recovery/README.md
+ *   ES = docs/glossary/empty-sentinel.md
+ *
+ * ABSTRACTIONS
+ *  - A request is a commit of one Flow at an expected Viewpoint (BT:174-176).
+ *    The fixed request set REQ_FLOW/REQ_VP includes a conflicting duplicate
+ *    (r4 expects f1@0 like r1). Content checks (400/422) happen before queuing
+ *    and are covered by epilogue.qnt; here every queued request is valid.
+ *  - The conditional creation of a DifferentialEvent (BT:140-142) is atomic:
+ *    it succeeds iff the Milestone holds no published event (absent, or a
+ *    trailing empty sentinel replaced with If-Match, ES:17-18). The detailed
+ *    If-None-Match / If-Match / ETag-postcondition dance is epilogue.qnt.
+ *  - Flow state is "next Viewpoint per Flow" (T1:41-42); the materialized
+ *    Turso state is abstracted to that map. Replay counts commits per Flow.
+ *  - A backup anchor at Milestone M stores the materialized map at M
+ *    (BB:53-57, T3:64-69). Backup publication and Flow-marker replication are
+ *    not modelled beyond "an anchor exists at M with the state at M".
+ *  - Status requests and the probe freshness window are not modelled; write
+ *    probes are (BT:186-188).
+ *
+ * STATE VARIABLES
+ *   timeline: int -> Event   S3 objects under the Timeline prefix, by Milestone
+ *                            (BT:117-119). kind "data" = published
+ *                            DifferentialEvent (writer, batch id, commit set);
+ *                            kind "sentinel" = operator-placed trailing empty
+ *                            sentinel (BT:127-128, ES:9-12).
+ *   up: str -> bool          server process running.
+ *   applied: str -> int      highest Milestone whose effects the server has
+ *                            materialized (durable prefix it knows, the value
+ *                            reported as timelines.basin.milestone, E:43-46).
+ *   view: str -> (str -> int) materialized next Viewpoint per Flow at `applied`.
+ *   prepared: str -> Set[Batch]  batches between preparation and
+ *                            acknowledgement, ordered by `id`. durable=false:
+ *                            prepared, not yet durably published (at most
+ *                            two, BT:161). durable=true: published (or
+ *                            all-rejected, publishing nothing, E:39-41) and
+ *                            awaiting acknowledgement in order (BT:168-169).
+ *   queue: str -> Set[str]   admitted requests not yet in a batch (BT:164-165).
+ *   reqStatus: str -> str    per request: "new" | "queued" | "prepared" |
+ *                            "201" | "409" | "503" | "noreply" (crash).
+ *   reqMs: str -> int        Milestone reported with the answer (201: the
+ *                            published batch, E:47; 409/503: server's applied).
+ *   anchors: int -> (str -> int)  Basin backup recovery anchors (BB:101-103).
+ *   nextBatchId: int         global batch id supply (also orders batches).
+ *   lostRaces, ambiguousFails, catchUps, anchorRestarts: int  ghost counters.
+ *
+ * ACTIONS
+ *   submit(s, r)      admit request r to server s's queue; admission holds at
+ *                     most two more full batches (BT:164-165). A client may
+ *                     resubmit after 503 or no reply.
+ *   prepare(s, b)     close a batch from queued requests b (1..BATCH_MAX,
+ *                     BT:161-165) and check each Viewpoint, in request order,
+ *                     against the prefix that includes earlier prepared
+ *                     batches (E:37-38). Requires fewer than two non-durable
+ *                     batches (BT:161). From a drained pipeline it first
+ *                     probes the next Milestone and may prepare only if it is
+ *                     absent (BT:186-188); behind an unpublished batch, no
+ *                     probe (BT:188-189). A batch with no accepted request
+ *                     publishes nothing (E:39-41).
+ *   publish(s)        conditional PUT of the oldest non-durable batch at its
+ *                     Milestone; one PUT at a time, in Milestone order
+ *                     (BT:166-169). Losing the race (Milestone already
+ *                     published): fail unpublished batches and every queued
+ *                     request with 503 `stopped`, keep durable batches'
+ *                     success, exit (BT:189-194, E:59-61).
+ *   publishFail(s, written)  the PUT fails with unknown outcome (E:59-61):
+ *                     the object may or may not exist; the server answers 503
+ *                     for unpublished work and exits.
+ *   ack(s)            answer the oldest batch once it and all predecessors are
+ *                     durable (BT:168-169): 201 for accepted, 409 for rejected
+ *                     (E:38-41).
+ *   catchUp(s)        from a drained pipeline only (BT:185-186), ingest the
+ *                     next published event written by another server.
+ *   crash(s)          the process dies; in-flight requests get no reply.
+ *   restart(s)        recover from the latest backup anchor (or from the
+ *                     beginning) and replay every subsequent event up to the
+ *                     lowest published key, skipping sentinels (BT:119-130,
+ *                     BB:55-57, T3:64-69, BT:193-194).
+ *   backup(s)         a running server records an anchor at its applied
+ *                     Milestone (T3:40-52).
+ *   placeSentinel(m)  operator places an empty sentinel at an absent position
+ *                     past the tail (ES:10-12).
+ */
+module timeline {
+  // ---------------- constants ----------------
+  pure val SERVERS = Set("s1", "s2")
+  pure val FLOWS = Set("f1", "f2")
+  pure val REQ_ORDER = ["r1", "r2", "r3", "r4"]
+  pure val REQS = Set("r1", "r2", "r3", "r4")
+  pure val REQ_FLOW = Map("r1" -> "f1", "r2" -> "f1", "r3" -> "f2", "r4" -> "f1")
+  pure val REQ_VP = Map("r1" -> 0, "r2" -> 1, "r3" -> 0, "r4" -> 0)
+  pure val BATCH_MAX = 2
+  pure val PIPELINE = 2
+  pure val MAX_MS = 4          // >= max possible number of events (3 commits)
+  pure val MILESTONES = 1.to(MAX_MS)
+  pure val NO_ID = 1000000
+
+  type Commit = { req: str, flow: str, vp: int }
+  type Event = { kind: str, batch: int, writer: str, commits: Set[Commit] }
+  type Batch = { id: int, ms: int, commits: Set[Commit], accepted: Set[str], rejected: Set[str], durable: bool }
+
+  pure val ZERO: str -> int = FLOWS.mapBy(f => 0)
+  pure val NO_BATCH: Batch = { id: NO_ID, ms: 0, commits: Set(), accepted: Set(), rejected: Set(), durable: true }
+
+  // ---------------- state ----------------
+  var timeline: int -> Event
+  var up: str -> bool
+  var applied: str -> int
+  var view: str -> (str -> int)
+  var prepared: str -> Set[Batch]
+  var queue: str -> Set[str]
+  var reqStatus: str -> str
+  var reqMs: str -> int
+  var anchors: int -> (str -> int)
+  var nextBatchId: int
+  var lostRaces: int
+  var ambiguousFails: int
+  var catchUps: int
+  var anchorRestarts: int
+
+  // ---------------- helpers ----------------
+  def isData(tl: int -> Event, m: int): bool = tl.keys().contains(m) and tl.get(m).kind == "data"
+  def dataMs(tl: int -> Event): Set[int] = MILESTONES.filter(m => isData(tl, m))
+  def tailOf(tl: int -> Event): int = dataMs(tl).fold(0, (a, m) => if (m > a) m else a)
+  val tlTail: int = tailOf(timeline)
+  def countFlow(cs: Set[Commit], f: str): int = cs.filter(c => c.flow == f).size()
+  def addCommits(v: str -> int, cs: Set[Commit]): str -> int = FLOWS.mapBy(f => v.get(f) + countFlow(cs, f))
+  // Replay events lo..hi on top of `base`.
+  def replay(tl: int -> Event, base: str -> int, lo: int, hi: int): str -> int =
+    FLOWS.mapBy(f => base.get(f) +
+      dataMs(tl).filter(m => m >= lo and m <= hi).fold(0, (acc, m) => acc + countFlow(tl.get(m).commits, f)))
+  val allCommits: Set[Commit] = dataMs(timeline).map(m => timeline.get(m).commits).flatten()
+
+  def nondurable(s: str): Set[Batch] = prepared.get(s).filter(b => not(b.durable))
+  def minBatch(bs: Set[Batch]): Batch = bs.fold(NO_BATCH, (a, b) => if (b.id < a.id) b else a)
+  def drained(s: str): bool = nondurable(s) == Set()
+  def prefixView(s: str): str -> int = nondurable(s).fold(view.get(s), (v, b) => addCommits(v, b.commits))
+  def nextMs(s: str): int = applied.get(s) + nondurable(s).filter(b => b.ms > 0).size() + 1
+  def inBatches(bs: Set[Batch], r: str): bool = bs.exists(b => b.accepted.contains(r) or b.rejected.contains(r))
+
+  // ---------------- init ----------------
+  action init = all {
+    timeline' = Map(),
+    up' = SERVERS.mapBy(s => true),
+    applied' = SERVERS.mapBy(s => 0),
+    view' = SERVERS.mapBy(s => ZERO),
+    prepared' = SERVERS.mapBy(s => Set()),
+    queue' = SERVERS.mapBy(s => Set()),
+    reqStatus' = REQS.mapBy(r => "new"),
+    reqMs' = REQS.mapBy(r => 0),
+    anchors' = Map(),
+    nextBatchId' = 1,
+    lostRaces' = 0,
+    ambiguousFails' = 0,
+    catchUps' = 0,
+    anchorRestarts' = 0,
+  }
+
+  // ---------------- actions ----------------
+  action submit(s: str, r: str): bool = all {
+    up.get(s),
+    reqStatus.get(r).in(Set("new", "503", "noreply")),
+    queue.get(s).size() < PIPELINE * BATCH_MAX,
+    queue' = queue.set(s, queue.get(s).union(Set(r))),
+    reqStatus' = reqStatus.set(r, "queued"),
+    timeline' = timeline, up' = up, applied' = applied, view' = view, prepared' = prepared,
+    reqMs' = reqMs, anchors' = anchors, nextBatchId' = nextBatchId,
+    lostRaces' = lostRaces, ambiguousFails' = ambiguousFails, catchUps' = catchUps,
+    anchorRestarts' = anchorRestarts,
+  }
+
+  action prepare(s: str, b: Set[str]): bool = {
+    val res = REQ_ORDER.foldl({ v: prefixView(s), commits: Set(), acc: Set(), rej: Set() }, (st, r) =>
+      if (not(b.contains(r))) st
+      else if (REQ_VP.get(r) == st.v.get(REQ_FLOW.get(r)))
+        { v: st.v.set(REQ_FLOW.get(r), st.v.get(REQ_FLOW.get(r)) + 1),
+          commits: st.commits.union(Set({ req: r, flow: REQ_FLOW.get(r), vp: REQ_VP.get(r) })),
+          acc: st.acc.union(Set(r)), rej: st.rej }
+      else { v: st.v, commits: st.commits, acc: st.acc, rej: st.rej.union(Set(r)) })
+    val hasCommits = res.acc != Set()
+    val batch: Batch = { id: nextBatchId, ms: if (hasCommits) nextMs(s) else 0, commits: res.commits,
+                         accepted: res.acc, rejected: res.rej, durable: not(hasCommits) }
+    all {
+      up.get(s),
+      b != Set(), b.subseteq(queue.get(s)), b.size() <= BATCH_MAX,
+      nondurable(s).size() < PIPELINE,
+      // Probe the next Milestone before preparing from a drained pipeline.
+      drained(s) implies not(isData(timeline, applied.get(s) + 1)),
+      prepared' = prepared.set(s, prepared.get(s).union(Set(batch))),
+      queue' = queue.set(s, queue.get(s).exclude(b)),
+      reqStatus' = REQS.mapBy(r => if (b.contains(r)) "prepared" else reqStatus.get(r)),
+      nextBatchId' = nextBatchId + 1,
+      timeline' = timeline, up' = up, applied' = applied, view' = view,
+      reqMs' = reqMs, anchors' = anchors,
+      lostRaces' = lostRaces, ambiguousFails' = ambiguousFails, catchUps' = catchUps,
+      anchorRestarts' = anchorRestarts,
+    }
+  }
+
+  // Stop server s: durable batches with only durable predecessors keep their
+  // outcome; everything else (unpublished batches, their 409s, queued
+  // requests) gets 503 `stopped` (BT:189-194).
+  action stopServer(s: str, tl2: int -> Event): bool = {
+    val firstNd = minBatch(nondurable(s)).id
+    val settled = prepared.get(s).filter(b => b.durable and b.id < firstNd)
+    val unsettled = prepared.get(s).exclude(settled)
+    all {
+      timeline' = tl2,
+      reqStatus' = REQS.mapBy(r =>
+        if (queue.get(s).contains(r)) "503"
+        else if (settled.exists(b => b.accepted.contains(r))) "201"
+        else if (settled.exists(b => b.rejected.contains(r))) "409"
+        else if (inBatches(unsettled, r)) "503"
+        else reqStatus.get(r)),
+      reqMs' = REQS.mapBy(r =>
+        if (settled.exists(b => b.accepted.contains(r))) settled.filter(b => b.accepted.contains(r)).fold(0, (a, b) => b.ms)
+        else if (queue.get(s).contains(r) or inBatches(prepared.get(s), r)) applied.get(s)
+        else reqMs.get(r)),
+      up' = up.set(s, false),
+      prepared' = prepared.set(s, Set()),
+      queue' = queue.set(s, Set()),
+      applied' = applied, view' = view, anchors' = anchors, nextBatchId' = nextBatchId,
+      catchUps' = catchUps, anchorRestarts' = anchorRestarts,
+    }
+  }
+
+  action publish(s: str): bool = {
+    val b = minBatch(nondurable(s))
+    all {
+      up.get(s),
+      not(drained(s)),
+      if (not(isData(timeline, b.ms))) all {
+        timeline' = timeline.put(b.ms, { kind: "data", batch: b.id, writer: s, commits: b.commits }),
+        prepared' = prepared.set(s, prepared.get(s).exclude(Set(b)).union(Set({ ...b, durable: true }))),
+        applied' = applied.set(s, b.ms),
+        view' = view.set(s, addCommits(view.get(s), b.commits)),
+        up' = up, queue' = queue, reqStatus' = reqStatus, reqMs' = reqMs, anchors' = anchors,
+        nextBatchId' = nextBatchId, lostRaces' = lostRaces, ambiguousFails' = ambiguousFails,
+        catchUps' = catchUps, anchorRestarts' = anchorRestarts,
+      } else all {
+        stopServer(s, timeline),
+        lostRaces' = lostRaces + 1, ambiguousFails' = ambiguousFails,
+      },
+    }
+  }
+
+  action publishFail(s: str, written: bool): bool = {
+    val b = minBatch(nondurable(s))
+    all {
+      up.get(s),
+      not(drained(s)),
+      stopServer(s, if (written and not(isData(timeline, b.ms)))
+                      timeline.put(b.ms, { kind: "data", batch: b.id, writer: s, commits: b.commits })
+                    else timeline),
+      lostRaces' = lostRaces, ambiguousFails' = ambiguousFails + 1,
+    }
+  }
+
+  action ack(s: str): bool = {
+    val h = minBatch(prepared.get(s))
+    all {
+      up.get(s),
+      prepared.get(s) != Set(),
+      h.durable,
+      reqStatus' = REQS.mapBy(r =>
+        if (h.accepted.contains(r)) "201" else if (h.rejected.contains(r)) "409" else reqStatus.get(r)),
+      reqMs' = REQS.mapBy(r =>
+        if (h.accepted.contains(r)) h.ms else if (h.rejected.contains(r)) applied.get(s) else reqMs.get(r)),
+      prepared' = prepared.set(s, prepared.get(s).exclude(Set(h))),
+      timeline' = timeline, up' = up, applied' = applied, view' = view, queue' = queue,
+      anchors' = anchors, nextBatchId' = nextBatchId, lostRaces' = lostRaces,
+      ambiguousFails' = ambiguousFails, catchUps' = catchUps, anchorRestarts' = anchorRestarts,
+    }
+  }
+
+  action catchUp(s: str): bool = {
+    val m = applied.get(s) + 1
+    all {
+      up.get(s),
+      drained(s),
+      isData(timeline, m),
+      applied' = applied.set(s, m),
+      view' = view.set(s, addCommits(view.get(s), timeline.get(m).commits)),
+      catchUps' = catchUps + 1,
+      timeline' = timeline, up' = up, prepared' = prepared, queue' = queue,
+      reqStatus' = reqStatus, reqMs' = reqMs, anchors' = anchors, nextBatchId' = nextBatchId,
+      lostRaces' = lostRaces, ambiguousFails' = ambiguousFails, anchorRestarts' = anchorRestarts,
+    }
+  }
+
+  action crash(s: str): bool = all {
+    up.get(s),
+    up' = up.set(s, false),
+    reqStatus' = REQS.mapBy(r =>
+      if (queue.get(s).contains(r) or inBatches(prepared.get(s), r)) "noreply" else reqStatus.get(r)),
+    prepared' = prepared.set(s, Set()),
+    queue' = queue.set(s, Set()),
+    timeline' = timeline, applied' = applied, view' = view, reqMs' = reqMs,
+    anchors' = anchors, nextBatchId' = nextBatchId, lostRaces' = lostRaces,
+    ambiguousFails' = ambiguousFails, catchUps' = catchUps, anchorRestarts' = anchorRestarts,
+  }
+
+  action restart(s: str): bool = {
+    val m0 = anchors.keys().fold(0, (a, m) => if (m > a) m else a)
+    val base = if (m0 > 0) anchors.get(m0) else ZERO
+    all {
+      not(up.get(s)),
+      up' = up.set(s, true),
+      applied' = applied.set(s, tlTail),
+      view' = view.set(s, replay(timeline, base, m0 + 1, tlTail)),
+      anchorRestarts' = if (m0 > 0) anchorRestarts + 1 else anchorRestarts,
+      prepared' = prepared, queue' = queue,
+      timeline' = timeline, reqStatus' = reqStatus, reqMs' = reqMs,
+      anchors' = anchors, nextBatchId' = nextBatchId, lostRaces' = lostRaces,
+      ambiguousFails' = ambiguousFails, catchUps' = catchUps,
+    }
+  }
+
+  action backup(s: str): bool = all {
+    up.get(s),
+    applied.get(s) > 0,
+    not(anchors.keys().contains(applied.get(s))),
+    anchors' = anchors.put(applied.get(s), view.get(s)),
+    timeline' = timeline, up' = up, applied' = applied, view' = view, prepared' = prepared,
+    queue' = queue, reqStatus' = reqStatus, reqMs' = reqMs, nextBatchId' = nextBatchId,
+    lostRaces' = lostRaces, ambiguousFails' = ambiguousFails, catchUps' = catchUps,
+    anchorRestarts' = anchorRestarts,
+  }
+
+  action placeSentinel(m: int): bool = all {
+    not(timeline.keys().contains(m)),
+    m > tlTail,
+    timeline' = timeline.put(m, { kind: "sentinel", batch: 0, writer: "", commits: Set() }),
+    up' = up, applied' = applied, view' = view, prepared' = prepared,
+    queue' = queue, reqStatus' = reqStatus, reqMs' = reqMs, anchors' = anchors,
+    nextBatchId' = nextBatchId, lostRaces' = lostRaces, ambiguousFails' = ambiguousFails,
+    catchUps' = catchUps, anchorRestarts' = anchorRestarts,
+  }
+
+  action step = any {
+    nondet s = SERVERS.oneOf()
+    nondet r = REQS.oneOf()
+    submit(s, r),
+    nondet s = SERVERS.oneOf()
+    nondet b = REQS.powerset().oneOf()
+    prepare(s, b),
+    nondet s = SERVERS.oneOf()
+    publish(s),
+    nondet s = SERVERS.oneOf()
+    nondet written = Set(true, false).oneOf()
+    publishFail(s, written),
+    nondet s = SERVERS.oneOf()
+    ack(s),
+    nondet s = SERVERS.oneOf()
+    catchUp(s),
+    nondet s = SERVERS.oneOf()
+    crash(s),
+    nondet s = SERVERS.oneOf()
+    restart(s),
+    nondet s = SERVERS.oneOf()
+    backup(s),
+    nondet m = MILESTONES.oneOf()
+    placeSentinel(m),
+  }
+
+  // ---------------- invariants ----------------
+  // At most two batches between preparation and durable publication.
+  val inv_pipelineBound: bool = SERVERS.forall(s => nondurable(s).size() <= PIPELINE)
+
+  // Milestones start at one and are gapless; sentinels only past the tlTail.
+  val inv_milestonesGapless: bool =
+    dataMs(timeline).forall(m => MILESTONES.forall(k => k <= m implies isData(timeline, k))) and
+    timeline.keys().forall(m => timeline.get(m).kind == "sentinel" implies m > tlTail)
+
+  // Each Flow's Viewpoints in the Timeline are exactly 0..n-1, no duplicates,
+  // and increase with Milestone order.
+  val inv_flowViewpointsGapless: bool = FLOWS.forall(f => {
+    val cs = allCommits.filter(c => c.flow == f)
+    // distinct Viewpoints all below |cs| <=> exactly 0..|cs|-1
+    cs.forall(c => c.vp >= 0 and c.vp < cs.size()) and cs.forall(c => cs.forall(d => c.vp == d.vp implies c == d))
+  }) and dataMs(timeline).forall(m => dataMs(timeline).forall(n =>
+    m < n implies timeline.get(m).commits.forall(c => timeline.get(n).commits.forall(d =>
+      c.flow == d.flow implies c.vp < d.vp))))
+
+  // A request is committed at most once (retries after 503 cannot duplicate).
+  val inv_requestCommittedOnce: bool = REQS.forall(r => allCommits.filter(c => c.req == r).size() <= 1)
+
+  // Every acknowledged success is in the durable Timeline at its reported
+  // Milestone (never lost, including across restarts).
+  val inv_ackedDurable: bool = REQS.forall(r => reqStatus.get(r) == "201" implies
+    (isData(timeline, reqMs.get(r)) and
+     timeline.get(reqMs.get(r)).commits.contains({ req: r, flow: REQ_FLOW.get(r), vp: REQ_VP.get(r) })))
+
+  // Replies only report durable prefixes.
+  val inv_answeredMilestoneDurable: bool = REQS.forall(r =>
+    reqStatus.get(r).in(Set("201", "409", "503")) implies reqMs.get(r) <= tlTail)
+
+  // A batch marked durable by a running server is the event it published
+  // (no overwrite, no ack before durability).
+  val inv_durableBatchesPublished: bool = SERVERS.forall(s => up.get(s) implies
+    prepared.get(s).forall(b => (b.durable and b.ms > 0) implies
+      (isData(timeline, b.ms) and timeline.get(b.ms).batch == b.id)))
+
+  // A running server's materialized state is the replay of the Timeline
+  // prefix it reports.
+  val inv_viewIsReplay: bool = SERVERS.forall(s => up.get(s) implies
+    (applied.get(s) <= tlTail and view.get(s) == replay(timeline, ZERO, 1, applied.get(s))))
+
+  // The next PUT always targets the Milestone right after the applied prefix.
+  val inv_publishAtNext: bool = SERVERS.forall(s => (up.get(s) and not(drained(s))) implies
+    minBatch(nondurable(s)).ms == applied.get(s) + 1)
+
+  // Recovery anchors hold exactly the replayed state at their Milestone.
+  val inv_anchorsAreReplay: bool = anchors.keys().forall(m =>
+    m <= tlTail and anchors.get(m) == replay(timeline, ZERO, 1, m))
+
+  val inv_all: bool = and {
+    inv_pipelineBound, inv_milestonesGapless, inv_flowViewpointsGapless,
+    inv_requestCommittedOnce, inv_ackedDurable, inv_answeredMilestoneDurable,
+    inv_durableBatchesPublished, inv_viewIsReplay, inv_publishAtNext, inv_anchorsAreReplay,
+  }
+
+  // ---------------- witnesses (expected to be VIOLATED) ----------------
+  val witness_raceLost: bool = lostRaces == 0
+  val witness_twoInFlight: bool = SERVERS.forall(s => nondurable(s).size() < 2)
+  val witness_caughtUp: bool = catchUps == 0
+  val witness_restartFromAnchor: bool = anchorRestarts == 0
+  val witness_conflict409: bool = REQS.forall(r => reqStatus.get(r) != "409")
+  val witness_batchOfTwo: bool = dataMs(timeline).forall(m => timeline.get(m).commits.size() < 2)
+  // A 503 (unknown outcome) whose commit was in fact published.
+  val witness_ambiguousCommitted: bool = not(REQS.exists(r =>
+    reqStatus.get(r).in(Set("503", "noreply")) and allCommits.exists(c => c.req == r)))
+  val witness_twoWriters: bool = not(dataMs(timeline).exists(m => dataMs(timeline).exists(n =>
+    timeline.get(m).writer != timeline.get(n).writer)))
+  val witness_allFlowsAcked: bool = not(FLOWS.forall(f => REQS.exists(r => REQ_FLOW.get(r) == f and reqStatus.get(r) == "201")))
+}

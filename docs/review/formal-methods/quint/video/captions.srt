@@ -505,3 +505,81 @@ Finally inspect the adapter.
 00:09:44,312 --> 00:09:52,345
 Together, CDDL, Kani, Quint, and integration tests answer different questions about the same
 system.
+
+120
+00:09:54,000 --> 00:09:57,487
+This is the complete runnable teaching model used earlier.
+
+121
+00:09:57,667 --> 00:10:04,859
+Publish requires an empty owner, ack requires the same owner, and durable quantifies over
+every acknowledged
+
+122
+00:10:05,039 --> 00:10:05,834
+writer.
+
+123
+00:10:06,014 --> 00:10:09,443
+The deliberately bad acknowledgment drops the owner guard.
+
+124
+00:10:09,623 --> 00:10:15,153
+The two run tests exercise the successful path and the expected mutation failure.
+
+125
+00:10:15,333 --> 00:10:22,572
+The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery
+machinery.
+
+126
+00:10:24,200 --> 00:10:26,260
+Continue the same definition.
+
+127
+00:10:26,440 --> 00:10:30,088
+The next-state assignments here update owner, acked.
+
+128
+00:10:30,268 --> 00:10:36,752
+A prime means the value after this step; an assignment back to the unprimed name preserves
+that part of
+
+129
+00:10:36,932 --> 00:10:37,784
+state.
+
+130
+00:10:37,964 --> 00:10:42,009
+Follow these assignments together with the guard on the preceding slide.
+
+131
+00:10:42,189 --> 00:10:49,428
+The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery
+machinery.
+
+132
+00:10:51,100 --> 00:10:53,160
+Continue the same definition.
+
+133
+00:10:53,340 --> 00:10:56,988
+The next-state assignments here update owner, acked.
+
+134
+00:10:57,168 --> 00:11:03,652
+A prime means the value after this step; an assignment back to the unprimed name preserves
+that part of
+
+135
+00:11:03,832 --> 00:11:04,684
+state.
+
+136
+00:11:04,864 --> 00:11:08,909
+Follow these assignments together with the guard on the preceding slide.
+
+137
+00:11:09,089 --> 00:11:16,328
+The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery
+machinery.

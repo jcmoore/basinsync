@@ -1,0 +1,835 @@
+{
+  "id": "kani-integrity",
+  "title": "Kani: checksums, digests, and Flow identifiers",
+  "description": "CRC32C equivalence, SHA-384 representations, and Flow normalization harnesses.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Ava (Premium)",
+  "words_per_minute": 150,
+  "narration_type": "Locally synthesized narration; archived verification results are identified as archived, not rerun.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync",
+      "pr": 5,
+      "head": "a1c5027e2eb99673053595cd0efc13b3f12f9bb2"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261124-claude-r6",
+      "head": "936affd1ed6c616cc0124fc124500d9c186e3756"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261123-claude-codec1",
+      "head": "470717377de796dc81c185ef45e5f7bb3827f998"
+    }
+  ],
+  "scope": [
+    "Teaching excerpts are labeled separately from upstream definitions.",
+    "The miniature Quint model omits sentinels, ETags, retries, crashes, and compaction.",
+    "Archived Kani and Apalache reports are not new proof runs in this PR."
+  ],
+  "prerequisites": [
+    "kani"
+  ],
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "A proof harness checks a precise codec property.",
+      "term": "Harness · symbolic · assume · assert",
+      "definition": "Symbolic input means every value allowed by its type and assumptions.",
+      "narration": "Kani turns a small Rust program, called a proof harness, into a question about every allowed input. An assumption restricts which inputs count. An assertion states what must then hold. A bound limits input size or loop expansion. This video walks through the actual harnesses for one group of basinsync codecs. The introductory Kani lesson explains the solver and counterexamples.",
+      "items": [
+        [
+          "Input",
+          "All allowed bit patterns"
+        ],
+        [
+          "Work",
+          "Actual Rust codec"
+        ],
+        [
+          "Claim",
+          "assert! must hold"
+        ]
+      ],
+      "call": "kani::any() → kani::assume(...) → codec → assert!(...)",
+      "takeaway": "Every harness is a separate claim, with its own scope."
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "Read Rust notation before the first harness.",
+      "term": "",
+      "definition": "u8 is one byte; u64 and i128 are fixed-width unsigned and signed integers.",
+      "narration": "Square brackets describe arrays or slices. An array such as u eight semicolon eight has room for eight bytes. A slice up to len uses only the selected prefix. Ok means a successful result; if let Ok checks only successful decodings. Unwrap requires success and panics otherwise. A generic constant N chooses a fixed buffer bound. The unwind annotation limits loop expansion, and incomplete unwinding does not establish the claim. Bitwise operators inspect or complement encoded bits. Mem forget deliberately skips destruction of a temporary value; any skipped destructor is outside that harness claim. Allocation-free cores avoid heap allocation, so their wrapper behavior needs separate review.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Teaching notation only; actual harnesses follow.",
+      "takeaway": "Accepted-input canonicality is conditional on a successful decode.",
+      "code": [
+        {
+          "label": "Notation key",
+          "language": "rust",
+          "text": "let b: [u8; 8] = kani::any();\nlet len: usize = kani::any();\nkani::assume(len <= 8);\nlet input = &b[..len];\nif let Ok(value) = decode(input) {\n    assert!(encode(value) == input);\n}"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Read the actual source",
+      "title": "A checksum property is not a cryptographic proof.",
+      "term": "",
+      "definition": "CRC32C detects accidental changes; SHA-384 is the digest used for byte identity.",
+      "narration": "An incremental checksum processes a prefix and then a suffix, and should agree with processing their concatenation. A table implementation can be compared with a simple bitwise definition. Digest-to-hex proofs check representation, not collision resistance. A single known SHA vector checks a concrete output, not every message. Normalizing a Flow identifier means producing the permitted lowercase spelling without changing its identity.",
+      "items": [
+        [
+          "CRC32C",
+          "incremental consistency"
+        ],
+        [
+          "SHA-384",
+          "digest / hex representation"
+        ],
+        [
+          "Flow ID",
+          "lowercase normalization"
+        ]
+      ],
+      "call": "Read the highlighted source with its basinsync operation.",
+      "takeaway": "The claim is limited to the displayed definitions and assumptions."
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "crc32c_incremental · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 7.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc32c_incremental · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 345–356",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(7)]\nfn crc32c_incremental() {\n    let mut ab = [0u8; 3];\n    let mut bb = [0u8; 3];\n    let a = any_bytes(&mut ab);\n    let b = any_bytes(&mut bb);\n    let mut cat = [0u8; 6];\n    cat[..a.len()].copy_from_slice(a);\n    cat[a.len()..a.len() + b.len()].copy_from_slice(b);\n    let whole = &cat[..a.len() + b.len()];\n    assert_eq!(crc32c::append(crc32c::append(0, a), b), crc32c::checksum(whole));"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L345"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "crc32c_incremental · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Continue the same source definition. The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 7. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc32c_incremental · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 357–357",
+          "language": "rust",
+          "text": "}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L357"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "crc32c_hex_roundtrip",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. The checksum of concatenated bytes must match incremental processing. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc32c_hex_roundtrip · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 359–366",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn crc32c_hex_roundtrip() {\n    let x: u32 = kani::any();\n    let h = crc32c::to_hex(x);\n    assert_eq!(h.len(), 8);\n    assert_eq!(crc32c::from_hex(&h), Some(x));\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L359"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "crc32c_hex_canonical",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. The checksum of concatenated bytes must match incremental processing. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc32c_hex_canonical · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 368–376",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn crc32c_hex_canonical() {\n    let mut b = [0u8; 8];\n    let s = any_ascii(&mut b);\n    if let Some(x) = crc32c::from_hex(s) {\n        assert_eq!(crc32c::to_hex(x), s);\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L368"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "sha384_hex_roundtrip",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 50.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: sha384_hex_roundtrip · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 380–386",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(50)]\nfn sha384_hex_roundtrip() {\n    let d: [u8; 48] = kani::any();\n    let h = sha384::to_hex(&d);\n    assert_eq!(sha384::from_hex(&h), Some(d));\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L380"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "sha384_hex_canonical · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: sha384_hex_canonical · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 391–402",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn sha384_hex_canonical() {\n    let b: [u8; 8] = kani::any();\n    let len: usize = kani::any();\n    kani::assume(len <= 8);\n    let mut out = [0u8; 4];\n    if sha384::decode_hex_into(&b[..len], &mut out) {\n        assert!(len == 8);\n        let h = sha384::to_hex(&out);\n        assert!(h.as_bytes() == &b[..]);\n    }"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L391"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-core",
+      "title": "sha384_hex_canonical · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-core · Kani",
+      "narration": "Continue the same source definition. Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: sha384_hex_canonical · 261121-claude-core",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 403–403",
+          "language": "rust",
+          "text": "}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/crates/codec/src/proofs.rs#L403"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261121-claude-r2",
+      "title": "crc32c_incremental",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Kani",
+      "narration": "The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc32c_incremental · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 249–256",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn crc32c_incremental() {\n    let a: [u8; 2] = kani::any();\n    let b: [u8; 2] = kani::any();\n    let ab = [a[0], a[1], b[0], b[1]];\n    assert!(crc32c::append(crc32c::checksum(&a), &b) == crc32c::checksum(&ab));\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/basinsync-codec/src/proofs.rs · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/crates/basinsync-codec/src/proofs.rs#L249"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "crc_table_matches_bitwise",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "The checksum of concatenated bytes must match incremental processing. The table-driven implementation is also compared with the bitwise reference for the shown seeds and messages. This harness sets the loop-expansion limit to 9.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc_table_matches_bitwise · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 303–309",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(9)]\nfn crc_table_matches_bitwise() {\n    let (arr, len) = any_slice!(4);\n    let seed: u32 = kani::any();\n    assert_eq!(crc32c::update(seed, &arr[..len]), crc32c::update_bitwise(seed, &arr[..len]));\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L303"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "crc_incremental",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 5.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc_incremental · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 311–320",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(5)]\nfn crc_incremental() {\n    let (a, la) = any_slice!(2);\n    let (b, lb) = any_slice!(2);\n    let mut whole = [0u8; 4];\n    whole[..la].copy_from_slice(&a[..la]);\n    whole[la..la + lb].copy_from_slice(&b[..lb]);\n    assert_eq!(crc32c::update(crc32c::update(0, &a[..la]), &b[..lb]), crc32c::update(0, &whole[..la +\n    lb]));\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L311"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "crc_hex8_parse",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "The checksum of concatenated bytes must match incremental processing. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc_hex8_parse · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 322–329",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn crc_hex8_parse() {\n    let s: [u8; 8] = kani::any();\n    if let Ok(v) = crc32c::parse_hex8_bytes(&s) {\n        assert!(crc32c::hex8(v).as_bytes() == s);\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L322"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "sha_hex_parse_canonical",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: sha_hex_parse_canonical · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 335–345",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn sha_hex_parse_canonical() {\n    let s: [u8; 8] = kani::any();\n    let mut d = [0u8; 4];\n    if sha384::decode_hex_into(&s, &mut d).is_ok() {\n        let mut again = [0u8; 8];\n        sha384::encode_hex_into(&d, &mut again);\n        assert!(again == s);\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L335"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "sha_hex_roundtrip",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: sha_hex_roundtrip · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 347–356",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn sha_hex_roundtrip() {\n    let d: [u8; 4] = kani::any();\n    let mut s = [0u8; 8];\n    sha384::encode_hex_into(&d, &mut s);\n    let mut back = [0u8; 4];\n    assert!(sha384::decode_hex_into(&s, &mut back).is_ok());\n    assert!(back == d);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L347"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "sha_hex_rejects_wrong_length",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Hexadecimal uses two text digits per byte. The assertions check the permitted length and canonical spelling, rather than a hash security property. This harness sets the loop-expansion limit to 3.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: sha_hex_rejects_wrong_length · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 358–363",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(3)]\nfn sha_hex_rejects_wrong_length() {\n    let (arr, len) = any_slice!(2);\n    assert!(sha384::parse_hex_bytes(&arr[..len]).is_err());\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L358"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flow_id_normalize · 1/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Accepted Flow identifiers keep their length, become lowercase, and normalize idempotently: normalizing twice changes nothing further. This harness sets the loop-expansion limit to 7.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flow_id_normalize · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 367–378",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(7)]\nfn flow_id_normalize() {\n    let (arr, len) = any_slice!(5);\n    let s = &arr[..len];\n    match ids::normalize_flow_id_bytes(s) {\n        Ok(n) => {\n            assert_eq!(n.len(), len);\n            assert!(n.iter().all(|c| matches!(c, b'a'..=b'z' | b'0'..=b'9' | b'.' | b'_' | b'-')));\n            assert_eq!(ids::normalize_flow_id_bytes(&n), Ok(n.clone()));\n        }\n        Err(_) => {"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L367"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261122-claude-r3",
+      "title": "flow_id_normalize · 2/2",
+      "term": "",
+      "definition": "Actual source · 261122-claude-r3 · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flow_id_normalize · 261122-claude-r3",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261122-claude-r3 · lines 379–387",
+          "language": "rust",
+          "text": "            assert!(\n                len == 0\n                    || s == b\".\"\n                    || s == b\"..\"\n                    || s.iter().any(|c| !matches!(c, b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' |\n    b'_' | b'-'))\n            );\n        }\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261122-claude-r3",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/06ea84b6a56f1565088d950e47b9a0852c7b0ef5/crates/codec/src/kani_proofs.rs#L379"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "flow_normalize · 1/2",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "Accepted Flow identifiers keep their length, become lowercase, and normalize idempotently: normalizing twice changes nothing further. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flow_normalize · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 289–300",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn flow_normalize() {\n    let (b, len) = any_bytes::<8>();\n    let mut out = [0u8; 8];\n    if let Ok(n) = keys::normalize_flow_id_into(&b[..len], &mut out) {\n        assert!(n == len && n >= 1);\n        let mut i = 0;\n        while i < n {\n            assert!(keys::is_flow_id_byte(out[i]) && !out[i].is_ascii_uppercase());\n            assert!(out[i] == b[i].to_ascii_lowercase());\n            i += 1;"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L289"
+        },
+        {
+          "label": "pr5 · scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs#L289"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "flow_normalize · 2/2",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: flow_normalize · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 301–306",
+          "language": "rust",
+          "text": "        }\n        let mut again = [0u8; 8];\n        let m = keys::normalize_flow_id_into(&out[..n], &mut again).unwrap();\n        assert!(m == n && again[..m] == out[..n]);\n    }\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L301"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "crc32c_table_matches_bitwise",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "The checksum of concatenated bytes must match incremental processing. The table-driven implementation is also compared with the bitwise reference for the shown seeds and messages. This harness sets the loop-expansion limit to 10.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc32c_table_matches_bitwise · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 312–322",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(10)]\nfn crc32c_table_matches_bitwise() {\n    let (b, len) = any_bytes::<4>();\n    let seed: u32 = kani::any();\n    let split: usize = kani::any();\n    kani::assume(split <= len);\n    let d = &b[..len];\n    assert!(crc32c::append(seed, d) == crc32c::append_bitwise(seed, d));\n    assert!(crc32c::append(crc32c::append(seed, &d[..split]), &d[split..]) == crc32c::append(seed, d));\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L312"
+        },
+        {
+          "label": "pr5 · scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs",
+          "url": "https://github.com/memoremix-ing/basinsync/blob/a1c5027e2eb99673053595cd0efc13b3f12f9bb2/scripts/cleanroom/kit/codec/crates/codec/src/kani_proofs.rs#L312"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-codec1",
+      "title": "sha384_abc_and_no_panic",
+      "term": "",
+      "definition": "Actual source · 261123-claude-codec1 · Kani",
+      "narration": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This checks selected bytes of the known abc digest and absence of panic for one symbolic byte. It is a narrow concrete-vector claim; this harness was later removed when SHA moved out of the imported kit. This harness sets the loop-expansion limit to 129.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: sha384_abc_and_no_panic · 261123-claude-codec1",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-codec1 · lines 327–334",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(129)]\nfn sha384_abc_and_no_panic() {\n    let d = sha384::digest(b\"abc\");\n    assert!(d[0] == 0xcb && d[1] == 0x00 && d[47] == 0xa7);\n    let x: u8 = kani::any();\n    let _ = sha384::digest(&[x]);\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/kani_proofs.rs · 261123-claude-codec1",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs#L327"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · 261123-claude-r4",
+      "title": "crc32c_incremental",
+      "term": "",
+      "definition": "Actual source · 261123-claude-r4 · Kani",
+      "narration": "The checksum of concatenated bytes must match incremental processing. This harness sets the loop-expansion limit to 6.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Kani: crc32c_incremental · 261123-claude-r4",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261123-claude-r4 · lines 145–154",
+          "language": "rust",
+          "text": "#[kani::proof]\n#[kani::unwind(6)]\nfn crc32c_incremental() {\n    let a: [u8; 2] = kani::any();\n    let b: [u8; 2] = kani::any();\n    let mut ab = Vec::new();\n    ab.extend_from_slice(&a);\n    ab.extend_from_slice(&b);\n    assert!(crc32c::append(crc32c::checksum(&a), &b) == crc32c::checksum(&ab));\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "crates/codec/src/proofs.rs · 261123-claude-r4",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/95e976dfe424225c44ecf4f3126a429a1fc2a6e4/crates/codec/src/proofs.rs#L145"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Evidence and review",
+      "title": "Read the evidence beside the harness you just saw.",
+      "term": "",
+      "definition": "A harness is a proposed claim; a successful, complete run supplies evidence for it.",
+      "narration": "The coverage index links every harness to its exact branch and slides. Bounds and implementations differ across rebuilds, so similar names do not transfer a proof between branches. Archived run reports are historical evidence only. This update does not rerun Kani. Check the reported tool version, result, unwind completion, and timeout for the specific harness you intend to rely on.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Source + assumptions + bounds + complete tool result",
+      "takeaway": "No new Kani proof run is claimed."
+    }
+  ],
+  "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides.",
+  "output_fps": 10
+}

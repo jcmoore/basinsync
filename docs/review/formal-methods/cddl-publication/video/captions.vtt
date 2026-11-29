@@ -1,0 +1,265 @@
+WEBVTT
+
+00:00:00.800 --> 00:00:04.287 line:2% position:50% align:center
+A schema names the allowed fields and types of a message.
+
+00:00:04.467 --> 00:00:08.815 line:2% position:50% align:center
+The introductory CDDL lesson explains the full notation.
+
+00:00:08.995 --> 00:00:18.496 line:2% position:50% align:center
+Here, curly braces mean a map, square brackets mean an ordered array, tstr means text, and
+bstr means bytes.
+
+00:00:18.676 --> 00:00:23.244 line:2% position:50% align:center
+A question mark makes a field optional; a slash chooses an alternative.
+
+00:00:23.424 --> 00:00:26.998 line:2% position:50% align:center
+Null is an explicit value, not an omitted key.
+
+00:00:27.178 --> 00:00:29.780 line:2% position:50% align:center
+Closed maps reject additional keys.
+
+00:00:31.400 --> 00:00:38.197 line:2% position:50% align:center
+A map entry written star text arrow value permits any number of text-keyed entries of that
+value type.
+
+00:00:38.377 --> 00:00:45.046 line:2% position:50% align:center
+An array with plus has at least one element; an array listing one bstr requires exactly one.
+
+00:00:45.226 --> 00:00:50.080 line:2% position:50% align:center
+Dot size constrains length, and dot regexp constrains a text spelling.
+
+00:00:50.260 --> 00:00:54.653 line:2% position:50% align:center
+A tag preserves a type distinction such as bigint versus plain integer.
+
+00:00:54.833 --> 00:01:00.016 line:2% position:50% align:center
+A generic definition has named parameters supplied by angle-bracket arguments.
+
+00:01:00.196 --> 00:01:06.445 line:2% position:50% align:center
+These are shape checks; digest correctness and numeric relations still need semantic
+validation.
+
+00:01:08.100 --> 00:01:17.602 line:2% position:50% align:center
+A Basin root identifies the Turso version, covered Milestone, exclusive coordinate,
+cumulative CRC32C,
+
+00:01:17.782 --> 00:01:21.886 line:2% position:50% align:center
+parent event digest, and the two database backup nodes.
+
+00:01:22.066 --> 00:01:26.557 line:2% position:50% align:center
+Each node records its id, revision, length, and digest.
+
+00:01:26.737 --> 00:01:32.847 line:2% position:50% align:center
+A root schema checks these fields, while consistency between them remains a semantic
+obligation.
+
+00:01:34.500 --> 00:01:38.497 line:2% position:50% align:center
+Commitkernel is how a backup root is published into the Timeline.
+
+00:01:38.677 --> 00:01:47.105 line:2% position:50% align:center
+Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the
+exact root blob
+
+00:01:47.285 --> 00:01:48.112 line:2% position:50% align:center
+bytes.
+
+00:01:48.292 --> 00:01:55.181 line:2% position:50% align:center
+Re-encoding a nested map can change bytes even when values are equal; preserving the
+original blob makes
+
+00:01:55.361 --> 00:01:57.711 line:2% position:50% align:center
+digest identity explicit.
+
+00:01:59.400 --> 00:02:03.746 line:2% position:50% align:center
+Commitflow maps normalized Flow names to full commit markers.
+
+00:02:03.926 --> 00:02:12.198 line:2% position:50% align:center
+Each marker carries a decimal Viewpoint, hexadecimal digest, raw blob bytes, context map,
+and edge list.
+
+00:02:12.378 --> 00:02:16.143 line:2% position:50% align:center
+The star on context and edges permits empty collections.
+
+00:02:16.323 --> 00:02:23.187 line:2% position:50% align:center
+These are stored marker fields; the client request can use different typed values and
+multipart framing.
+
+00:02:24.800 --> 00:02:31.189 line:2% position:50% align:center
+The command tuple starts with a well-known species symbol, the fixed host, a path, and a
+query.
+
+00:02:31.369 --> 00:02:33.484 line:2% position:50% align:center
+The path chooses the command rule.
+
+00:02:33.664 --> 00:02:40.706 line:2% position:50% align:center
+Tags two and three distinguish bigints; tag three represents negative values using minus one
+minus the
+
+00:02:40.886 --> 00:02:42.516 line:2% position:50% align:center
+encoded magnitude.
+
+00:02:42.696 --> 00:02:49.826 line:2% position:50% align:center
+Decimal and hexadecimal patterns bound spelling; canonical key and numeric rules still apply
+separately.
+
+00:02:51.500 --> 00:02:55.497 line:2% position:50% align:center
+Commitkernel is how a backup root is published into the Timeline.
+
+00:02:55.677 --> 00:03:04.105 line:2% position:50% align:center
+Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the
+exact root blob
+
+00:03:04.285 --> 00:03:05.112 line:2% position:50% align:center
+bytes.
+
+00:03:05.292 --> 00:03:12.181 line:2% position:50% align:center
+Re-encoding a nested map can change bytes even when values are equal; preserving the
+original blob makes
+
+00:03:12.361 --> 00:03:14.711 line:2% position:50% align:center
+digest identity explicit.
+
+00:03:16.400 --> 00:03:21.931 line:2% position:50% align:center
+This deliberately small teaching schema introduces a saved marker one field at a time.
+
+00:03:22.111 --> 00:03:26.621 line:2% position:50% align:center
+It omits production fields and is not the authoritative stored-message rule.
+
+00:03:26.801 --> 00:03:30.916 line:2% position:50% align:center
+Work up to the complete commit-marker shown in the publication lesson.
+
+00:03:32.600 --> 00:03:38.304 line:2% position:50% align:center
+This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule.
+
+00:03:38.484 --> 00:03:44.816 line:2% position:50% align:center
+Follow the command parameters into the marker map and compare byte strings with hexadecimal
+digests.
+
+00:03:44.996 --> 00:03:48.612 line:2% position:50% align:center
+It is an excerpt, not the full set of production messages.
+
+00:03:50.300 --> 00:03:52.638 line:2% position:50% align:center
+Continue the same source definition.
+
+00:03:52.818 --> 00:03:58.522 line:2% position:50% align:center
+This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule.
+
+00:03:58.702 --> 00:04:05.035 line:2% position:50% align:center
+Follow the command parameters into the marker map and compare byte strings with hexadecimal
+digests.
+
+00:04:05.215 --> 00:04:08.831 line:2% position:50% align:center
+It is an excerpt, not the full set of production messages.
+
+00:04:09.011 --> 00:04:14.076 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:04:15.700 --> 00:04:20.836 line:2% position:50% align:center
+This is an authored API projection for teaching data transfer expectations.
+
+00:04:21.016 --> 00:04:28.509 line:2% position:50% align:center
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+00:04:28.689 --> 00:04:31.802 line:2% position:50% align:center
+defines the client API in CDDL.
+
+00:04:31.982 --> 00:04:37.316 line:2% position:50% align:center
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+00:04:39.000 --> 00:04:41.338 line:2% position:50% align:center
+Continue the same source definition.
+
+00:04:41.518 --> 00:04:46.655 line:2% position:50% align:center
+This is an authored API projection for teaching data transfer expectations.
+
+00:04:46.835 --> 00:04:54.327 line:2% position:50% align:center
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+00:04:54.507 --> 00:04:57.620 line:2% position:50% align:center
+defines the client API in CDDL.
+
+00:04:57.800 --> 00:05:03.135 line:2% position:50% align:center
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+00:05:03.315 --> 00:05:08.380 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:05:10.000 --> 00:05:12.338 line:2% position:50% align:center
+Continue the same source definition.
+
+00:05:12.518 --> 00:05:17.655 line:2% position:50% align:center
+This is an authored API projection for teaching data transfer expectations.
+
+00:05:17.835 --> 00:05:25.327 line:2% position:50% align:center
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+00:05:25.507 --> 00:05:28.620 line:2% position:50% align:center
+defines the client API in CDDL.
+
+00:05:28.800 --> 00:05:34.135 line:2% position:50% align:center
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+00:05:34.315 --> 00:05:39.380 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:05:41.000 --> 00:05:43.338 line:2% position:50% align:center
+Continue the same source definition.
+
+00:05:43.518 --> 00:05:48.655 line:2% position:50% align:center
+This is an authored API projection for teaching data transfer expectations.
+
+00:05:48.835 --> 00:05:56.327 line:2% position:50% align:center
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+00:05:56.507 --> 00:05:59.620 line:2% position:50% align:center
+defines the client API in CDDL.
+
+00:05:59.800 --> 00:06:05.135 line:2% position:50% align:center
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+00:06:05.315 --> 00:06:10.380 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:06:12.000 --> 00:06:14.338 line:2% position:50% align:center
+Continue the same source definition.
+
+00:06:14.518 --> 00:06:19.655 line:2% position:50% align:center
+This is an authored API projection for teaching data transfer expectations.
+
+00:06:19.835 --> 00:06:27.327 line:2% position:50% align:center
+It describes the request or response values displayed in the tutorial, rather than claiming
+that PR #5
+
+00:06:27.507 --> 00:06:30.620 line:2% position:50% align:center
+defines the client API in CDDL.
+
+00:06:30.800 --> 00:06:36.135 line:2% position:50% align:center
+Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+00:06:36.315 --> 00:06:41.380 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:06:43.000 --> 00:06:49.112 line:2% position:50% align:center
+The coverage index links each schema occurrence and variant to its slides, including the
+authored teaching
+
+00:06:49.292 --> 00:06:50.409 line:2% position:50% align:center
+projections.
+
+00:06:50.589 --> 00:06:57.595 line:2% position:50% align:center
+Use the complete upstream rules for stored messages and keep validator rewrites local to
+their adapters.
+
+00:06:57.775 --> 00:07:06.186 line:2% position:50% align:center
+Then review the semantic checks: digest identity, canonical keys, ordered ends, event
+boundaries, database
+
+00:07:06.366 --> 00:07:09.221 line:2% position:50% align:center
+consistency, and durable publication.
+
+00:07:09.401 --> 00:07:12.923 line:2% position:50% align:center
+A schema alone does not establish those relationships.

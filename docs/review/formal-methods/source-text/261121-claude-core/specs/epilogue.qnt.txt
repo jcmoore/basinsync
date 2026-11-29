@@ -1,0 +1,116 @@
+// Epilogue commits with conditional, first-writer-wins writes.
+//
+// Sources: docs/epilogue-protocol.md, docs/glossary/{epilogue,commit-marker,
+// conditional-write,empty-sentinel}.md, docs/diy/0zg0/261022-shallow-epilogue-commits.
+//
+// Writers append CommitMarkers at their next Viewpoint using a conditional
+// create (`If-None-Match: *`), or replace a zero-byte empty sentinel using
+// `If-Match: <observed ETag>`. Nonempty markers are never replaced. A writer
+// recovers its next Viewpoint by LISTing the lowest published key (keys are
+// complemented, so the lowest key is the latest marker), skipping sentinels.
+module epilogue {
+  type Obj = Sentinel | Marker(str)
+
+  pure val WRITERS = Set("w1", "w2")
+  pure val BLOBS = Set("x", "y")
+  pure val MAX_VP = 4
+
+  // Objects in the Epilogue namespace, keyed by Viewpoint.
+  var store: int -> Obj
+  // Each writer's next expected Viewpoint.
+  var nextVp: str -> int
+  // Acknowledged commits: Viewpoint -> blob.
+  var acked: int -> str
+  // Ghost flags for witnesses.
+  var lostRace: bool
+  var replacedSentinel: bool
+
+  def isMarker(v: int): bool = store.keys().contains(v) and store.get(v) != Sentinel
+  def isSentinel(v: int): bool = store.keys().contains(v) and store.get(v) == Sentinel
+  def published: Set[int] = store.keys().filter(v => isMarker(v))
+  def publishedCount: int = published.size()
+  // LIST the lowest key skipping sentinels: the latest marker, plus one.
+  def recovered: int = if (publishedCount == 0) 0 else published.fold(0, (m, v) => if (v > m) v else m) + 1
+
+  action init = all {
+    store' = Map(),
+    nextVp' = WRITERS.mapBy(_ => 0),
+    acked' = Map(),
+    lostRace' = false,
+    replacedSentinel' = false,
+  }
+
+  // Conditional creation at the writer's nextVp Viewpoint.
+  action commit(w: str, b: str): bool = {
+    val v = nextVp.get(w)
+    all {
+      v < MAX_VP,
+      if (isMarker(v)) all {
+        // First writer already won: the conditional write fails; state is unchanged.
+        store' = store,
+        nextVp' = nextVp,
+        acked' = acked,
+        lostRace' = true,
+        replacedSentinel' = replacedSentinel,
+      } else all {
+        store' = store.put(v, Marker(b)),
+        nextVp' = nextVp.set(w, v + 1),
+        acked' = acked.put(v, b),
+        lostRace' = lostRace,
+        replacedSentinel' = (replacedSentinel or isSentinel(v)),
+      },
+    }
+  }
+
+  // Restart recovery from the bucket.
+  action recover(w: str): bool = all {
+    nextVp' = nextVp.set(w, recovered),
+    store' = store,
+    acked' = acked,
+    lostRace' = lostRace,
+    replacedSentinel' = replacedSentinel,
+  }
+
+  // A zero-byte, metadata-only sentinel at an unpublished trailing position.
+  action placeSentinel(v: int): bool = all {
+    v >= recovered,
+    v < MAX_VP,
+    not(store.keys().contains(v)),
+    store' = store.put(v, Sentinel),
+    nextVp' = nextVp,
+    acked' = acked,
+    lostRace' = lostRace,
+    replacedSentinel' = replacedSentinel,
+  }
+
+  action step = {
+    nondet w = WRITERS.oneOf()
+    nondet b = BLOBS.oneOf()
+    nondet v = 0.to(MAX_VP - 1).oneOf()
+    any {
+      commit(w, b),
+      recover(w),
+      placeSentinel(v),
+    }
+  }
+
+  // ---- Invariants
+  // Markers occupy a gapless prefix of Viewpoints starting at zero.
+  // (|published| elements all inside [0, |published|) is exactly that range.)
+  val gapless = published.forall(v => v >= 0 and v < publishedCount)
+  // Acknowledged markers are stored with the acknowledged bytes (first writer wins, immutable).
+  val ackedDurable = acked.keys().forall(v => store.get(v) == Marker(acked.get(v)))
+  // Every published marker was acknowledged exactly once.
+  val publishedAcked = published == acked.keys()
+  // Writers never run ahead of the published prefix.
+  val nextBounded = WRITERS.forall(w => nextVp.get(w) <= publishedCount)
+  // Sentinels only bound the unpublished tail.
+  val sentinelsTrail = store.keys().forall(v => isSentinel(v) implies v >= publishedCount)
+  val safety = gapless and ackedDurable and publishedAcked and nextBounded and sentinelsTrail
+
+  // ---- Witnesses (expected to be violated: each shows a reachable scenario)
+  val witnessRaceLost = not(lostRace)
+  val witnessSentinelReplaced = not(replacedSentinel)
+  val witnessFull = publishedCount < MAX_VP
+  val witnessBothWritersWin = not(WRITERS.forall(w => nextVp.get(w) >= 2))
+}

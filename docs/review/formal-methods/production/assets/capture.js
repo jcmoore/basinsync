@@ -7,7 +7,7 @@
     if (text !== undefined) node.textContent = text;
     return node;
   }
-  window.videoShow = async index => {
+  window.videoShow = async (index, settled = false) => {
     const s = plan.scenes[index]; if (!s) throw new Error('Unknown scene '+index);
     animations.forEach(a=>a.cancel());
     get('film-label').textContent=plan.strapline;
@@ -38,7 +38,8 @@
       const track=el('div','route-track');track.append(el('span','packet',''),el('span','arrowhead','→'));
       route.append(track,el('span','endpoint',s.route[1]));diagram.append(route);
     }
-    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    if(settled) await document.fonts.ready;
+    else await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const packet=diagram.querySelector('.packet');animations=[];
     if(!s.code&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       if(packet)animations.push(packet.animate([{transform:'translateX(0)'},{transform:`translateX(${packet.parentElement.clientWidth-24}px)`}],{duration:900,fill:'both',easing:'ease-in-out'}));

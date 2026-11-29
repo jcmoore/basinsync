@@ -1,8 +1,13 @@
 [cddl-standard]: <https://www.rfc-editor.org/rfc/rfc8610.html>
 [cleanroom-codec]: <https://github.com/memoremix-ing/basinsync-cleanrooms/tree/261123-claude-codec1>
 [cleanroom-r6]: <https://github.com/memoremix-ing/basinsync-cleanrooms/tree/261124-claude-r6>
+[coverage]: <coverage.html>
+[coverage-manifest]: <coverage.json>
+[coverage-validation]: <production/coverage-checks.json>
 [index]: <index.html>
+[inventory-audit]: <production/inventory-audit.json>
 [kani-reference]: <https://model-checking.github.io/kani/tutorial.html>
+[model-typechecks]: <production/model-typechecks.json>
 [pr5]: <https://github.com/memoremix-ing/basinsync/pull/5>
 [quint-reference]: <https://quint.sh/docs/what-does-quint-do>
 [results]: <examples/results.json>
@@ -10,11 +15,11 @@
 
 # Reviewing the formal-methods material in PR #5
 
-Open the *three slide decks and narrated videos*[~][index]. They assume familiarity
+Open the *slide decks and narrated videos*[~][index]. Start with the three introductions, then use the source walkthroughs. They assume familiarity
 with basinsync and teach the notation and formal-methods vocabulary from the
 beginning. Every slide has a number and total. The slide viewers provide keyboard
 navigation, the spoken explanation, and links to the exact examples being discussed.
-The videos use local synthetic narration, burned captions, and chapter navigation.
+The videos use local synthetic narration, top-positioned burned captions, slide seeking, and chapter navigation.
 Review the guides, editable narration sources, and examples first; generated
 players, captions, transcripts, and lockfile are marked as generated for the PR diff.
 
@@ -29,8 +34,8 @@ This material accompanies *PR #5*[~][pr5], at
 that commit and targets `cleanroom-rebuilds`. It does not include the separate
 DIY tutorial visualization collection.
 
-The examples come from the *codec-only branch*[~][cleanroom-codec] and the
-*r6 rebuild branch*[~][cleanroom-r6]. The *source manifest*[~][sources] records
+The introductory examples come from the *codec-only branch*[~][cleanroom-codec] and the
+*r6 rebuild branch*[~][cleanroom-r6]. The complete walkthroughs cover all six full-rebuild branch tips, the codec-only branch, and the imported PR #5 kit. The *source manifest*[~][sources] records
 immutable commit ids; individual slide links use those commits so later branch
 changes do not change the evidence. These repositories may require access to the
 private cleanroom archive.
@@ -70,3 +75,35 @@ It omits sentinels, ETags, counter margins, retries, crashes, compaction, and
 recovery. The full r6 models restore selected details and document additional
 abstractions. Its model-based test adapter simulates bucket responses and drives
 Rust protocol/core code; it is not a live storage integration test.
+
+## Complete source walkthroughs
+
+The *searchable coverage map*[~][coverage] links 58 pinned source files and 955
+source units to exact slide numbers. The *manifest*[~][coverage-manifest] and
+*coverage checks*[~][coverage-validation] verify that every executable line of
+all 18 Quint models and every Kani source function is displayed, and that every
+CDDL schema block and authored API projection is covered. Identical source text
+shares an explanation. Complete snapshots retain source comments and provenance.
+
+- CDDL groups publication and backup objects, Turso deltas, manifests, checker
+  adaptations, and client request/response projections in separate lessons.
+- Kani groups ordered integers, framing, typed values, and integrity properties.
+  Every branch-specific harness retains its actual input and unwind bounds.
+- Quint keeps each independent model edition together: state, helpers, actions,
+  invariants, witnesses, and concrete trace tests. The r6 editions are the natural
+  starting point; earlier rebuilds make abstraction differences visible.
+
+The library contains 30 videos and 1,273 numbered slides. The source walkthroughs
+are intended for selective review: search for the definition under review and
+open its numbered slide or corresponding video position. A full sequential tour
+is optional. All notation is introduced before the actual definitions rely on it.
+
+The inventory concerns active source at the pinned branch tips. Git history and
+quoted code inside transcripts are evidence records, rather than additional live
+specifications. Validator support code is distinguished from the schema strings
+and adaptations it applies. This avoids counting references to a specification as
+new independent specifications.
+
+All 18 archived models and the teaching model pass *fresh Quint 0.33.1 syntax, type, and effect checks*[~][model-typechecks]. These checks establish well-formed specifications; they do not rerun simulation, bounded verification, or Kani.
+
+The *inventory audit*[~][inventory-audit] records all nine cleanroom branch tips, including the two with no active formal-source files. Source-unit counts include helpers and declarations; they are not counts of independent proofs.
