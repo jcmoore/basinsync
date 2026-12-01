@@ -1,7 +1,9 @@
+[commit-marker]: <commit-marker.md>
 [conditional-write]: <conditional-write.md>
 [etag]: <etag.md>
 [margin]: <margin.md>
 [object-keys]: <../object-keys.md>
+[promotion-sign]: <promotion-sign.md>
 [tombstone]: <tombstone.md>
 
 # Empty sentinel
@@ -26,6 +28,16 @@ postcondition: increment the feed's trailing *counter margin*[~][margin] and ret
 
 Identify sentinels by zero length, never by *ETag*[~][etag] alone. A nonempty
 object whose *ETag*[~][etag] matches the empty reference is a publication in
-progress: competing writers lose to it, recovery counts it as published, and
-only its own writer rewrites it, to change the trailing margin. Probe *standalone margins*[~][margin]
+progress: competing writers that read it lose to it, but its position is not yet
+decided. Its writer may be gone, and since `If-Match` compares only *ETags*[~][etag], a
+writer that read an earlier sentinel there, or that also collided, can still
+replace it. Never materialize one as it stands. Running servers may treat its
+position as unpublished. A recovering server that finds one past the entries it
+has recovered, whether by LIST or after a 304 probe, republishes it first: PUT the
+same bytes and user metadata with the trailing margin incremented, and `If-Match`
+on that validator, until the *ETag*[~][etag] is distinct. If that PUT fails its
+precondition, another writer won: read the position again and recover what is
+there. The original writer, finding its own retry refused, has lost the race.
+The same applies before relying on a stored *CommitMarker*[~][commit-marker] or
+*PromotionSign*[~][promotion-sign]. Probe *standalone margins*[~][margin]
 conditionally at startup. Opaque user blobs outside sequences may still be empty.

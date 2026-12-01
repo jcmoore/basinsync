@@ -40,7 +40,9 @@ PUT that stores nothing has `collide` false.
 | `inspect(s)` | read the key after 412 |
 | `putOver(s, collide)` | `If-Match` on the sentinel's ETag |
 | `rewrite(s, collide)` | the ETag postcondition failed: bump the margin and PUT with `If-Match` |
-| `crash(s)`, `restart(s)` | the process dies; it starts and recovers |
+| `crash(s)` | the process dies, serving or recovering |
+| `restart(s)` | it starts and recovers, or reads what it must republish first; it is up once it has recovered. Repeated after losing a republication |
+| `republish(s, collide)` | recovery republishes a publication in progress |
 | `placeSentinel(vp)` | an operator places a trailing sentinel |
 | `compact(vp)` | Epilogue compaction replaces a retired marker |
 

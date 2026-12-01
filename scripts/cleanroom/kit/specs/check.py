@@ -35,8 +35,13 @@ def report(passed, what, detail=""):
 
 
 def simulate(path, name, invariant, samples):
-    return quint("run", path, "--main", name, "--invariant", invariant, "--max-steps", 80,
-                 "--max-samples", samples, "--verbosity", 1)
+    """Search from `init` and from every `start_…`, a rare state worth more time."""
+    for start in ["init", *re.findall(r"action (start_\w+)", path.read_text())]:
+        outcome, out = quint("run", path, "--main", name, "--init", start, "--invariant", invariant,
+                             "--max-steps", 80, "--max-samples", samples, "--verbosity", 1)
+        if outcome != "ok":
+            break
+    return outcome, out
 
 
 def mutate(source, mutant):

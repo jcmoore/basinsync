@@ -15,11 +15,15 @@ room merged and extended it, so unlike the codec kit it is not a room's work;
 protocol-only rooms are what test it.
 
 `check.py` type checks the specs, runs the scripted tests, simulates the
-invariants, reaches every witness, and requires the invariants to catch every
+invariants (from `init` and from each `start_…` state), reaches every witness, and requires the invariants to catch every
 safety mutant in `mutants.json`. Mutants marked `trace` break behaviour that no
 invariant sees; `../../compare-specs.py --mutants` requires another spec to
 reject their traces.
 
-`epilogue.qnt` carries an open finding, described in `.docs/verification.md`:
-`open_recoveredNeverReplaced` is violated under the documented rule. Set
-`COMPLETE_ON_RECOVERY` to check the proposed one.
+`quint verify` (Apalache) finds no violation of `safety` in any behaviour of up to
+5 steps of `epilogue` and `timeline` and 6 of `heap`; `timeline` at 6 steps
+exceeds 15 minutes. Deeper behaviour is only simulated.
+
+The kit found that a recovering server could materialize a publication in
+progress that another writer then replaced. Docs round 13 makes recovery
+republish it first: `republish`, `recoveredNeverReplaced`, and the scripted tests.

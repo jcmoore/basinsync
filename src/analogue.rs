@@ -317,6 +317,7 @@ pub async fn publish(
     checksums.headers(&mut headers)?;
     let response = crate::sequence::put_feed(bucket, &key, bytes, headers).await?;
     if response.status_code() == 412 {
+        crate::sequence::settle(bucket, &key).await?;
         let existing = crate::object_read::if_present(bucket)?
             .get_object(&key)
             .await?;

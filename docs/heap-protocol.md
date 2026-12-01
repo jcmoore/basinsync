@@ -86,6 +86,8 @@ Indexed error codes:
 | `child_changed` | A child's allocation changed during verification; retry |
 
 Commit edges that fail the same checks return 422 with these `child_*` codes.
+A failed check caches no *etag*[~][etag], so the child's presence stays unverified.
+Once an *etag*[~][etag] is cached, its length is not checked again.
 
 Presigned URLs, here and in status responses, expire within minutes; request
 new ones rather than caching them.

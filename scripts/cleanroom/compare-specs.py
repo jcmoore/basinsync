@@ -16,7 +16,8 @@ import argparse, collections, concurrent.futures, importlib.util, json, pathlib,
 INTERFACE = {
     "epilogue": ("bucket up expected reply", {
         "submit": "s vp body valid", "putNew": "s collide", "inspect": "s", "putOver": "s collide",
-        "rewrite": "s collide", "crash": "s", "restart": "s", "placeSentinel": "vp", "compact": "vp"}),
+        "rewrite": "s collide", "crash": "s", "restart": "s", "republish": "s collide",
+        "placeSentinel": "vp", "compact": "vp"}),
     "timeline": ("timeline up applied replies anchors", {
         "submit": "s r", "prepare": "s batch", "publish": "s", "publishFail": "s written",
         "probeFail": "s", "ack": "s", "catchUp": "s", "crash": "s", "restart": "s", "backup": "s",
@@ -97,7 +98,7 @@ def traces(path, name, count, steps, seed, violating=False):
     With `violating`, the one trace that breaks `safety`."""
     actions = INTERFACE[name][1]
     result = []
-    options = (["--invariant", "safety", "--max-samples", 50000, "--max-steps", 80] if violating else
+    options = (["--invariant", "safety", "--max-samples", 400000, "--max-steps", 80] if violating else
                ["--n-traces", count, "--max-samples", count, "--max-steps", steps])
     for states in simulate(path, name, "--mbt", "--seed", seed, *options)[:1 if violating else None]:
         trace = []

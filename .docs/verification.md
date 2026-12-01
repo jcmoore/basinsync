@@ -90,16 +90,13 @@ durable (r3–r5), which its structure makes trivial. What is left is agreement 
 details, which only replaying one spec through
 another can show; `cleanroom.md` gives the procedure and the criterion.
 
-Open finding: r4, r5, and r6 each reported that the docs cannot both protect a
-publication in progress (a nonempty object with the empty-reference ETag) and
-replace sentinels with `If-Match` on that same ETag. The kit shows the
-consequence. A recovering server counts the object as published and
-materializes it; a writer that read the earlier sentinel then replaces it, and
-the recovered server's state names an entry that no longer exists
-(`recoveredReplacedTest` and `open_recoveredNeverReplaced` in `epilogue.qnt`). It
-needs a provider whose ETag for nonempty bytes equals the empty object's, plus a
-crash and a sentinel race. Completing the publication during recovery (bump the
-margin with `If-Match`, then count it) removes it from the model.
+A finding from the kit: r4, r5, and r6 each reported that the docs could not both
+protect a publication in progress (a nonempty object with the empty-reference
+ETag) and replace sentinels with `If-Match` on that same ETag. A recovering
+server counted such an object as published and materialized it; a writer that
+had read the earlier sentinel could then replace it, leaving the server's state
+naming an entry that no longer existed. Recovery now republishes it first, or
+takes whatever wins that race.
 
 The rooms' own proofs and specs are on their branches of the private
 [basinsync-cleanrooms](https://github.com/memoremix-ing/basinsync-cleanrooms)

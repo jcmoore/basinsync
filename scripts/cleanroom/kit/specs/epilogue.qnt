@@ -19,10 +19,6 @@ module epilogue {
   pure val END = 3
   pure val MAX_MARGIN = 2
   pure val EMPTY = 0
-  // true: a recovering server completes a publication in progress before
-  // counting it as published. false: the docs' present rule (see
-  // `open_recoveredNeverReplaced`).
-  pure val COMPLETE_ON_RECOVERY = false
 
   type Object = { kind: str, body: str, etag: int }
   type Write = { phase: str, vp: int, body: str, margin: int }
@@ -183,29 +179,65 @@ module epilogue {
   }
 
   action crash(s: str): bool = all {
-    up.get(s),
+    up.get(s) or write.get(s).phase == "settle",
     up' = up.set(s, false), expected' = expected.set(s, 0), write' = write.set(s, NONE),
     reply' = reply, acks' = acks,
     stores(store), etags' = etags, recovered' = recovered, events' = events,
   }
 
-  // Recover from the lowest non-sentinel key, materializing what it names.
-  action restart(s: str): bool = {
+  // Serve from the published tail, or, while its last entry is still in
+  // progress, read it and prepare to republish it (phase "settle").
+  action recover(s: str, w: Write): bool = {
     val t = tailOf(store)
-    val st = if (COMPLETE_ON_RECOVERY)
-        VIEWPOINTS.mapBy(v =>
-          if (store.get(v).kind == "data" and store.get(v).etag == EMPTY) { ...store.get(v), etag: etags + v }
-          else store.get(v))
-      else store
-    all {
-      not(up.get(s)),
-      stores(st),
-      etags' = if (COMPLETE_ON_RECOVERY) etags + END else etags,
+    if (t > 0 and store.get(t - 1).kind == "data" and store.get(t - 1).etag == EMPTY) all {
+      write' = write.set(s, { phase: "settle", vp: t - 1, body: store.get(t - 1).body, margin: w.margin }),
+      up' = up, expected' = expected, recovered' = recovered, events' = events,
+    } else all {
+      write' = write.set(s, NONE),
       up' = up.set(s, true), expected' = expected.set(s, t),
-      recovered' = recovered.union(
-        VIEWPOINTS.filter(v => st.get(v).kind == "data").map(v => { vp: v, body: st.get(v).body })),
-      write' = write, reply' = reply, acks' = acks,
+      recovered' = recovered.union(VIEWPOINTS.filter(v => store.get(v).kind == "data")
+        .map(v => { vp: v, body: store.get(v).body })),
       events' = if (t > 0) events.union(Set("recovered")) else events,
+    }
+  }
+
+  action restart(s: str): bool = all {
+    not(up.get(s)), write.get(s).phase == "idle",
+    recover(s, NONE),
+    stores(store), etags' = etags, reply' = reply, acks' = acks,
+  }
+
+  // PUT the bytes read, with a later margin, If-Match: EMPTY. A writer that
+  // replaced the entry meanwhile with a distinct ETag wins: read again.
+  action republish(s: str, collide: bool): bool = {
+    val w = { ...write.get(s), margin: write.get(s).margin + 1 }
+    val o = store.get(w.vp)
+    all {
+      w.phase == "settle",
+      collide implies w.margin < MAX_MARGIN,
+      reply' = reply, acks' = acks,
+      if (o.etag == EMPTY and o.kind != "absent") all {
+        val stored = store.set(w.vp, { kind: "data", body: w.body, etag: if (collide) EMPTY else etags })
+        all {
+          stores(stored),
+          etags' = etags + 1,
+          events' = events.union(Set("republished"))
+            .union(if (o.body != w.body) Set("republishedOver") else Set()),
+          if (collide) all {
+            write' = write.set(s, w), up' = up, expected' = expected, recovered' = recovered,
+          } else all {
+            write' = write.set(s, NONE),
+            up' = up.set(s, true), expected' = expected.set(s, tailOf(stored)),
+            recovered' = recovered.union(VIEWPOINTS.filter(v => stored.get(v).kind == "data")
+              .map(v => { vp: v, body: stored.get(v).body })),
+          },
+        },
+      } else all {
+        not(collide),
+        stores(store), etags' = etags,
+        write' = write.set(s, NONE), up' = up, expected' = expected, recovered' = recovered,
+        events' = events.union(Set("republishLost")),
+      },
     }
   }
 
@@ -245,6 +277,9 @@ module epilogue {
     crash(s),
     nondet s = SERVERS.oneOf()
     restart(s),
+    nondet s = SERVERS.oneOf()
+    nondet collide = Set(true, false).oneOf()
+    republish(s, collide),
     nondet vp = VIEWPOINTS.oneOf()
     placeSentinel(vp),
     nondet vp = VIEWPOINTS.oneOf()
@@ -266,21 +301,19 @@ module epilogue {
   // A running server never expects a Viewpoint past the published tail, and
   // writes only at the one it expects.
   val nextPublished = SERVERS.forall(s => up.get(s) implies expected.get(s) <= tailOf(store))
-  val writesAtNext = SERVERS.forall(s => write.get(s).phase != "idle" implies write.get(s).vp == expected.get(s))
+  val writesAtNext = SERVERS.forall(s => write.get(s).phase != "idle" implies
+    (write.get(s).phase == "settle" or write.get(s).vp == expected.get(s)))
   val conflictNamesNext = reply.status == 409 implies reply.viewpoint <= tailOf(store)
-  val downIdle = SERVERS.forall(s => not(up.get(s)) implies (write.get(s) == NONE and expected.get(s) == 0))
+  val downIdle = SERVERS.forall(s => not(up.get(s)) implies
+    (write.get(s).phase.in(Set("idle", "settle")) and expected.get(s) == 0))
+  // Bytes a server materialized are never replaced, except by a tombstone.
+  val recoveredNeverReplaced = recovered.forall(r =>
+    store.get(r.vp).kind == "tombstone" or store.get(r.vp).body == r.body)
 
   val safety = and {
     ackedDurable, oneWinner, gapless, sentinelsTrail, latestRetained, nextPublished, writesAtNext,
-    conflictNamesNext, downIdle,
+    conflictNamesNext, downIdle, recoveredNeverReplaced,
   }
-
-  // Open finding: bytes a recovering server materialized can be replaced
-  // later. A publication in progress counts as published, but a writer that
-  // saw the sentinel before it, or that also collided, can still overwrite it.
-  // Violated under the present rule; holds with COMPLETE_ON_RECOVERY.
-  val open_recoveredNeverReplaced = recovered.forall(r =>
-    store.get(r.vp).kind == "tombstone" or store.get(r.vp).body == r.body)
 
   // ------------------------------------------- witnesses, each reachable
   val witness_conflict = not(events.contains("conflict"))
@@ -289,24 +322,36 @@ module epilogue {
   val witness_marginBumped = not(events.contains("marginBumped"))
   val witness_inProgressReplaced = not(events.contains("inProgressReplaced"))
   val witness_recovered = not(events.contains("recovered"))
+  val witness_republished = not(events.contains("republished"))
+  val witness_republishLost = not(events.contains("republishLost"))
+  val witness_republishedOver = not(events.contains("republishedOver"))
   val witness_compacted = not(events.contains("compacted"))
   val witness_twoWriters = not(acks.exists(a => acks.exists(b => a.server != b.server)))
   val witness_full = tailOf(store) < END
 
-  // s1 saw a sentinel; s2 replaced it, collided with EMPTY, crashed, and on
-  // recovery counted its own object as published. s1 then replaces it.
-  // Under the present rule s2 has materialized bytes that no longer exist.
-  run recoveredReplacedTest = init
+  // A rare state that check.py also explores from: s1 saw a sentinel; s2
+  // replaced it, collided with EMPTY, crashed, and is recovering.
+  action start_orphaned = init
     .then(placeSentinel(0))
     .then(submit("s1", 0, "x", true)).then(putNew("s1", false)).then(inspect("s1"))
     .then(submit("s2", 0, "y", true)).then(putNew("s2", false)).then(inspect("s2"))
-    .then(putOver("s2", true))
-    .then(crash("s2")).then(restart("s2"))
+    .then(putOver("s2", true)).then(crash("s2")).then(restart("s2"))
+  // Republished first: s1 loses, and s2 serves what it read.
+  run republishWinsTest = start_orphaned
+    .then(republish("s2", false)).expect(up.get("s2") and expected.get("s2") == 1)
     .then(putOver("s1", false))
-    .expect(and {
-      safety,
-      open_recoveredNeverReplaced == COMPLETE_ON_RECOVERY,
-      up.get("s1") == not(COMPLETE_ON_RECOVERY),
-      store.get(0).body == if (COMPLETE_ON_RECOVERY) "y" else "x",
-    })
+    .expect(safety and not(up.get("s1")) and reply.status == 503 and store.get(0).body == "y")
+  // Replaced first: s2 loses the race and recovers what s1 wrote.
+  run republishLosesTest = start_orphaned
+    .then(putOver("s1", false))
+    .then(republish("s2", false)).expect(not(up.get("s2")))
+    .then(restart("s2"))
+    .expect(safety and up.get("s2") and reply.status == 201 and store.get(0).body == "x")
+  // Replaced by another publication in progress, which republishing overwrites
+  // before it is ever acknowledged.
+  run republishOverwritesTest = start_orphaned
+    .then(putOver("s1", true))
+    .then(republish("s2", false))
+    .then(rewrite("s1", false))
+    .expect(safety and not(up.get("s1")) and acks == Set() and store.get(0).body == "y")
 }

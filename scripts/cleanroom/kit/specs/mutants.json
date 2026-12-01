@@ -7,7 +7,10 @@
     ["compacts the latest marker", "VIEWPOINTS.exists(v => v > vp and store.get(v).kind == \"data\" and store.get(v).etag != EMPTY),", "true,"],
     ["overwrites published entries with sentinels", "store.get(vp).kind == \"absent\",", "true,"],
     ["writes at the requested Viewpoint", "} else if (vp != expected.get(s)) all {", "} else if (vp < expected.get(s)) all {"],
-    ["recovers at zero", "expected' = expected.set(s, t),", "expected' = expected.set(s, 0),", "trace"],
+    ["materializes publications in progress", "if (t > 0 and store.get(t - 1).kind == \"data\" and store.get(t - 1).etag == EMPTY) all {", "if (false) all {"],
+    ["republishes without If-Match", "if (o.etag == EMPTY and o.kind != \"absent\") all {\n        val stored", "if (o.kind != \"absent\") all {\n        val stored"],
+    ["serves before its republication is confirmed", "if (collide) all {\n            write' = write.set(s, w), up' = up, expected' = expected, recovered' = recovered,", "if (false) all {\n            write' = write.set(s, w), up' = up, expected' = expected, recovered' = recovered,"],
+    ["recovers at zero", "up' = up.set(s, true), expected' = expected.set(s, t),", "up' = up.set(s, true), expected' = expected.set(s, 0),", "trace"],
     ["advances on 409", "reply' = { server: s, status: 409, viewpoint: expected.get(s) }, write' = write,", "reply' = { server: s, status: 409, viewpoint: expected.get(s) + 1 }, write' = write,", "trace"],
     ["loser keeps running", "up' = up.set(s, false),\n    expected' = expected.set(s, 0),\n    reply'", "up' = up,\n    expected' = expected,\n    reply'", "trace"]
   ],
