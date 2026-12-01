@@ -100,7 +100,14 @@ pub fn conditional_headers() -> HeaderMap {
 }
 
 pub async fn latest_key(bucket: &Bucket, prefix: &str) -> Result<Option<(String, Viewpoint)>> {
-    let mut after = None;
+    key_after(bucket, prefix, None).await
+}
+/// The latest marker whose key follows `after`: one older than that key's.
+async fn key_after(
+    bucket: &Bucket,
+    prefix: &str,
+    mut after: Option<String>,
+) -> Result<Option<(String, Viewpoint)>> {
     loop {
         let (page, status) = bucket
             .list_page(prefix.into(), None, None, after.clone(), Some(1))
@@ -287,8 +294,16 @@ impl Checkpoint {
 }
 
 pub async fn latest_checkpoint(bucket: &Bucket) -> Result<Option<Checkpoint>> {
+    checkpoint_before(bucket, None).await
+}
+/// The latest recovery anchor older than `newer`.
+pub async fn checkpoint_before(
+    bucket: &Bucket,
+    newer: Option<&Checkpoint>,
+) -> Result<Option<Checkpoint>> {
+    let after = newer.map(|cp| cp.viewpoint.key()).transpose()?;
     loop {
-        let Some((key, viewpoint)) = latest_key(bucket, BASIN_PREFIX).await? else {
+        let Some((key, viewpoint)) = key_after(bucket, BASIN_PREFIX, after.clone()).await? else {
             return Ok(None);
         };
         let (head, status) = crate::object_read::if_present(bucket)?

@@ -431,10 +431,22 @@ pub async fn verify(bucket: &s3::Bucket, graph: &Graph) -> Result<BTreeMap<Strin
     }
     Ok(etags)
 }
+/// Both generations answered, and what they hold is not the image the root's
+/// checksum names. A failed or ambiguous read is never reported this way, and
+/// neither is absence, which a concurrent promotion can make transient.
+#[derive(Debug)]
+pub struct CorruptImage;
+impl std::fmt::Display for CorruptImage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("kernel database node checksum mismatch")
+    }
+}
+impl std::error::Error for CorruptImage {}
+
 /// The image whose bytes the root names, from whichever generation holds it.
 /// The server reclaims objects by this state, so other bytes are never used.
 pub async fn image(bucket: &s3::Bucket, node: &Node) -> Result<Vec<u8>> {
-    let mut failure = "missing kernel database node";
+    let mut corrupt = false;
     for generation in [OLD, YOUNG] {
         let response = crate::object_read::if_present(bucket)?
             .get_object(node.key(generation)?)
@@ -445,13 +457,16 @@ pub async fn image(bucket: &s3::Bucket, node: &Node) -> Result<Vec<u8>> {
                 if event::digest(bytes) == node.sha384 {
                     return Ok(bytes.to_vec());
                 }
-                failure = "kernel database node checksum mismatch";
+                corrupt = true;
             }
             404 | 412 => {}
             status => anyhow::bail!("kernel node GET returned HTTP {status}"),
         }
     }
-    anyhow::bail!(failure)
+    if corrupt {
+        return Err(CorruptImage.into());
+    }
+    anyhow::bail!("missing kernel database node")
 }
 
 pub async fn upload(

@@ -50,7 +50,11 @@ try {
   const before=await f.recover(bucket,"sequential");
   const damaged=root.graph.databases["kernel.turso"],stored=await nodeObject(bucket,damaged),bad=stored.body.slice();bad[100]^=1;
   await f.s3.send(new PutObjectCommand({Bucket:bucket,Key:stored.key,Body:bad,Metadata:stored.metadata}));
-  await assert.rejects(()=>f.recover(bucket,"sequential"),"corrupt companion image must fail the whole recovery");
+  // A corrupt image discards its whole pair: recovery uses an older anchor or the Timeline.
+  for(const corrupt of [bad,bad.slice(1)]){
+    await f.s3.send(new PutObjectCommand({Bucket:bucket,Key:stored.key,Body:corrupt,Metadata:stored.metadata}));
+    const replayed=await f.recover(bucket,"sequential");assert.deepEqual([replayed.sha384,replayed.kernel_sha384,replayed.milestone,replayed.crc32c],[before.sha384,before.kernel_sha384,before.milestone,before.crc32c]);
+  }
   await f.s3.send(new DeleteObjectCommand({Bucket:bucket,Key:stored.key}));
   await assert.rejects(()=>f.recover(bucket,"sequential"),"missing companion image must fail the whole recovery");
   await f.s3.send(new PutObjectCommand({Bucket:bucket,Key:stored.key,Body:stored.body,Metadata:stored.metadata}));
@@ -102,6 +106,28 @@ try {
     await f.s3.send(new PutObjectCommand({Bucket:ambiguous,Key:nodeKey(node,"old"),Body:new Uint8Array([1])}));
   }
   assert.equal((await f.recover(ambiguous,"sequential")).flows.uncertain,"0");
+  // A corrupt newest pair falls back to the older anchor once the Timeline alone cannot replace it.
+  const layered=await f.bucket(),layers=await f.server(layered,{BASINSYNC_BACKUP_INTERVAL_MS:"30"});
+  assert.equal((await commit(layers.url,"layered",new Uint8Array([1]),0n)).status,201);
+  const older=await eventually(()=>latest(layered),Boolean);assert(older);
+  assert.equal((await commit(layers.url,"layered",new Uint8Array([2]),1n)).status,201);const advanced=(await epilogueStatus(layers.url,"layered")).timelines.basin.milestone;
+  const newer=await eventually(()=>latest(layered),cp=>!!cp&&BigInt(cp.graph.milestone)>=advanced);assert(newer);await f.stop(layers.process);
+  const intact=await f.recover(layered,"sequential");assert.equal(intact.flows.layered,"1");
+  const events=(await f.s3.send(new ListObjectsV2Command({Bucket:layered,Prefix:objectKeys.timeline}))).Contents!.map(o=>o.Key!);
+  for(const key of events)if(fromKey(key)<=BigInt(older.graph.milestone))await f.s3.send(new DeleteObjectCommand({Bucket:layered,Key:key}));
+  // Wrong bytes of the right length.
+  const corrupt=async(node:Node)=>{const {body,key,metadata}=await nodeObject(layered,node);const bytes=body.slice();bytes[100]^=1;await f.s3.send(new PutObjectCommand({Bucket:layered,Key:key,Body:bytes,Metadata:metadata}));};
+  const newest=newer.graph.databases["default.turso"] as Node;
+  // A read that fails proves nothing about the image, so recovery stops instead of falling back.
+  const unreadable=f.relay(async(request,next)=>request.method==="GET"&&decodeURIComponent(new URL(request.url).pathname).includes(newest.id)?new Response("unavailable",{status:500}):next());
+  await assert.rejects(()=>f.recover(layered,"sequential",unreadable),"a failed read is not a mismatch");
+  await corrupt(newest);const fallback=await f.recover(layered,"sequential");
+  assert.deepEqual([fallback.sha384,fallback.kernel_sha384,fallback.milestone,fallback.crc32c],[intact.sha384,intact.kernel_sha384,intact.milestone,intact.crc32c]);
+  const healed=await f.server(layered,{BASINSYNC_BACKUP_INTERVAL_MS:"30"});assert.equal((await commit(healed.url,"layered",new Uint8Array([3]),2n)).status,201);
+  await eventually(()=>latest(layered),cp=>!!cp&&BigInt(cp.graph.milestone)>BigInt(newer.graph.milestone));await f.stop(healed.process);
+  const stale=(await f.s3.send(new ListObjectsV2Command({Bucket:layered,Prefix:objectKeys.kernelHeap}))).Contents!;
+  for(const image of stale)await f.s3.send(new PutObjectCommand({Bucket:layered,Key:image.Key!,Body:new Uint8Array(image.Size!)}));
+  await assert.rejects(()=>f.recover(layered,"sequential"),"no usable anchor and no complete Timeline");
   // Image upload failure cannot acknowledge a root; retry leaves foreground writes available.
   const failed=await f.bucket();let fail=true;const failure=Promise.withResolvers<void>();
   const badUpload=f.relay(async(request,next)=>{if(fail&&request.method==="PUT"&&new URL(request.url).pathname.includes(`/${objectKeys.kernelHeap}young/`)){fail=false;failure.resolve();return new Response("image unavailable",{status:500});}return next();});
