@@ -20,6 +20,8 @@ Changed on import:
   harness proves.
 - **Fixed-length unsigned vectors** (`VT_VECTOR_UINT2`–`4`) are rejected as
   extensions, per docs round 7; the room had accepted them.
+- **Five more harnesses** for properties that earlier rooms proved and this one
+  did not; `hex` and `crc32c` gained allocation-free cores for them.
 
 Kit v1 (r3's codecs) is in git history. Refresh the kit from a codec-only
 clean room with `scripts/cleanroom/kit-import.sh`.

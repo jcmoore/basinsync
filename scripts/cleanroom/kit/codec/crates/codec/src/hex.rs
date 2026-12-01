@@ -33,28 +33,46 @@ pub const fn complement_digit(c: u8) -> u8 {
     }
 }
 
+/// Render bytes as lowercase hexadecimal into `out` (at least twice as long),
+/// returning the digit count.
+pub fn encode_into(bytes: &[u8], out: &mut [u8]) -> usize {
+    let mut i = 0;
+    while i < bytes.len() {
+        out[2 * i] = DIGITS[(bytes[i] >> 4) as usize];
+        out[2 * i + 1] = DIGITS[(bytes[i] & 15) as usize];
+        i += 1;
+    }
+    2 * bytes.len()
+}
+
 /// Render bytes as lowercase hexadecimal, two digits per byte.
 pub fn encode(bytes: &[u8]) -> String {
-    let mut s = String::with_capacity(bytes.len() * 2);
-    for &b in bytes {
-        s.push(DIGITS[(b >> 4) as usize] as char);
-        s.push(DIGITS[(b & 15) as usize] as char);
+    let mut out = vec![0; bytes.len() * 2];
+    encode_into(bytes, &mut out);
+    out.into_iter().map(char::from).collect()
+}
+
+/// Parse lowercase hexadecimal (even length) into `out` (at least half as
+/// long), returning the byte count.
+pub fn decode_lower_into(t: &[u8], out: &mut [u8]) -> Result<usize> {
+    if t.len() % 2 != 0 {
+        return Err(Error::LengthMismatch);
     }
-    s
+    let n = t.len() / 2;
+    let mut i = 0;
+    while i < n {
+        let hi = lower_digit_value(t[2 * i]).ok_or(Error::BadDigit)?;
+        let lo = lower_digit_value(t[2 * i + 1]).ok_or(Error::BadDigit)?;
+        out[i] = hi << 4 | lo;
+        i += 1;
+    }
+    Ok(n)
 }
 
 /// Parse lowercase hexadecimal (even length) into bytes.
 pub fn decode_lower(text: &str) -> Result<Vec<u8>> {
-    let t = text.as_bytes();
-    if t.len() % 2 != 0 {
-        return Err(Error::LengthMismatch);
-    }
-    let mut out = Vec::with_capacity(t.len() / 2);
-    for pair in t.chunks_exact(2) {
-        let hi = lower_digit_value(pair[0]).ok_or(Error::BadDigit)?;
-        let lo = lower_digit_value(pair[1]).ok_or(Error::BadDigit)?;
-        out.push(hi << 4 | lo);
-    }
+    let mut out = vec![0; text.len() / 2];
+    decode_lower_into(text.as_bytes(), &mut out)?;
     Ok(out)
 }
 

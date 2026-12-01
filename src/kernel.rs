@@ -486,3 +486,105 @@ pub async fn upload(
     );
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn graph() -> Graph {
+        let digest = "ab".repeat(48);
+        let databases = [turso::ID, ID]
+            .map(|id| {
+                (
+                    id.to_string(),
+                    Node::new(turso::PAGE_SIZE as u64, digest.clone()),
+                )
+            })
+            .into();
+        Graph {
+            version: turso::VERSION.into(),
+            milestone: "3".into(),
+            coordinate: "4096".into(),
+            crc32c: "00000000".into(),
+            parent: digest,
+            databases,
+        }
+    }
+
+    /// The same map as another FlexBuffers writer might lay it out: fields
+    /// and databases are written in the opposite order.
+    fn foreign(graph: &Graph) -> Vec<u8> {
+        let mut builder = flexbuffers::Builder::default();
+        let mut root = builder.start_map();
+        root.push("version", graph.version.as_str());
+        root.push("parent", graph.parent.as_str());
+        root.push("milestone", graph.milestone.as_str());
+        let mut databases = root.start_map("databases");
+        for (id, node) in graph.databases.iter().rev() {
+            let mut entry = databases.start_map(id.as_str());
+            entry.push("sha384", node.sha384.as_str());
+            entry.push("revision", node.revision.as_str());
+            entry.push("length", node.length);
+            entry.push("id", node.id.as_str());
+            entry.end_map();
+        }
+        databases.end_map();
+        root.push("crc32c", graph.crc32c.as_str());
+        root.push("coordinate", graph.coordinate.as_str());
+        root.end_map();
+        builder.take_buffer()
+    }
+
+    #[test]
+    fn commitkernel_keeps_another_writers_layout() -> Result<()> {
+        let graph = graph();
+        let blob = foreign(&graph);
+        assert_ne!(
+            blob,
+            graph.encode()?,
+            "the layouts must differ to test anything"
+        );
+        let command = Commit::from_blob("0".into(), blob.clone())?;
+        assert_eq!(command.graph, graph);
+
+        // A round trip through the wire form keeps the bytes and their digest.
+        let wire = flexbuffers::to_vec(&command)?;
+        let decoded: Commit = flexbuffers::from_slice(&wire)?;
+        assert_eq!((&decoded.graph, &decoded.blob), (&graph, &blob));
+
+        // So does replay: the recovered index matches the writer's, and its
+        // checkpoint covers the writer's bytes.
+        let index = roots::Index::from_command(&decoded, &5u8.into())?;
+        assert_eq!(index.sha384, event::digest(&blob));
+        assert_eq!(index.graph(&blob)?, graph);
+        let checkpoint = graph.checkpoint(index.viewpoint.clone(), &blob)?;
+        assert_eq!(checkpoint.sha384, event::digest(&blob));
+        assert!(index.graph(&graph.encode()?).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn commitkernel_rejects_wrong_digests_and_unknown_fields() -> Result<()> {
+        let blob = graph().encode()?;
+        let wire = |sha384: String, extra: bool| {
+            let mut builder = flexbuffers::Builder::default();
+            let mut map = builder.start_map();
+            map.push("viewpoint", "0");
+            map.push("sha384", sha384.as_str());
+            map.push("blob", flexbuffers::Blob(&blob[..]));
+            if extra {
+                map.push("graph", "");
+            }
+            map.end_map();
+            builder.take_buffer()
+        };
+        let decode = |bytes: Vec<u8>| flexbuffers::from_slice::<Commit>(&bytes);
+        decode(wire(event::digest(&blob), false))?;
+        let error = decode(wire("ab".repeat(48), false))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("commitkernel digest mismatch"), "{error}");
+        assert!(decode(wire(event::digest(&blob), true)).is_err());
+        Ok(())
+    }
+}

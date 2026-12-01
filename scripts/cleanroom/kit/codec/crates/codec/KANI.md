@@ -5,8 +5,9 @@ target the allocation-free cores (`lexidecimal::{parse, encode_hex_into,
 encode_i128, decode_i128, write_size_prefix}`, the same for `diffuse16`,
 `envbuf::{encode_into, parse_at, parse_ending_at, decode_envelope,
 validate_feed}`, `flexbuffers::{parse_root, element, validate, encode_into}`,
-`keys::normalize_flow_id_into`, `crc32c::append`, `sha384::digest`, and
-`json0::{is_json_number, base64_*_into}`). The allocating public API wraps
+`keys::normalize_flow_id_into`, `crc32c::{append, parse}`,
+`hex::{encode_into, decode_lower_into}`, and `json0::{literal_offset,
+is_json_number, base64_*_into}`). The allocating public API wraps
 these cores.
 
 Environment: Kani 0.68.0, CBMC 6.11.0, Rust 1.99.1. Every harness ran alone
@@ -15,33 +16,42 @@ through `scripts/kani-all.sh` with `timeout 900` and `ulimit -v 16000000`
 maximum RSS reported by `/usr/bin/time`. "Bytes ≤ N" means a symbolic byte
 array of length N with a symbolic length 0..=N; every byte value is covered.
 
-## Results (final code; all 23 harnesses PASS, 0 failed checks)
+## Results (kit as committed; all 28 harnesses PASS, 2026-12-01)
+
+Other work shared the CPUs during this run, so times are upper bounds; the
+room's own run proved `envbuf_validate_feed_no_panic` in 288 s and
+`envbuf_nested_shell` in 383 s.
 
 | Harness | Property | Bound | Result | Time | Peak |
 | --- | --- | --- | --- | --- | --- |
-| `lex_decode_no_panic` | `parse`/`decode_i128` never panic | bytes ≤ 10 | PASS | 8.0 s | 0.30 GB |
-| `lex_size_prefix_any_u64` | size prefix for any `u64` and sign: predicted length, correct alphabets | all `u64` × sign | PASS | 4.7 s | 0.32 GB |
-| `lex_roundtrip_i64` | `decode(encode(v)) == v` | all `i64` | PASS | 64.9 s | 1.48 GB |
-| `lex_roundtrip_i128` | `decode(encode(v)) == v` | all `i128` | PASS | 81.1 s | 1.49 GB |
-| `lex_accepted_is_canonical` | any accepted string re-encodes to itself (noncanonical rejected) | bytes ≤ 8 | PASS | 63.7 s | 1.65 GB |
-| `lex_parse_reencode_structural` | the same, width-independent: `encode_hex_into(parse(s)) == s` | bytes ≤ 12 | PASS | 14.0 s | 0.35 GB |
-| `lex_order_i16` | `cmp(enc(a), enc(b)) == cmp(a, b)` | all `i16` pairs | PASS | 48.8 s | 1.54 GB |
-| `d16_decode_no_panic` | `decode_i128` never panics | bytes ≤ 10 | PASS | 4.3 s | 0.27 GB |
-| `d16_roundtrip_i128` | `decode(encode(v)) == v` | all `i128` | PASS | 67.1 s | 1.11 GB |
-| `d16_accepted_is_canonical` | accepted strings re-encode to themselves | bytes ≤ 10 | PASS | 28.7 s | 1.16 GB |
-| `envbuf_decode_no_panic` | framing decode, forward and backward, never panics (any declared length or power) | bytes ≤ 40 | PASS | 15.7 s | 0.39 GB |
-| `envbuf_validate_feed_no_panic` | feed validation, including nested feeds, never panics | bytes ≤ 32 | PASS | 288.3 s | 7.49 GB |
-| `envbuf_nested_shell` | a nested envelope is accepted iff its 16-byte symbolic inner feed is one valid envelope | 16 symbolic inner bytes | PASS | 382.8 s | 8.51 GB |
-| `envbuf_roundtrip` | encode→decode returns format, power and message; length aligned; backward parse agrees | message ≤ 8, power ≤ 4, formats 000/101/110 | PASS | 28.2 s | 0.75 GB |
-| `envbuf_accepted_is_canonical` | any accepted envelope equals the encoder's output for its fields (padding, footer, length canonical) | bytes ≤ 32 | PASS | 17.3 s | 0.54 GB |
-| `envbuf_counter_margin_any_u64` | the counter margin is 24 bytes and decodes to its counter | all `u64` | PASS | 4.6 s | 0.34 GB |
-| `fb_validate_no_panic` | extension validation never panics; accepted bigints have minimal magnitudes | bytes ≤ 10 | PASS | 586.8 s | 9.38 GB |
-| `fb_roundtrip` | `x`/`~` minimal magnitudes and ASCII `$` names round-trip through encode/validate | payload ≤ 4 | PASS | 197.4 s | 5.10 GB |
-| `flow_normalize` | never panics; accepted ids keep their length, become lowercase, and normalize idempotently | bytes ≤ 8 | PASS | 3.6 s | 0.32 GB |
-| `crc32c_table_matches_bitwise` | table CRC equals the bitwise definition for any seed; split/append is associative | bytes ≤ 4, any seed and split | PASS | 54.6 s | 0.36 GB |
-| `sha384_abc_and_no_panic` | FIPS "abc" vector (first, second and last bytes); no panic | any 1-byte input | PASS | 45.7 s | 2.43 GB |
-| `json0_number_grammar_no_panic` | JSON number grammar check never panics | bytes ≤ 8 | PASS | 2.8 s | 0.26 GB |
-| `json0_base64_canonical` | base64/base64url decode never panics; accepted canonical text re-encodes to itself | text ≤ 8, either alphabet | PASS | 15.2 s | 0.35 GB |
+| `lex_decode_no_panic` | `parse`/`decode_i128` never panic | bytes ≤ 10 | PASS | 12.2 s | 0.30 GB |
+| `lex_size_prefix_any_u64` | size prefix for any `u64` and sign: predicted length, correct alphabets | all `u64` × sign | PASS | 5.2 s | 0.31 GB |
+| `lex_roundtrip_i64` | `decode(encode(v)) == v` | all `i64` | PASS | 75.8 s | 1.46 GB |
+| `lex_roundtrip_i128` | `decode(encode(v)) == v` | all `i128` | PASS | 92.7 s | 1.47 GB |
+| `lex_accepted_is_canonical` | any accepted string re-encodes to itself (noncanonical rejected) | bytes ≤ 8 | PASS | 67.2 s | 1.63 GB |
+| `lex_parse_reencode_structural` | the same, width-independent: `encode_hex_into(parse(s)) == s` | bytes ≤ 12 | PASS | 11.8 s | 0.35 GB |
+| `lex_order_i16` | `cmp(enc(a), enc(b)) == cmp(a, b)` | all `i16` pairs | PASS | 74.8 s | 1.51 GB |
+| `d16_decode_no_panic` | `decode_i128` never panics | bytes ≤ 10 | PASS | 4.3 s | 0.26 GB |
+| `d16_roundtrip_i128` | `decode(encode(v)) == v` | all `i128` | PASS | 71.4 s | 1.10 GB |
+| `d16_accepted_is_canonical` | accepted strings re-encode to themselves | bytes ≤ 10 | PASS | 41.6 s | 1.14 GB |
+| `envbuf_decode_no_panic` | framing decode, forward and backward, never panics (any declared length or power) | bytes ≤ 40 | PASS | 19.3 s | 0.39 GB |
+| `envbuf_validate_feed_no_panic` | feed validation, including nested feeds, never panics | bytes ≤ 32 | PASS | 732.3 s | 7.43 GB |
+| `envbuf_nested_shell` | a nested envelope is accepted iff its 16-byte symbolic inner feed is one valid envelope | 16 symbolic inner bytes | PASS | 620.9 s | 8.40 GB |
+| `envbuf_roundtrip` | encode→decode returns format, power and message; length aligned; backward parse agrees | message ≤ 8, power ≤ 4, formats 000/101/110 | PASS | 28.7 s | 0.76 GB |
+| `envbuf_accepted_is_canonical` | any accepted envelope equals the encoder's output for its fields (padding, footer, length canonical) | bytes ≤ 32 | PASS | 17.1 s | 0.54 GB |
+| `envbuf_counter_margin_any_u64` | the counter margin is 24 bytes and decodes to its counter | all `u64` | PASS | 4.7 s | 0.34 GB |
+| `fb_validate_no_panic` | extension validation never panics; accepted bigints have minimal magnitudes | bytes ≤ 10 | PASS | 565.0 s | 8.99 GB |
+| `fb_roundtrip` | `x`/`~` minimal magnitudes and ASCII `$` names round-trip through encode/validate | payload ≤ 4 | PASS | 257.1 s | 5.06 GB |
+| `fb_minimal_is_canonical` | an accepted extension no longer than its minimal encoding is that encoding | bytes ≤ 7 | PASS | 391.1 s | 5.15 GB |
+| `flow_normalize` | never panics; accepted ids keep their length, become lowercase, and normalize idempotently | bytes ≤ 8 | PASS | 4.9 s | 0.32 GB |
+| `crc32c_table_matches_bitwise` | table CRC equals the bitwise definition for any seed; split/append is associative | bytes ≤ 4, any seed and split | PASS | 76.8 s | 0.36 GB |
+| `crc32c_hex_canonical` | checksum text round-trips; accepted text is exactly its value's spelling | all `u32`; text ≤ 9 | PASS | 4.8 s | 0.27 GB |
+| `hex_canonical` | the hex core behind SHA-384 digests round-trips; accepted text re-encodes to itself | bytes ≤ 6, text ≤ 12 | PASS | 7.4 s | 0.26 GB |
+| `json0_literal_round_trip` | spelling any literal (leading `0` doubled) and reading it back yields the same text | text ≤ 4 | PASS | 3.2 s | 0.26 GB |
+| `json0_classification_total` | every string is exactly one of: literal, escaped literal, tagged value, or the rejected lone "0" | text ≤ 4 | PASS | 2.8 s | 0.26 GB |
+| `json0_base64_roundtrip` | base64 and base64url: decode(encode(bytes)) == bytes | bytes ≤ 5, either alphabet | PASS | 18.9 s | 0.35 GB |
+| `json0_number_grammar_no_panic` | JSON number grammar check never panics | bytes ≤ 8 | PASS | 3.9 s | 0.26 GB |
+| `json0_base64_canonical` | base64/base64url decode never panics; accepted canonical text re-encodes to itself | text ≤ 8, either alphabet | PASS | 19.1 s | 0.35 GB |
 
 The property tests in `cargo test` extend these bounds (arbitrary-precision
 values, long inputs), and cross-check against the `sha2`, `crc32c` and
@@ -94,16 +104,15 @@ the fixes changed production code:
 - FlexBuffers: 10 bytes covers 1-, 2- and 4-byte element widths with short
   payloads and every root width that fits. Wider layouts are covered by
   property tests and the reference-crate interop tests.
-- SHA-384: a symbolic 1-byte input exercises the full compression function
-  (80 rounds) under CBMC; longer symbolic inputs only repeat it.
 
 ## Changes on import into the codec kit
 
-Re-verified after the kit v2 patches (Kani 0.68, 16 GB limit):
-
-| Harness | Change | Result |
-| --- | --- | --- |
-| `fb_validate_no_panic` | the extension decoder bounds elements by the root slot and rejects fixed-length vectors | PASS, 464 s |
-| `fb_roundtrip` | same | PASS, 287 s |
-| `json0_literal_round_trip` | new: proves the allocation-free leading-`0` core (`literal_offset`, `literal_needs_zero`), strings up to 4 bytes | PASS, 3 s |
-| `sha384_abc_and_no_panic` | removed: SHA-384 now comes from the `sha2` crate | — |
+- `fb_validate_no_panic`, `fb_roundtrip`: the extension decoder bounds elements
+  by the root slot and rejects fixed-length vectors.
+- `json0_literal_round_trip`: new, proving the leading-`0` core.
+- `sha384_abc_and_no_panic`: removed, since SHA-384 now comes from `sha2`.
+- `fb_minimal_is_canonical`, `crc32c_hex_canonical`, `hex_canonical`,
+  `json0_classification_total`, `json0_base64_roundtrip`: new. Each proves a
+  property that an earlier room proved and this one did not, so the kit now
+  covers the union of every room's properties (see `.docs/verification.md`).
+  `hex` and `crc32c` gained allocation-free cores for them.

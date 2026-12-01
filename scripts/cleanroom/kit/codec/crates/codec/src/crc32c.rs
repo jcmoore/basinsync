@@ -56,20 +56,22 @@ pub fn append_bitwise(crc: u32, data: &[u8]) -> u32 {
 
 /// Eight lowercase hexadecimal digits, as stored in S3 metadata.
 pub fn to_hex(crc: u32) -> String {
-    format!("{crc:08x}")
+    crate::hex::encode(&crc.to_be_bytes())
+}
+
+/// Parse exactly eight lowercase hexadecimal digits (allocation-free core).
+pub fn parse(t: &[u8]) -> crate::Result<u32> {
+    if t.len() != 8 {
+        return Err(crate::Error::LengthMismatch);
+    }
+    let mut out = [0u8; 4];
+    crate::hex::decode_lower_into(t, &mut out)?;
+    Ok(u32::from_be_bytes(out))
 }
 
 /// Parse exactly eight lowercase hexadecimal digits.
 pub fn from_hex(text: &str) -> crate::Result<u32> {
-    let t = text.as_bytes();
-    if t.len() != 8 {
-        return Err(crate::Error::LengthMismatch);
-    }
-    let mut v = 0u32;
-    for &c in t {
-        v = v << 4 | crate::hex::lower_digit_value(c).ok_or(crate::Error::BadDigit)? as u32;
-    }
-    Ok(v)
+    parse(text.as_bytes())
 }
 
 #[cfg(test)]

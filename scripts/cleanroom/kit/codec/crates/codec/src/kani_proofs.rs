@@ -4,7 +4,7 @@
 //! Bounds are the `N`/`MAX_*` constants named in each harness; inputs are
 //! symbolic byte arrays with a symbolic length up to that bound.
 
-use crate::{crc32c, diffuse16, envbuf, flexbuffers, hex, json0, keys, lexidecimal, sha384};
+use crate::{crc32c, diffuse16, envbuf, flexbuffers, hex, json0, keys, lexidecimal};
 
 /// A symbolic byte string of length `0..=N`.
 fn any_bytes<const N: usize>() -> ([u8; N], usize) {
@@ -282,6 +282,30 @@ fn fb_roundtrip() {
     }
 }
 
+/// The minimal layout is unique: an accepted extension no longer than its
+/// minimal encoding is that encoding. Inputs up to 7 bytes.
+#[kani::proof]
+#[kani::unwind(9)]
+fn fb_minimal_is_canonical() {
+    let (b, len) = any_bytes::<7>();
+    let w = &b[..len];
+    if let Ok((p, v)) = flexbuffers::validate(w) {
+        let n = v.len - 1;
+        let mut payload = [0u8; 7];
+        let mut i = 0;
+        while i < n {
+            payload[i] = flexbuffers::element(w, &v, i + 1).unwrap();
+            i += 1;
+        }
+        let mut out = [0u8; 16];
+        let m = flexbuffers::encode_into(p, &payload[..n], &mut out).unwrap();
+        assert!(m <= len);
+        if m == len {
+            assert!(out[..m] == *w);
+        }
+    }
+}
+
 // ------------------------------------------------------------------ Flow ids
 
 /// Normalization never panics on arbitrary bytes up to 8; accepted ids are
@@ -321,8 +345,43 @@ fn crc32c_table_matches_bitwise() {
     assert!(crc32c::append(crc32c::append(seed, &d[..split]), &d[split..]) == crc32c::append(seed, d));
 }
 
-// ---------------------------------------------------------------- SHA-384
+/// Checksum text: every `u32` round-trips, and accepted text is exactly its
+/// value's spelling (eight lowercase digits).
+#[kani::proof]
+#[kani::unwind(10)]
+fn crc32c_hex_canonical() {
+    let v: u32 = kani::any();
+    let mut t = [0u8; 8];
+    assert!(hex::encode_into(&v.to_be_bytes(), &mut t) == 8);
+    assert!(crc32c::parse(&t) == Ok(v));
+    let (b, len) = any_bytes::<9>();
+    if let Ok(v) = crc32c::parse(&b[..len]) {
+        hex::encode_into(&v.to_be_bytes(), &mut t);
+        assert!(len == 8 && t == b[..8]);
+    }
+}
 
+// -------------------------------------------------------------- Digest hex
+
+/// The hex core behind SHA-384 digests: any bytes up to 6 round-trip, and
+/// accepted text re-encodes to itself (odd lengths, uppercase and other bytes
+/// are rejected). Digests run the same per-byte step 48 times.
+#[kani::proof]
+#[kani::unwind(14)]
+fn hex_canonical() {
+    let (b, len) = any_bytes::<6>();
+    let mut t = [0u8; 12];
+    let n = hex::encode_into(&b[..len], &mut t);
+    let mut back = [0u8; 6];
+    assert!(hex::decode_lower_into(&t[..n], &mut back) == Ok(len));
+    assert!(back[..len] == b[..len]);
+    let (u, ulen) = any_bytes::<12>();
+    if let Ok(m) = hex::decode_lower_into(&u[..ulen], &mut back) {
+        let mut again = [0u8; 12];
+        assert!(hex::encode_into(&back[..m], &mut again) == ulen);
+        assert!(again[..ulen] == u[..ulen]);
+    }
+}
 
 // ------------------------------------------------------------------ JSON0
 
@@ -349,6 +408,38 @@ fn json0_literal_round_trip() {
         Ok(Some(k)) => assert!(&w[k..n + len] == text),
         _ => panic!("a literal's spelling must read back as that literal"),
     }
+}
+
+/// Every string is exactly one of: a literal (no leading `0`), an escaped
+/// literal (`00`), a tagged value (`0` and a tag), or the rejected lone "0".
+#[kani::proof]
+#[kani::unwind(6)]
+fn json0_classification_total() {
+    let (b, len) = any_bytes::<4>();
+    let t = &b[..len];
+    let got = json0::literal_offset(t);
+    if len == 0 || t[0] != b'0' {
+        assert!(got == Ok(Some(0)));
+    } else if len == 1 {
+        assert!(got.is_err());
+    } else if t[1] == b'0' {
+        assert!(got == Ok(Some(1)));
+    } else {
+        assert!(got == Ok(None));
+    }
+}
+
+/// Base64 and base64url: decode(encode(bytes)) == bytes, up to 5 bytes.
+#[kani::proof]
+#[kani::unwind(10)]
+fn json0_base64_roundtrip() {
+    let (b, len) = any_bytes::<5>();
+    let url: bool = kani::any();
+    let mut text = [0u8; 8];
+    let n = json0::base64_encode_into(&b[..len], url, &mut text).unwrap();
+    let mut back = [0u8; 8];
+    assert!(json0::base64_decode_into(&text[..n], url, &mut back) == Ok(len));
+    assert!(back[..len] == b[..len]);
 }
 
 /// The JSON number grammar check never panics (inputs up to 8 bytes).
