@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Create a clean-room workspace that holds only docs/ from a basinsync ref.
 #
-#   scripts/cleanroom/setup.sh [--ref REF] [--brief full|codec] NAME
+#   scripts/cleanroom/setup.sh [--ref REF] [--brief full|codec|protocol] NAME
 #
 # full (default): rebuild the server. The codec kit (scripts/cleanroom/kit/codec)
 #   is provided read-only in vendor/basinsync-codec, with Turso in vendor/turso.
 # codec: rebuild only the codecs, Kani proofs, and oracle CLI, from docs alone;
 #   a passing result can refresh the kit with kit-import.sh.
+# protocol: write only the Quint specs, from docs and spec-interface.md, without
+#   seeing the spec kit; compare-specs.py measures how far they agree with it.
 #
 # The run lives in ${CLEANROOM_ROOT:-~/cleanroom}/NAME:
 #   workspace/  fresh git repository: docs/, AGENTS.md brief, CLAUDE.md pointer,
@@ -18,7 +20,7 @@
 set -euo pipefail
 
 ref=HEAD brief=full
-usage="usage: $0 [--ref REF] [--brief full|codec] NAME"
+usage="usage: $0 [--ref REF] [--brief full|codec|protocol] NAME"
 while [ $# -gt 1 ]; do
   case "$1" in
     --ref) ref="$2"; shift 2 ;;
@@ -27,7 +29,7 @@ while [ $# -gt 1 ]; do
   esac
 done
 [ $# -eq 1 ] || { echo "$usage" >&2; exit 2; }
-case "$brief" in full) brief_file=brief.md ;; codec) brief_file=brief-codec.md ;; *) echo "$usage" >&2; exit 2 ;; esac
+case "$brief" in full) brief_file=brief.md ;; codec) brief_file=brief-codec.md ;; protocol) brief_file=brief-protocol.md ;; *) echo "$usage" >&2; exit 2 ;; esac
 name="$1"
 [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "NAME must match [A-Za-z0-9._-]+" >&2; exit 2; }
 
@@ -41,7 +43,12 @@ mkdir -p "$run/workspace" "$run/agent" "$run/tmp" "$run/logs"
 git -C "$repo" archive "$commit" docs | tar -x -C "$run/workspace"
 # The brief comes from the same ref, so a rebuild can be repeated exactly.
 git -C "$repo" show "$commit:scripts/cleanroom/$brief_file" > "$run/workspace/AGENTS.md"
-git -C "$repo" show "$commit:scripts/cleanroom/oracle-interface.md" > "$run/workspace/ORACLE-INTERFACE.md"
+if [ "$brief" != codec ]; then
+  git -C "$repo" show "$commit:scripts/cleanroom/spec-interface.md" > "$run/workspace/SPEC-INTERFACE.md"
+fi
+if [ "$brief" != protocol ]; then
+  git -C "$repo" show "$commit:scripts/cleanroom/oracle-interface.md" > "$run/workspace/ORACLE-INTERFACE.md"
+fi
 printf '@AGENTS.md\n' > "$run/workspace/CLAUDE.md"
 printf 'target/\nnode_modules/\n.cache/\nvendor/\n' > "$run/workspace/.gitignore"
 if [ "$brief" = full ]; then

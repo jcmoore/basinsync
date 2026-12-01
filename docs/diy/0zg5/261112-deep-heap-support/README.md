@@ -43,7 +43,8 @@ in the transaction that caches *etags*[~][etag], inserts the parent, adds its st
 Extend sweeping: a freed parent first releases its outgoing edges in bounded
 transactions, marking children freed when their last *retainer*[~][retainer] disappears.
 Use the existing `(retainer, node)` index and indexed freed queue for recursive work.
-Match the parent's *revision*[~][revision] in every batch. Only after all outbound edges are durably
+Recheck in every batch's transaction that the parent's row is still freed with
+the same *revision*[~][revision]. Only after all outbound edges are durably
 gone may its exact *young-generation*[~][young-generation] object be deleted;
 remove `userspace_nodes` only after confirmed deletion and no remaining edges in either direction.
 Persist changes through *Timeline*[~][timeline] ingestion frames.

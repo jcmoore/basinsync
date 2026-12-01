@@ -101,7 +101,8 @@ Mismatches use the *common response*[~][epilogue-protocol].
 request. Reuse a successful probe or refresh across *Flows*[~][flow] within that
 window, without extending it on cache hits. Status still waits for pending local
 uploads: it waits until every batch prepared before it is durable. Servers
-ingest other writers' events only from a drained pipeline. Writes always probe
+ingest other writers' events only from a drained pipeline, one whose prepared
+batches are all durable, answered or not. Writes always probe
 independently of this allowance: before
 preparing from a drained pipeline, probe the next *Milestone*[~][milestone] and catch up
 only when it exists. Batches prepared behind an unpublished one need no probe;

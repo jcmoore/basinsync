@@ -72,6 +72,35 @@ These proofs cover the kit's codecs, not `src/`. The server's codecs agree with
 the kit's on every vector in `tests/vectors/`, but nothing proves them. The next
 step is for the server to use the kit's codecs.
 
-The rooms' own proofs are on their branches of the private
+## Quint: converged in substance, not yet in form
+
+r3–r6 each specified the Epilogue, Timeline, and Heap from later docs, with
+nearly the same steps. The kit (`scripts/cleanroom/kit/specs`) merges their
+invariants:
+
+| Protocol | In every room (r3–r6) | In some, now in the kit |
+| --- | --- | --- |
+| Epilogue | acknowledged commits durable; one winner per position; gapless; rejections do not advance; nothing expected past the tail | sentinels trail (r3, r6); latest marker never compacted (r3) |
+| Timeline | 201s durable at their Milestone; Milestones and Flow Viewpoints gapless; state is the replay of its prefix; two-batch pipeline | predecessor chain (r3–r5); loses only races that begin after its probe (r5); anchors equal replay (r6); no request twice (r6) |
+| Heap | nothing retained is reclaimed; freed iff unretained; edges well formed; children before parents in marking and promotion; signs only for promoted graphs; tasks until signed | late and repeated DELETEs after id reuse (r3–r5); staging released only by its sweep (r3, r4) |
+
+The kit leaves out status requests never reporting less than before (r3, r4),
+since it does not model them, and rejected or failed commits never becoming
+durable (r3–r5), which its structure makes trivial. What is left is agreement on
+details, which only replaying one spec through
+another can show; `cleanroom.md` gives the procedure and the criterion.
+
+Open finding: r4, r5, and r6 each reported that the docs cannot both protect a
+publication in progress (a nonempty object with the empty-reference ETag) and
+replace sentinels with `If-Match` on that same ETag. The kit shows the
+consequence. A recovering server counts the object as published and
+materializes it; a writer that read the earlier sentinel then replaces it, and
+the recovered server's state names an entry that no longer exists
+(`recoveredReplacedTest` and `open_recoveredNeverReplaced` in `epilogue.qnt`). It
+needs a provider whose ETag for nonempty bytes equals the empty object's, plus a
+crash and a sentinel race. Completing the publication during recovery (bump the
+margin with `If-Match`, then count it) removes it from the model.
+
+The rooms' own proofs and specs are on their branches of the private
 [basinsync-cleanrooms](https://github.com/memoremix-ing/basinsync-cleanrooms)
 repository.
