@@ -61,7 +61,7 @@ Only after freeing is durable,
 DELETE a bounded batch of exact young-generation keys. Remove their database rows
 in another durable transaction only on confirmed deletion (including of an object
 that was never uploaded) and matching *revision*[~][revision];
-failures remain queued. Neither slow nor failed DELETEs should block client requests.
+failures remain queued, and a repeated or stale acknowledgment changes nothing. Neither slow nor failed DELETEs should block client requests.
 
 Tune `BASINSYNC_CLEANUP_INTERVAL_MS` (1000; zero disables),
 `BASINSYNC_SWEEP_BATCH_SIZE` (16), `BASINSYNC_SWEEP_EDGE_BATCH_SIZE` (256),

@@ -94,6 +94,14 @@ try {
   const uncertain=await f.server(ambiguous,{BASINSYNC_BACKUP_INTERVAL_MS:"30"},lose);
   assert.equal((await commit(uncertain.url,"uncertain",new Uint8Array([9]),0n)).status,201);await eventually(()=>latest(ambiguous),Boolean);await f.stop(uncertain.process);assert.equal(lost,1);
   assert.equal((await f.recover(ambiguous,"sequential")).flows.uncertain,"0");
+  // Restore uses whichever generation holds the image its root names.
+  const kept=await latest(ambiguous);assert(kept);
+  for(const node of Object.values(kept.graph.databases as Record<string,Node>)){
+    const image=await nodeObject(ambiguous,node);assert.equal(sha384(image.body),node.sha384);
+    await f.s3.send(new PutObjectCommand({Bucket:ambiguous,Key:nodeKey(node),Body:image.body,Metadata:image.metadata}));
+    await f.s3.send(new PutObjectCommand({Bucket:ambiguous,Key:nodeKey(node,"old"),Body:new Uint8Array([1])}));
+  }
+  assert.equal((await f.recover(ambiguous,"sequential")).flows.uncertain,"0");
   // Image upload failure cannot acknowledge a root; retry leaves foreground writes available.
   const failed=await f.bucket();let fail=true;const failure=Promise.withResolvers<void>();
   const badUpload=f.relay(async(request,next)=>{if(fail&&request.method==="PUT"&&new URL(request.url).pathname.includes(`/${objectKeys.kernelHeap}young/`)){fail=false;failure.resolve();return new Response("image unavailable",{status:500});}return next();});

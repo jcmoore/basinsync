@@ -30,7 +30,8 @@
 and a required `edges` array (`[]` for an empty graph), using the
 *reservation API's*[~][heap-protocol] authenticated child descriptors. Unknown
 `details` fields, and a `context` or `edges` of the wrong JSON type, are malformed.
-Accept request bodies up to 8 MiB.
+Accept request bodies up to 8 MiB, with the two parts in either order; a missing,
+repeated, unnamed, or unknown part is malformed, and part content types are ignored.
 Store *context*[~][context] entries as `x-amz-meta-ctx-${key}` object metadata.
 Verify each referenced *node*[~][node] before accepting its edge. Require the expected
 *viewpoint*[~][viewpoint] and matching *digest*[~][sha384] before accepting a
@@ -38,9 +39,13 @@ commit. Rejection must not advance the sequence. Check in this order: request
 structure (400), then content (*context*[~][context], edges, and *digest*[~][sha384];
 422) before queuing, and the *viewpoint*[~][viewpoint] (409) last, when the
 request is prepared, against the prefix that includes earlier prepared batches.
+After the *viewpoint*[~][viewpoint] matches, preparation rechecks each edge's live
+allocation, so a child that changed since can still return 422.
 Reply only once that prefix is durable. Rejected requests never enter a
 *DifferentialEvent*[~][differential-event]; a batch with none accepted publishes
-nothing, and its 409s still wait for every earlier batch.
+nothing, and its 409s still wait for every earlier batch. It occupies one of the
+two pipeline places until answered, but leaves the pipeline drained. Content
+failures are answered without waiting for writes in progress.
 
 Responses use *JSON0*[~][json0] with bigint *viewpoints*[~][viewpoint].
 All `/api/v0` responses include `timelines.basin.milestone`, a bigint identifying
@@ -60,7 +65,9 @@ for a malformed request or multipart body, 422 for content that fails
 validation (such as `digest_mismatch` or a `sha384` of the wrong length, or
 invalid *context*[~][context] or edges), 503 `stopped` when the server stops
 before the request's batch is durable, including after a failed publication or
-lost race (the outcome may be unknown), and 500 when a transaction fails to prepare. An invalid *Flow*[~][flow] id is a malformed request (400)
+lost race (the outcome may be unknown: the commit may have been published, so a
+retry's 409 may report the client's own commit; read the marker back and compare,
+putting an identity in its blob or *context*[~][context] if bytes may repeat), and 500 when a transaction fails to prepare. An invalid *Flow*[~][flow] id is a malformed request (400)
 on every endpoint. Clients act on the status; `error` codes beyond those named
 in these pages are informative and may change. Status and reservation requests
 return 200.

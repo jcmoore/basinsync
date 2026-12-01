@@ -23,7 +23,8 @@ destination: find it present by *conditional HEAD*[~][conditional-read], or
 enough; the *ETag*[~][etag] confirmed at allocation already proves the upload, so
 neither the copy's length nor its *ETag*[~][etag] need match. Record
 `promoted` once the young DELETE succeeds, without rechecking young; a DELETE that
-finds no object succeeds, and one that fails is retried. An old write URL may recreate
+finds no object succeeds, and one that fails, or whose success a restart forgot, is
+retried. An old write URL may recreate
 the young object later; that copy is an orphan for *dusting*[~][dusting]. Copy with `x-amz-metadata-directive: REPLACE`, preserving
 *context*[~][context] metadata and recording the original *ETag*[~][etag] as
 `x-amz-meta-basinsync-source-etag`; *KernelSpace*[~][kernelspace] copies also keep `x-amz-meta-sha384`.

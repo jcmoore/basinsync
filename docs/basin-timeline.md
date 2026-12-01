@@ -32,7 +32,9 @@ The *Basin's*[~][basin] shared *Timeline*[~][timeline] records state changes usi
 without gaps; *Milestone*[~][milestone] zero has no *Timeline*[~][timeline] key. To catch up, including after
 a positive write or status probe, first discover the latest *Basin*[~][basin] *recovery anchor*[~][basin-backup]
 and ingest every subsequent *DifferentialEvent*[~][differential-event]. Its
-recorded *Milestone*[~][milestone] seeds exponential search for the tail.
+recorded *Milestone*[~][milestone] seeds exponential search for the tail. A running server
+whose prefix is older than the anchor may load the anchor's snapshot instead of
+ingesting each event up to it; the result is the same.
 Encode complemented *Milestones*[~][milestone] as *Lexidecimal*[~][lexidecimal],
 so newer entries sort first. Without a *CommitMarker*[~][commit-marker], LIST the
 lowest published key, skipping zero-byte *sentinels*[~][empty-sentinel], and
@@ -42,7 +44,7 @@ bounds. Recovery republishes a *publication in progress*[~][empty-sentinel] befo
 ingesting it, whether LIST finds it at the tail or, after a search by probes, a
 read finds it at the position past the tail.
 A nonempty object under the *Timeline*[~][timeline] prefix whose key is not a
-canonical complemented *Milestone*[~][milestone] is corruption; refuse to start. Leading *tombstones*[~][tombstone] occupy retired positions, not replayable
+canonical complemented *Milestone*[~][milestone], among those recovery lists, is corruption; refuse to start. Leading *tombstones*[~][tombstone] occupy retired positions, not replayable
 entries; recovery needs a snapshot covering them. An empty *Timeline*[~][timeline] expects *Milestone*[~][milestone] one.
 Use *conditional reads*[~][conditional-read] for GETs and HEADs, including search probes.
 A probe or catch-up read that fails, rather than finding the position absent,
@@ -81,10 +83,11 @@ commitkernel-command = command<"sts/0/databasin/commitkernel", {
 Shared definitions such as `command` and `decimal` are in the *message schemas*[~][message-schemas].
 
 At most two batches sit between preparation and durable publication. A batch
-closes at `BASINSYNC_BATCH_MAX` requests, 8 MiB of request data, or the
+takes the oldest admitted requests in admission order, resubmissions included as
+new requests, and closes at `BASINSYNC_BATCH_MAX` requests, 8 MiB of request data, or the
 `BASINSYNC_BATCH_WAIT_MS` window, and its requests share one
 *DifferentialEvent*[~][differential-event]; admission holds at most two more full
-batches. *Turso Reservoir VFS*[~][diy/0zg2/261023-turso-reservoir-vfs] gives the defaults.
+batches, and further requests wait to be admitted rather than being rejected. *Turso Reservoir VFS*[~][diy/0zg2/261023-turso-reservoir-vfs] gives the defaults.
 Regardless of in-flight limits, durable publication must follow
 *Milestone*[~][milestone] order to preserve *causal consistency*[~][causal-consistency].
 Complete one *conditional PUT*[~][conditional-write] before starting the next;
@@ -113,6 +116,6 @@ the conditional PUT is the race guard. A server that loses
 a *conditional write*[~][conditional-write] race fails its unpublished batches and
 every queued request, including 409s and status requests still awaiting their
 prefix, with 503 `stopped`, answers them, then exits unsuccessfully; batches already durable keep
-their success; restarting recovers it from
+their success, and are answered with it before the exit; restarting recovers it from
 the *Timeline*[~][timeline]. A drained server probes first, so it loses only
 races that begin between that probe and its PUT.
