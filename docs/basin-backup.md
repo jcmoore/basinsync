@@ -53,7 +53,13 @@ Shared definitions such as `command` and `decimal` are in the *message schemas*[
 Both database images are height-zero *KernelSpace*[~][kernelspace] *nodes*[~][node]
 at the same prefix. Their bytes decide which objects the server keeps, so verify
 their checksums and recorded *Milestones*[~][milestone] before exposing either; when one
-generation's object does not match, use the other's. Restore both, then replay
+generation's object does not match, use the other's. The root's *SHA-384*[~][sha384]
+decides, not the length. When both generations answered and an image still does not
+match, discard that pair and try the next older anchor, or the *Timeline*[~][timeline]
+alone once none is left: either recovers the same state while the events it needs
+remain, and otherwise the server refuses to start. Never do so after a read that
+failed, or for an image that is absent, which a concurrent promotion can make
+momentary. Restore both, then replay
 from `M + 1`; the *marker's*[~][commit-marker] own reservation and commit events
 follow `M`. Fetch immutable revisions from either generation using the
 *object-key patterns*[~][object-keys].

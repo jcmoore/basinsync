@@ -971,10 +971,24 @@ pub async fn refresh_if_advanced(bucket: &Bucket, state: &mut Basin) -> Result<(
 }
 
 async fn advance(bucket: &Bucket, state: &mut Basin, recovering: bool) -> Result<()> {
-    if let Some(checkpoint) = crate::epilogue::latest_checkpoint(bucket).await? {
+    let mut anchor = crate::epilogue::latest_checkpoint(bucket).await?;
+    while let Some(checkpoint) = anchor {
         if checkpoint.milestone > state.milestone {
+            let loaded = match checkpoint.load(bucket).await {
+                Ok(loaded) => loaded,
+                // These images are certainly not the ones the root names. An
+                // older anchor, or the Timeline alone, recovers the same state
+                // while the events it needs remain.
+                Err(error) if error.is::<crate::kernel::CorruptImage>() => {
+                    tracing::error!(viewpoint = %checkpoint.viewpoint.decimal(),
+                        milestone = %checkpoint.milestone, %error, "skipping corrupt backup");
+                    anchor = crate::epilogue::checkpoint_before(bucket, Some(&checkpoint)).await?;
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
             let config = state.recovery.clone();
-            *state = checkpoint.load(bucket).await?;
+            *state = loaded;
             state.recovery = config;
         } else if checkpoint.milestone == state.milestone {
             ensure!(
@@ -984,6 +998,7 @@ async fn advance(bucket: &Bucket, state: &mut Basin, recovering: bool) -> Result
                 "backup prefix mismatch"
             );
         }
+        break;
     }
 
     let tail = if state.milestone == 0u8.into() {
