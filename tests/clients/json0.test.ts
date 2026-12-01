@@ -79,7 +79,7 @@ describe("JSON0", () => {
       decodeOnly: [string, { bigint?: string; bytes?: number[] }][] }>("json0");
     const check = (value: unknown, wire: string) => {
       expect(JSON.parse(stringify(value))).toBe(wire);
-      expect(parse(JSON.stringify(wire))).toEqual(value);
+      expect<unknown>(parse(JSON.stringify(wire))).toEqual(value);
     };
     for (const [text, wire] of v.text) check(text, wire);
     for (const [n, wire] of v.bigint) check(BigInt(n), wire);
@@ -87,7 +87,7 @@ describe("JSON0", () => {
     for (const [name, wire] of v.wellKnownSymbol) check(WELL_KNOWN_BY_NAME[name], wire);
     for (const [name, wire] of v.globalSymbol) check(Symbol.for(name), wire);
     for (const [wire, want] of v.decodeOnly)
-      expect(parse(JSON.stringify(wire))).toEqual("bigint" in want ? BigInt(want.bigint!) : new Uint8Array(want.bytes!));
+      expect<unknown>(parse(JSON.stringify(wire))).toEqual("bigint" in want ? BigInt(want.bigint!) : new Uint8Array(want.bytes!));
     for (const wire of v.invalid) expect(() => parse(JSON.stringify(wire))).toThrow();
   });
 });
