@@ -23,7 +23,7 @@
     ["publishes all-rejected batches", "durable: not(writes) }", "durable: false }"],
     ["prepares a third batch", "occupied(s) < PIPELINE,", "occupied(s) <= PIPELINE,"],
     ["forgets all-rejected batches in the limit", "occupied(s) < PIPELINE,", "open(s).length() < PIPELINE,"],
-    ["backs up behind an anchor", "anchors.keys().forall(m => m < applied.get(s)),", "not(anchors.keys().contains(applied.get(s))),", "trace"],
+    ["backs up behind an anchor", "anchors.keys().forall(m => m < applied.get(s)),", "not(anchors.keys().contains(applied.get(s))),"],
     ["catches up with batches open", "drained(s),\n    isEvent(timeline, applied.get(s) + 1),", "isEvent(timeline, applied.get(s) + 1),"],
     ["skips the event after the anchor", "if (m > base.milestone and m <=", "if (m > base.milestone + 1 and m <="],
     ["anchors unpublished state", "anchors.put(applied.get(s), view.get(s).flows)", "anchors.put(applied.get(s), prefix(s).flows)", "with", "images.put(applied.get(s), view.get(s))", "images.put(applied.get(s), prefix(s))"],

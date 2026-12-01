@@ -288,7 +288,8 @@ module timeline {
     images' = images.put(applied.get(s), view.get(s)),
     sameStore,
     up' = up, applied' = applied, replies' = replies, view' = view, pipeline' = pipeline,
-    queue' = queue, holder' = holder, ids' = ids, probed' = probed, happened' = happened,
+    queue' = queue, holder' = holder, ids' = ids, probed' = probed, 
+    happened' = if (anchors.keys().exists(m => m > applied.get(s))) happened.union(Set("backupBehind")) else happened,
   }
 
   action placeSentinel(m: int): bool = all {
@@ -364,13 +365,14 @@ module timeline {
   val publishesNext = SERVERS.forall(s => (up.get(s) and not(drained(s))) implies
     open(s)[0].milestone == applied.get(s) + 1)
   val anchorsAreReplay = anchors.keys().forall(m => m <= tailOf(timeline) and images.get(m) == replay(GENESIS, m))
+  val anchorsAdvance = not(happened.contains("backupBehind"))
   // A drained server probes first, so it loses only races that begin later.
   val losesOnlyLaterRaces = not(happened.contains("staleLoss"))
 
   val safety = and {
     pipelineBound, gapless, sentinelsTrail, parentChain, flowsGapless, flowsOrdered, committedOnce,
     noEmptyEvents, ackedDurable, repliesDurable, viewIsReplay, durableIsPublished, publishesNext,
-    anchorsAreReplay, losesOnlyLaterRaces,
+    anchorsAreReplay, anchorsAdvance, losesOnlyLaterRaces,
   }
 
   // ------------------------------------------- witnesses, each reachable
