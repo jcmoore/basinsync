@@ -72,7 +72,9 @@ CREATE TABLE kernel_commits (
 `next_viewpoint` and `activity` are decimal; `viewpoint`, `upstream`, and `covered` use
 positive *Lexidecimal*[~][lexidecimal]. `kernel_state` tracks the next *Basin*[~][basin] *Viewpoint*[~][viewpoint]
 and the last non-backup mutation's *Milestone*[~][milestone] (`activity`), so
-backup bookkeeping cannot continually trigger new backups. `kernel_commits`
+backup bookkeeping cannot continually trigger new backups: every event advances it
+except one of kernel reservations, `commitkernel`, or `KernelSpace` marking,
+promotion, and task removal. `kernel_commits`
 indexes each *Viewpoint*[~][viewpoint] by its committing *Milestone*[~][milestone],
 covered prefix, and hexadecimal root digest. Keep root messages only in a bounded
 memory cache; recover misses from `commitkernel` on the *Timeline*[~][timeline]
@@ -81,7 +83,8 @@ Database images remain in *Heap*[~][heap] *nodes*[~][node].
 
 The backup worker pins both images at durable *Milestone*[~][milestone] `M`,
 replicates covered *Flow*[~][flow] *markers*[~][commit-marker] as before, and exports the images outside the
-request handler. Generate height-zero *node*[~][node] ids and UUIDv4
+request handler. Generate height-zero *node*[~][node] ids, from random tokens that are
+then discarded, and UUIDv4
 *revisions*[~][revision], then reserve them through the handler's internal queue.
 Persist descriptors and `_a_` staging *retainers*[~][retainer] in
 *KernelSpace*[~][kernelspace]; never persist *access tokens*[~][access-token].

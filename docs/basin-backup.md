@@ -51,13 +51,14 @@ backup-node = { id: tstr, revision: tstr, length: uint, sha384: hex384 }
 Shared definitions such as `command` and `decimal` are in the *message schemas*[~][message-schemas].
 
 Both database images are height-zero *KernelSpace*[~][kernelspace] *nodes*[~][node]
-at the same prefix. Verify their lengths, checksums, and recorded
-*Milestones*[~][milestone] before exposing either. Restore both, then replay
+at the same prefix. Their bytes decide which objects the server keeps, so verify
+their checksums and recorded *Milestones*[~][milestone] before exposing either; when one
+generation's object does not match, use the other's. Restore both, then replay
 from `M + 1`; the *marker's*[~][commit-marker] own reservation and commit events
 follow `M`. Fetch immutable revisions from either generation using the
 *object-key patterns*[~][object-keys].
-A backup's S3 metadata
-binds its image to the recovery prefix:
+The *Basin*[~][basin] marker's S3 metadata
+binds its images to the recovery prefix; each image carries only `x-amz-meta-sha384`:
 
 ```text
 x-amz-meta-milestone: <canonical decimal>
@@ -78,7 +79,8 @@ all *Flow*[~][flow] *markers*[~][commit-marker] through its
 *conditional creation*[~][conditional-write]; preserve *context*[~][context] metadata, add
 `x-amz-meta-sha384` with the blob's hexadecimal *SHA-384*[~][sha384], and verify existing bytes and context on retry.
 Competing backup workers adopt the winning *Viewpoint*[~][viewpoint], keeping
-backed-up *Milestones*[~][milestone] increasing.
+backed-up *Milestones*[~][milestone] increasing: a backup at or before the latest anchor
+is not published.
 
 Queue *marking tasks*[~][marking-task] with `commitkernel`; retain them through
 *promotion*[~][node-promotion] of both database images and S3 confirmation of the

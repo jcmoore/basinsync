@@ -17,7 +17,8 @@ with `If-None-Match: *`, verify zero length, and retain its observed *ETag*[~][e
 Do not hardcode a provider's empty-object validator.
 
 Create absent entries *conditionally*[~][conditional-write]; replace a sentinel
-only with `If-Match: <observed ETag>`. Nonempty entries remain first-writer-wins.
+only with `If-Match: <observed ETag>`. Entries whose *ETag*[~][etag] is distinct from the
+empty reference are first-writer-wins.
 Metadata-only rewrites may retain the same *ETag*[~][etag], so this does not fence
 competing metadata revisions.
 
@@ -31,8 +32,9 @@ object whose *ETag*[~][etag] matches the empty reference is a publication in
 progress: competing writers that read it lose to it, but its position is not yet
 decided. Its writer may be gone, and since `If-Match` compares only *ETags*[~][etag], a
 writer that read an earlier sentinel there, or that also collided, can still
-replace it. Never materialize one as it stands. Running servers may treat its
-position as unpublished. A recovering server that finds one past the entries it
+replace it. Never materialize one as it stands. A running server's probes and
+status treat its position as unpublished; a running server whose own write lands
+there has lost the race. A recovering server that finds one past the entries it
 has recovered, whether by LIST or after a 304 probe, republishes it first: PUT the
 same bytes and user metadata with the trailing margin incremented, and `If-Match`
 on that validator, until the *ETag*[~][etag] is distinct. An entry should end in a

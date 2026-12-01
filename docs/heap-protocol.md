@@ -82,12 +82,15 @@ Indexed error codes:
 | `child_missing` | A child's object is absent from both generations |
 | `child_length_mismatch` | A child's young object has the wrong length, and none is in the old generation |
 | `child_unavailable` | A child's object could not be verified, such as on a denied or failed read |
-| `child_unverified` | A child's allocation has not been verified yet |
+| `child_unverified` | No HEAD of this child's object completed for this request; retry |
 | `child_changed` | A child's allocation changed during verification; retry |
 
 Commit edges that fail the same checks return 422 with these `child_*` codes.
 A failed check caches no *etag*[~][etag], so the child's presence stays unverified.
 Once an *etag*[~][etag] is cached, its length is not checked again.
 
-Presigned URLs, here and in status responses, expire within minutes; request
+A commit's edges may name any live node, of any height within the limits, whether or
+not it was reserved at that *Viewpoint*[~][viewpoint].
+
+Presigned URLs, here and in status responses, expire in five minutes; request
 new ones rather than caching them.

@@ -19,7 +19,9 @@ transaction, capturing its *physical WAL*[~][wal] writes before the checkpoint
 truncates them.
 
 An `sts/0/databasin/ingestturso` command carries `{ turso: { [id]: delta } }`,
-keyed by database id, including `default.turso` and `kernel.turso`. Every delta must:
+keyed by database id. Every event carries a delta for both `default.turso` and
+`kernel.turso`, since every event's transaction records its *Milestone*[~][milestone]
+in each database's `basin` row. Every delta must:
 
 - name its build in `version`, `0.9.0-pre.1+032f5bb2c7e74107f7ef9b66d576312379000a88`,
   and readers reject versions they cannot apply;
@@ -38,7 +40,7 @@ turso-delta = {
   logical: { base: bstr / null, header: bstr .size 56, frames: [bstr] },
   physical: {
     format: "sqlite-wal/1", base: decimal, milestone: decimal,
-    parent: hex384 / null, base_sha384: hex384 / null, segments: [* bstr],
+    parent: hex384 / null, base_sha384: hex384 / null, segments: [+ bstr],
   },
 }
 ```
@@ -52,6 +54,8 @@ covers one database's single transaction for one *Timeline event*[~][differentia
 batched requests share that transaction, and each database's delta joins the
 same command, so the group applies together. All byte payloads are binary blobs.
 
+Readers check the logical header and frame, then install the physical pages on the
+previous image; both describe the same transaction, so either reproduces its rows.
 Each `physical.segments` entry is a complete *physical WAL*[~][wal] segment,
 including its header, *page frames*[~][physical-frame], and commit boundary. Validate native checksums,
 salts, page size, and committed boundaries before installing pages.
@@ -59,8 +63,10 @@ salts, page size, and committed boundaries before installing pages.
 `physical.base` and `physical.milestone` are consecutive decimal
 *Milestones*[~][milestone]. `parent` is the hexadecimal *SHA-384*[~][sha384] of the
 preceding encoded *DifferentialEvent*[~][differential-event], or `null` at the
-beginning. The first delta also carries the initialized database in `logical.base`
-and its checksum in `base_sha384`; both are `null` thereafter. This binds replay
+beginning. Each database's first delta also carries the initialized database in
+`logical.base` and its checksum in `base_sha384`; both are `null` thereafter. That
+image holds every table, index, and seed row the tutorials define, checkpointed
+before its first transaction; readers adopt whichever image the event carries. This binds replay
 to a verified initial image and ordered history without hashing whole database
 files per transaction.
 

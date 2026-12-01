@@ -30,8 +30,9 @@ reports zero for its numbers.
 
 Servers `"s1"`, `"s2"`; Viewpoints `0.to(2)`; bodies `"x"`, `"y"`. Both servers
 start running on an empty bucket. A PUT that stores an object may `collide`
-with the empty-reference ETag, at most while the write's margin is below 2; a
-PUT that stores nothing has `collide` false.
+with the empty-reference ETag only if the margin counter it stores is below 2; a
+PUT that stores nothing has `collide` false. Each server writes one commit at a
+time.
 
 | Action | Step |
 | --- | --- |
@@ -60,7 +61,7 @@ var reply: { server: str, status: int, viewpoint: int }
 ## `timeline`: the Basin Timeline
 
 Servers `"s1"`, `"s2"`; Milestones `1.to(4)`; at most 2 requests per batch;
-Flows `"f1"`, `"f2"`. Requests, in admission order: `"r1"` commits `f1` at
+Flows `"f1"`, `"f2"`. Requests may be admitted in any order: `"r1"` commits `f1` at
 Viewpoint 0, `"r2"` `f1` at 1, `"r3"` `f2` at 0, and `"r4"` `f1` at 0 again.
 Requests pass content checks before they are queued. A client may resubmit a
 request after 503 or after no reply. Creating an event is one step: `epilogue`
@@ -69,7 +70,7 @@ covers how. Both servers start running on an empty Timeline.
 | Action | Step |
 | --- | --- |
 | `submit(s, r)` | admit a request to the queue, which holds at most 4 |
-| `prepare(s, batch)` | close a batch of exactly these queued requests, probing first where required |
+| `prepare(s, batch)` | close a batch holding this set of queued requests, probing first where required |
 | `publish(s)` | complete the next conditional PUT, won or lost |
 | `publishFail(s, written)` | the next PUT fails with its outcome unknown; `written`: it was stored if it could be |
 | `probeFail(s)` | a write's probe, for queued requests, fails |
@@ -114,10 +115,10 @@ database transaction is one step and so is each object operation.
 | `releaseChild(p, c)` | a freed parent releases one child |
 | `issueErase(n)` | issue the DELETE of a freed allocation |
 | `landErase(n, rev)` | S3 applies an issued DELETE, possibly late or again |
-| `ackErase(n, rev)` | a DELETE that landed is acknowledged |
+| `ackErase(n, rev)` | a DELETE that landed is acknowledged, perhaps again |
 | `markNode(vp, n)` | mark one node of a committed graph |
 | `copyToOld(n)` | COPY to the old generation |
-| `deleteYoung(n)` | promotion deletes the young object |
+| `deleteYoung(n)` | promotion's young DELETE succeeds, perhaps again |
 | `recordPromoted(n)` | record `promoted` |
 | `publishSign(vp)` | create the PromotionSign |
 | `completeTask(vp)` | remove the marking task |

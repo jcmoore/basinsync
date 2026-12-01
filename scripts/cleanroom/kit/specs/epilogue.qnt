@@ -20,12 +20,12 @@ module epilogue {
   pure val MAX_MARGIN = 2
   pure val EMPTY = 0
 
-  type Object = { kind: str, body: str, etag: int }
+  type Object = { kind: str, body: str, etag: int, margin: int }
   type Write = { phase: str, vp: int, body: str, margin: int }
   type Entry = { kind: str, body: str, pending: bool }
   type Reply = { server: str, status: int, viewpoint: int }
 
-  pure val ABSENT: Object = { kind: "absent", body: "", etag: -1 }
+  pure val ABSENT: Object = { kind: "absent", body: "", etag: -1, margin: 0 }
   pure val NONE: Write = { phase: "idle", vp: -1, body: "", margin: 0 }
 
   // Observable.
@@ -91,8 +91,9 @@ module epilogue {
 
   action submit(s: str, vp: int, body: str, valid: bool): bool = all {
     up.get(s),
-    write.get(s).phase == "idle",
-    // Content (422) precedes the Viewpoint (409); neither advances.
+    // Content (422) is answered even while a write is in progress, and precedes
+    // the Viewpoint (409); neither advances.
+    valid implies write.get(s).phase == "idle",
     if (not(valid)) all {
       reply' = { server: s, status: 422, viewpoint: 0 }, write' = write,
     } else if (vp != expected.get(s)) all {
@@ -113,7 +114,7 @@ module epilogue {
       w.phase == "new",
       collide implies w.margin < MAX_MARGIN,
       if (store.get(w.vp).kind == "absent") all {
-        stores(store.set(w.vp, { kind: "data", body: w.body, etag: etag })),
+        stores(store.set(w.vp, { kind: "data", body: w.body, etag: etag, margin: w.margin })),
         etags' = etags + 1,
         accepted(s, w, etag),
       } else all {
@@ -152,7 +153,7 @@ module epilogue {
     all {
       collide implies w.margin < MAX_MARGIN,
       if (o.kind != "absent" and o.etag == EMPTY) all {
-        stores(store.set(w.vp, { kind: "data", body: w.body, etag: etag })),
+        stores(store.set(w.vp, { kind: "data", body: w.body, etag: etag, margin: w.margin })),
         etags' = etags + 1,
         accepted(s, w, etag),
         events' = events.union(if (o.kind == "sentinel") Set("sentinelReplaced")
@@ -187,10 +188,11 @@ module epilogue {
 
   // Serve from the published tail, or, while its last entry is still in
   // progress, read it and prepare to republish it (phase "settle").
-  action recover(s: str, w: Write): bool = {
+  action recover(s: str): bool = {
     val t = tailOf(store)
     if (t > 0 and store.get(t - 1).kind == "data" and store.get(t - 1).etag == EMPTY) all {
-      write' = write.set(s, { phase: "settle", vp: t - 1, body: store.get(t - 1).body, margin: w.margin }),
+      write' = write.set(s, { phase: "settle", vp: t - 1, body: store.get(t - 1).body,
+                            margin: store.get(t - 1).margin }),
       up' = up, expected' = expected, recovered' = recovered, events' = events,
     } else all {
       write' = write.set(s, NONE),
@@ -203,7 +205,7 @@ module epilogue {
 
   action restart(s: str): bool = all {
     not(up.get(s)), write.get(s).phase == "idle",
-    recover(s, NONE),
+    recover(s),
     stores(store), etags' = etags, reply' = reply, acks' = acks,
   }
 
@@ -217,7 +219,7 @@ module epilogue {
       collide implies w.margin < MAX_MARGIN,
       reply' = reply, acks' = acks,
       if (o.etag == EMPTY and o.kind != "absent") all {
-        val stored = store.set(w.vp, { kind: "data", body: w.body, etag: if (collide) EMPTY else etags })
+        val stored = store.set(w.vp, { kind: "data", body: w.body, etag: if (collide) EMPTY else etags, margin: w.margin })
         all {
           stores(stored),
           etags' = etags + 1,
@@ -243,7 +245,7 @@ module epilogue {
 
   action placeSentinel(vp: int): bool = all {
     store.get(vp).kind == "absent",
-    stores(store.set(vp, { kind: "sentinel", body: "", etag: EMPTY })),
+    stores(store.set(vp, { kind: "sentinel", body: "", etag: EMPTY, margin: 0 })),
     sameServers, etags' = etags, recovered' = recovered, events' = events,
   }
 
@@ -251,7 +253,7 @@ module epilogue {
   action compact(vp: int): bool = all {
     store.get(vp).kind == "data", store.get(vp).etag != EMPTY,
     VIEWPOINTS.exists(v => v > vp and store.get(v).kind == "data" and store.get(v).etag != EMPTY),
-    stores(store.set(vp, { kind: "tombstone", body: "", etag: etags })),
+    stores(store.set(vp, { kind: "tombstone", body: "", etag: etags, margin: 0 })),
     etags' = etags + 1,
     sameServers, recovered' = recovered, events' = events.union(Set("compacted")),
   }

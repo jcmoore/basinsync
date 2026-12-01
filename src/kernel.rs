@@ -431,7 +431,10 @@ pub async fn verify(bucket: &s3::Bucket, graph: &Graph) -> Result<BTreeMap<Strin
     }
     Ok(etags)
 }
+/// The image whose bytes the root names, from whichever generation holds it.
+/// The server reclaims objects by this state, so other bytes are never used.
 pub async fn image(bucket: &s3::Bucket, node: &Node) -> Result<Vec<u8>> {
+    let mut failure = "missing kernel database node";
     for generation in [OLD, YOUNG] {
         let response = crate::object_read::if_present(bucket)?
             .get_object(node.key(generation)?)
@@ -439,17 +442,16 @@ pub async fn image(bucket: &s3::Bucket, node: &Node) -> Result<Vec<u8>> {
         match response.status_code() {
             200 => {
                 let bytes = response.as_slice();
-                ensure!(
-                    bytes.len() as u64 == node.length && event::digest(bytes) == node.sha384,
-                    "kernel database node checksum/length mismatch"
-                );
-                return Ok(bytes.to_vec());
+                if event::digest(bytes) == node.sha384 {
+                    return Ok(bytes.to_vec());
+                }
+                failure = "kernel database node checksum mismatch";
             }
             404 | 412 => {}
             status => anyhow::bail!("kernel node GET returned HTTP {status}"),
         }
     }
-    anyhow::bail!("missing kernel database node")
+    anyhow::bail!(failure)
 }
 
 pub async fn upload(

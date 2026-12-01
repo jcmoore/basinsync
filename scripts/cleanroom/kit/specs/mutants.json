@@ -26,10 +26,11 @@
     ["anchors unpublished state", "anchors.put(applied.get(s), view.get(s).flows)", "anchors.put(applied.get(s), prefix(s).flows)", "with", "images.put(applied.get(s), view.get(s))", "images.put(applied.get(s), prefix(s))"],
     ["names the durable predecessor", "parent: before.digest, follows: before.commits", "parent: view.get(s).digest, follows: view.get(s).commits"],
     ["reports the applied Milestone with 201", "if (b.accepted.contains(r)) { status: 201, milestone: b.milestone }\n          else", "if (b.accepted.contains(r)) { status: 201, milestone: applied.get(s) }\n          else"],
-    ["accepts every Viewpoint", "if (batch.contains(q) and VIEWPOINT.get(q) == st.flows.get(FLOW.get(q)))", "if (batch.contains(q))"],
+    ["accepts every Viewpoint", "if (VIEWPOINT.get(q) == st.flows.get(FLOW.get(q)))", "if (VIEWPOINT.get(q) >= 0)"],
     ["leaves a gap in Milestones", "milestone: before.milestone + 1,", "milestone: before.milestone + 2,"],
     ["fails durable batches when stopping", "if (a.on and b.durable)", "if (false)", "trace"],
     ["answers 409 without waiting", "holder' = holder.set(r, s),\n    replies' = replies.set(r, NO_REPLY),", "holder' = holder.set(r, s),\n    replies' = replies.set(r, { status: 409, milestone: 0 }),", "trace"],
+    ["batches skip the oldest request", "val taken = queue.get(s).slice(0, batch.size())", "val taken = queue.get(s).slice(queue.get(s).length() - batch.size(), queue.get(s).length())", "trace"],
     ["a failed probe is ignored", "sameStore, sameAnchors,\n    stopping(s),\n    happened' = happened.union(Set(\"probeFailed\")),", "sameStore, sameAnchors,\n    up' = up, applied' = applied, replies' = replies, view' = view, pipeline' = pipeline,\n    queue' = queue, holder' = holder, ids' = ids, probed' = probed, happened' = happened,", "trace"]
   ],
   "heap": [
@@ -51,8 +52,9 @@
     ["marks parents first", "CHILDREN.get(n).forall(c => live(c) and rows.get(c).marked),\n    rows'", "rows'"],
     ["promotes parents first", "and\n    CHILDREN.get(n).forall(c => live(c) and rows.get(c).promoted)\n", "\n"],
     ["promotes unmarked nodes", "live(n) and rows.get(n).marked and not(rows.get(n).promoted) and", "live(n) and not(rows.get(n).promoted) and"],
-    ["deletes young before copying", "old.contains(key(n)),\n    young.contains(key(n)),", "young.contains(key(n)),"],
-    ["records promotion without the copy", "old.contains(key(n)),\n    not(young.contains(key(n))),", "true,"],
+    ["deletes young before copying", "old.contains(key(n)),\n    young' = young.exclude", "young' = young.exclude"],
+    ["records promotion without the copy", "old.contains(key(n)),\n    retired.contains(key(n)),", "true,"],
+    ["records promotion before deleting young", "    retired.contains(key(n)),\n", "", "trace"],
     ["signs before promotion", "graph(committed.get(vp)).forall(n => live(n) and rows.get(n).promoted),\n    signs'", "signs'"],
     ["completes unsigned tasks", "signs.contains(vp),\n    marking'", "marking'"]
   ]

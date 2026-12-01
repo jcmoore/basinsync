@@ -13,8 +13,7 @@ module timeline {
   pure val SERVERS = Set("s1", "s2")
   pure val FLOWS = Set("f1", "f2")
   pure val REQUESTS = Set("r1", "r2", "r3", "r4")
-  // Requests in admission order; r4 wants the same Viewpoint as r1.
-  pure val ORDER = ["r1", "r2", "r3", "r4"]
+  // r4 wants the same Viewpoint as r1.
   pure val FLOW = Map("r1" -> "f1", "r2" -> "f1", "r3" -> "f2", "r4" -> "f1")
   pure val VIEWPOINT = Map("r1" -> 0, "r2" -> 1, "r3" -> 0, "r4" -> 0)
   pure val BATCH_MAX = 2
@@ -44,7 +43,7 @@ module timeline {
   var links: int -> Link               // digests of published events
   var view: str -> View
   var pipeline: str -> List[Batch]     // prepared, not yet acknowledged
-  var queue: str -> Set[str]
+  var queue: str -> List[str]         // admitted, oldest first
   var holder: str -> str               // server holding each open request
   var images: int -> View              // what each anchor holds
   var ids: int
@@ -81,7 +80,7 @@ module timeline {
     links' = Map(),
     view' = SERVERS.mapBy(_ => GENESIS),
     pipeline' = SERVERS.mapBy(_ => []),
-    queue' = SERVERS.mapBy(_ => Set()),
+    queue' = SERVERS.mapBy(_ => []),
     holder' = REQUESTS.mapBy(_ => ""),
     images' = Map(),
     ids' = 1,
@@ -99,8 +98,8 @@ module timeline {
     up.get(s),
     holder.get(r) == "",
     replies.get(r).status.in(Set(0, -1, 503)),
-    queue.get(s).size() < PIPELINE * BATCH_MAX,
-    queue' = queue.set(s, queue.get(s).union(Set(r))),
+    queue.get(s).length() < PIPELINE * BATCH_MAX,
+    queue' = queue.set(s, queue.get(s).append(r)),
     holder' = holder.set(r, s),
     replies' = replies.set(r, NO_REPLY),
     sameStore, sameAnchors,
@@ -108,13 +107,14 @@ module timeline {
     probed' = probed, happened' = happened,
   }
 
-  // Close a batch. From a drained pipeline, probe the next Milestone first.
+  // Close a batch of the oldest queued requests. From a drained pipeline, probe the next Milestone first.
   // Viewpoints are checked in admission order against the prepared prefix; a
   // batch with nothing accepted publishes nothing but still waits its turn.
   action prepare(s: str, batch: Set[str]): bool = {
     val before = prefix(s)
-    val r = ORDER.foldl({ flows: before.flows, commits: Set(), accepted: Set() }, (st, q) =>
-      if (batch.contains(q) and VIEWPOINT.get(q) == st.flows.get(FLOW.get(q)))
+    val taken = queue.get(s).slice(0, batch.size())
+    val r = taken.foldl({ flows: before.flows, commits: Set(), accepted: Set() }, (st, q) =>
+      if (VIEWPOINT.get(q) == st.flows.get(FLOW.get(q)))
         { flows: st.flows.set(FLOW.get(q), st.flows.get(FLOW.get(q)) + 1),
           commits: st.commits.union(Set({ req: q, flow: FLOW.get(q), viewpoint: VIEWPOINT.get(q) })),
           accepted: st.accepted.union(Set(q)) }
@@ -124,11 +124,12 @@ module timeline {
       commits: r.commits, accepted: r.accepted, rejected: batch.exclude(r.accepted), durable: not(writes) }
     all {
       up.get(s),
-      batch != Set(), batch.subseteq(queue.get(s)), batch.size() <= BATCH_MAX,
+      batch != Set(), batch.size() <= BATCH_MAX, batch.size() <= queue.get(s).length(),
+      taken.foldl(Set(), (a, q) => a.union(Set(q))) == batch,
       open(s).length() < PIPELINE,
       drained(s) implies not(isEvent(timeline, applied.get(s) + 1)),
       pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
-      queue' = queue.set(s, queue.get(s).exclude(batch)),
+      queue' = queue.set(s, queue.get(s).slice(batch.size(), queue.get(s).length())),
       ids' = ids + 1,
       probed' = if (drained(s)) probed.set(s, tailOf(timeline)) else probed,
       happened' = happened
@@ -155,7 +156,7 @@ module timeline {
         else answered.get(r)),
       up' = up.set(s, false),
       applied' = applied.set(s, 0), view' = view.set(s, GENESIS),
-      pipeline' = pipeline.set(s, []), queue' = queue.set(s, Set()),
+      pipeline' = pipeline.set(s, []), queue' = queue.set(s, []),
       holder' = REQUESTS.mapBy(r => if (holder.get(r) == s) "" else holder.get(r)),
       ids' = ids, probed' = probed,
     }
@@ -210,7 +211,7 @@ module timeline {
   action probeFail(s: str): bool = all {
     up.get(s),
     drained(s),
-    queue.get(s) != Set(),
+    queue.get(s).length() > 0,
     sameStore, sameAnchors,
     stopping(s),
     happened' = happened.union(Set("probeFailed")),
@@ -255,7 +256,7 @@ module timeline {
     replies' = REQUESTS.mapBy(r => if (holder.get(r) == s) { status: -1, milestone: 0 } else replies.get(r)),
     holder' = REQUESTS.mapBy(r => if (holder.get(r) == s) "" else holder.get(r)),
     applied' = applied.set(s, 0), view' = view.set(s, GENESIS),
-    pipeline' = pipeline.set(s, []), queue' = queue.set(s, Set()),
+    pipeline' = pipeline.set(s, []), queue' = queue.set(s, []),
     sameStore, sameAnchors,
     ids' = ids, probed' = probed, happened' = happened,
   }

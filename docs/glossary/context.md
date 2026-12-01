@@ -13,7 +13,9 @@ string values. Each entry becomes `x-amz-meta-ctx-${key}` metadata on the stored
 
 Names must be nonempty HTTP header suffixes without NUL and distinct ignoring
 case. Values must be printable ASCII; metadata, including service metadata, must fit
-S3's 2 KiB user-metadata limit. Validate before accepting the request.
+S3's 2 KiB user-metadata limit. Count each entry as the lengths of `ctx-`, its name,
+and its value, and allow 102 bytes for `sha384` and its digest: at most 2048 in all.
+Validate before accepting the request.
 
 Commits keep context names as supplied in their *CommitMarker*[~][commit-marker].
 A *Heap*[~][heap] reservation persists lowercase-key context. Repeated

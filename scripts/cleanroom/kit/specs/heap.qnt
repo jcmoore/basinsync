@@ -40,7 +40,8 @@ module heap {
   var committed: int -> Set[str]    // roots of each CommitMarker
   var issued: Set[(str, int)]       // write URLs handed out
   var deletes: Set[(str, int)]      // DELETEs in flight
-  var deleted: Set[(str, int)]      // DELETEs that landed, not yet acknowledged
+  var deleted: Set[(str, int)]      // DELETEs that landed
+  var retired: Set[(str, int)]      // promotion's young DELETEs that succeeded
   var revisions: int
   var happened: Set[str]
 
@@ -66,7 +67,7 @@ module heap {
   action init = all {
     rows' = Map(), edges' = Set(), young' = Set(), old' = Set(), viewpoint' = 0,
     sweeping' = Set(), marking' = Set(), signs' = Set(), committed' = Map(), issued' = Set(),
-    deletes' = Set(), deleted' = Set(), revisions' = 1, happened' = Set(),
+    deletes' = Set(), deleted' = Set(), retired' = Set(), revisions' = 1, happened' = Set(),
   }
 
   // ------------------------------------------------- reservations and commits
@@ -90,7 +91,7 @@ module heap {
       happened' = if (issued.exists(k => k._1 == n)) happened.union(Set("idReused")) else happened,
     },
     young' = young, old' = old, viewpoint' = viewpoint, sweeping' = sweeping, marking' = marking,
-    signs' = signs, committed' = committed, deletes' = deletes, deleted' = deleted,
+    signs' = signs, committed' = committed, deletes' = deletes, deleted' = deleted, retired' = retired,
   }
 
   // Client PUT If-None-Match: * through any write URL ever issued.
@@ -100,16 +101,16 @@ module heap {
     young' = young.union(Set((n, rev))),
     rows' = rows, edges' = edges, old' = old, viewpoint' = viewpoint, sweeping' = sweeping,
     marking' = marking, signs' = signs, committed' = committed, issued' = issued,
-    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened,
+    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   // Observe the upload and cache its ETag.
   action verify(n: str): bool = all {
-    live(n), not(rows.get(n).verified), stored(n),
+    live(n), not(rows.get(n).freed), not(rows.get(n).verified), stored(n),
     rows' = rows.set(n, { ...rows.get(n), verified: true }),
     edges' = edges, young' = young, old' = old, viewpoint' = viewpoint, sweeping' = sweeping,
     marking' = marking, signs' = signs, committed' = committed, issued' = issued,
-    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened,
+    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   action commit(roots: Set[str]): bool = all {
@@ -122,7 +123,7 @@ module heap {
     marking' = marking.union(Set(viewpoint)),
     viewpoint' = viewpoint + 1,
     young' = young, old' = old, signs' = signs, issued' = issued, deletes' = deletes,
-    deleted' = deleted, revisions' = revisions, happened' = happened,
+    deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   // ------------------------------------------------ sweeping and reclamation
@@ -133,7 +134,7 @@ module heap {
     rows' = release(rows, edges.exclude(Set((n, STAGING.get(vp)))), n),
     young' = young, old' = old, viewpoint' = viewpoint, sweeping' = sweeping, marking' = marking,
     signs' = signs, committed' = committed, issued' = issued, deletes' = deletes,
-    deleted' = deleted, revisions' = revisions, happened' = happened,
+    deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   action finishSweep(vp: int): bool = all {
@@ -142,7 +143,7 @@ module heap {
     sweeping' = sweeping.exclude(Set(vp)),
     rows' = rows, edges' = edges, young' = young, old' = old, viewpoint' = viewpoint,
     marking' = marking, signs' = signs, committed' = committed, issued' = issued,
-    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened,
+    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   // A freed parent releases one child.
@@ -154,7 +155,7 @@ module heap {
     happened' = if (edges.exists(e => e._1 == c and e._2 != p)) happened else happened.union(Set("recursiveFree")),
     young' = young, old' = old, viewpoint' = viewpoint, sweeping' = sweeping, marking' = marking,
     signs' = signs, committed' = committed, issued' = issued, deletes' = deletes,
-    deleted' = deleted, revisions' = revisions,
+    deleted' = deleted, revisions' = revisions, retired' = retired,
   }
 
   // DELETE the freed allocation's exact young key, once it holds no children.
@@ -164,7 +165,7 @@ module heap {
     deletes' = deletes.union(Set(key(n))),
     rows' = rows, edges' = edges, young' = young, old' = old, viewpoint' = viewpoint,
     sweeping' = sweeping, marking' = marking, signs' = signs, committed' = committed,
-    issued' = issued, deleted' = deleted, revisions' = revisions, happened' = happened,
+    issued' = issued, deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   // S3 applies the DELETE. It may land again later: the request was retried,
@@ -176,14 +177,13 @@ module heap {
     happened' = if (live(n) and rows.get(n).rev != rev) happened.union(Set("lateDelete")) else happened,
     rows' = rows, edges' = edges, old' = old, viewpoint' = viewpoint, sweeping' = sweeping,
     marking' = marking, signs' = signs, committed' = committed, issued' = issued,
-    deletes' = deletes, revisions' = revisions,
+    deletes' = deletes, revisions' = revisions, retired' = retired,
   }
 
   // Remove the row on the DELETE's acknowledgement, if its revision is still
   // the freed allocation's and no edge names it either way.
   action ackErase(n: str, rev: int): bool = all {
     deleted.contains((n, rev)),
-    deleted' = deleted.exclude(Set((n, rev))),
     if (live(n) and rows.get(n).rev == rev and rows.get(n).freed and not(retained(n)) and not(holds(n))) all {
       rows' = rows.keys().exclude(Set(n)).mapBy(k => rows.get(k)),
       happened' = happened.union(Set("reclaimed")),
@@ -193,7 +193,7 @@ module heap {
     },
     edges' = edges, young' = young, old' = old, viewpoint' = viewpoint, sweeping' = sweeping,
     marking' = marking, signs' = signs, committed' = committed, issued' = issued,
-    deletes' = deletes, revisions' = revisions,
+    deletes' = deletes, revisions' = revisions, retired' = retired, deleted' = deleted,
   }
 
   // ---------------------------------------------------- marking and promotion
@@ -205,7 +205,7 @@ module heap {
     rows' = rows.set(n, { ...rows.get(n), marked: true }),
     edges' = edges, young' = young, old' = old, viewpoint' = viewpoint, sweeping' = sweeping,
     marking' = marking, signs' = signs, committed' = committed, issued' = issued,
-    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened,
+    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   // COPY the exact young revision, creating the destination conditionally.
@@ -216,29 +216,31 @@ module heap {
     old' = old.union(Set(key(n))),
     rows' = rows, edges' = edges, young' = young, viewpoint' = viewpoint, sweeping' = sweeping,
     marking' = marking, signs' = signs, committed' = committed, issued' = issued,
-    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened,
+    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
-  // Delete young only once the destination has been observed present.
+  // Delete young only once the destination has been observed present. Finding
+  // no object is success too.
   action deleteYoung(n: str): bool = all {
     promotable(n),
     old.contains(key(n)),
-    young.contains(key(n)),
     young' = young.exclude(Set(key(n))),
+    retired' = retired.union(Set(key(n))),
     rows' = rows, edges' = edges, old' = old, viewpoint' = viewpoint, sweeping' = sweeping,
     marking' = marking, signs' = signs, committed' = committed, issued' = issued,
     deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened,
   }
 
-  // Recorded without rechecking young, whose copy may since have reappeared.
+  // Recorded once that DELETE succeeded, without rechecking young: a stale
+  // write URL may have recreated it.
   action recordPromoted(n: str): bool = all {
     promotable(n),
     old.contains(key(n)),
-    not(young.contains(key(n))),
+    retired.contains(key(n)),
     rows' = rows.set(n, { ...rows.get(n), promoted: true }),
     edges' = edges, young' = young, old' = old, viewpoint' = viewpoint, sweeping' = sweeping,
     marking' = marking, signs' = signs, committed' = committed, issued' = issued,
-    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened,
+    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   action publishSign(vp: int): bool = all {
@@ -248,7 +250,7 @@ module heap {
     signs' = signs.union(Set(vp)),
     rows' = rows, edges' = edges, young' = young, old' = old, viewpoint' = viewpoint,
     sweeping' = sweeping, marking' = marking, committed' = committed, issued' = issued,
-    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened,
+    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   action completeTask(vp: int): bool = all {
@@ -257,7 +259,7 @@ module heap {
     marking' = marking.exclude(Set(vp)),
     rows' = rows, edges' = edges, young' = young, old' = old, viewpoint' = viewpoint,
     sweeping' = sweeping, signs' = signs, committed' = committed, issued' = issued,
-    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened,
+    deletes' = deletes, deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
   }
 
   action step = any {
