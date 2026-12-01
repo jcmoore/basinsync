@@ -88,8 +88,10 @@ Persist descriptors and `_a_` staging *retainers*[~][retainer] in
 
 Await reservation durability before uploading both images to the
 *Heap's young generation*[~][young-generation], using the *KernelSpace keys*[~][object-keys]
-and single *conditional PUTs*[~][conditional-write]. HEAD the uploaded revisions,
-then request `commitkernel`: recheck their descriptors and staging edges,
+and single *conditional PUTs*[~][conditional-write]. HEAD the uploaded revisions: a
+young object must have the reserved length and checksum, but any object in the
+*old generation*[~][old-generation] counts as present, whatever young holds. Then
+request `commitkernel`: recheck their descriptors and staging edges,
 require the covered prefix to advance, cache *ETags*[~][etag], replace staging edges with `_m_` *retainers*[~][retainer], advance
 the *Viewpoint*[~][viewpoint], and index the root in one transaction.
 Journal both database changes and the command through the *Basin Timeline*[~][basin-timeline].

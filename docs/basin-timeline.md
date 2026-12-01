@@ -38,7 +38,10 @@ so newer entries sort first. Without a *CommitMarker*[~][commit-marker], LIST th
 lowest published key, skipping zero-byte *sentinels*[~][empty-sentinel], and
 replay from the beginning through that *Milestone*[~][milestone].
 Treat trailing *empty sentinels*[~][empty-sentinel] as exclusive upper search
-bounds. A nonempty object under the *Timeline*[~][timeline] prefix whose key is not a
+bounds. Recovery republishes a *publication in progress*[~][empty-sentinel] before
+ingesting it, whether LIST finds it at the tail or, after a search by probes, a
+read finds it at the position past the tail.
+A nonempty object under the *Timeline*[~][timeline] prefix whose key is not a
 canonical complemented *Milestone*[~][milestone] is corruption; refuse to start. Leading *tombstones*[~][tombstone] occupy retired positions, not replayable
 entries; recovery needs a snapshot covering them. An empty *Timeline*[~][timeline] expects *Milestone*[~][milestone] one.
 Use *conditional reads*[~][conditional-read] for GETs and HEADs, including search probes.
@@ -101,7 +104,8 @@ Mismatches use the *common response*[~][epilogue-protocol].
 request. Reuse a successful probe or refresh across *Flows*[~][flow] within that
 window, without extending it on cache hits. Status still waits for pending local
 uploads: it waits until every batch prepared before it is durable. Servers
-ingest other writers' events only from a drained pipeline. Writes always probe
+ingest other writers' events only from a drained pipeline, one whose prepared
+batches are all durable, answered or not. Writes always probe
 independently of this allowance: before
 preparing from a drained pipeline, probe the next *Milestone*[~][milestone] and catch up
 only when it exists. Batches prepared behind an unpublished one need no probe;

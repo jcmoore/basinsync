@@ -955,7 +955,7 @@ pub async fn recover_with(bucket: &Bucket, config: crate::recovery::Config) -> R
         recovery: config,
         ..Default::default()
     };
-    refresh(bucket, &mut state).await?;
+    advance(bucket, &mut state, true).await?;
     Ok(state)
 }
 
@@ -965,12 +965,12 @@ pub async fn recover_with(bucket: &Bucket, config: crate::recovery::Config) -> R
 pub async fn refresh_if_advanced(bucket: &Bucket, state: &mut Basin) -> Result<()> {
     let next = &state.milestone + 1u8;
     if exists(bucket, &next).await? {
-        refresh(bucket, state).await?;
+        advance(bucket, state, false).await?;
     }
     Ok(())
 }
 
-pub async fn refresh(bucket: &Bucket, state: &mut Basin) -> Result<()> {
+async fn advance(bucket: &Bucket, state: &mut Basin, recovering: bool) -> Result<()> {
     if let Some(checkpoint) = crate::epilogue::latest_checkpoint(bucket).await? {
         if checkpoint.milestone > state.milestone {
             let config = state.recovery.clone();
@@ -1002,17 +1002,24 @@ pub async fn refresh(bucket: &Bucket, state: &mut Basin) -> Result<()> {
                 "Timeline LIST did not advance"
             );
             let milestone = from_key(&object.key)?;
-            if object.size > 0 {
+            if object.size > 0 && crate::sequence::settle(bucket, &object.key).await? {
                 break milestone;
             }
             after = Some(object.key.clone());
         }
     } else {
         // A Basin Epilogue supplies the seed; no Timeline listing is needed.
-        last_existing(state.milestone.clone(), |m| async move {
-            exists(bucket, &m).await
-        })
-        .await?
+        let mut tail = state.milestone.clone();
+        loop {
+            tail = last_existing(tail, |m| async move { exists(bucket, &m).await }).await?;
+            // Probes take a publication in progress for an exclusive bound. A
+            // recovering server cannot wait for its writer, which may be gone.
+            let next = &tail + 1u8;
+            if !recovering || !crate::sequence::settle(bucket, &key(&next)?).await? {
+                break tail;
+            }
+            tail = next;
+        }
     };
     replay(bucket, state, tail).await?;
     Ok(())

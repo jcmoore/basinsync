@@ -14,7 +14,8 @@ in *FlexBuffers'*[~][flexbuffers] little-endian order, starting at zero.
 If publication returns the *empty sentinel's*[~][empty-sentinel] *ETag*[~][etag],
 increment and replace that same margin until distinct, without a retry limit;
 never wrap the counter.
-Preserve the feed prefix and retry with `If-Match` on the observed validator.
+Preserve the feed prefix and retry with `If-Match` on the observed validator;
+if that fails, another writer won.
 
 Standalone margins instead contain one `u8`, counting from 1 through 7.
 Probe these values at startup; terminate if none has a distinct *ETag*[~][etag].

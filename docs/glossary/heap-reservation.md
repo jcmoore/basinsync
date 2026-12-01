@@ -12,4 +12,7 @@ A durable staging *retainer*[~][retainer] edge from a *Flow's*[~][flow] next
 *Viewpoint*[~][viewpoint] to a *node*[~][node], established before upload.
 It stages data in *UserSpace's*[~][userspace] *Heap*[~][heap].
 
+Only the commit at its *Viewpoint*[~][viewpoint] queues its release, so it lasts as long as
+that *Viewpoint*[~][viewpoint] goes uncommitted.
+
 It fixes the reserved content length, *context*[~][context], and child-id set.

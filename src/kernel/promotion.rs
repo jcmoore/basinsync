@@ -238,9 +238,12 @@ async fn promote_one(bucket: &s3::Bucket, proof: &Proof) -> Result<()> {
 async fn confirm(bucket: &s3::Bucket, task: Task) -> Result<ConfirmedSign> {
     let vp = Viewpoint::parse(&task.commit.viewpoint)?;
     let cp = task.commit.graph.checkpoint(vp.clone(), &task.blob)?;
-    let (head, status) = crate::object_read::if_present(bucket)?
-        .head_object(vp.key()?)
-        .await?;
+    let reader = crate::object_read::if_present(bucket)?;
+    let (mut head, mut status) = reader.head_object(vp.key()?).await?;
+    if status == 200 && head.e_tag == Some(crate::sequence::reference(bucket)?) {
+        crate::sequence::settle(bucket, &vp.key()?).await?;
+        (head, status) = reader.head_object(vp.key()?).await?;
+    }
     ensure!(
         status == 200
             && head.content_length.is_some_and(|n| n >= 16)

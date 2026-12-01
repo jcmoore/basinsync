@@ -59,7 +59,8 @@ Journal these *Turso*[~][turso] mutations as captured frames in `ingestturso`
 through the ordered *Timeline*[~][timeline].
 Only after freeing is durable,
 DELETE a bounded batch of exact young-generation keys. Remove their database rows
-in another durable transaction only on confirmed deletion and matching *revision*[~][revision];
+in another durable transaction only on confirmed deletion (including of an object
+that was never uploaded) and matching *revision*[~][revision];
 failures remain queued. Neither slow nor failed DELETEs should block client requests.
 
 Tune `BASINSYNC_CLEANUP_INTERVAL_MS` (1000; zero disables),

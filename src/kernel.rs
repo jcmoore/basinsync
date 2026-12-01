@@ -398,26 +398,28 @@ pub(crate) fn committed(view: &std::sync::Arc<turso::cow::View>) -> Result<Vec<r
     Ok(result)
 }
 
-/// Read the immutable revision outside the writer; the transaction rechecks its descriptor.
+/// Read the immutable revision outside the writer; the transaction rechecks its
+/// descriptor. Young counts only with the reserved length and checksum, but any
+/// object in the old generation is present, whatever young holds.
 pub async fn verify(bucket: &s3::Bucket, graph: &Graph) -> Result<BTreeMap<String, String>> {
     graph.validate()?;
     let mut etags = BTreeMap::new();
     for node in graph.databases.values() {
         let mut found = None;
+        let mut failure = "kernel node is not uploaded";
         for generation in [YOUNG, OLD] {
             let (head, status) = crate::object_read::if_present(bucket)?
                 .head_object(node.key(generation)?)
                 .await?;
             match status {
+                200 if generation == YOUNG
+                    && (head.content_length != Some(i64::try_from(node.length)?)
+                        || head.metadata.as_ref().and_then(|m| m.get("sha384"))
+                            != Some(&node.sha384)) =>
+                {
+                    failure = "kernel node length or checksum metadata mismatch";
+                }
                 200 => {
-                    ensure!(
-                        head.content_length == Some(i64::try_from(node.length)?),
-                        "kernel node length mismatch"
-                    );
-                    ensure!(
-                        head.metadata.as_ref().and_then(|m| m.get("sha384")) == Some(&node.sha384),
-                        "kernel node checksum metadata mismatch"
-                    );
                     found = Some(head.e_tag.context("kernel node has no ETag")?);
                     break;
                 }
@@ -425,10 +427,7 @@ pub async fn verify(bucket: &s3::Bucket, graph: &Graph) -> Result<BTreeMap<Strin
                 _ => anyhow::bail!("kernel node HEAD returned HTTP {status}"),
             }
         }
-        etags.insert(
-            node.id.clone(),
-            found.context("kernel node is not uploaded")?,
-        );
+        etags.insert(node.id.clone(), found.context(failure)?);
     }
     Ok(etags)
 }

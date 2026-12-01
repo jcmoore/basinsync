@@ -72,6 +72,7 @@ async fn promotion_sign_matches(bucket: &Bucket, key: &str, upstream: &BigUint) 
             if head.e_tag.as_deref().context("PromotionSign has no ETag")?
                 == crate::sequence::reference(bucket)?
             {
+                crate::sequence::settle(bucket, key).await?;
                 return Ok(false);
             }
             ensure!(
@@ -291,10 +292,14 @@ pub async fn latest_checkpoint(bucket: &Bucket) -> Result<Option<Checkpoint>> {
             return Ok(None);
         };
         let (head, status) = crate::object_read::if_present(bucket)?
-            .head_object(key)
+            .head_object(&key)
             .await?;
         ensure!(status == 200, "backup HEAD returned HTTP {status}");
         if head.content_length.is_some_and(|length| length < 16) {
+            continue;
+        }
+        if head.e_tag == Some(crate::sequence::reference(bucket)?) {
+            crate::sequence::settle(bucket, &key).await?;
             continue;
         }
         let headers = head
@@ -324,6 +329,7 @@ pub async fn replicate(
         Ok(response) if (200..300).contains(&response.status_code()) => return Ok(()),
         // Resolve conflicts and ambiguous replies by verifying the immutable object.
         result => {
+            crate::sequence::settle(bucket, &key).await?;
             let existing = crate::object_read::if_present(bucket)?
                 .get_object(&key)
                 .await?;

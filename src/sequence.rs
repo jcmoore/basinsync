@@ -272,6 +272,92 @@ pub async fn put_feed_returning<'a>(
     }
 }
 
+/// The same entry with its trailing margin's counter advanced by one, or with
+/// a counter margin appended when it does not end in one.
+fn advance_margin(bytes: &[u8]) -> Result<Vec<u8>> {
+    let tail = crate::envbuf::before(bytes, bytes.len())?;
+    let start = tail.content_start;
+    let counter = match *tail.content {
+        [counter] if tail.format == crate::envbuf::MARGIN => {
+            ensure!(counter < 7, "standalone margin exhausted u8 counters 1–7");
+            vec![counter + 1]
+        }
+        [_, _, _, _, _, _, _, _] if tail.format == crate::envbuf::MARGIN => {
+            u64::from_le_bytes(tail.content.try_into()?)
+                .checked_add(1)
+                .context("margin counter exhausted")?
+                .to_le_bytes()
+                .to_vec()
+        }
+        _ => {
+            let mut bytes = bytes.to_vec();
+            crate::envbuf::append_counter_margin(&mut bytes, 0)?;
+            return Ok(bytes);
+        }
+    };
+    let mut bytes = bytes.to_vec();
+    bytes[start..start + counter.len()].copy_from_slice(&counter);
+    Ok(bytes)
+}
+
+/// Whether `key` holds a published entry, first republishing one whose ETag
+/// still equals the empty reference. Its writer may have died before its own
+/// margin retry, and any writer that saw an earlier sentinel could replace it,
+/// so it is not safe to build on. Only the trailing margin changes. Losing that race
+/// means another writer republished or replaced it: read again and take what
+/// is there.
+pub async fn settle(bucket: &Bucket, key: &str) -> Result<bool> {
+    let empty = reference(bucket)?;
+    let reader = crate::object_read::if_present(bucket)?;
+    let mut probe = reader.clone();
+    probe.add_header("if-none-match", &empty);
+    loop {
+        // 304 for the empty ETag; a provider may ignore the condition.
+        let (head, status) = probe.head_object(key).await?;
+        match status {
+            200 if head.content_length == Some(0) => return Ok(false),
+            200 if head.e_tag.as_deref() != Some(empty.as_str()) => return Ok(true),
+            200 | 304 => {}
+            404 | 412 => return Ok(false),
+            _ => anyhow::bail!("sequence HEAD returned HTTP {status}"),
+        }
+        let object = reader.get_object(key).await?;
+        match object.status_code() {
+            200 if object.as_slice().is_empty() => return Ok(false),
+            200 if etag(&object)? != empty => return Ok(true),
+            200 => {}
+            404 | 412 => return Ok(false),
+            status => anyhow::bail!("sequence GET returned HTTP {status}"),
+        }
+        let mut headers = HeaderMap::new();
+        for (name, value) in object.headers() {
+            if name.to_ascii_lowercase().starts_with("x-amz-meta-") {
+                headers.insert(
+                    header::HeaderName::from_bytes(name.as_bytes())?,
+                    value.parse()?,
+                );
+            }
+        }
+        headers.insert(header::IF_MATCH, empty.parse()?);
+        let bytes = advance_margin(object.as_slice())?;
+        let response = bucket
+            .put_object_with_headers(key, &bytes, Some(headers))
+            .await?;
+        tracing::warn!(
+            key,
+            status = response.status_code(),
+            "republished a publication in progress"
+        );
+        // Success may collide again, and 404, 409 and 412 mean someone else
+        // wrote first: either way, look at what is stored now.
+        ensure!(
+            matches!(response.status_code(), 200..=299 | 404 | 409 | 412),
+            "republication returned HTTP {}",
+            response.status_code()
+        );
+    }
+}
+
 /// Single-PUT files stay on disk; collision retries replace one counter margin.
 pub async fn put_file(
     bucket: &Bucket,
@@ -362,6 +448,42 @@ mod tests {
         assert_eq!(envelope.end, 24);
         assert_eq!(envelope.content, &u64::MAX.to_le_bytes());
         assert!(retry_margin(&mut counter).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn republication_changes_only_the_margin() -> Result<()> {
+        let mut feed = vec![];
+        crate::envbuf::append(&mut feed, b"entry", 0)?;
+        let body = feed.len();
+        // A feed that does not end in a margin gains one, and keeps its bytes.
+        let appended = advance_margin(&feed)?;
+        assert_eq!(appended[..body], feed[..]);
+        let margin = crate::envbuf::before(&appended, appended.len())?;
+        assert_eq!((margin.start, margin.content), (body, &[0; 8][..]));
+        assert_eq!(advance_margin(&appended)?.len(), appended.len());
+        crate::envbuf::append_counter_margin(&mut feed, 41)?;
+        let advanced = advance_margin(&feed)?;
+        assert_eq!(advanced[..body], feed[..body]);
+        let margin = crate::envbuf::before(&advanced, advanced.len())?;
+        assert_eq!(margin.content, &42u64.to_le_bytes());
+
+        // A margin elsewhere is left alone.
+        let mut inner = feed.clone();
+        crate::envbuf::append(&mut inner, b"later", 0)?;
+        assert_eq!(advance_margin(&inner)?[..inner.len()], inner[..]);
+        // Bytes that are not a feed cannot be republished.
+        assert!(advance_margin(b"not an envelope feed....").is_err());
+
+        let mut sign = vec![];
+        crate::envbuf::append(&mut sign, &[6], crate::envbuf::MARGIN)?;
+        let sign = advance_margin(&sign)?;
+        assert_eq!(crate::envbuf::at(&sign, 0)?.content, &[7]);
+        assert!(advance_margin(&sign).is_err());
+
+        let mut last = vec![];
+        crate::envbuf::append_counter_margin(&mut last, u64::MAX)?;
+        assert!(advance_margin(&last).is_err());
         Ok(())
     }
 }

@@ -120,6 +120,7 @@ async fn publish_roots(
         match result {
             Ok(response) if (200..300).contains(&response.status_code()) => {}
             result => {
+                crate::sequence::settle(bucket, &key).await?;
                 let existing = crate::object_read::if_present(bucket)?
                     .get_object(&key)
                     .await?;

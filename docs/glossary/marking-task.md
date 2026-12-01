@@ -17,7 +17,8 @@ A durably queued depth-first traversal of a *Reservoir*[~][reservoir] *Viewpoint
 `(flow, viewpoint)` and indexed by `prioritized`. The owner is a *Flow*[~][flow]
 or the internal `basin` owner for *Basin*[~][basin] backups. Its `upstream` column records the
 committing *upstream*[~][upstream] *Milestone*[~][milestone] in *Lexidecimal*[~][lexidecimal]. Mark each *node*[~][node]
-only after its children. Queue every committed graph, including an empty one;
+only after its children, skipping any that another graph's traversal already marked.
+Queue every committed graph, including an empty one;
 remove the task only after the entire graph has completed *promotion*[~][node-promotion]
 and its *PromotionSign*[~][promotion-sign], with matching *upstream*[~][upstream] metadata,
 is confirmed in S3.
