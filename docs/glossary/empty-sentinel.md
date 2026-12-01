@@ -35,7 +35,9 @@ replace it. Never materialize one as it stands. Running servers may treat its
 position as unpublished. A recovering server that finds one past the entries it
 has recovered, whether by LIST or after a 304 probe, republishes it first: PUT the
 same bytes and user metadata with the trailing margin incremented, and `If-Match`
-on that validator, until the *ETag*[~][etag] is distinct. If that PUT fails its
+on that validator, until the *ETag*[~][etag] is distinct. An entry should end in a
+margin; if it does not, append a *counter margin*[~][margin] rather than change one
+elsewhere in the object. If that PUT fails its
 precondition, another writer won: read the position again and recover what is
 there. The original writer, finding its own retry refused, has lost the race.
 The same applies before relying on a stored *CommitMarker*[~][commit-marker] or

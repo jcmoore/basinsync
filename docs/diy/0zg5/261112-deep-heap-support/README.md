@@ -32,9 +32,10 @@ For an existing parent, require identical content length, *context*[~][context],
 including when other *nodes*[~][node] already retain it. For a new parent,
 require every child to have a live `userspace_nodes` allocation. Use its cached *etag*[~][etag];
 otherwise perform a *conditional HEAD*[~][conditional-read] on its
-*young-generation*[~][young-generation] key, trying the *old generation*[~][old-generation]
-if absent. Verify content length and a nonempty *ETag*[~][etag]; report per-parent errors
-when presence cannot be verified.
+*young-generation*[~][young-generation] key and verify its content length. If that object is
+absent or its length differs, HEAD the *old-generation*[~][old-generation] key: any object there
+counts as present, whatever its length. Either needs a nonempty *ETag*[~][etag]; report
+per-parent errors when presence cannot be verified.
 
 Run HEADs outside the serialized writer. Recheck each child's live *revision*[~][revision]
 in the transaction that caches *etags*[~][etag], inserts the parent, adds its staging

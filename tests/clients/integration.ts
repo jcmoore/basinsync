@@ -453,17 +453,19 @@ try {
   }
   const timelineTail=async(b:string)=>(await s3.send(new ListObjectsV2Command({Bucket:b,Prefix:objectKeys.timeline,MaxKeys:1}))).Contents![0]!.Key!;
   const object=async(b:string,Key:string)=>{const r=await s3.send(new GetObjectCommand({Bucket:b,Key}));return {body:await r.Body!.transformToByteArray(),metadata:r.Metadata};};
-  for(const anchored of [false,true]){
-    await scenario("0zg1 timeline race", `recovery republishes an interrupted publication before building on it (anchored=${anchored})`, async () => {
+  for(const [anchored,margined] of [[false,true],[true,true],[false,false]]){
+    await scenario("0zg1 timeline race", `recovery republishes an interrupted publication before building on it (anchored=${anchored}, trailing margin=${margined})`, async () => {
       const b=await bucket(),first=await server(b,endpoint,anchored?{BASINSYNC_BACKUP_INTERVAL_MS:"10"}:{});
       await status(await commit(first.url,"orphan",a,0n),201);if(anchored)await eventually(()=>basinBackup(b),Boolean);
       await status(await commit(first.url,"orphan",bytes("second"),1n),201);await stop(first.process);
       const tail=await timelineTail(b),before=await object(b,tail),proxy=orphanProxy(b,new Set([tail]));
+      const margins=(body:Uint8Array)=>envelopes(body).at(-1)!,counter=(m:ReturnType<typeof margins>)=>new DataView(m.content.buffer,m.content.byteOffset,8).getBigUint64(0,true);
+      if(!margined){before.body=before.body.slice(0,margins(before.body).start);assert.notEqual(margins(before.body).format,6);await s3.send(new PutObjectCommand({Bucket:b,Key:tail,Body:before.body,Metadata:before.metadata}));}
       const app=await server(b,proxy.url);assert.deepEqual(proxy.republished,[tail]);
-      const after=await object(b,tail),old=envelopes(before.body).at(-1)!,margin=envelopes(after.body).at(-1)!;
+      const after=await object(b,tail),old=margins(before.body),margin=margins(after.body),start=margined?old.start:before.body.length;
       assert.deepEqual(after.metadata,before.metadata,"republication keeps the metadata");
-      assert.equal(after.body.length,before.body.length);assert.deepEqual(after.body.subarray(0,old.start),before.body.subarray(0,old.start),"only the margin changes");
-      assert.equal(margin.format,6);assert.equal(new DataView(margin.content.buffer,margin.content.byteOffset,8).getBigUint64(0,true),new DataView(old.content.buffer,old.content.byteOffset,8).getBigUint64(0,true)+1n);
+      assert.equal(margin.start,start);assert.equal(after.body.length,start+24);assert.deepEqual(after.body.subarray(0,start),before.body.subarray(0,start),"only the trailing margin changes");
+      assert.equal(margin.format,6);assert.equal(counter(margin),margined?counter(old)+1n:0n);
       assert.equal((await fullStatus(app.url,"orphan")).latest?.viewpoint,1n);
       await status(await commit(app.url,"orphan",bytes("third"),2n),201);await stop(app.process);
       const restored=await server(b);assert.deepEqual(await latestBlob((await fullStatus(restored.url,"orphan")).latest!),bytes("third"));await stop(restored.process);
@@ -1440,6 +1442,12 @@ try {
     const wrongKey=new URL(wrongAllocation.preview!.url).pathname.slice(b.length+2);
     await s3.send(new PutObjectCommand({Bucket:b,Key:wrongKey,Body:bytes("xx")}));
     assert.equal((await reserve("deep",[parent(1,"bad-content-length",[wrong])])).errors![0].code,"child_length_mismatch");
+    // Whatever was promoted counts as present, over a mismatched or absent young object.
+    await s3.send(new PutObjectCommand({Bucket:b,Key:new URL(wrongAllocation.read.url).pathname.slice(b.length+2),Body:bytes("yyy")}));
+    assert((await reserve("deep",[parent(1,"bad-content-length",[wrong])])).results,"an old object overrides young's wrong length");
+    const oldWrong=leaf("old-wrong-length"),oldWrongAllocation=(await reserve("leaves",[oldWrong])).results![0].actions;
+    await s3.send(new PutObjectCommand({Bucket:b,Key:new URL(oldWrongAllocation.read.url).pathname.slice(b.length+2),Body:bytes("yyy")}));
+    assert((await reserve("deep",[parent(1,"old-bad-content-length",[oldWrong])])).results,"an old object counts whatever its length");
     const guarded=leaf("guarded"),guardedAllocation=(await reserve("leaves",[guarded])).results![0].actions;await upload(guardedAllocation);target=new URL(guardedAllocation.preview!.url).pathname;
     for(const failure of ["denied","unavailable"]){mode=failure;assert.equal((await reserve("deep",[parent(1,"guarded-parent",[guarded])])).errors![0].code,"child_unavailable");}
     mode="normal";hold=true;

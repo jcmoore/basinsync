@@ -80,7 +80,7 @@ Indexed error codes:
 | `child_unknown` | A child has no reserved allocation |
 | `child_freed` | A child awaits reclamation |
 | `child_missing` | A child's object is absent from both generations |
-| `child_length_mismatch` | A child's object length differs from its reservation |
+| `child_length_mismatch` | A child's young object has the wrong length, and none is in the old generation |
 | `child_unavailable` | A child's object could not be verified, such as on a denied or failed read |
 | `child_unverified` | A child's allocation has not been verified yet |
 | `child_changed` | A child's allocation changed during verification; retry |

@@ -272,25 +272,29 @@ pub async fn put_feed_returning<'a>(
     }
 }
 
-/// The same entry with its trailing margin's counter advanced by one.
+/// The same entry with its trailing margin's counter advanced by one, or with
+/// a counter margin appended when it does not end in one.
 fn advance_margin(bytes: &[u8]) -> Result<Vec<u8>> {
     let tail = crate::envbuf::before(bytes, bytes.len())?;
-    ensure!(
-        tail.format == crate::envbuf::MARGIN,
-        "publication in progress has no trailing margin"
-    );
+    let start = tail.content_start;
     let counter = match *tail.content {
-        [counter] => {
+        [counter] if tail.format == crate::envbuf::MARGIN => {
             ensure!(counter < 7, "standalone margin exhausted u8 counters 1–7");
             vec![counter + 1]
         }
-        _ => u64::from_le_bytes(tail.content.try_into()?)
-            .checked_add(1)
-            .context("margin counter exhausted")?
-            .to_le_bytes()
-            .to_vec(),
+        [_, _, _, _, _, _, _, _] if tail.format == crate::envbuf::MARGIN => {
+            u64::from_le_bytes(tail.content.try_into()?)
+                .checked_add(1)
+                .context("margin counter exhausted")?
+                .to_le_bytes()
+                .to_vec()
+        }
+        _ => {
+            let mut bytes = bytes.to_vec();
+            crate::envbuf::append_counter_margin(&mut bytes, 0)?;
+            return Ok(bytes);
+        }
     };
-    let start = tail.content_start;
     let mut bytes = bytes.to_vec();
     bytes[start..start + counter.len()].copy_from_slice(&counter);
     Ok(bytes)
@@ -299,7 +303,7 @@ fn advance_margin(bytes: &[u8]) -> Result<Vec<u8>> {
 /// Whether `key` holds a published entry, first republishing one whose ETag
 /// still equals the empty reference. Its writer may have died before its own
 /// margin retry, and any writer that saw an earlier sentinel could replace it,
-/// so it is not safe to build on. Only the margin changes. Losing that race
+/// so it is not safe to build on. Only the trailing margin changes. Losing that race
 /// means another writer republished or replaced it: read again and take what
 /// is there.
 pub async fn settle(bucket: &Bucket, key: &str) -> Result<bool> {
@@ -451,13 +455,25 @@ mod tests {
     fn republication_changes_only_the_margin() -> Result<()> {
         let mut feed = vec![];
         crate::envbuf::append(&mut feed, b"entry", 0)?;
-        assert!(advance_margin(&feed).is_err());
         let body = feed.len();
+        // A feed that does not end in a margin gains one, and keeps its bytes.
+        let appended = advance_margin(&feed)?;
+        assert_eq!(appended[..body], feed[..]);
+        let margin = crate::envbuf::before(&appended, appended.len())?;
+        assert_eq!((margin.start, margin.content), (body, &[0; 8][..]));
+        assert_eq!(advance_margin(&appended)?.len(), appended.len());
         crate::envbuf::append_counter_margin(&mut feed, 41)?;
         let advanced = advance_margin(&feed)?;
         assert_eq!(advanced[..body], feed[..body]);
         let margin = crate::envbuf::before(&advanced, advanced.len())?;
         assert_eq!(margin.content, &42u64.to_le_bytes());
+
+        // A margin elsewhere is left alone.
+        let mut inner = feed.clone();
+        crate::envbuf::append(&mut inner, b"later", 0)?;
+        assert_eq!(advance_margin(&inner)?[..inner.len()], inner[..]);
+        // Bytes that are not a feed cannot be republished.
+        assert!(advance_margin(b"not an envelope feed....").is_err());
 
         let mut sign = vec![];
         crate::envbuf::append(&mut sign, &[6], crate::envbuf::MARGIN)?;
