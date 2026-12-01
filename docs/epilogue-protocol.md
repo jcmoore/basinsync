@@ -44,7 +44,8 @@ allocation, so a child that changed since can still return 422.
 Reply only once that prefix is durable. Rejected requests never enter a
 *DifferentialEvent*[~][differential-event]; a batch with none accepted publishes
 nothing, and its 409s still wait for every earlier batch. It occupies one of the
-two pipeline places until answered, but leaves the pipeline drained. Content
+two pipeline places until those batches are durable, but does not keep the pipeline
+from being drained. Content
 failures are answered without waiting for writes in progress.
 
 Responses use *JSON0*[~][json0] with bigint *viewpoints*[~][viewpoint].
