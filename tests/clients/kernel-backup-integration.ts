@@ -101,6 +101,19 @@ try {
   assert.equal((await commit(retry.url,"retry",new Uint8Array([1]),0n)).status,201);await within(failure.promise,"failure");
   assert.equal((await commit(retry.url,"retry",new Uint8Array([2]),1n)).status,201);const tip=(await epilogueStatus(retry.url,"retry")).timelines.basin.milestone;
   await eventually(()=>latest(failed),cp=>!!cp&&BigInt(cp.graph.milestone)>=tip);await f.stop(retry.process);
+  // Whatever was promoted counts as present, over an absent or mismatched young object.
+  const promoted=await f.bucket(),swapped=new Set<string>();
+  const swap=f.relay(async(request,next)=>{
+    const response=await next(),key=decodeURIComponent(new URL(request.url).pathname.slice(promoted.length+2));
+    if(request.method!=="PUT"||!key.startsWith(`${objectKeys.kernelHeap}young/`)||!response.ok||swapped.size===2)return response;
+    await f.s3.send(new PutObjectCommand({Bucket:promoted,Key:key.replace("/young/","/old/"),Body:new Uint8Array([1])}));
+    if(swapped.size===0)await f.s3.send(new DeleteObjectCommand({Bucket:promoted,Key:key}));else await f.s3.send(new PutObjectCommand({Bucket:promoted,Key:key,Body:new Uint8Array([1,2])}));
+    swapped.add(key);return response;
+  });
+  const present=await f.server(promoted,{BASINSYNC_BACKUP_INTERVAL_MS:"30",BASINSYNC_CLEANUP_INTERVAL_MS:"0"},swap);
+  assert.equal((await commit(present.url,"promoted",new Uint8Array([1]),0n)).status,201);
+  const presentRoot=await eventually(()=>latest(promoted),Boolean);assert(presentRoot);await f.stop(present.process);
+  assert.deepEqual(Object.values(presentRoot.graph.databases).map(n=>nodeKey(n)).sort(),[...swapped].sort(),"the first backup's root commits");
   // A legacy application fixture supplies a large database, not a second server backup mode.
   const large=await f.bucket(),fixture=Bun.spawn([`${f.root}/target/debug/examples/frame-fixture`,"--padded"],{stdin:"pipe",stdout:"pipe",stderr:"inherit"});
   fixture.stdin.write(JSON.stringify({large:{viewpoint:"0",blob:[1],sha384:sha384(new Uint8Array([1])),context:{},edges:[]}}));fixture.stdin.end();
