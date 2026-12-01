@@ -66,6 +66,10 @@ module timeline {
 
   def open(s: str): List[Batch] = pipeline.get(s).select(b => not(b.durable))
   def drained(s: str): bool = open(s).length() == 0
+  // Batches not yet durable, counting an all-rejected one until every batch
+  // before it is durable.
+  def occupied(s: str): int = pipeline.get(s).foldl({ behind: false, n: 0 }, (a, b) =>
+    if (a.behind or not(b.durable)) { behind: true, n: a.n + 1 } else a).n
   // The view after everything prepared so far.
   def prefix(s: str): View = open(s).foldl(view.get(s), (v, b) =>
     { milestone: b.milestone, digest: b.id, commits: b.commits, flows: commitsOn(v.flows, b.commits) })
@@ -126,7 +130,7 @@ module timeline {
       up.get(s),
       batch != Set(), batch.size() <= BATCH_MAX, batch.size() <= queue.get(s).length(),
       taken.foldl(Set(), (a, q) => a.union(Set(q))) == batch,
-      open(s).length() < PIPELINE,
+      occupied(s) < PIPELINE,
       drained(s) implies not(isEvent(timeline, applied.get(s) + 1)),
       pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
       queue' = queue.set(s, queue.get(s).slice(batch.size(), queue.get(s).length())),
@@ -275,11 +279,11 @@ module timeline {
     }
   }
 
-  // A Basin backup anchors the server's applied Milestone.
+  // A Basin backup anchors the server's applied Milestone, past every anchor.
   action backup(s: str): bool = all {
     up.get(s),
     applied.get(s) > 0,
-    not(anchors.keys().contains(applied.get(s))),
+    anchors.keys().forall(m => m < applied.get(s)),
     anchors' = anchors.put(applied.get(s), view.get(s).flows),
     images' = images.put(applied.get(s), view.get(s)),
     sameStore,
@@ -325,7 +329,7 @@ module timeline {
   }
 
   // ------------------------------------------------------------- invariants
-  val pipelineBound = SERVERS.forall(s => open(s).length() <= PIPELINE)
+  val pipelineBound = SERVERS.forall(s => occupied(s) <= PIPELINE)
   val gapless = MILESTONES.forall(m => m <= tailOf(timeline) implies isEvent(timeline, m))
   val sentinelsTrail = timeline.keys().forall(m => timeline.get(m).kind == "sentinel" implies m > tailOf(timeline))
   // Each event names its predecessor's digest; the first has none.

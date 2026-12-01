@@ -249,9 +249,10 @@ module epilogue {
     sameServers, etags' = etags, recovered' = recovered, events' = events,
   }
 
-  // Epilogue compaction replaces a retired marker, below a retained one.
+  // Epilogue compaction replaces the oldest marker, below a retained one.
   action compact(vp: int): bool = all {
     store.get(vp).kind == "data", store.get(vp).etag != EMPTY,
+    VIEWPOINTS.forall(v => v < vp implies store.get(v).kind == "tombstone"),
     VIEWPOINTS.exists(v => v > vp and store.get(v).kind == "data" and store.get(v).etag != EMPTY),
     stores(store.set(vp, { kind: "tombstone", body: "", etag: etags, margin: 0 })),
     etags' = etags + 1,
@@ -298,6 +299,8 @@ module epilogue {
   val oneWinner = acks.forall(a => acks.forall(b => a.vp == b.vp implies a == b))
   val gapless = VIEWPOINTS.forall(v => v < tailOf(store) implies published(store.get(v)))
   val sentinelsTrail = VIEWPOINTS.forall(v => store.get(v).kind == "sentinel" implies v >= tailOf(store))
+  val tombstonesLead = VIEWPOINTS.forall(v => VIEWPOINTS.forall(u =>
+    (u < v and store.get(v).kind == "tombstone") implies store.get(u).kind == "tombstone"))
   // Compaction never replaces the latest entry.
   val latestRetained = VIEWPOINTS.forall(v => v == tailOf(store) - 1 implies store.get(v).kind == "data")
   // A running server never expects a Viewpoint past the published tail, and
@@ -313,7 +316,7 @@ module epilogue {
     store.get(r.vp).kind == "tombstone" or store.get(r.vp).body == r.body)
 
   val safety = and {
-    ackedDurable, oneWinner, gapless, sentinelsTrail, latestRetained, nextPublished, writesAtNext,
+    ackedDurable, oneWinner, gapless, sentinelsTrail, tombstonesLead, latestRetained, nextPublished, writesAtNext,
     conflictNamesNext, downIdle, recoveredNeverReplaced,
   }
 
