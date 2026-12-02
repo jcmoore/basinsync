@@ -27,7 +27,7 @@
   viewpoint: bigint;
   nodes: Array<{
     auth: [height: number, version: number, token: Uint8Array];
-    length: number;
+    length: number;          // a JSON integer, not a bigint
     context?: Record<string, string>;
     edges: Array<{ auth: [height: number, version: number, token: Uint8Array] }>;
   }>;
@@ -35,11 +35,15 @@
 ```
 
 Edges identify a child set: each child has lower *height*[~][node-height] and a
-verified stored allocation in either generation. Existing *nodes*[~][node] require matching content
-length, *context*[~][context], and child-id set, even when already referenced by other *nodes*[~][node].
+verified stored allocation in either generation; a child first reserved in the same
+request has none yet (`child_unknown`). Existing *nodes*[~][node] require matching content
+length, *context*[~][context], and child-id set, even when already referenced by other *nodes*[~][node];
+their children are not checked again, and `write` repeats the same revision until
+its *etag*[~][etag] is cached. Only these child checks and commit edge checks cache *etags*[~][etag].
 
 A wrong *Viewpoint*[~][viewpoint] returns the *common 409 response*[~][epilogue-protocol].
-Otherwise return HTTP 200 with nullable maps indexed by input position:
+Otherwise return HTTP 200 with maps indexed by input position, keyed by its decimal
+string and `null` when empty:
 
 ```ts
 type Action = { url: string; headers: Record<string, string> };
@@ -81,7 +85,7 @@ Indexed error codes:
 | `child_freed` | A child awaits reclamation |
 | `child_missing` | A child's object is absent from both generations |
 | `child_length_mismatch` | A child's young object has the wrong length, and none is in the old generation |
-| `child_unavailable` | A child's object could not be verified, such as on a denied or failed read |
+| `child_unavailable` | A child's object could not be verified, such as on a denied or failed read, or a transport failure |
 | `child_unverified` | No HEAD of this child's object completed for this request; retry |
 | `child_changed` | A child's allocation changed during verification; retry |
 

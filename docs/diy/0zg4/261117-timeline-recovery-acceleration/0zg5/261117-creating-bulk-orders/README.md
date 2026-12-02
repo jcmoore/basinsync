@@ -38,7 +38,8 @@ from the durable *Timeline*[~][timeline]; resume beyond contiguous existing orde
 Accumulate in memory. Upload after reaching at least 5 MiB of whole events or
 30 seconds from the first buffered event; flush a partial order during shutdown.
 Append the *BulkManifest*[~][bulk-manifest] and its own *counter margin*[~][margin],
-record the exclusive event end and starting *byte coordinate*[~][byte-coordinate] in the key, and the footer range and coordinate in metadata, and use one *conditional PUT*[~][conditional-write].
+record the exclusive event end and starting *byte coordinate*[~][byte-coordinate] in the key, and the footer range and coordinate in metadata, and use one *conditional PUT*[~][conditional-write], with the postcondition and margin retries
+of every sequence write; on losing, adopt the existing order if its event bytes match.
 Concurrent workers may create overlapping intervals; adopt an existing identical
 trimmed event sequence at the same key.
 Publish cumulative *CRC32C*[~][crc32c] at the order's start and exclusive event end,

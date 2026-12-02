@@ -30,14 +30,15 @@
 and a required `edges` array (`[]` for an empty graph), using the
 *reservation API's*[~][heap-protocol] authenticated child descriptors. Unknown
 `details` fields, and a `context` or `edges` of the wrong JSON type, are malformed.
-Accept request bodies up to 8 MiB, with the two parts in either order; a missing,
+Accept request bodies up to 8 MiB, answering larger ones with 413, with the two parts in either order; a missing,
 repeated, unnamed, or unknown part is malformed, and part content types are ignored.
 Store *context*[~][context] entries as `x-amz-meta-ctx-${key}` object metadata.
 Verify each referenced *node*[~][node] before accepting its edge. Require the expected
 *viewpoint*[~][viewpoint] and matching *digest*[~][sha384] before accepting a
 commit. Rejection must not advance the sequence. Check in this order: request
-structure (400), then content (*context*[~][context], edges, and *digest*[~][sha384];
-422) before queuing, and the *viewpoint*[~][viewpoint] (409) last, when the
+structure (400), then content (*context*[~][context], edges, and *digest*[~][sha384],
+in that order; 422, using the *reservation*[~][heap-protocol] codes for an edge, whose
+degree limit applies to the marker's distinct children) before queuing, and the *viewpoint*[~][viewpoint] (409) last, when the
 request is prepared, against the prefix that includes earlier prepared batches.
 After the *viewpoint*[~][viewpoint] matches, preparation rechecks each edge's live
 allocation, so a child that changed since can still return 422.
@@ -49,7 +50,7 @@ from being drained. Content
 failures are answered without waiting for writes in progress.
 
 Responses use *JSON0*[~][json0] with bigint *viewpoints*[~][viewpoint].
-All `/api/v0` responses include `timelines.basin.milestone`, a bigint identifying
+All `/api/v0` responses include `timelines.basin.milestone`, malformed ones too, a bigint identifying
 their known durable *basin*[~][basin] *Milestone*[~][milestone] (zero before the first
 *DifferentialEvent*[~][differential-event]).
 Successful commits report their published batch; status reports its materialized

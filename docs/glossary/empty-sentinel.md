@@ -11,7 +11,8 @@
 A zero-byte sequence object carrying only metadata. A trailing sentinel is an
 exclusive upper search bound, not a published entry. Servers never create
 trailing sentinels; operators or other tools may place them at absent
-positions, and servers must tolerate them anywhere past the published tail. Retired leading positions
+positions, and servers must tolerate them anywhere past the published tail, even
+above absent positions; writers fill those with `If-None-Match: *` first. Retired leading positions
 use immutable *tombstones*[~][tombstone] instead. Bootstrap the bucket's *reference object*[~][object-keys]
 with `If-None-Match: *`, verify zero length, and retain its observed *ETag*[~][etag].
 Do not hardcode a provider's empty-object validator.
@@ -32,12 +33,16 @@ object whose *ETag*[~][etag] matches the empty reference is a publication in
 progress: competing writers that read it lose to it, but its position is not yet
 decided. Its writer may be gone, and since `If-Match` compares only *ETags*[~][etag], a
 writer that read an earlier sentinel there, or that also collided, can still
-replace it. Never materialize one as it stands. A running server's probes and
-status treat its position as unpublished; a running server whose own write lands
-there has lost the race. A recovering server that finds one past the entries it
+replace it; a writer whose `If-Match` did so unknowingly has won if its own
+*ETag*[~][etag] is distinct. Never materialize one as it stands. A running server's probes
+and status treat its position as unpublished, and a running server whose create
+finds one there, after 412, has lost the race; a writer whose own PUT collided
+keeps retrying its margin. A recovering server that finds one past the entries it
 has recovered, whether by LIST or after a 304 probe, republishes it first: PUT the
-same bytes and user metadata with the trailing margin incremented, and `If-Match`
-on that validator, until the *ETag*[~][etag] is distinct. An entry should end in a
+same bytes and user metadata it read, with the trailing margin incremented, and
+`If-Match` on that validator, reading again after each collision, until the
+*ETag*[~][etag] is distinct. Bytes that another collided writer stored after that read are
+simply overwritten; that writer's retry is refused. An entry should end in a
 margin; if it does not, append a *counter margin*[~][margin] rather than change one
 elsewhere in the object. If that PUT fails its
 precondition, another writer won: read the position again and recover what is

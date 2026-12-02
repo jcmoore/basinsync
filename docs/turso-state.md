@@ -54,7 +54,8 @@ covers one database's single transaction for one *Timeline event*[~][differentia
 batched requests share that transaction, and each database's delta joins the
 same command, so the group applies together. All byte payloads are binary blobs.
 
-Readers check the logical header and frame, then install the physical pages on the
+Readers check the logical header and frame, including their magic numbers, lengths,
+and chained checksums, then install the physical pages on the
 previous image; both describe the same transaction, so either reproduces its rows.
 Each `physical.segments` entry is a complete *physical WAL*[~][wal] segment,
 including its header, *page frames*[~][physical-frame], and commit boundary. Validate native checksums,

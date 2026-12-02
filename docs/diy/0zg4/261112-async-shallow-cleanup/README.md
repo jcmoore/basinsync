@@ -58,7 +58,8 @@ Reject *reservations*[~][heap-reservation] of freed *nodes*[~][node] until recla
 Journal these *Turso*[~][turso] mutations as captured frames in `ingestturso`
 through the ordered *Timeline*[~][timeline].
 Only after freeing is durable,
-DELETE a bounded batch of exact young-generation keys. Remove their database rows
+DELETE a bounded batch of exact young-generation keys; a promoted node's old object
+stays for later reclamation. Remove their database rows
 in another durable transaction only on confirmed deletion (including of an object
 that was never uploaded) and matching *revision*[~][revision];
 failures remain queued, and a repeated or stale acknowledgment changes nothing. Neither slow nor failed DELETEs should block client requests.

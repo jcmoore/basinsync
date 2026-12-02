@@ -33,7 +33,8 @@ standalone *margins*[~][margin] with one-byte counters 1–7 too; fail startup
 if none differs. After each successful upload, require
 an *ETag*[~][etag] different from the empty reference. Feeds have a trailing
 *margin*[~][margin] whose eight-byte little-endian `u64` message is zero; increment
-it on each `If-Match` retry until distinct.
+it on each retry after a failed postcondition until distinct. Replacing a
+*sentinel*[~][empty-sentinel] sends the bytes unchanged.
 
 1. Build a Rust server that recovers its next *viewpoint*[~][viewpoint] from the
    bucket's lowest non-sentinel *Epilogue*[~][epilogue] key, treating
@@ -45,8 +46,11 @@ it on each `If-Match` retry until distinct.
    *marker*[~][commit-marker]. Reject a wrong *viewpoint*[~][viewpoint] or
    *digest*[~][sha384]; otherwise *conditionally create*[~][conditional-write]
    its *marker*[~][commit-marker], using `If-Match` with the observed *ETag*[~][etag]
-   when replacing a *sentinel*[~][empty-sentinel]. Advance after success; return an error and
-   terminate after write failure.
+   when replacing a *sentinel*[~][empty-sentinel]. Write one *marker*[~][commit-marker] at a time;
+   reject content failures (422) at any time, and check the *viewpoint*[~][viewpoint] only
+   once the previous write finished. Advance after success. Losing a race, like
+   any failed write, answers 503 `stopped` and terminates: this server does not
+   catch up while running.
 3. Offer `GET /api/v0/epilogue/status`. Return `latest` with the committed
    *marker's*[~][commit-marker] *viewpoint*[~][viewpoint], length, and presigned
    GET URL with signed *Range*[~][range-get] and *conditional read headers*[~][conditional-read]
