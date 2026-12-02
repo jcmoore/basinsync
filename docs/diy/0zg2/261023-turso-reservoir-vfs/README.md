@@ -45,7 +45,8 @@ prerequisites:
 Materialize the *Basin's*[~][basin] *Timeline*[~][timeline] in *Turso*[~][turso]
 with 16 KiB pages, *MVCC*[~][mvcc], and portable logical changes, pinned and
 configured as the *state delta reference*[~][turso-state] describes. Store the applied *Milestone*[~][milestone] and each *Flow's*[~][flow]
-latest *Viewpoint*[~][viewpoint] as decimal text:
+latest committed *Viewpoint*[~][viewpoint] (not the next one it expects) as decimal text;
+other servers recover these values from the images:
 
 ```sql
 PRAGMA page_size = 16384;

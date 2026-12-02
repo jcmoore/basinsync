@@ -30,7 +30,7 @@
 and a required `edges` array (`[]` for an empty graph), using the
 *reservation API's*[~][heap-protocol] authenticated child descriptors. Unknown
 `details` fields, and a `context` or `edges` of the wrong JSON type, are malformed.
-Accept request bodies up to 8 MiB, answering larger ones with 413, with the two parts in either order; a missing,
+Accept request bodies up to 8 MiB, answering larger ones with 413 and the usual failure body, with the two parts in either order; a missing,
 repeated, unnamed, or unknown part is malformed, and part content types are ignored.
 Store *context*[~][context] entries as `x-amz-meta-ctx-${key}` object metadata.
 Verify each referenced *node*[~][node] before accepting its edge. Require the expected
