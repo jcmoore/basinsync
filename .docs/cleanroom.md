@@ -12,7 +12,7 @@ repository's measures the rest. Rebuilds are meant to be repeated, by different
 agents and against later documentation.
 
 ```sh
-scripts/cleanroom/setup.sh [--ref REF] [--brief full|codec|protocol] NAME  # docs/ + brief at REF
+scripts/cleanroom/setup.sh [--ref REF] [--brief full|codec|protocol] [--lang rust|typescript|go] NAME  # docs/ + brief at REF
 scripts/cleanroom/run.sh --check NAME           # probe the sandbox only
 CLAUDE_CODE_OAUTH_TOKEN=... scripts/cleanroom/run.sh NAME   # starts unit cleanroom-NAME
 scripts/cleanroom/wait.sh NAME                  # block; repeat while it exits 3
@@ -49,6 +49,16 @@ CLAUDE_CODE_OAUTH_TOKEN=... scripts/cleanroom/run.sh NAME
 scripts/cleanroom/oracle.sh vectors --cli 'cargo run -q --release --bin basinsync-oracle' NAME
 scripts/cleanroom/kit-import.sh NAME
 ```
+
+## Rebuilds in other languages
+
+`--lang typescript` or `--lang go` runs a full rebuild from `brief-lang.md`
+instead: everything in that language, without the codec kit, so the codecs come
+from the docs again and the vectors oracle checks them. The docs pin Turso's
+Rust crate and APIs its other bindings lack, so the brief allows a thin Rust
+bridge for engine work only. A second language separates what the docs require
+from what only Rust habits supply. Its Quint specs count toward spec
+convergence like any other room's.
 
 ## Spec kit and protocol-only rooms
 
