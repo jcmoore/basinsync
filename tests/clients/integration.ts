@@ -437,6 +437,18 @@ try {
     const republished:string[]=[];
     const keyOf=(request:Request)=>decodeURIComponent(new URL(request.url).pathname.slice(b.length+2));
     const proxy=relay((request,response)=>{
+      // A LIST reports the same ETag as a HEAD or GET of the key.
+      if(request.method==="GET"&&new URL(request.url).searchParams.has("list-type")&&response.ok)
+        return response.text().then(xml=>{
+          const headers=new Headers(response.headers);
+          // Elements come in any order inside each <Contents>; keep the quoting style.
+          const hex=emptyETag.replace(/"/g,"");
+          const body=xml.replace(/<Contents>[\s\S]*?<\/Contents>/g,entry=>[...orphans].some(Key=>entry.includes(`<Key>${Key}</Key>`))
+            ?entry.replace(/<ETag>(&#34;|&quot;|")?[^<&"]*(&#34;|&quot;|")?<\/ETag>/,(_,open="",close="")=>`<ETag>${open}${hex}${close}</ETag>`):entry);
+          assert(body!==xml||![...orphans].some(Key=>xml.includes(`<Key>${Key}</Key>`)),"the orphan's LIST entry was rewritten");
+          headers.set("content-length",String(new TextEncoder().encode(body).length));
+          return new Response(body,{status:response.status,headers});
+        });
       if(!["GET","HEAD"].includes(request.method)||!orphans.has(keyOf(request))||!response.ok)return response;
       const headers=new Headers(response.headers);headers.set("etag",emptyETag);
       return request.headers.get("if-none-match")===emptyETag?new Response(null,{status:304,headers}):new Response(request.method==="HEAD"?null:response.body,{status:response.status,headers});

@@ -33,8 +33,9 @@ without gaps; *Milestone*[~][milestone] zero has no *Timeline*[~][timeline] key.
 a positive write or status probe, first discover the latest *Basin*[~][basin] *recovery anchor*[~][basin-backup]
 and ingest every subsequent *DifferentialEvent*[~][differential-event]. Its
 recorded *Milestone*[~][milestone] seeds exponential search for the tail. A running server
-whose prefix is older than the anchor may load the anchor's snapshot instead of
-ingesting each event up to it; the result is the same.
+looks for the anchor too, since events it covers may be evicted; when its prefix
+is older than the anchor it may load the anchor's snapshot instead of ingesting
+each event up to it, with the same result.
 Encode complemented *Milestones*[~][milestone] as *Lexidecimal*[~][lexidecimal],
 so newer entries sort first. Without a *CommitMarker*[~][commit-marker], LIST the
 lowest published key, skipping zero-byte *sentinels*[~][empty-sentinel], and
@@ -105,7 +106,8 @@ Mismatches use the *common response*[~][epilogue-protocol].
 
 `BASINSYNC_STATUS_PROBE_MAX_AGE_MS` defaults to 3000; zero probes on every status
 request. Reuse a successful probe or refresh across *Flows*[~][flow] within that
-window, without extending it on cache hits. Status still waits for pending local
+window, without extending it on cache hits. Recovery at startup is not a probe:
+the first status request probes. Status still waits for pending local
 uploads: it waits until every batch prepared before it is durable. Servers
 ingest other writers' events only from a drained pipeline, one whose prepared
 batches are all durable, answered or not, so prepared batches always extend the
