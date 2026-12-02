@@ -108,14 +108,18 @@ request. Reuse a successful probe or refresh across *Flows*[~][flow] within that
 window, without extending it on cache hits. Status still waits for pending local
 uploads: it waits until every batch prepared before it is durable. Servers
 ingest other writers' events only from a drained pipeline, one whose prepared
-batches are all durable, answered or not. Writes always probe
+batches are all durable, answered or not, so prepared batches always extend the
+materialized prefix. A server's materialized prefix, which status reports, includes
+its own batch once that batch's PUT succeeds. Status takes no pipeline place. Writes always probe
 independently of this allowance: before
 preparing from a drained pipeline, probe the next *Milestone*[~][milestone] and catch up
-only when it exists. Batches prepared behind an unpublished one need no probe;
+only when it exists; the catch-up's last probe, finding the next position absent,
+is the probe the batch relies on. Batches prepared behind an unpublished one need no probe;
 the conditional PUT is the race guard. A server that loses
 a *conditional write*[~][conditional-write] race fails its unpublished batches and
 every queued request, including 409s and status requests still awaiting their
 prefix, with 503 `stopped`, answers them, then exits unsuccessfully; batches already durable keep
-their success, and are answered with it before the exit; restarting recovers it from
+their success, and are answered with it before the exit (a batch with none
+accepted is durable once every earlier batch is); restarting recovers it from
 the *Timeline*[~][timeline]. A drained server probes first, so it loses only
 races that begin between that probe and its PUT.

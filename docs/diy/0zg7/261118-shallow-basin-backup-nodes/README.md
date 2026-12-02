@@ -72,7 +72,8 @@ CREATE TABLE kernel_commits (
 `next_viewpoint` and `activity` are decimal; `viewpoint`, `upstream`, and `covered` use
 positive *Lexidecimal*[~][lexidecimal]. `kernel_state` tracks the next *Basin*[~][basin] *Viewpoint*[~][viewpoint]
 and the last non-backup mutation's *Milestone*[~][milestone] (`activity`), so
-backup bookkeeping cannot continually trigger new backups: every event advances it
+backup bookkeeping cannot continually trigger new backups. A backup runs when
+`activity` passes the latest anchor's covered *Milestone*[~][milestone]; every event advances it
 except one of kernel reservations, `commitkernel`, or `KernelSpace` marking,
 promotion, and task removal. `kernel_commits`
 indexes each *Viewpoint*[~][viewpoint] by its committing *Milestone*[~][milestone],
@@ -94,7 +95,8 @@ Await reservation durability before uploading both images to the
 and single *conditional PUTs*[~][conditional-write]. HEAD the uploaded revisions: a
 young object must have the reserved length and checksum, but any object in the
 *old generation*[~][old-generation] counts as present, whatever young holds. Then
-request `commitkernel`: recheck their descriptors and staging edges,
+request `commitkernel`: recheck their descriptors, staging edges, and the next
+*Viewpoint*[~][viewpoint] (another worker's commit there means retrying next interval),
 require the covered prefix to advance, cache *ETags*[~][etag], replace staging edges with `_m_` *retainers*[~][retainer], advance
 the *Viewpoint*[~][viewpoint], and index the root in one transaction.
 Journal both database changes and the command through the *Basin Timeline*[~][basin-timeline].

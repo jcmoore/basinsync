@@ -17,7 +17,8 @@ Moving a marked *node's*[~][node] immutable *revision*[~][revision] from the
 Use *S3 COPY*[~][s3-copy] so payload bytes stay within object storage;
 retry failures without relaying bytes through the server.
 
-Promote children before their parent. Before deleting young, observe the
+Promote children before their parent: start a parent's COPY only once every child
+has `promoted` recorded. Before deleting young, observe the
 destination: find it present by *conditional HEAD*[~][conditional-read], or
 *conditionally create*[~][conditional-write] it from the young object. Presence is
 enough; the *ETag*[~][etag] confirmed at allocation already proves the upload, so
