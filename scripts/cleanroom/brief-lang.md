@@ -74,7 +74,10 @@ as a gap, and keep going.
    promotion, the Analogue BulkOrders and accelerated recovery, and
    observability. Earlier rebuilds skipped backups and Analogue and replaced
    Turso; do not. If time runs short, finish in that order and record what
-   remains in `STATUS.md`.
+   remains in `STATUS.md`. Where the documentation compares variants
+   (benchmarks, bake-offs, or alternative modes behind a setting), implement
+   only the one it keeps, usually the default; the others are optional. Note in
+   `STATUS.md` which you left out.
 4. **Model-based tests** that replay Quint traces (`quint run --mbt
    --out-itf=...`, in the ITF format) against the @LANG@ core, comparing
    state at every step. The `quint-connect` crate is Rust-only; write the

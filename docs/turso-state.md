@@ -45,7 +45,24 @@ turso-delta = {
 }
 ```
 
-Shared definitions such as `command` and `decimal` are in the *message schemas*[~][message-schemas].
+```ts
+type TursoDelta = {
+  version: string;
+  logical: {
+    base: Uint8Array | null;
+    header: Uint8Array;    // 56 bytes
+    frames: [Uint8Array];  // exactly one frame
+  };
+  physical: {
+    format: "sqlite-wal/1"; base: Decimal; milestone: Decimal;
+    parent: Hex384 | null; base_sha384: Hex384 | null;
+    segments: [Uint8Array, ...Uint8Array[]];
+  };
+};
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 `logical.header` is the 56-byte native log header;
 `logical.frames` holds one entry: the transaction's complete *logical frame*[~][logical-frame],

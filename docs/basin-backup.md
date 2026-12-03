@@ -23,6 +23,7 @@
 [timeline]: <glossary/timeline.md>
 [timeline-eviction]: <glossary/timeline-eviction.md>
 [tombstone]: <glossary/tombstone.md>
+[turso]: <glossary/turso.md>
 [viewpoint]: <glossary/viewpoint.md>
 
 # Basin backup and recovery
@@ -48,7 +49,20 @@ basin-root = {
 backup-node = { id: tstr, revision: tstr, length: uint, sha384: hex384 }
 ```
 
-Shared definitions such as `command` and `decimal` are in the *message schemas*[~][message-schemas].
+```ts
+type BasinRoot = {
+  version: string;         // Turso release and revision
+  milestone: Decimal;      // covered Milestone M
+  coordinate: Decimal;     // exclusive coordinate
+  crc32c: HexCrc32c;       // cumulative CRC32C
+  parent: Hex384;          // event SHA-384 at M
+  databases: Record<"default.turso" | "kernel.turso", BackupNode>;
+};
+type BackupNode = { id: string; revision: string; length: number; sha384: Hex384 };
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 Both database images are height-zero *KernelSpace*[~][kernelspace] *nodes*[~][node]
 at the same prefix. Their bytes decide which objects the server keeps, so verify
@@ -59,7 +73,9 @@ match, discard that pair and try the next older anchor, or the *Timeline*[~][tim
 alone once none is left: either recovers the same state while the events it needs
 remain, and otherwise the server refuses to start. Never do so after a read that
 failed, or for an image that is absent, which a concurrent promotion can make
-momentary. Restore both, then replay
+momentary: a reader can miss the old object before promotion's COPY lands, then the
+young one after its DELETE. Read the old generation, then the young, then the old
+again before calling an image absent. Restore both, then replay
 from `M + 1`; the *marker's*[~][commit-marker] own reservation and commit events
 follow `M`. Fetch immutable revisions from either generation using the
 *object-key patterns*[~][object-keys].
@@ -77,7 +93,7 @@ x-amz-meta-turso-version: <Turso release and revision>
 
 Retain the *CRC32C*[~][crc32c] as the recovered prefix's accumulator.
 Other digests are hexadecimal *SHA-384*[~][sha384]. Unwrap the raw *EnvBuf message*[~][envbuf], validate metadata and its checksum,
-then validate the root's Turso version and recovery prefix.
+then validate the root's *Turso*[~][turso] version and recovery prefix.
 
 Before publishing a *Basin*[~][basin] *CommitMarker*[~][commit-marker], replicate
 all *Flow*[~][flow] *markers*[~][commit-marker] through its

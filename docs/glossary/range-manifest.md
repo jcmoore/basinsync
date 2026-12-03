@@ -14,13 +14,22 @@ exclusive end offset relative to the command feed's start, encoded as positive
 *Lexidecimal*[~][lexidecimal]:
 
 ```cddl
-rangemanifest-command = command<"sts/0/databasin/rangemanifest", {
+rangemanifest-command = command<domain, "sts/0/databasin/rangemanifest", {
   coordinate: big, envelopes: range-envelopes,
 }>
-range-envelopes = { * tstr => (command-prefix / null) }  ; keys: positive Lexidecimal
+range-envelopes = { * tstr => (command-prefix<domain, tstr> / null) }  ; keys: positive Lexidecimal
 ```
 
-Shared definitions such as `command` and `decimal` are in the *message schemas*[~][message-schemas].
+```ts
+type RangeManifestCommand = Command<Domain, "sts/0/databasin/rangemanifest", {
+  coordinate: Big;
+  // Keys: positive Lexidecimal exclusive ends; null for envelopes that are not commands.
+  envelopes: { [end: PositiveLexidecimal]: CommandPrefix<Domain> | null };
+}>;
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 Command values are prefixes without query payloads. A consecutive run of *margin
 envelopes*[~][margin] has one `null` entry at the last envelope's exclusive end.

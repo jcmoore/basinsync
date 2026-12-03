@@ -385,7 +385,7 @@ try {
   }
   await scenario("0zg1 timeline race", "bounded tombstone/margin probes, immutable tombstones, upload postconditions, margin retries across all sequence writers, and stable pipelined Timeline digest/recovery (4/7)", async () => {
     const b=await bucket(),proxy=collisionProxy(b,r=>new URL(r.url).pathname.endsWith(`/${key(1n)}`),true,false,259);
-    const app=await server(b,proxy.url,{BASINSYNC_BULK_MAX_AGE_MS:"10",BASINSYNC_BULK_TARGET_BYTES:"1",BASINSYNC_BATCH_MAX:"1",BASINSYNC_BATCH_WAIT_MS:"0",RUST_LOG:"basinsync=debug"});let done=0;
+    const app=await server(b,proxy.url,{BASINSYNC_MARGIN_RETRY_LIMIT:"259",BASINSYNC_BULK_MAX_AGE_MS:"10",BASINSYNC_BULK_TARGET_BYTES:"1",BASINSYNC_BATCH_MAX:"1",BASINSYNC_BATCH_WAIT_MS:"0",RUST_LOG:"basinsync=debug"});let done=0;
     const first=fetch(`${app.url}/api/v0/epilogue`,{method:"PUT",body:form("collision",a,0n),signal:AbortSignal.timeout(120000)}).then(r=>{done++;return r});await timeout(proxy.entered.promise);
     const next=fetch(`${app.url}/api/v0/epilogue`,{method:"PUT",body:form("collision",bytes("second"),1n),signal:AbortSignal.timeout(120000)}).then(r=>{done++;return r});await reach(app,"batches",2);assert.equal(done,0);
     proxy.release.resolve();await status(await first,201);await status(await next,201);assert.equal(proxy.retries(),259);
@@ -411,6 +411,11 @@ try {
     const app=await server(b,proxy.url);await status(await commit(app.url,"missing-validator",a,0n),503);assert.equal(await timeout(app.process.exited),1);
     const restored=await server(b);assert.equal((await fullStatus(restored.url,"missing-validator")).latest?.viewpoint,0n);await stop(restored.process);
   });
+  await scenario("0zg1 timeline race", "a Timeline writer that spends its margin retry limit fails its batch and stops", async () => {
+    const b=await bucket(),proxy=collisionProxy(b,r=>new URL(r.url).pathname.endsWith(`/${key(1n)}`),false,false,1000);
+    const app=await server(b,proxy.url,{BASINSYNC_MARGIN_RETRY_LIMIT:"3"});await status(await commit(app.url,"exhausted",a,0n),503);
+    assert.equal(await timeout(app.process.exited),1);assert.equal(proxy.retries(),3,"margin retries stop at the limit");
+  });
   await scenario("0zg1 timeline race", "bounded tombstone/margin probes, immutable tombstones, upload postconditions, margin retries across all sequence writers, and stable pipelined Timeline digest/recovery (6/7)", async () => {
     const b=await bucket(),proxy=collisionProxy(b,r=>new URL(r.url).pathname.includes(`/${objectKeys.userFlows}`)&&new URL(r.url).pathname.includes("/epilogue/0z"),false,false,8);
     const app=await server(b,proxy.url,{BASINSYNC_CLEANUP_INTERVAL_MS:"10"});await status(await commit(app.url,"bounded-sign",a,0n),201);
@@ -433,8 +438,9 @@ try {
     await stop(app.process);
   });
   // Serves chosen keys with the empty ETag, as if their writers died before their margin retries, until a republication lands.
-  function orphanProxy(b:string,orphans:Set<string>,race?:(Key:string)=>Promise<void>){
-    const republished:string[]=[];
+  // With collide, every republication stores its bytes but answers with the empty ETag again.
+  function orphanProxy(b:string,orphans:Set<string>,race?:(Key:string)=>Promise<void>,collide=false){
+    const republished:string[]=[];let attempts=0;
     const keyOf=(request:Request)=>decodeURIComponent(new URL(request.url).pathname.slice(b.length+2));
     const proxy=relay((request,response)=>{
       // A LIST reports the same ETag as a HEAD or GET of the key.
@@ -458,10 +464,12 @@ try {
       assert.equal(request.headers.get("if-none-match"),null);const body=new Uint8Array(await request.clone().arrayBuffer());
       if(race){await race(Key);orphans.delete(Key);return new Response(null,{status:412});}
       const Metadata=Object.fromEntries([...request.headers].filter(([name])=>name.startsWith("x-amz-meta-")).map(([name,value])=>[name.slice(11),value]));
-      const put=await s3.send(new PutObjectCommand({Bucket:b,Key,Body:body,Metadata}));orphans.delete(Key);republished.push(Key);
+      const put=await s3.send(new PutObjectCommand({Bucket:b,Key,Body:body,Metadata}));attempts++;
+      if(collide)return new Response(null,{status:200,headers:{etag:emptyETag}});
+      orphans.delete(Key);republished.push(Key);
       return new Response(null,{status:200,headers:{etag:put.ETag!}});
     });
-    return {...proxy,republished};
+    return {...proxy,republished,attempts:()=>attempts};
   }
   const timelineTail=async(b:string)=>(await s3.send(new ListObjectsV2Command({Bucket:b,Prefix:objectKeys.timeline,MaxKeys:1}))).Contents![0]!.Key!;
   const object=async(b:string,Key:string)=>{const r=await s3.send(new GetObjectCommand({Bucket:b,Key}));return {body:await r.Body!.transformToByteArray(),metadata:r.Metadata};};
@@ -483,6 +491,15 @@ try {
       const restored=await server(b);assert.deepEqual(await latestBlob((await fullStatus(restored.url,"orphan")).latest!),bytes("third"));await stop(restored.process);
     });
   }
+  await scenario("0zg1 timeline race", "recovery that spends its margin retry limit republishing leaves the entry in progress and starts below it", async () => {
+    const b=await bucket(),first=await server(b);await status(await commit(first.url,"orphan",a,0n),201);
+    await status(await commit(first.url,"orphan",bytes("second"),1n),201);await stop(first.process);
+    const tail=await timelineTail(b),proxy=orphanProxy(b,new Set([tail]),undefined,true);
+    const app=await server(b,proxy.url,{BASINSYNC_MARGIN_RETRY_LIMIT:"2"});
+    assert.equal(proxy.attempts(),2,"republication stops at the limit");assert.deepEqual(proxy.republished,[]);
+    assert.equal((await fullStatus(app.url,"orphan")).latest?.viewpoint,0n,"the entry in progress is not recovered");
+    await stop(app.process);
+  });
   await scenario("0zg1 timeline race", "recovery that loses its republication takes what won", async () => {
     const b=await bucket(),rival=await bucket(),first=await server(b);await status(await commit(first.url,"orphan",a,0n),201);
     const base=await object(b,key(1n));await s3.send(new PutObjectCommand({Bucket:rival,Key:key(1n),Body:base.body,Metadata:base.metadata}));
@@ -1702,7 +1719,7 @@ try {
     const b=await bucket(),flow="context-0-flow",body=bytes("context marker");
     let app=await server(b);
     const context={Kind:"0x-literal",owner:"alice",empty:"", "0-key":"0"};
-    for(const invalid of [{"bad name":"x"},{a:"x\r\ny"},{A:"one",a:"two"},{big:"x".repeat(2048)}] as Record<string,string>[]){
+    for(const invalid of [{"bad name":"x"},{a:"x\r\ny"},{A:"one",a:"two"},{big:"x".repeat(1018)}] as Record<string,string>[]){
       const rejected=await commit(app.url,flow,body,0n,undefined,[],invalid);await status(rejected.clone(),422);
       assert.equal(parse<ApiError>(await rejected.text()).error,"invalid_context");
       assert.equal((await fullStatus(app.url,flow)).latest,null);

@@ -111,12 +111,20 @@ tuple. Append one frame-ingestion command before the final
 
 ```cddl
 ; Each tuple has its own EnvBuf; append after the commitflow chunks.
-ingestturso-command = command<"sts/0/databasin/ingestturso", {
+ingestturso-command = command<domain, "sts/0/databasin/ingestturso", {
   turso: { * tstr => turso-delta }
 }>
 ```
 
-Shared definitions such as `command` and `decimal` are in the *message schemas*[~][message-schemas].
+```ts
+// Each tuple has its own EnvBuf; append after the commitflow chunks.
+type IngestTursoCommand = Command<Domain, "sts/0/databasin/ingestturso", {
+  turso: { [database: string]: TursoDelta };  // e.g. "default.turso"
+}>;
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 Follow the *delta contract*[~][turso-state]; `version` identifies the Turso
 build that wrote each delta.

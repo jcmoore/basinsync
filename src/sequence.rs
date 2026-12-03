@@ -1,4 +1,5 @@
 //! Bucket-proven sequence sentinels, tombstones, and publication postconditions.
+use crate::object_read::Retrying;
 use anyhow::{Context, Result, ensure};
 use axum::http::{HeaderMap, header};
 use s3::{Bucket, request::ResponseData};
@@ -9,6 +10,22 @@ use std::{
 };
 
 pub const REFERENCE_KEY: &str = "kernelspace/sentinel/empty";
+
+/// `BASINSYNC_MARGIN_RETRY_LIMIT`: margin retries for one publication, or one
+/// republication of another writer's entry.
+static MARGIN_RETRY_LIMIT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(15);
+pub fn set_margin_retry_limit(limit: u32) {
+    MARGIN_RETRY_LIMIT.store(limit, std::sync::atomic::Ordering::Relaxed);
+}
+fn margin_retry_limit() -> u32 {
+    MARGIN_RETRY_LIMIT.load(std::sync::atomic::Ordering::Relaxed)
+}
+fn exhausted(key: &str) -> anyhow::Error {
+    anyhow::anyhow!(
+        "publication of {key} still has the empty reference ETag after {} margin retries",
+        margin_retry_limit()
+    )
+}
 #[derive(Clone)]
 struct References {
     empty: String,
@@ -49,7 +66,7 @@ async fn probe(bucket: &Bucket, key: &str, bytes: &[u8]) -> Result<String> {
         .put_object_with_headers(key, bytes, Some(crate::epilogue::conditional_headers()))
         .await;
     let existing = crate::object_read::if_present(bucket)?
-        .get_object(key)
+        .get_retrying(key)
         .await?;
     ensure!(
         existing.status_code() == 200 && existing.as_slice() == bytes,
@@ -68,7 +85,7 @@ pub async fn initialize(bucket: &Bucket) -> Result<String> {
         )
         .await;
     let (head, status) = crate::object_read::if_present(bucket)?
-        .head_object(REFERENCE_KEY)
+        .head_retrying(REFERENCE_KEY)
         .await?;
     ensure!(
         status == 200 && head.content_length == Some(0),
@@ -127,7 +144,7 @@ pub async fn replacement(
     mut headers: HeaderMap,
 ) -> Result<Option<HeaderMap>> {
     let (head, status) = crate::object_read::if_present(bucket)?
-        .head_object(key)
+        .head_retrying(key)
         .await?;
     match status {
         200 if head.content_length == Some(0) => {
@@ -256,11 +273,15 @@ pub async fn put_feed_returning<'a>(
             crate::envbuf::append_counter_margin(bytes.to_mut(), 0)?;
             (original_length..bytes.len(), 0)
         };
+    let mut retries = 0;
     loop {
         let response = send(bucket, key, &bytes, headers.clone()).await?;
         if !(200..300).contains(&response.status_code()) || etag(&response)? != reference(bucket)? {
             return Ok((response, bytes));
         }
+        // The entry stays in progress; another writer may still republish it.
+        ensure!(retries < margin_retry_limit(), exhausted(key));
+        retries += 1;
         let margin = retry_margin(&mut counter)?;
         ensure!(
             margin.len() == margin_range.len(),
@@ -305,15 +326,17 @@ fn advance_margin(bytes: &[u8]) -> Result<Vec<u8>> {
 /// margin retry, and any writer that saw an earlier sentinel could replace it,
 /// so it is not safe to build on. Only the trailing margin changes. Losing that race
 /// means another writer republished or replaced it: read again and take what
-/// is there.
+/// is there. After `BASINSYNC_MARGIN_RETRY_LIMIT` republications that still
+/// collide, the position counts as unpublished for now, without failing.
 pub async fn settle(bucket: &Bucket, key: &str) -> Result<bool> {
     let empty = reference(bucket)?;
     let reader = crate::object_read::if_present(bucket)?;
     let mut probe = reader.clone();
     probe.add_header("if-none-match", &empty);
+    let mut republished = 0;
     loop {
         // 304 for the empty ETag; a provider may ignore the condition.
-        let (head, status) = probe.head_object(key).await?;
+        let (head, status) = probe.head_retrying(key).await?;
         match status {
             200 if head.content_length == Some(0) => return Ok(false),
             200 if head.e_tag.as_deref() != Some(empty.as_str()) => return Ok(true),
@@ -321,7 +344,7 @@ pub async fn settle(bucket: &Bucket, key: &str) -> Result<bool> {
             404 | 412 => return Ok(false),
             _ => anyhow::bail!("sequence HEAD returned HTTP {status}"),
         }
-        let object = reader.get_object(key).await?;
+        let object = reader.get_retrying(key).await?;
         match object.status_code() {
             200 if object.as_slice().is_empty() => return Ok(false),
             200 if etag(&object)? != empty => return Ok(true),
@@ -329,6 +352,11 @@ pub async fn settle(bucket: &Bucket, key: &str) -> Result<bool> {
             404 | 412 => return Ok(false),
             status => anyhow::bail!("sequence GET returned HTTP {status}"),
         }
+        if republished == margin_retry_limit() {
+            tracing::warn!(key, republished, "left a publication in progress");
+            return Ok(false);
+        }
+        republished += 1;
         let mut headers = HeaderMap::new();
         for (name, value) in object.headers() {
             if name.to_ascii_lowercase().starts_with("x-amz-meta-") {
@@ -385,6 +413,7 @@ pub async fn put_file(
     let original_length = length - margin_length;
     let mut counter = u64::from_le_bytes(tail.content.try_into()?);
     drop(file);
+    let mut retries = 0;
     loop {
         let length = tokio::fs::metadata(path).await?.len();
         ensure!(
@@ -425,6 +454,8 @@ pub async fn put_file(
         if observed.context("successful sequence write has no ETag")? != reference(bucket)? {
             return Ok(());
         }
+        ensure!(retries < margin_retry_limit(), exhausted(key));
+        retries += 1;
         use tokio::io::{AsyncSeekExt, AsyncWriteExt};
         let mut file = tokio::fs::OpenOptions::new().write(true).open(path).await?;
         file.seek(std::io::SeekFrom::Start(original_length)).await?;

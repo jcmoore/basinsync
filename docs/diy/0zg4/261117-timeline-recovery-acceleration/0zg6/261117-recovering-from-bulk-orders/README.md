@@ -50,7 +50,8 @@ for *Jets*[~][jet] when introduced.
 
 `BASINSYNC_RECOVERY_MODE` defaults to `bulk-parallel`; alternatives are `sequential`,
 `parallel`, `bulk`, `range`, `hedged`, `range-parallel`, `range-prefetch`, and `bidirectional`. Every mode recovers the same images; they differ
-only in requests and speed.
+only in requests and speed. The alternatives exist for bake-offs: a server needs
+only `bulk-parallel`, and may refuse to start when asked for a mode it omits.
 Parallel mode prefetches individual events; Bulk mode overlaps
 LIST discovery with retrieval; range mode selects useful suffixes; hedged mode
 keeps one individual GET progressing beside a BulkOrder GET. Apply all results in

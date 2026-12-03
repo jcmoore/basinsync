@@ -1,4 +1,5 @@
 //! Immutable, indexed feeds of complete Timeline events.
+use crate::object_read::Retrying;
 use crate::{
     envbuf, event,
     flexbuffer::{self, Extension},
@@ -317,9 +318,12 @@ pub async fn publish(
     checksums.headers(&mut headers)?;
     let response = crate::sequence::put_feed(bucket, &key, bytes, headers).await?;
     if response.status_code() == 412 {
-        crate::sequence::settle(bucket, &key).await?;
+        ensure!(
+            crate::sequence::settle(bucket, &key).await?,
+            "existing BulkOrder is not published"
+        );
         let existing = crate::object_read::if_present(bucket)?
-            .get_object(&key)
+            .get_retrying(&key)
             .await?;
         ensure!(
             existing.status_code() == 200,
@@ -423,7 +427,7 @@ async fn resume(bucket: &Bucket, target: &BigUint) -> Result<(BigUint, u32)> {
         for (order, key) in candidates {
             let result = async {
                 let response = crate::object_read::if_present(bucket)?
-                    .get_object(&key)
+                    .get_retrying(&key)
                     .await?;
                 ensure!(response.status_code() == 200, "BulkOrder resume GET failed");
                 let index = decode(response.as_slice(), &order)?;
@@ -500,7 +504,7 @@ pub async fn run(
                     bytes
                 } else {
                     let response = crate::object_read::if_present(&bucket)?
-                        .get_object(timeline::key(&next)?)
+                        .get_retrying(timeline::key(&next)?)
                         .await?;
                     ensure!(
                         response.status_code() == 200,

@@ -63,7 +63,10 @@ as a gap, and keep going.
    backups and recovery, KernelSpace backup nodes and their promotion, the
    Analogue BulkOrders and accelerated recovery, and observability. Earlier
    rebuilds skipped backups and Analogue and replaced Turso; do not. If time runs short, finish in
-   that order and record what remains in `STATUS.md`.
+   that order and record what remains in `STATUS.md`. Where the documentation
+   compares variants (benchmarks, bake-offs, or alternative modes behind a
+   setting), implement only the one it keeps, usually the default; the others
+   are optional. Note in `STATUS.md` which you left out.
 4. **Model-based tests** with the `quint-connect` crate, replaying Quint traces
    against the Rust core and comparing state at every step.
 5. **`README.md`** explaining how to build, run, and test everything, and what

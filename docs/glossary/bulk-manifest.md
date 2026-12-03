@@ -14,12 +14,23 @@ A format `101` *EnvBuf*[~][envbuf] indexing complete, trimmed
 *DifferentialEvents*[~][differential-event] in a *BulkOrder*[~][bulk-order]:
 
 ```cddl
-bulkmanifest-command = command<"sts/0/databasin/bulkmanifest", {
+bulkmanifest-command = command<domain, "sts/0/databasin/bulkmanifest", {
   lowest: big, coordinate: big, ends: [+ uint],
 }>
 ```
 
-Shared definitions such as `command` and `decimal` are in the *message schemas*[~][message-schemas].
+```ts
+type BulkManifestCommand = Command<Domain, "sts/0/databasin/bulkmanifest", {
+  lowest: Big; coordinate: Big; ends: [number, ...number[]];
+}>;
+const example: BulkManifestCommand = [
+  Symbol.species, "sync.memoremix.com", "sts/0/databasin/bulkmanifest",
+  { lowest: 42n, coordinate: 65536n, ends: [488, 1360, 1976] },
+];
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 `lowest` is the first inclusive *Milestone*[~][milestone]; `coordinate` is its
 starting *byte coordinate*[~][byte-coordinate]. Each `ends` entry is one

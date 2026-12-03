@@ -1,4 +1,5 @@
 //! Postorder marking and restartable, revision-scoped promotion.
+use crate::object_read::Retrying;
 use crate::{heap, lexidecimal::Viewpoint};
 use anyhow::{Context, Result, ensure};
 use num_bigint::BigUint;
@@ -222,7 +223,7 @@ pub fn scan(
 /// the upload, so a copy's length and ETag may differ from the original.
 async fn old_exists(bucket: &s3::Bucket, node: &Node) -> Result<bool> {
     let (_, status) = crate::object_read::if_present(bucket)?
-        .head_object(heap::key(heap::OLD, &node.id, &node.revision))
+        .head_retrying(heap::key(heap::OLD, &node.id, &node.revision))
         .await?;
     match status {
         200 => Ok(true),
@@ -237,7 +238,7 @@ async fn source_context(
     let mut reader = bucket.clone();
     reader.add_header("if-match", &node.etag);
     let (head, status) = reader
-        .head_object(heap::key(heap::YOUNG, &node.id, &node.revision))
+        .head_retrying(heap::key(heap::YOUNG, &node.id, &node.revision))
         .await?;
     ensure!(status == 200, "young heap object changed or missing");
     let context = head
