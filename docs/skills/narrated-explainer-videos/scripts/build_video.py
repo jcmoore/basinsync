@@ -52,12 +52,27 @@ def zonos_provider():
 
 
 def spoken(text):
-    for source, replacement in {"Basinsync": "Basin sync", "basinsync": "Basin sync", "SHA-384": "S H A three eighty four",
-                                "ETag": "E tag", "EnvBuf": "envy buff", "JSON0": "jay son zero",
-                                "If-None-Match": "If None Match", "If-Match": "If Match",
-                                "Lexidecimal": "lexi decimal", "VFS": "V F S", "MVCC": "M V C C", "CRC32C": "C R C thirty two C", "SQL": "sequel", "UUID": "you you I D", "CDDL": "C D D L", "CBOR": "see bore"}.items():
-        text = text.replace(source, replacement)
-    return text
+    names = {
+        "Basinsync": "Basin sync", "basinsync": "Basin sync",
+        "SHA-384": "S H A three eighty four", "SHA": "S H A",
+        "ETag": "E tag", "EnvBuf": "envy buff", "EnvBufs": "envy buffs",
+        "JSON0": "jay son zero", "JSON": "jay son",
+        "If-None-Match": "If None Match", "If-Match": "If Match",
+        "Lexidecimal": "lexi decimal", "VFS": "V F S", "MVCC": "M V C C",
+        "CRC32C": "C R C thirty two C", "CRC": "C R C", "SQL": "sequel",
+        "UUID": "you you I D", "CDDL": "C D D L", "CBOR": "see bore",
+        "HTTP": "H T T P", "API": "A P I", "URL": "U R L", "PR": "P R",
+        "CPU": "C P U", "UTF": "U T F", "VP": "V P", "MS": "M S",
+        "ASCII": "ascii", "DAG": "dag", "WAL": "wall",
+    }
+    # Capitalization is visual notation, not an instruction to spell a word.
+    ordinary = "DATA APPLE BERRY MORE PUT GET LIST COPY POST HEAD DELETE PATCH OPTIONS SERVERS ACTORS FLOWS HEIGHT NODES POSITIONS CHILDREN CLIENTS BLOBS CONTENTS NONE MAX MILESTONES PIPELINE PIPE WRITERS SENTINEL TOMBSTONE TASKS KEYS".split()
+    names.update({word: word.lower() for word in ordinary})
+    components = {"MAX":"max", "REQ":"request", "REQS":"requests", "REV":"revision", "POS":"position", "VP":"V P", "VPS":"V P S", "MS":"M S", "M":"M", "EMPTY":"empty", "ETAG":"E tag", "VIEW":"view", "ZERO":"zero", "BATCH":"batch", "ORDER":"order", "FLOW":"flow", "INBOX":"inbox"}
+    constants = "MAX_VP MAX_MARGIN MAX_REQ MAX_REV EMPTY_ETAG MAX_HEIGHT MAX_MS MAX_POS MAX_M MAX_MILESTONE MAX_REQS MAX_EPOCH BATCH_MAX MAX_INBOX ZERO_FLOWS REQ_ORDER REQS REQ_FLOW REQ_VP EMPTY_VIEW VPS".split()
+    names.update({word: " ".join(components.get(part,part.lower()) for part in word.split("_")) for word in constants})
+    pattern = r"(?<!\w)(?:" + "|".join(re.escape(k) for k in sorted(names,key=len,reverse=True)) + r")(?!\w)"
+    return re.sub(pattern, lambda m: names[m.group()], text)
 
 
 def prepare(spec_path, work, voice, speed):
@@ -192,7 +207,7 @@ def watch_page(spec, details, timeline):
 <p><a id="slide-source" href="slides.html#slide=1">Read this slide and its sources</a></p>
 <nav aria-label="Video chapters"><ol>""" + "".join(chapters) + """</ol></nav>
 <p><a href="transcript.txt">Transcript</a> · <a href="captions.srt">SRT captions</a> · <a href="narration.json">Editable scene source</a> · <a href="../README.md">Review guide</a>""" + schema_link + """</p>
-<script>document.querySelector('nav').addEventListener('click',event=>{const b=event.target.closest('button[data-start]');if(!b)return;const v=document.querySelector('video');v.currentTime=Number(b.dataset.start);v.play().catch(()=>{});});const jump=document.getElementById('jump-slide'),video=document.querySelector('video');function jumpTo(i){jump.selectedIndex=Math.max(0,Math.min(jump.options.length-1,i));video.currentTime=Number(jump.value);document.getElementById('slide-source').href=`slides.html#slide=${jump.selectedIndex+1}`;}jump.onchange=()=>jumpTo(jump.selectedIndex);video.addEventListener('loadedmetadata',()=>{const i=Number(location.hash.match(/slide=(\d+)/)?.[1]||1)-1;if(i>0)jumpTo(i)});video.addEventListener('timeupdate',()=>{let i=0;while(i+1<jump.options.length&&Number(jump.options[i+1].value)<=video.currentTime+0.001)i++;jump.selectedIndex=i;document.getElementById('slide-source').href=`slides.html#slide=${i+1}`;});</script>
+<script>document.querySelector('nav').addEventListener('click',event=>{const b=event.target.closest('button[data-start]');if(!b)return;const v=document.querySelector('video');v.currentTime=Number(b.dataset.start);v.play().catch(()=>{});});const jump=document.getElementById('jump-slide'),video=document.querySelector('video');function jumpTo(i){jump.selectedIndex=Math.max(0,Math.min(jump.options.length-1,i));video.currentTime=Number(jump.value);document.getElementById('slide-source').href=`slides.html#slide=${jump.selectedIndex+1}`;}jump.onchange=()=>jumpTo(jump.selectedIndex);video.addEventListener('loadedmetadata',()=>{const i=Number(location.hash.match(/slide=(\\d+)/)?.[1]||1)-1;if(i>0)jumpTo(i)});video.addEventListener('timeupdate',()=>{let i=0;while(i+1<jump.options.length&&Number(jump.options[i+1].value)<=video.currentTime+0.001)i++;jump.selectedIndex=i;document.getElementById('slide-source').href=`slides.html#slide=${i+1}`;});</script>
 </body></html>"""
     return page.replace('href="../README.md"', 'href="' + escape(spec.get("review_guide", "../README.md"), quote=True) + '"')
 

@@ -65,7 +65,7 @@ preparation using the pinned runtime's Python:
 python3 <skill>/scripts/zonos3_index.py --spec <sources...> --output <jobs.json>
 <runtime-python> <skill>/scripts/zonos3_synthesize.py --jobs <jobs.json> --cache <cache> --weights <gguf-directory> --speaker <embedding.npy> --state <synthesis-state.json>
 <runtime-python> <skill>/scripts/zonos3_align.py --jobs <jobs.json> --cache <cache> --checkpoint <aligner.safetensors> --device mps --state <alignment-state.json> --synthesis-state <synthesis-state.json>
-EXPLAINER_SPEECH_CACHE=<cache> <runtime-python> <skill>/scripts/build_video.py prepare --spec <narration.json> --work <work>
+EXPLAINER_FFMPEG=<ffmpeg> EXPLAINER_LEVELLED_CACHE=<mastered-cache> EXPLAINER_SPEECH_CACHE=<cache> <runtime-python> <skill>/scripts/build_video.py prepare --spec <narration.json> --work <work>
 python3 <skill>/scripts/build_video.py assemble --work <work> --ffmpeg <ffmpeg>
 ```
 
@@ -96,7 +96,11 @@ for a long series instead of relying on `empty_cache()` alone.
 
 ## Review and publication
 
-Check finite, unclipped audio and a real end-of-speech signal. Flag unplaced or
+Check finite, unclipped audio and a real end-of-speech signal. Treat ALL-CAPS
+labels as visual spellings: use normal word pronunciations for DATA, APPLE,
+BERRY, GET, PUT, and similar labels; spell genuine acronyms deliberately.
+Use the canonical `EnvBuf` name in source narration and pronounce it “Envy Buff”
+once, avoiding a second spoken pronunciation gloss. Flag unplaced or
 low-confidence words for review. Repeated spelled letters and technical names can
 be alignment ambiguities; investigate them with surrounding words and independent
 transcription rather than declaring an omission automatically. A documented
@@ -106,19 +110,28 @@ seed, then align and check the replacement again. Automated transcription is
 supporting evidence, not a claimed listening pass.
 
 Preparation measures complete WAVs, maps spoken-token timing back to the original
-caption text, and adds quiet margins between slides. Normalize from uncompressed
-audio, then measure the final AAC track. Do not reuse the old limiter chain just
+caption text, and adds quiet margins between slides. Master uncompressed passages, then measure the final AAC track. Do not reuse the old limiter chain just
 because it worked for the macOS voice; it made the first Zonos3 render too quiet.
-Aim around −16 LUFS with peak headroom and verify the encoded result.
-The encoder also measures final AAC peaks, which can exceed the PCM target. It
-can correct from the uncompressed WAV with additional headroom while copying the
-video stream, then remeasure. Corrections are bounded; an unresolved failure must
+Level each complete passage with `level_speech.py` before joining it to the
+movie. Check three-second speech windows and the final sentence, not only the
+whole-file average. The collection target is −16 LUFS with peak headroom; verify
+each encoded slide with `check_slide_audio.py`. Preserve raw recordings and
+cache the mastered audio separately. Replace a severely weak or fading take
+when bounded leveling cannot keep it stable without excessive amplification.
+Assembly preserves the passage gains instead of applying another whole-video
+dynamic normalization pass, which can reintroduce drift. The encoder measures
+final AAC peaks, which can exceed the PCM target. First try higher AAC bitrates
+from the original WAV: 192 or 256 kb/s can remove codec overshoot without changing
+passage gains. A transparent peak guard can
+correct from the uncompressed WAV while copying the video stream, then remeasure. Corrections are bounded; an unresolved failure must
 remain unpublished for inspection.
 
 For an audio-only revision, assert identical scene content and resolved schemas
 before reusing recorded visual states. Re-render slide holds, top captions,
 chapters, and jump controls for the new durations. Publish each complete verified
 bundle and refresh all library durations. Retire misleading old A/B labels once
-Zonos3 becomes the primary voice; preserve approved clip bytes when promoting a
-trial. Keep prior media in ignored backups rather than leaving old audio as the
+Zonos3 becomes the primary voice. Preserve approved raw speech; when the user
+requests new mastering, update trial aliases to the same volume profile as the
+primary movies and retain the preceding render in history or ignored backups.
+Keep prior media in ignored backups rather than leaving old audio as the
 default player.

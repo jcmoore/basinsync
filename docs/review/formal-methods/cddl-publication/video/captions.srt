@@ -21,757 +21,757 @@ A shape check describes decoded values; it does not replace the real request or 
 format.
 
 6
-00:00:22,691 --> 00:00:24,890
+00:00:22,606 --> 00:00:24,638
 A saved message needs an agreed shape.
 
 7
-00:00:24,890 --> 00:00:27,952
+00:00:24,638 --> 00:00:27,575
 A schema states which fields and value types are allowed.
 
 8
-00:00:27,952 --> 00:00:31,904
+00:00:27,575 --> 00:00:31,306
 CDDL is the notation used for that agreement here.
 
 9
-00:00:31,904 --> 00:00:37,080
+00:00:31,306 --> 00:00:36,254
 In this small teaching shape, t string means text, so label may contain DATA.
 
 10
-00:00:37,080 --> 00:00:42,200
+00:00:36,254 --> 00:00:41,592
 The rule describes a value after decoding; it is not another message for the client to
 upload.
 
 11
-00:00:44,292 --> 00:00:47,691
+00:00:43,992 --> 00:00:47,391
 Encoding turns values into bytes according to a format.
 
 12
-00:00:47,691 --> 00:00:50,520
+00:00:47,391 --> 00:00:50,221
 Decoding reads those bytes back into values.
 
 13
-00:00:50,520 --> 00:00:53,466
+00:00:50,221 --> 00:00:53,166
 The schema checks the resulting fields and types.
 
 14
-00:00:53,466 --> 00:00:57,653
+00:00:53,166 --> 00:00:57,353
 It does not replace the actual stored format with its own notation.
 
 15
-00:00:57,653 --> 00:01:03,600
+00:00:57,353 --> 00:01:03,300
 A readable teaching map on screen is therefore not an instruction to upload that map as new
 wire text.
 
 16
-00:01:05,857 --> 00:01:07,463
+00:01:05,570 --> 00:01:07,252
 Read the field from left to right.
 
 17
-00:01:07,463 --> 00:01:08,949
+00:01:07,252 --> 00:01:08,811
 Label is its name.
 
 18
-00:01:08,949 --> 00:01:11,636
+00:01:08,811 --> 00:01:11,582
 The colon says what kind of value may appear there.
 
 19
-00:01:11,636 --> 00:01:15,730
+00:01:11,582 --> 00:01:15,498
 T string means text, so the example value DATA is allowed.
 
 20
-00:01:15,730 --> 00:01:18,464
+00:01:15,498 --> 00:01:18,204
 Braces enclose the map of named fields.
 
 21
-00:01:18,464 --> 00:01:21,700
+00:01:18,204 --> 00:01:21,200
 The schema name note lets another rule refer to this shape.
 
 22
-00:01:23,794 --> 00:01:26,838
+00:01:23,294 --> 00:01:26,338
 Uint permits ordinary nonnegative integer values.
 
 23
-00:01:26,838 --> 00:01:29,294
+00:01:26,338 --> 00:01:28,794
 Zero is allowed and four is allowed.
 
 24
-00:01:29,294 --> 00:01:30,938
+00:01:28,794 --> 00:01:30,438
 Negative one is not.
 
 25
-00:01:30,938 --> 00:01:36,651
+00:01:30,438 --> 00:01:36,151
 This type rule says nothing by itself about an upper protocol limit or whether a count
 agrees with a message
 
 26
-00:01:36,651 --> 00:01:37,146
+00:01:36,151 --> 00:01:36,646
 length.
 
 27
-00:01:37,146 --> 00:01:43,233
+00:01:36,646 --> 00:01:42,733
 Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
 
 28
-00:01:45,364 --> 00:01:49,212
+00:01:44,864 --> 00:01:48,712
 This small closed map requires the label field and allows no others.
 
 29
-00:01:49,212 --> 00:01:50,996
+00:01:48,712 --> 00:01:50,496
 The first value passes.
 
 30
-00:01:50,996 --> 00:01:53,986
+00:01:50,496 --> 00:01:53,486
 The empty map fails because label is missing.
 
 31
-00:01:53,986 --> 00:01:57,415
+00:01:53,486 --> 00:01:56,915
 Adding an unnamed extra field also fails.
 
 32
-00:01:57,415 --> 00:02:02,967
+00:01:56,915 --> 00:02:02,467
 This prevents a decoder from silently accepting a message shape that the agreed contract
 does not describe.
 
 33
-00:02:05,107 --> 00:02:07,478
+00:02:04,607 --> 00:02:06,978
 A rule name can stand for another shape.
 
 34
-00:02:07,478 --> 00:02:12,451
+00:02:06,978 --> 00:02:11,951
 Here flow name stands for text, and the request’s flow field reuses that rule.
 
 35
-00:02:12,451 --> 00:02:15,975
+00:02:11,951 --> 00:02:15,475
 The concrete value alpha therefore passes that text shape.
 
 36
-00:02:15,975 --> 00:02:22,333
+00:02:15,475 --> 00:02:21,833
 An alias does not execute a request or change the value; it makes the allowed shape reusable
 under one name.
 
 37
-00:02:24,414 --> 00:02:31,328
+00:02:23,914 --> 00:02:30,828
 A Basin root identifies the Turso version, covered Milestone, exclusive coordinate,
 cumulative CRC32C,
 
 38
-00:02:31,328 --> 00:02:34,693
+00:02:30,828 --> 00:02:34,193
 parent event digest, and the two database backup nodes.
 
 39
-00:02:34,693 --> 00:02:38,945
+00:02:34,193 --> 00:02:38,445
 Each node records its id, revision, length, and digest.
 
 40
-00:02:38,945 --> 00:02:43,849
+00:02:38,445 --> 00:02:43,349
 A root schema checks these fields, while consistency between them remains a semantic
 obligation.
 
 41
-00:02:45,997 --> 00:02:49,727
+00:02:45,447 --> 00:02:49,214
 Commitkernel is how a backup root is published into the Timeline.
 
 42
-00:02:49,727 --> 00:02:57,359
+00:02:49,214 --> 00:02:56,479
 Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the
 exact root blob
 
 43
-00:02:57,359 --> 00:02:57,907
+00:02:56,479 --> 00:02:57,030
 bytes.
 
 44
-00:02:57,907 --> 00:03:03,854
+00:02:57,030 --> 00:03:02,994
 Re-encoding a nested map can change bytes even when values are equal; preserving the
 original blob makes
 
 45
-00:03:03,854 --> 00:03:05,567
+00:03:02,994 --> 00:03:04,744
 digest identity explicit.
 
 46
-00:03:07,649 --> 00:03:09,265
+00:03:07,206 --> 00:03:09,037
 A byte string holds bytes.
 
 47
-00:03:09,265 --> 00:03:12,599
+00:03:09,037 --> 00:03:12,069
 The four values shown spell DATA in this example.
 
 48
-00:03:12,599 --> 00:03:18,477
+00:03:12,069 --> 00:03:18,468
 Text containing those hexadecimal pairs is different: it contains printable characters
 describing the bytes.
 
 49
-00:03:18,477 --> 00:03:22,456
+00:03:18,468 --> 00:03:22,075
 The schema uses b string when it requires the bytes themselves.
 
 50
-00:03:22,456 --> 00:03:26,369
+00:03:22,075 --> 00:03:26,443
 A JSON transport may need a typed spelling to preserve this distinction.
 
 51
-00:03:28,783 --> 00:03:32,011
+00:03:28,683 --> 00:03:31,911
 The star permits any number of matching entries, including none.
 
 52
-00:03:32,011 --> 00:03:37,155
+00:03:31,911 --> 00:03:37,055
 T string before the arrow describes each key; t string after it describes each value.
 
 53
-00:03:37,155 --> 00:03:39,760
+00:03:37,055 --> 00:03:39,660
 The label owner with value Ada passes.
 
 54
-00:03:39,760 --> 00:03:41,437
+00:03:39,660 --> 00:03:41,337
 A numeric value does not.
 
 55
-00:03:41,437 --> 00:03:45,481
+00:03:41,337 --> 00:03:45,381
 This is a map of text labels, not permission for arbitrary nested objects.
 
 56
-00:03:47,714 --> 00:03:49,882
+00:03:47,614 --> 00:03:49,782
 An array can have fixed positions.
 
 57
-00:03:49,882 --> 00:03:53,844
+00:03:49,782 --> 00:03:53,744
 This teaching command has a text route first and a byte body second.
 
 58
-00:03:53,844 --> 00:03:57,257
+00:03:53,744 --> 00:03:57,157
 Swapping the items changes their roles and fails the rule.
 
 59
-00:03:57,257 --> 00:03:59,526
+00:03:57,157 --> 00:03:59,426
 Omitting the body also fails.
 
 60
-00:03:59,526 --> 00:04:05,211
+00:03:59,426 --> 00:04:05,111
 Read the actual command tuple in order; the notation does not label its values with map
 field names.
 
 61
-00:04:07,338 --> 00:04:10,632
+00:04:07,238 --> 00:04:10,532
 A list of edge names may be empty or contain several names.
 
 62
-00:04:10,632 --> 00:04:14,839
+00:04:10,532 --> 00:04:14,739
 Star allows zero or more entries, each of the declared type.
 
 63
-00:04:14,839 --> 00:04:18,347
+00:04:14,739 --> 00:04:18,248
 The empty array passes, and the two-name array passes.
 
 64
-00:04:18,347 --> 00:04:21,239
+00:04:18,248 --> 00:04:21,139
 A numeric item fails this text-only example.
 
 65
-00:04:21,239 --> 00:04:25,100
+00:04:21,139 --> 00:04:25,000
 The shape rule does not verify whether those node names actually exist.
 
 66
-00:04:27,153 --> 00:04:30,177
+00:04:27,053 --> 00:04:30,077
 Commitflow maps normalized Flow names to full commit markers.
 
 67
-00:04:30,177 --> 00:04:37,534
+00:04:30,077 --> 00:04:37,434
 Each marker carries a decimal Viewpoint, hexadecimal digest, raw blob bytes, context map,
 and edge list.
 
 68
-00:04:37,534 --> 00:04:41,170
+00:04:37,434 --> 00:04:41,070
 The star on context and edges permits empty collections.
 
 69
-00:04:41,170 --> 00:04:46,501
+00:04:41,070 --> 00:04:46,401
 These are stored marker fields; the client request can use different typed values and
 multipart framing.
 
 70
-00:04:48,793 --> 00:04:51,637
+00:04:48,693 --> 00:04:51,537
 A Viewpoint can be an arbitrary-size integer.
 
 71
-00:04:51,637 --> 00:04:57,748
+00:04:51,537 --> 00:04:57,648
 The schema’s bigint alias names that typed value, rather than ordinary text containing
 decimal digits.
 
 72
-00:04:57,748 --> 00:05:02,280
+00:04:57,648 --> 00:05:02,180
 In this teaching display, bigint zero means the integer zero with that type.
 
 73
-00:05:02,280 --> 00:05:09,533
+00:05:02,180 --> 00:05:09,433
 The wire format and validator mapping supply its actual representation; the CDDL rule
 describes the decoded
 
 74
-00:05:09,533 --> 00:05:10,100
+00:05:09,433 --> 00:05:10,000
 value.
 
 75
-00:05:12,297 --> 00:05:16,105
+00:05:12,197 --> 00:05:16,005
 Null is a value that explicitly says no value is available.
 
 76
-00:05:16,105 --> 00:05:18,451
+00:05:16,005 --> 00:05:18,351
 Here parent is still a required field.
 
 77
-00:05:18,451 --> 00:05:21,803
+00:05:18,351 --> 00:05:21,703
 A map with parent null contains that field and passes.
 
 78
-00:05:21,803 --> 00:05:24,147
+00:05:21,703 --> 00:05:24,047
 An empty map omits it and fails.
 
 79
-00:05:24,147 --> 00:05:28,267
+00:05:24,047 --> 00:05:28,167
 This differs from a question mark, which permits the key itself to be absent.
 
 80
-00:05:30,423 --> 00:05:31,974
+00:05:30,323 --> 00:05:31,874
 The slash makes a choice.
 
 81
-00:05:31,974 --> 00:05:33,760
+00:05:31,874 --> 00:05:33,660
 Parent can be text or null.
 
 82
-00:05:33,760 --> 00:05:39,023
+00:05:33,660 --> 00:05:38,923
 The examples with a digest label and with null both pass; the integer seven does not.
 
 83
-00:05:39,023 --> 00:05:40,853
+00:05:38,923 --> 00:05:40,752
 The field is still required.
 
 84
-00:05:40,853 --> 00:05:45,433
+00:05:40,752 --> 00:05:45,333
 A type choice does not make it optional and does not permit arbitrary other values.
 
 85
-00:05:47,534 --> 00:05:50,346
+00:05:47,434 --> 00:05:50,245
 Dot regexp restricts how text is spelled.
 
 86
-00:05:50,346 --> 00:05:56,017
+00:05:50,245 --> 00:05:55,916
 This teaching pattern allows zero, or a nonzero decimal digit followed by more decimal
 digits.
 
 87
-00:05:56,017 --> 00:05:58,077
+00:05:55,916 --> 00:05:57,977
 Zero and twelve pass.
 
 88
-00:05:58,077 --> 00:06:00,823
+00:05:57,977 --> 00:06:00,723
 Zero twelve fails because of its leading zero.
 
 89
-00:06:00,823 --> 00:06:06,033
+00:06:00,723 --> 00:06:05,933
 The field remains text; matching a numeric spelling does not itself check a relation with
 another field.
 
 90
-00:06:08,313 --> 00:06:13,683
+00:06:08,106 --> 00:06:13,648
 The checker needs to distinguish an arbitrary-size positive integer from an ordinary byte
 string.
 
 91
-00:06:13,683 --> 00:06:17,190
+00:06:13,648 --> 00:06:17,252
 Tag two gives those magnitude bytes their integer meaning.
 
 92
-00:06:17,190 --> 00:06:20,994
+00:06:17,252 --> 00:06:20,888
 The example magnitude zero one represents positive one.
 
 93
-00:06:20,994 --> 00:06:27,284
+00:06:20,888 --> 00:06:27,317
 A tag is part of the checker’s decoded value model here; it does not mean adding this
 notation to an HTTP
 
 94
-00:06:27,284 --> 00:06:27,860
+00:06:27,317 --> 00:06:28,032
 request.
 
 95
-00:06:30,148 --> 00:06:32,184
+00:06:30,153 --> 00:06:32,327
 A symbol is a named typed value.
 
 96
-00:06:32,184 --> 00:06:38,385
+00:06:32,327 --> 00:06:38,686
 The checker maps a well-known symbol to tag sixty thousand, and a global symbol to sixty
 thousand one.
 
 97
-00:06:38,385 --> 00:06:41,337
+00:06:38,686 --> 00:06:41,274
 The name remains text inside that annotation.
 
 98
-00:06:41,337 --> 00:06:47,126
+00:06:41,274 --> 00:06:46,804
 These are checker representations of the decoded value, not extra characters to put into the
 stored object
 
 99
-00:06:47,126 --> 00:06:48,689
+00:06:46,804 --> 00:06:48,551
 or an HTTP request.
 
 100
-00:06:50,917 --> 00:06:55,740
+00:06:50,717 --> 00:06:55,540
 Tag three carries negative arbitrary-size integers using a complement convention.
 
 101
-00:06:55,740 --> 00:06:58,426
+00:06:55,540 --> 00:06:58,226
 A magnitude of zero means negative one.
 
 102
-00:06:58,426 --> 00:07:01,202
+00:06:58,226 --> 00:07:01,002
 A magnitude of one means negative two.
 
 103
-00:07:01,202 --> 00:07:05,579
+00:07:01,002 --> 00:07:05,379
 This keeps the stored payload unsigned while distinguishing the negative type.
 
 104
-00:07:05,579 --> 00:07:10,925
+00:07:05,379 --> 00:07:10,725
 The canonical payload spelling is an additional obligation beyond a generic byte-string
 type.
 
 105
-00:07:13,473 --> 00:07:16,479
+00:07:13,273 --> 00:07:16,279
 A generic rule is a reusable shape with parameters.
 
 106
-00:07:16,479 --> 00:07:20,029
+00:07:16,279 --> 00:07:19,829
 This teaching pair accepts a left shape and a right shape.
 
 107
-00:07:20,029 --> 00:07:25,295
+00:07:19,829 --> 00:07:25,095
 Supplying text and bytes produces an ordered array with text first and bytes second.
 
 108
-00:07:25,295 --> 00:07:29,551
+00:07:25,095 --> 00:07:29,351
 Substitution does not send a request or execute a server operation.
 
 109
-00:07:29,551 --> 00:07:33,152
+00:07:29,351 --> 00:07:32,952
 The actual command rule supplies its own route and payload shapes.
 
 110
-00:07:35,697 --> 00:07:41,555
+00:07:35,497 --> 00:07:41,355
 The command tuple starts with a well-known species symbol, the fixed host, a path, and a
 query.
 
 111
-00:07:41,555 --> 00:07:43,574
+00:07:41,355 --> 00:07:43,374
 The path chooses the command rule.
 
 112
-00:07:43,574 --> 00:07:49,694
+00:07:43,374 --> 00:07:49,494
 Tags two and three distinguish bigints; tag three represents negative values using minus one
 minus the
 
 113
-00:07:49,694 --> 00:07:51,001
+00:07:49,494 --> 00:07:50,801
 encoded magnitude.
 
 114
-00:07:51,001 --> 00:07:57,067
+00:07:50,801 --> 00:07:56,867
 Decimal and hexadecimal patterns bound spelling; canonical key and numeric rules still apply
 separately.
 
 115
-00:07:59,197 --> 00:08:02,927
+00:07:58,947 --> 00:08:02,714
 Commitkernel is how a backup root is published into the Timeline.
 
 116
-00:08:02,927 --> 00:08:10,560
+00:08:02,714 --> 00:08:09,979
 Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the
 exact root blob
 
 117
-00:08:10,560 --> 00:08:11,107
+00:08:09,979 --> 00:08:10,530
 bytes.
 
 118
-00:08:11,107 --> 00:08:17,054
+00:08:10,530 --> 00:08:16,494
 Re-encoding a nested map can change bytes even when values are equal; preserving the
 original blob makes
 
 119
-00:08:17,054 --> 00:08:18,767
+00:08:16,494 --> 00:08:18,244
 digest identity explicit.
 
 120
-00:08:21,049 --> 00:08:23,148
+00:08:20,849 --> 00:08:22,948
 The question mark makes label optional.
 
 121
-00:08:23,148 --> 00:08:27,894
+00:08:22,948 --> 00:08:27,694
 A map containing text at label passes, and a map omitting label also passes.
 
 122
-00:08:27,894 --> 00:08:32,870
+00:08:27,694 --> 00:08:32,670
 Supplying null does not pass this rule because the declared value type is still text.
 
 123
-00:08:32,870 --> 00:08:35,286
+00:08:32,670 --> 00:08:35,086
 Presence and value type are separate choices.
 
 124
-00:08:37,561 --> 00:08:43,648
+00:08:37,361 --> 00:08:43,448
 This deliberately small teaching schema introduces a saved marker one field at a time.
 
 125
-00:08:43,648 --> 00:08:47,913
+00:08:43,448 --> 00:08:47,713
 It omits production fields and is not the authoritative stored-message rule.
 
 126
-00:08:47,913 --> 00:08:51,333
+00:08:47,713 --> 00:08:51,133
 Work up to the complete commit-marker shown in the publication lesson.
 
 127
-00:08:53,422 --> 00:08:58,745
+00:08:53,222 --> 00:08:58,545
 This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule.
 
 128
-00:08:58,745 --> 00:09:04,706
+00:08:58,545 --> 00:09:04,506
 Follow the command parameters into the marker map and compare byte strings with hexadecimal
 digests.
 
 129
-00:09:04,706 --> 00:09:07,933
+00:09:04,506 --> 00:09:07,733
 It is an excerpt, not the full set of production messages.
 
 130
-00:09:10,248 --> 00:09:12,530
+00:09:10,048 --> 00:09:12,330
 Continue the same source definition.
 
 131
-00:09:12,530 --> 00:09:18,073
+00:09:12,330 --> 00:09:17,873
 This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule.
 
 132
-00:09:18,073 --> 00:09:24,236
+00:09:17,873 --> 00:09:24,036
 Follow the command parameters into the marker map and compare byte strings with hexadecimal
 digests.
 
 133
-00:09:24,236 --> 00:09:27,815
+00:09:24,036 --> 00:09:27,615
 It is an excerpt, not the full set of production messages.
 
 134
-00:09:27,815 --> 00:09:32,146
+00:09:27,615 --> 00:09:31,946
 This is the continuation of the genuine source, not a simplified replacement.
 
 135
-00:09:34,240 --> 00:09:38,354
+00:09:34,086 --> 00:09:38,583
 This is an authored API projection for teaching data transfer expectations.
 
 136
-00:09:38,354 --> 00:09:44,602
+00:09:38,583 --> 00:09:44,857
 It describes the request or response values displayed in the tutorial, rather than claiming
 that PR #5
 
 137
-00:09:44,602 --> 00:09:47,494
+00:09:44,857 --> 00:09:48,302
 defines the client API in CDDL.
 
 138
-00:09:47,494 --> 00:09:52,257
+00:09:48,302 --> 00:09:52,800
 Read which keys are optional, which values are nullable, and which arrays can be empty.
 
 139
-00:09:54,425 --> 00:09:57,009
+00:09:54,857 --> 00:09:57,090
 Continue the same source definition.
 
 140
-00:09:57,009 --> 00:10:01,435
+00:09:57,090 --> 00:10:01,932
 This is an authored API projection for teaching data transfer expectations.
 
 141
-00:10:01,435 --> 00:10:08,114
+00:10:01,932 --> 00:10:08,523
 It describes the request or response values displayed in the tutorial, rather than claiming
 that PR #5
 
 142
-00:10:08,114 --> 00:10:10,972
+00:10:08,523 --> 00:10:12,586
 defines the client API in CDDL.
 
 143
-00:10:10,972 --> 00:10:16,316
+00:10:12,586 --> 00:10:17,603
 Read which keys are optional, which values are nullable, and which arrays can be empty.
 
 144
-00:10:16,316 --> 00:10:20,333
+00:10:17,603 --> 00:10:21,467
 This is the continuation of the genuine source, not a simplified replacement.
 
 145
-00:10:22,425 --> 00:10:25,009
+00:10:23,557 --> 00:10:25,790
 Continue the same source definition.
 
 146
-00:10:25,009 --> 00:10:29,435
+00:10:25,790 --> 00:10:30,632
 This is an authored API projection for teaching data transfer expectations.
 
 147
-00:10:29,435 --> 00:10:36,114
+00:10:30,632 --> 00:10:37,223
 It describes the request or response values displayed in the tutorial, rather than claiming
 that PR #5
 
 148
-00:10:36,114 --> 00:10:38,972
+00:10:37,223 --> 00:10:41,286
 defines the client API in CDDL.
 
 149
-00:10:38,972 --> 00:10:44,316
+00:10:41,286 --> 00:10:46,303
 Read which keys are optional, which values are nullable, and which arrays can be empty.
 
 150
-00:10:44,316 --> 00:10:48,333
+00:10:46,303 --> 00:10:50,167
 This is the continuation of the genuine source, not a simplified replacement.
 
 151
-00:10:50,425 --> 00:10:53,009
+00:10:52,257 --> 00:10:54,490
 Continue the same source definition.
 
 152
-00:10:53,009 --> 00:10:57,435
+00:10:54,490 --> 00:10:59,332
 This is an authored API projection for teaching data transfer expectations.
 
 153
-00:10:57,435 --> 00:11:04,114
+00:10:59,332 --> 00:11:05,923
 It describes the request or response values displayed in the tutorial, rather than claiming
 that PR #5
 
 154
-00:11:04,114 --> 00:11:06,972
+00:11:05,923 --> 00:11:09,986
 defines the client API in CDDL.
 
 155
-00:11:06,972 --> 00:11:12,316
+00:11:09,986 --> 00:11:15,003
 Read which keys are optional, which values are nullable, and which arrays can be empty.
 
 156
-00:11:12,316 --> 00:11:16,333
+00:11:15,003 --> 00:11:18,867
 This is the continuation of the genuine source, not a simplified replacement.
 
 157
-00:11:18,422 --> 00:11:21,445
+00:11:20,922 --> 00:11:23,945
 A bulk manifest needs at least one end offset.
 
 158
-00:11:21,445 --> 00:11:23,517
+00:11:23,945 --> 00:11:26,017
 Plus permits one or more entries.
 
 159
-00:11:23,517 --> 00:11:27,524
+00:11:26,017 --> 00:11:30,024
 The array containing twenty-four passes, while the empty array fails.
 
 160
-00:11:27,524 --> 00:11:30,312
+00:11:30,024 --> 00:11:32,812
 The values must still have the declared type.
 
 161
-00:11:30,312 --> 00:11:35,837
+00:11:32,812 --> 00:11:38,337
 Strictly increasing offsets and agreement with actual event boundaries are separate semantic
 requirements.
 
 162
-00:11:38,297 --> 00:11:44,082
+00:11:40,797 --> 00:11:46,582
 Square brackets around a single byte-string type mean an array containing exactly one byte
 string.
 
 163
-00:11:44,082 --> 00:11:46,017
+00:11:46,582 --> 00:11:48,517
 It is not an arbitrary list.
 
 164
-00:11:46,017 --> 00:11:49,801
+00:11:48,517 --> 00:11:52,301
 No frame fails; one frame passes; two frames fail.
 
 165
-00:11:49,801 --> 00:11:55,478
+00:11:52,301 --> 00:11:57,978
 This exact count matters for Turso’s logical frame schema and for the checker workaround
 that must enforce
 
 166
-00:11:55,478 --> 00:11:56,251
+00:11:57,978 --> 00:11:58,751
 the same count.
 
 167
-00:11:58,437 --> 00:12:00,556
+00:12:00,921 --> 00:12:03,216
 Dot size constrains the length of a value.
 
 168
-00:12:00,556 --> 00:12:03,081
+00:12:03,216 --> 00:12:05,856
 This teaching header must contain four bytes.
 
 169
-00:12:03,081 --> 00:12:05,510
+00:12:05,856 --> 00:12:08,324
 DATA supplies four bytes and passes.
 
 170
-00:12:05,510 --> 00:12:06,843
+00:12:08,324 --> 00:12:09,524
 Three bytes fail.
 
 171
-00:12:06,843 --> 00:12:12,221
+00:12:09,524 --> 00:12:14,788
 The real schema may specify a different length, such as fifty-six for a Turso header.
 
 172
-00:12:12,221 --> 00:12:16,558
+00:12:14,788 --> 00:12:19,347
 A length check does not inspect a checksum or prove the contents are meaningful.
 
 173
-00:12:19,025 --> 00:12:21,609
+00:12:21,557 --> 00:12:23,791
 Continue the same source definition.
 
 174
-00:12:21,609 --> 00:12:26,035
+00:12:23,791 --> 00:12:28,632
 This is an authored API projection for teaching data transfer expectations.
 
 175
-00:12:26,035 --> 00:12:32,714
+00:12:28,632 --> 00:12:35,224
 It describes the request or response values displayed in the tutorial, rather than claiming
 that PR #5
 
 176
-00:12:32,714 --> 00:12:35,572
+00:12:35,224 --> 00:12:39,287
 defines the client API in CDDL.
 
 177
-00:12:35,572 --> 00:12:40,916
+00:12:39,287 --> 00:12:44,303
 Read which keys are optional, which values are nullable, and which arrays can be empty.
 
 178
-00:12:40,916 --> 00:12:44,933
+00:12:44,303 --> 00:12:48,167
 This is the continuation of the genuine source, not a simplified replacement.
 
 179
-00:12:47,057 --> 00:12:52,826
+00:12:50,257 --> 00:12:56,026
 The coverage index links each schema occurrence and variant to its slides, including the
 authored teaching
 
 180
-00:12:52,826 --> 00:12:53,687
+00:12:56,026 --> 00:12:56,887
 projections.
 
 181
-00:12:53,687 --> 00:13:00,101
+00:12:56,887 --> 00:13:03,301
 Use the complete upstream rules for stored messages and keep validator rewrites local to
 their adapters.
 
 182
-00:13:00,101 --> 00:13:07,289
+00:13:03,301 --> 00:13:10,490
 Then review the semantic checks: digest identity, canonical keys, ordered ends, event
 boundaries, database
 
 183
-00:13:07,289 --> 00:13:09,726
+00:13:10,490 --> 00:13:12,926
 consistency, and durable publication.
 
 184
-00:13:09,726 --> 00:13:12,760
+00:13:12,926 --> 00:13:15,960
 A schema alone does not establish those relationships.

@@ -242,524 +242,524 @@ establish the
 property.
 
 59
-00:04:01,554 --> 00:04:04,543
+00:04:01,557 --> 00:04:04,697
 The proof attribute marks a function for Kani to analyze.
 
 60
-00:04:04,543 --> 00:04:11,471
+00:04:04,697 --> 00:04:11,828
 This harness creates a symbolic integer, encodes it using the codec core, then decodes the
 resulting bytes.
 
 61
-00:04:11,471 --> 00:04:15,130
+00:04:11,828 --> 00:04:15,526
 The assertion says the answer must equal the original value.
 
 62
-00:04:15,130 --> 00:04:21,921
+00:04:15,526 --> 00:04:22,454
 The allocating public API wraps this allocation-free core, so review that connection rather
 than assuming a
 
 63
-00:04:21,921 --> 00:04:24,026
+00:04:22,454 --> 00:04:24,583
 harness covers a different implementation.
 
 64
-00:04:26,397 --> 00:04:30,970
+00:04:26,797 --> 00:04:31,370
 The equality is not just a sample expectation attached to one chosen number.
 
 65
-00:04:30,970 --> 00:04:34,292
+00:04:31,370 --> 00:04:34,692
 Kani checks whether some admitted input makes it false.
 
 66
-00:04:34,292 --> 00:04:39,290
+00:04:34,692 --> 00:04:39,690
 This is a round-trip property: the decoder recovers what the encoder started with.
 
 67
-00:04:39,290 --> 00:04:43,825
+00:04:39,690 --> 00:04:44,225
 It does not by itself establish that two encoded numbers sort correctly.
 
 68
-00:04:43,825 --> 00:04:46,500
+00:04:44,225 --> 00:04:46,900
 Ordering needs its own assertion and harness.
 
 69
-00:04:48,669 --> 00:04:53,137
+00:04:49,069 --> 00:04:53,538
 A constant generic lets one helper be instantiated with different fixed sizes.
 
 70
-00:04:53,137 --> 00:04:55,866
+00:04:53,538 --> 00:04:56,267
 Here N determines the number of array slots.
 
 71
-00:04:55,866 --> 00:04:59,837
+00:04:56,267 --> 00:05:00,237
 Calling the helper with four chooses a four-slot version.
 
 72
-00:04:59,837 --> 00:05:05,943
+00:05:00,237 --> 00:05:06,344
 That is not a single proof over buffers of every possible length; inspect which sizes the
 actual harness
 
 73
-00:05:05,943 --> 00:05:06,767
+00:05:06,344 --> 00:05:07,167
 instantiates.
 
 74
-00:05:09,006 --> 00:05:13,385
+00:05:09,406 --> 00:05:13,785
 The byte-array helper chooses every possible array and a symbolic length.
 
 75
-00:05:13,385 --> 00:05:18,392
+00:05:13,785 --> 00:05:18,793
 The assumption limits the length to the array's capacity, making the slice valid.
 
 76
-00:05:18,392 --> 00:05:22,788
+00:05:18,793 --> 00:05:23,188
 This is an input precondition, not something the tool proved about callers.
 
 77
-00:05:22,788 --> 00:05:28,509
+00:05:23,188 --> 00:05:28,909
 If an assumption excludes the troublesome case you care about, a passing result can be
 irrelevant to that
 
 78
-00:05:28,509 --> 00:05:29,056
+00:05:28,909 --> 00:05:29,456
 case.
 
 79
-00:05:31,538 --> 00:05:38,060
+00:05:31,938 --> 00:05:38,460
 Kani translates the relevant Rust execution into a form its model checker and solver can
 analyze.
 
 80
-00:05:38,060 --> 00:05:41,426
+00:05:38,460 --> 00:05:41,826
 The solver asks whether the checked failure is possible.
 
 81
-00:05:41,426 --> 00:05:45,774
+00:05:41,826 --> 00:05:46,174
 If it finds one, the resulting values explain how the assertion can fail.
 
 82
-00:05:45,774 --> 00:05:51,955
+00:05:46,174 --> 00:05:52,355
 This avoids describing the method as literally running a separate test for every integer,
 which would be a
 
 83
-00:05:51,955 --> 00:05:53,967
+00:05:52,355 --> 00:05:54,367
 misleading picture of the machinery.
 
 84
-00:05:56,056 --> 00:05:58,627
+00:05:56,456 --> 00:05:59,028
 Bytes up to ten describes the input space.
 
 85
-00:05:58,627 --> 00:06:04,243
+00:05:59,028 --> 00:06:04,643
 Unwind twelve describes how the verifier expands loops or recursion while checking that
 space.
 
 86
-00:06:04,243 --> 00:06:06,436
+00:06:04,643 --> 00:06:06,836
 These numbers are not interchangeable.
 
 87
-00:06:06,436 --> 00:06:10,352
+00:06:06,836 --> 00:06:10,752
 A short input can contain a length field that drives more work.
 
 88
-00:06:10,352 --> 00:06:16,091
+00:06:10,752 --> 00:06:16,491
 The harness and the code determine how much loop expansion is needed to cover all the
 admitted paths.
 
 89
-00:06:18,327 --> 00:06:22,585
+00:06:18,727 --> 00:06:22,985
 A verifier must not silently stop just before the interesting iteration.
 
 90
-00:06:22,585 --> 00:06:28,240
+00:06:22,985 --> 00:06:28,640
 With unwinding assertions enabled, Kani reports when the supplied bound is insufficient.
 
 91
-00:06:28,240 --> 00:06:33,192
+00:06:28,640 --> 00:06:33,592
 Increase the bound or justify a tighter input domain, then check again.
 
 92
-00:06:33,192 --> 00:06:39,468
+00:06:33,592 --> 00:06:39,868
 A timeout or memory limit is also not a successful proof, and neither is automatically a
 counterexample to
 
 93
-00:06:39,468 --> 00:06:40,700
+00:06:39,868 --> 00:06:41,100
 the intended property.
 
 94
-00:06:42,813 --> 00:06:48,204
+00:06:43,213 --> 00:06:48,604
 A bigint is an integer that is not limited to a chosen machine width such as sixty-four
 bits.
 
 95
-00:06:48,204 --> 00:06:51,500
+00:06:48,604 --> 00:06:51,900
 Its magnitude is the unsigned size of that value.
 
 96
-00:06:51,500 --> 00:06:55,618
+00:06:51,900 --> 00:06:56,018
 Canonical encoding avoids redundant leading zero bytes.
 
 97
-00:06:55,618 --> 00:07:01,467
+00:06:56,018 --> 00:07:01,867
 The harness still uses a finite input bound, so read the permitted magnitude length in the
 actual code.
 
 98
-00:07:03,529 --> 00:07:08,969
+00:07:03,929 --> 00:07:09,369
 The report includes a round-trip harness over all signed one-hundred-twenty-eight-bit
 integers.
 
 99
-00:07:08,969 --> 00:07:13,461
+00:07:09,369 --> 00:07:13,861
 That is a strong claim for that domain, including negative values and boundaries.
 
 100
-00:07:13,461 --> 00:07:17,005
+00:07:13,861 --> 00:07:17,405
 Basinsync also supports arbitrary-size integers.
 
 101
-00:07:17,005 --> 00:07:23,544
+00:07:17,405 --> 00:07:23,944
 The fixed-width harness alone does not cover every larger magnitude; separate structural
 harnesses and other
 
 102
-00:07:23,544 --> 00:07:26,433
+00:07:23,944 --> 00:07:26,833
 tests cover different parts of that broader interface.
 
 103
-00:07:28,514 --> 00:07:34,338
+00:07:28,914 --> 00:07:34,738
 A round-trip property starts with a value, produces an encoding, and decodes that encoding.
 
 104
-00:07:34,338 --> 00:07:37,276
+00:07:34,738 --> 00:07:37,676
 The recovered value must equal the original.
 
 105
-00:07:37,276 --> 00:07:40,471
+00:07:37,676 --> 00:07:40,871
 This seven-to-bytes-to-seven example shows the question.
 
 106
-00:07:40,471 --> 00:07:46,921
+00:07:40,871 --> 00:07:47,321
 It does not by itself reject every alternate spelling that a decoder might also accept;
 canonicality is a
 
 107
-00:07:46,921 --> 00:07:47,805
+00:07:47,321 --> 00:07:48,205
 separate question.
 
 108
-00:07:49,921 --> 00:07:55,249
+00:07:50,321 --> 00:07:55,649
 Canonicality starts with an accepted spelling, rather than a number we encoded ourselves.
 
 109
-00:07:55,249 --> 00:07:57,966
+00:07:55,649 --> 00:07:58,366
 Decode it, then encode its value again.
 
 110
-00:07:57,966 --> 00:08:00,607
+00:07:58,366 --> 00:08:01,007
 The bytes must be identical to the input.
 
 111
-00:08:00,607 --> 00:08:07,117
+00:08:01,007 --> 00:08:07,517
 If both seven and a redundant zero-seven spelling decode to seven, but only seven is
 produced by the writer,
 
 112
-00:08:07,117 --> 00:08:09,885
+00:08:07,517 --> 00:08:10,285
 accepting the other spelling breaks this property.
 
 113
-00:08:11,914 --> 00:08:15,589
+00:08:12,314 --> 00:08:15,989
 A decoder could recover the right number from several different spellings.
 
 114
-00:08:15,589 --> 00:08:21,502
+00:08:15,989 --> 00:08:21,902
 Basinsync often requires the canonical spelling so key ordering and identity stay
 predictable.
 
 115
-00:08:21,502 --> 00:08:28,019
+00:08:21,902 --> 00:08:28,420
 The acceptance harness asks whether every accepted input re-encodes to those exact original
 bytes.
 
 116
-00:08:28,019 --> 00:08:30,963
+00:08:28,420 --> 00:08:31,363
 Its eight-byte input bound is explicit.
 
 117
-00:08:30,963 --> 00:08:36,669
+00:08:31,363 --> 00:08:37,069
 A separate structural harness extends a related check without depending on a fixed integer
 width.
 
 118
-00:08:38,770 --> 00:08:42,869
+00:08:39,170 --> 00:08:43,269
 The ordering harness chooses two signed sixteen-bit integers.
 
 119
-00:08:42,869 --> 00:08:46,581
+00:08:43,269 --> 00:08:46,981
 It compares their encoded byte order with their numeric order.
 
 120
-00:08:46,581 --> 00:08:50,746
+00:08:46,981 --> 00:08:51,146
 That relates two computations rather than checking just one round trip.
 
 121
-00:08:50,746 --> 00:08:55,016
+00:08:51,146 --> 00:08:55,416
 The result supports the encoding's ordering property in this domain.
 
 122
-00:08:55,016 --> 00:09:00,826
+00:08:55,416 --> 00:09:01,226
 Reversing a saved-position sequence with complement is an additional use of that order, not
 the same
 
 123
-00:09:00,826 --> 00:09:01,465
+00:09:01,226 --> 00:09:01,865
 assertion.
 
 124
-00:09:03,522 --> 00:09:09,221
+00:09:03,922 --> 00:09:09,621
 A no-panic harness asks the parser to handle admitted byte sequences without crashing
 through a panic.
 
 125
-00:09:09,221 --> 00:09:11,434
+00:09:09,621 --> 00:09:11,834
 Valid input can return a value.
 
 126
-00:09:11,434 --> 00:09:13,637
+00:09:11,834 --> 00:09:14,037
 Malformed input can return an error.
 
 127
-00:09:13,637 --> 00:09:16,578
+00:09:14,037 --> 00:09:16,978
 Both outcomes satisfy the no-panic question.
 
 128
-00:09:16,578 --> 00:09:22,688
+00:09:16,978 --> 00:09:23,088
 This does not establish that every returned value is correct or that every malformed
 sequence is rejected.
 
 129
-00:09:25,099 --> 00:09:29,575
+00:09:25,499 --> 00:09:29,975
 The no-panic parser harness feeds arbitrary short byte strings to the parser.
 
 130
-00:09:29,575 --> 00:09:31,047
+00:09:29,975 --> 00:09:31,447
 Many should be invalid.
 
 131
-00:09:31,047 --> 00:09:35,542
+00:09:31,447 --> 00:09:35,942
 Returning an error is allowed; panicking is the event being ruled out.
 
 132
-00:09:35,542 --> 00:09:40,576
+00:09:35,942 --> 00:09:40,976
 A parser that rejects every input could satisfy that property while being useless.
 
 133
-00:09:40,576 --> 00:09:46,223
+00:09:40,976 --> 00:09:46,623
 Functional round trips and interoperability tests therefore answer essential additional
 questions.
 
 134
-00:09:48,594 --> 00:09:53,858
+00:09:48,994 --> 00:09:54,258
 The archived report records memory and timeout failures while verifying nested feeds and
 symbolic
 
 135
-00:09:53,858 --> 00:09:54,701
+00:09:54,258 --> 00:09:55,101
 arithmetic.
 
 136
-00:09:54,701 --> 00:09:57,512
+00:09:55,101 --> 00:09:57,912
 Those were not discovered property violations.
 
 137
-00:09:57,512 --> 00:10:04,600
+00:09:57,912 --> 00:10:05,000
 Some fixes made equivalent codec operations easier to analyze: iterative nesting, mask-based
 alignment, and
 
 138
-00:10:04,600 --> 00:10:06,330
+00:10:05,000 --> 00:10:06,730
 allocation-free cores.
 
 139
-00:10:06,330 --> 00:10:12,477
+00:10:06,730 --> 00:10:12,877
 The distinction matters when reviewing production changes driven by verification: ask
 whether semantics
 
 140
-00:10:12,477 --> 00:10:15,397
+00:10:12,877 --> 00:10:15,797
 stayed the same and whether the final scope is stated.
 
 141
-00:10:17,697 --> 00:10:24,430
+00:10:18,097 --> 00:10:24,830
 The codec-only branch records Kani zero point sixty-eight, its backend and Rust version, and
 each harness's
 
 142
-00:10:24,430 --> 00:10:25,537
+00:10:24,830 --> 00:10:25,937
 input domain.
 
 143
-00:10:25,537 --> 00:10:28,990
+00:10:25,937 --> 00:10:29,390
 It also explains the failures that were resource limits.
 
 144
-00:10:28,990 --> 00:10:33,887
+00:10:29,390 --> 00:10:34,287
 These are archived results, not proof runs performed while making this video.
 
 145
-00:10:33,887 --> 00:10:39,200
+00:10:34,287 --> 00:10:39,600
 Follow the pinned report and harness links together before carrying a result forward to
 changed code.
 
 146
-00:10:41,222 --> 00:10:45,590
+00:10:41,694 --> 00:10:45,771
 SHA three eighty-four produces a forty-eight-byte digest.
 
 147
-00:10:45,590 --> 00:10:50,853
+00:10:45,771 --> 00:10:51,171
 A representation harness may turn those bytes into ninety-six hexadecimal characters and
 back.
 
 148
-00:10:50,853 --> 00:10:55,070
+00:10:51,171 --> 00:10:55,141
 That checks the spelling and recovery of an already supplied digest.
 
 149
-00:10:55,070 --> 00:11:01,994
+00:10:55,141 --> 00:11:01,761
 It does not prove collision resistance of SHA, and one known input-output vector remains a
 concrete test
 
 150
-00:11:01,994 --> 00:11:03,933
+00:11:01,761 --> 00:11:03,867
 rather than every possible message.
 
 151
-00:11:06,049 --> 00:11:09,542
+00:11:05,933 --> 00:11:09,579
 PR five imports the codec work and records follow-up checks.
 
 152
-00:11:09,542 --> 00:11:17,381
+00:11:09,579 --> 00:11:16,514
 The JSON0 literal rule gains a new proof, some FlexBuffers harnesses are rerun after parser
 patches, and
 
 153
-00:11:17,381 --> 00:11:21,449
+00:11:16,514 --> 00:11:20,615
 SHA-384 switches to a library implementation.
 
 154
-00:11:21,449 --> 00:11:27,026
+00:11:20,615 --> 00:11:26,875
 Read that import section rather than treating the original table as an unchanged certificate
 for every file
 
 155
-00:11:27,026 --> 00:11:27,911
+00:11:26,875 --> 00:11:27,833
 now in the kit.
 
 156
-00:11:30,092 --> 00:11:35,697
+00:11:29,992 --> 00:11:35,597
 The imported JSON0 proof checks the leading-zero core for byte strings up to four bytes.
 
 157
-00:11:35,697 --> 00:11:41,023
+00:11:35,597 --> 00:11:40,923
 A literal zero becomes double zero on the wire, then decodes back to the literal zero.
 
 158
-00:11:41,023 --> 00:11:46,607
+00:11:40,923 --> 00:11:46,507
 The harness adds the escape when needed and asserts that reading the result returns the
 original bytes.
 
 159
-00:11:46,607 --> 00:11:50,259
+00:11:46,507 --> 00:11:50,159
 The later rule also rejects an unescaped lone zero.
 
 160
-00:11:52,602 --> 00:11:58,015
+00:11:52,502 --> 00:11:57,915
 A proof about a helper matters only if real encoding and decoding use that helper under the
 stated
 
 161
-00:11:58,015 --> 00:11:59,254
+00:11:57,915 --> 00:11:59,154
 preconditions.
 
 162
-00:11:59,254 --> 00:12:02,586
+00:11:59,154 --> 00:12:02,486
 Review the allocation-free core and its public wrapper.
 
 163
-00:12:02,586 --> 00:12:09,864
+00:12:02,486 --> 00:12:09,764
 Then consider what the harness leaves outside its boundary: allocation behavior, callers,
 filesystem access,
 
 164
-00:12:09,864 --> 00:12:13,580
+00:12:09,764 --> 00:12:13,480
 network requests, and server scheduling can require other forms of evidence.
 
 165
-00:12:16,091 --> 00:12:20,162
+00:12:15,991 --> 00:12:20,062
 A concrete counterexample asks you to inspect its input and execution.
 
 166
-00:12:20,162 --> 00:12:24,422
+00:12:20,062 --> 00:12:24,322
 An unwinding failure asks whether the execution bound was sufficient.
 
 167
-00:12:24,422 --> 00:12:29,350
+00:12:24,322 --> 00:12:29,250
 An out-of-memory or timeout result asks whether the problem finished at all.
 
 168
-00:12:29,350 --> 00:12:35,295
+00:12:29,250 --> 00:12:35,195
 The archive's script explicitly distinguishes memory exhaustion from the backend's failure
 banner.
 
 169
-00:12:35,295 --> 00:12:39,867
+00:12:35,195 --> 00:12:39,767
 This prevents a status word from being mistaken for a mathematical conclusion.
 
 170
-00:12:42,000 --> 00:12:44,764
+00:12:41,900 --> 00:12:44,664
 The linked excerpt is not a standalone crate.
 
 171
-00:12:44,764 --> 00:12:49,346
+00:12:44,664 --> 00:12:49,246
 Run the command inside the codec project with its documented Kani toolchain.
 
 172
-00:12:49,346 --> 00:12:54,007
+00:12:49,246 --> 00:12:53,907
 Start with the round-trip harness and compare its body with the recorded report.
 
 173
-00:12:54,007 --> 00:13:00,098
+00:12:53,907 --> 00:12:59,998
 This video supplies the review trail; it does not install a verifier or claim that an
 archived command was
 
 174
-00:13:00,098 --> 00:13:02,165
+00:12:59,998 --> 00:13:02,065
 rerun as part of the recording.
 
 175
-00:13:04,594 --> 00:13:10,019
+00:13:04,494 --> 00:13:09,919
 A useful review statement names what was checked instead of saying the codecs are formally
 proven.
 
 176
-00:13:10,019 --> 00:13:18,031
+00:13:09,919 --> 00:13:17,931
 For example, the archived i64 harness checks round-trip recovery for every signed sixty-
 four-bit value
 
 177
-00:13:18,031 --> 00:13:19,590
+00:13:17,931 --> 00:13:19,490
 through the selected core.
 
 178
-00:13:19,590 --> 00:13:22,655
+00:13:19,490 --> 00:13:22,555
 Keep assumptions and bounds beside that statement.
 
 179
-00:13:22,655 --> 00:13:28,367
+00:13:22,555 --> 00:13:28,267
 Next, Quint will describe the choices between protocol steps, which is a different level of
 abstraction.

@@ -21,1337 +21,1337 @@ A shape check describes decoded values; it does not replace the real request or 
 format.
 
 6
-00:00:22,691 --> 00:00:24,890
+00:00:22,606 --> 00:00:24,638
 A saved message needs an agreed shape.
 
 7
-00:00:24,890 --> 00:00:27,952
+00:00:24,638 --> 00:00:27,575
 A schema states which fields and value types are allowed.
 
 8
-00:00:27,952 --> 00:00:31,904
+00:00:27,575 --> 00:00:31,306
 CDDL is the notation used for that agreement here.
 
 9
-00:00:31,904 --> 00:00:37,080
+00:00:31,306 --> 00:00:36,254
 In this small teaching shape, t string means text, so label may contain DATA.
 
 10
-00:00:37,080 --> 00:00:42,200
+00:00:36,254 --> 00:00:41,592
 The rule describes a value after decoding; it is not another message for the client to
 upload.
 
 11
-00:00:44,292 --> 00:00:47,691
+00:00:43,992 --> 00:00:47,391
 Encoding turns values into bytes according to a format.
 
 12
-00:00:47,691 --> 00:00:50,520
+00:00:47,391 --> 00:00:50,221
 Decoding reads those bytes back into values.
 
 13
-00:00:50,520 --> 00:00:53,466
+00:00:50,221 --> 00:00:53,166
 The schema checks the resulting fields and types.
 
 14
-00:00:53,466 --> 00:00:57,653
+00:00:53,166 --> 00:00:57,353
 It does not replace the actual stored format with its own notation.
 
 15
-00:00:57,653 --> 00:01:03,600
+00:00:57,353 --> 00:01:03,300
 A readable teaching map on screen is therefore not an instruction to upload that map as new
 wire text.
 
 16
-00:01:05,793 --> 00:01:08,638
+00:01:05,493 --> 00:01:08,338
 A Viewpoint can be an arbitrary-size integer.
 
 17
-00:01:08,638 --> 00:01:14,748
+00:01:08,338 --> 00:01:14,448
 The schema’s bigint alias names that typed value, rather than ordinary text containing
 decimal digits.
 
 18
-00:01:14,748 --> 00:01:19,280
+00:01:14,448 --> 00:01:18,980
 In this teaching display, bigint zero means the integer zero with that type.
 
 19
-00:01:19,280 --> 00:01:26,533
+00:01:18,980 --> 00:01:26,233
 The wire format and validator mapping supply its actual representation; the CDDL rule
 describes the decoded
 
 20
-00:01:26,533 --> 00:01:27,100
+00:01:26,233 --> 00:01:26,800
 value.
 
 21
-00:01:29,776 --> 00:01:33,735
+00:01:29,476 --> 00:01:33,435
 These comments identify the projection source and its historical stage boundary.
 
 22
-00:01:33,735 --> 00:01:37,560
+00:01:33,435 --> 00:01:37,260
 This is an authored teaching projection, not a new upstream schema.
 
 23
-00:01:39,957 --> 00:01:41,563
+00:01:39,670 --> 00:01:41,352
 Read the field from left to right.
 
 24
-00:01:41,563 --> 00:01:43,049
+00:01:41,352 --> 00:01:42,911
 Label is its name.
 
 25
-00:01:43,049 --> 00:01:45,736
+00:01:42,911 --> 00:01:45,681
 The colon says what kind of value may appear there.
 
 26
-00:01:45,736 --> 00:01:49,830
+00:01:45,681 --> 00:01:49,597
 T string means text, so the example value DATA is allowed.
 
 27
-00:01:49,830 --> 00:01:52,564
+00:01:49,597 --> 00:01:52,304
 Braces enclose the map of named fields.
 
 28
-00:01:52,564 --> 00:01:55,800
+00:01:52,304 --> 00:01:55,300
 The schema name note lets another rule refer to this shape.
 
 29
-00:01:57,864 --> 00:02:01,712
+00:01:57,364 --> 00:02:01,212
 This small closed map requires the label field and allows no others.
 
 30
-00:02:01,712 --> 00:02:03,496
+00:02:01,212 --> 00:02:02,996
 The first value passes.
 
 31
-00:02:03,496 --> 00:02:06,486
+00:02:02,996 --> 00:02:05,986
 The empty map fails because label is missing.
 
 32
-00:02:06,486 --> 00:02:09,915
+00:02:05,986 --> 00:02:09,415
 Adding an unnamed extra field also fails.
 
 33
-00:02:09,915 --> 00:02:15,467
+00:02:09,415 --> 00:02:14,967
 This prevents a decoder from silently accepting a message shape that the agreed contract
 does not describe.
 
 34
-00:02:17,583 --> 00:02:20,811
+00:02:17,083 --> 00:02:20,311
 The star permits any number of matching entries, including none.
 
 35
-00:02:20,811 --> 00:02:25,956
+00:02:20,311 --> 00:02:25,456
 T string before the arrow describes each key; t string after it describes each value.
 
 36
-00:02:25,956 --> 00:02:28,560
+00:02:25,456 --> 00:02:28,060
 The label owner with value Ada passes.
 
 37
-00:02:28,560 --> 00:02:30,237
+00:02:28,060 --> 00:02:29,737
 A numeric value does not.
 
 38
-00:02:30,237 --> 00:02:34,281
+00:02:29,737 --> 00:02:33,781
 This is a map of text labels, not permission for arbitrary nested objects.
 
 39
-00:02:36,554 --> 00:02:39,186
+00:02:36,054 --> 00:02:38,686
 Both keys and both values are text.
 
 40
-00:02:39,186 --> 00:02:41,027
+00:02:38,686 --> 00:02:40,527
 The map can also be empty.
 
 41
-00:02:41,027 --> 00:02:45,433
+00:02:40,527 --> 00:02:44,933
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 42
-00:02:47,532 --> 00:02:51,506
+00:02:47,020 --> 00:02:50,921
 Context is a possibly empty map from text keys to text values.
 
 43
-00:02:51,506 --> 00:02:55,690
+00:02:50,921 --> 00:02:54,764
 It carries application metadata, not arbitrary nested JSON.
 
 44
-00:02:55,690 --> 00:02:58,900
+00:02:54,764 --> 00:02:58,467
 This is an authored teaching projection, not a new upstream schema.
 
 45
-00:03:01,020 --> 00:03:05,763
+00:03:00,520 --> 00:03:05,263
 The response was materialized against the Basin prefix at Milestone two.
 
 46
-00:03:05,763 --> 00:03:07,585
+00:03:05,263 --> 00:03:07,085
 This is not the Flow Viewpoint.
 
 47
-00:03:07,585 --> 00:03:12,933
+00:03:07,085 --> 00:03:12,433
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 48
-00:03:15,086 --> 00:03:18,649
+00:03:14,586 --> 00:03:18,149
 The response prefix names a Basin Milestone as a bigint.
 
 49
-00:03:18,649 --> 00:03:22,942
+00:03:18,149 --> 00:03:22,442
 It tells the client the durable Timeline prefix associated with the answer.
 
 50
-00:03:22,942 --> 00:03:26,800
+00:03:22,442 --> 00:03:26,300
 This is an authored teaching projection, not a new upstream schema.
 
 51
-00:03:28,834 --> 00:03:31,645
+00:03:28,334 --> 00:03:31,145
 Dot regexp restricts how text is spelled.
 
 52
-00:03:31,645 --> 00:03:37,317
+00:03:31,145 --> 00:03:36,817
 This teaching pattern allows zero, or a nonzero decimal digit followed by more decimal
 digits.
 
 53
-00:03:37,317 --> 00:03:39,377
+00:03:36,817 --> 00:03:38,877
 Zero and twelve pass.
 
 54
-00:03:39,377 --> 00:03:42,123
+00:03:38,877 --> 00:03:41,623
 Zero twelve fails because of its leading zero.
 
 55
-00:03:42,123 --> 00:03:47,333
+00:03:41,623 --> 00:03:46,833
 The field remains text; matching a numeric spelling does not itself check a relation with
 another field.
 
 56
-00:03:49,529 --> 00:03:53,028
+00:03:49,029 --> 00:03:52,528
 The key is the item’s decimal index in the request.
 
 57
-00:03:53,028 --> 00:03:54,846
+00:03:52,528 --> 00:03:54,346
 It is not the node identifier.
 
 58
-00:03:54,846 --> 00:03:58,624
+00:03:54,346 --> 00:03:58,124
 A leading-zero spelling such as zero-one is not canonical.
 
 59
-00:03:58,624 --> 00:04:03,600
+00:03:58,124 --> 00:04:03,100
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 60
-00:04:05,701 --> 00:04:11,611
+00:04:05,201 --> 00:04:11,111
 Per-item response keys use canonical nonnegative decimal input indices, such as zero or one.
 
 61
-00:04:11,611 --> 00:04:15,272
+00:04:11,111 --> 00:04:14,772
 They identify the original request item, rather than a node id.
 
 62
-00:04:15,272 --> 00:04:18,867
+00:04:14,772 --> 00:04:18,367
 This is an authored teaching projection, not a new upstream schema.
 
 63
-00:04:20,969 --> 00:04:24,839
+00:04:20,469 --> 00:04:24,339
 A schema can require an exact constant rather than a broad type.
 
 64
-00:04:24,839 --> 00:04:27,500
+00:04:24,339 --> 00:04:27,000
 Here version must be the integer zero.
 
 65
-00:04:27,500 --> 00:04:30,714
+00:04:27,000 --> 00:04:30,214
 One fails, and text zero fails too.
 
 66
-00:04:30,714 --> 00:04:35,693
+00:04:30,214 --> 00:04:35,193
 This is how a tuple can pin a protocol version without permitting every nonnegative integer
 in that
 
 67
-00:04:35,693 --> 00:04:36,167
+00:04:35,193 --> 00:04:35,667
 position.
 
 68
-00:04:38,249 --> 00:04:39,865
+00:04:37,806 --> 00:04:39,637
 A byte string holds bytes.
 
 69
-00:04:39,865 --> 00:04:43,199
+00:04:39,637 --> 00:04:42,670
 The four values shown spell DATA in this example.
 
 70
-00:04:43,199 --> 00:04:49,077
+00:04:42,670 --> 00:04:49,067
 Text containing those hexadecimal pairs is different: it contains printable characters
 describing the bytes.
 
 71
-00:04:49,077 --> 00:04:53,056
+00:04:49,067 --> 00:04:52,675
 The schema uses b string when it requires the bytes themselves.
 
 72
-00:04:53,056 --> 00:04:56,969
+00:04:52,675 --> 00:04:57,043
 A JSON transport may need a typed spelling to preserve this distinction.
 
 73
-00:04:59,394 --> 00:05:02,439
+00:04:59,294 --> 00:05:02,339
 Uint permits ordinary nonnegative integer values.
 
 74
-00:05:02,439 --> 00:05:04,895
+00:05:02,339 --> 00:05:04,795
 Zero is allowed and four is allowed.
 
 75
-00:05:04,895 --> 00:05:06,538
+00:05:04,795 --> 00:05:06,438
 Negative one is not.
 
 76
-00:05:06,538 --> 00:05:12,251
+00:05:06,438 --> 00:05:12,151
 This type rule says nothing by itself about an upper protocol limit or whether a count
 agrees with a message
 
 77
-00:05:12,251 --> 00:05:12,746
+00:05:12,151 --> 00:05:12,646
 length.
 
 78
-00:05:12,746 --> 00:05:18,833
+00:05:12,646 --> 00:05:18,733
 Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
 
 79
-00:05:20,914 --> 00:05:23,083
+00:05:20,814 --> 00:05:22,983
 An array can have fixed positions.
 
 80
-00:05:23,083 --> 00:05:27,045
+00:05:22,983 --> 00:05:26,945
 This teaching command has a text route first and a byte body second.
 
 81
-00:05:27,045 --> 00:05:30,458
+00:05:26,945 --> 00:05:30,358
 Swapping the items changes their roles and fails the rule.
 
 82
-00:05:30,458 --> 00:05:32,726
+00:05:30,358 --> 00:05:32,626
 Omitting the body also fails.
 
 83
-00:05:32,726 --> 00:05:38,411
+00:05:32,626 --> 00:05:38,311
 Read the actual command tuple in order; the notation does not label its values with map
 field names.
 
 84
-00:05:40,682 --> 00:05:46,462
+00:05:40,582 --> 00:05:46,362
 The first position is the height, the second is version zero, and the third contains secret
 token bytes.
 
 85
-00:05:46,462 --> 00:05:50,695
+00:05:46,362 --> 00:05:50,595
 This tuple is request authentication, not the stored public node id.
 
 86
-00:05:50,695 --> 00:05:56,500
+00:05:50,595 --> 00:05:56,400
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 87
-00:05:58,508 --> 00:06:03,462
+00:05:58,408 --> 00:06:03,362
 The authentication tuple contains height, version zero, and token bytes.
 
 88
-00:06:03,462 --> 00:06:08,045
+00:06:03,362 --> 00:06:07,945
 A leaf fixes height at zero; a general node can name a higher height.
 
 89
-00:06:08,045 --> 00:06:11,300
+00:06:07,945 --> 00:06:11,200
 This is an authored teaching projection, not a new upstream schema.
 
 90
-00:06:13,326 --> 00:06:15,757
+00:06:13,226 --> 00:06:15,657
 Height zero identifies the leaf case.
 
 91
-00:06:15,757 --> 00:06:18,763
+00:06:15,657 --> 00:06:18,663
 Version zero selects the supported representation.
 
 92
-00:06:18,763 --> 00:06:20,875
+00:06:18,663 --> 00:06:20,775
 The token remains a byte string.
 
 93
-00:06:20,875 --> 00:06:26,033
+00:06:20,775 --> 00:06:25,933
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 94
-00:06:28,178 --> 00:06:33,496
+00:06:28,078 --> 00:06:33,396
 A leaf authentication tuple fixes height and version at zero and preserves token bytes.
 
 95
-00:06:33,496 --> 00:06:37,051
+00:06:33,396 --> 00:06:36,951
 This is an authored teaching projection, not a new upstream schema.
 
 96
-00:06:39,230 --> 00:06:42,873
+00:06:39,130 --> 00:06:42,773
 The request proves access to a child with its authentication tuple.
 
 97
-00:06:42,873 --> 00:06:49,938
+00:06:42,773 --> 00:06:49,838
 Later stored edges use derived identities; do not replace this request field with an
 invented stored secret.
 
 98
-00:06:49,938 --> 00:06:55,129
+00:06:49,838 --> 00:06:55,029
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 99
-00:06:57,254 --> 00:07:01,358
+00:06:57,154 --> 00:07:01,258
 An edge carries an authentication tuple identifying the child capability.
 
 100
-00:07:01,358 --> 00:07:03,877
+00:07:01,258 --> 00:07:03,777
 It is not a stored object-key string.
 
 101
-00:07:03,877 --> 00:07:07,800
+00:07:03,777 --> 00:07:07,700
 This is an authored teaching projection, not a new upstream schema.
 
 102
-00:07:10,149 --> 00:07:12,248
+00:07:10,049 --> 00:07:12,148
 The question mark makes label optional.
 
 103
-00:07:12,248 --> 00:07:16,994
+00:07:12,148 --> 00:07:16,894
 A map containing text at label passes, and a map omitting label also passes.
 
 104
-00:07:16,994 --> 00:07:21,970
+00:07:16,894 --> 00:07:21,870
 Supplying null does not pass this rule because the declared value type is still text.
 
 105
-00:07:21,970 --> 00:07:24,386
+00:07:21,870 --> 00:07:24,286
 Presence and value type are separate choices.
 
 106
-00:07:26,537 --> 00:07:28,656
+00:07:26,421 --> 00:07:28,716
 Dot size constrains the length of a value.
 
 107
-00:07:28,656 --> 00:07:31,181
+00:07:28,716 --> 00:07:31,356
 This teaching header must contain four bytes.
 
 108
-00:07:31,181 --> 00:07:33,610
+00:07:31,356 --> 00:07:33,824
 DATA supplies four bytes and passes.
 
 109
-00:07:33,610 --> 00:07:34,943
+00:07:33,824 --> 00:07:35,024
 Three bytes fail.
 
 110
-00:07:34,943 --> 00:07:40,321
+00:07:35,024 --> 00:07:40,288
 The real schema may specify a different length, such as fifty-six for a Turso header.
 
 111
-00:07:40,321 --> 00:07:44,658
+00:07:40,288 --> 00:07:44,847
 A length check does not inspect a checksum or prove the contents are meaningful.
 
 112
-00:07:47,163 --> 00:07:50,843
+00:07:47,094 --> 00:07:50,616
 The details identify position zero and a forty-eight-byte digest.
 
 113
-00:07:50,843 --> 00:07:52,413
+00:07:50,616 --> 00:07:52,224
 Context is optional.
 
 114
-00:07:52,413 --> 00:07:57,878
+00:07:52,224 --> 00:07:57,758
 The DATA message is a separate raw multipart part, not another ordinary JSON string field.
 
 115
-00:07:57,878 --> 00:08:03,100
+00:07:57,758 --> 00:08:03,121
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 116
-00:08:05,169 --> 00:08:09,809
+00:08:05,269 --> 00:08:09,909
 The first tutorial sends a bigint Viewpoint and exactly forty-eight digest bytes.
 
 117
-00:08:09,809 --> 00:08:11,662
+00:08:09,909 --> 00:08:11,762
 Context may be omitted.
 
 118
-00:08:11,662 --> 00:08:16,341
+00:08:11,762 --> 00:08:16,441
 The raw blob is a separate multipart part, so it is absent from this details map.
 
 119
-00:08:16,341 --> 00:08:20,300
+00:08:16,441 --> 00:08:20,400
 This is an authored teaching projection, not a new upstream schema.
 
 120
-00:08:22,449 --> 00:08:24,624
+00:08:22,549 --> 00:08:24,724
 The Flow name chooses the client record.
 
 121
-00:08:24,624 --> 00:08:30,206
+00:08:24,724 --> 00:08:30,306
 Its position is still zero even when the shared Timeline already contains other Flows’
 changes.
 
 122
-00:08:30,206 --> 00:08:33,504
+00:08:30,306 --> 00:08:33,604
 The blob travels separately in the raw multipart part.
 
 123
-00:08:33,504 --> 00:08:39,069
+00:08:33,604 --> 00:08:39,169
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 124
-00:08:41,319 --> 00:08:45,246
+00:08:41,419 --> 00:08:45,346
 The multi-Flow tutorial adds the Flow name to the earlier details map.
 
 125
-00:08:45,246 --> 00:08:50,663
+00:08:45,346 --> 00:08:50,763
 Viewpoint and digest remain typed bigint and bytes; optional context remains metadata.
 
 126
-00:08:50,663 --> 00:08:54,367
+00:08:50,763 --> 00:08:54,467
 This is an authored teaching projection, not a new upstream schema.
 
 127
-00:08:56,438 --> 00:08:59,732
+00:08:56,538 --> 00:08:59,832
 A list of edge names may be empty or contain several names.
 
 128
-00:08:59,732 --> 00:09:03,939
+00:08:59,832 --> 00:09:04,039
 Star allows zero or more entries, each of the declared type.
 
 129
-00:09:03,939 --> 00:09:07,447
+00:09:04,039 --> 00:09:07,548
 The empty array passes, and the two-name array passes.
 
 130
-00:09:07,447 --> 00:09:10,339
+00:09:07,548 --> 00:09:10,439
 A numeric item fails this text-only example.
 
 131
-00:09:10,339 --> 00:09:14,200
+00:09:10,439 --> 00:09:14,300
 The shape rule does not verify whether those node names actually exist.
 
 132
-00:09:16,279 --> 00:09:18,713
+00:09:16,379 --> 00:09:18,813
 This later projection requires an edge array.
 
 133
-00:09:18,713 --> 00:09:20,694
+00:09:18,813 --> 00:09:20,794
 Each edge authenticates a child.
 
 134
-00:09:20,694 --> 00:09:25,327
+00:09:20,794 --> 00:09:25,427
 An empty edge array is allowed, but omitting the required edges field is different.
 
 135
-00:09:25,327 --> 00:09:28,931
+00:09:25,427 --> 00:09:29,031
 Earlier milestone projections do not assume this extension.
 
 136
-00:09:28,931 --> 00:09:34,628
+00:09:29,031 --> 00:09:34,728
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 137
-00:09:37,014 --> 00:09:41,833
+00:09:37,114 --> 00:09:41,933
 The later commit request adds a possibly empty array of authenticated child edges.
 
 138
-00:09:41,833 --> 00:09:46,952
+00:09:41,933 --> 00:09:47,052
 This is the richer stage contract, not a requirement for the initial shallow tutorial.
 
 139
-00:09:46,952 --> 00:09:50,867
+00:09:47,052 --> 00:09:50,967
 This is an authored teaching projection, not a new upstream schema.
 
 140
-00:09:52,986 --> 00:09:55,349
+00:09:53,086 --> 00:09:55,449
 The reply identifies the entry that was committed.
 
 141
-00:09:55,349 --> 00:10:00,587
+00:09:55,449 --> 00:10:00,687
 Preparing this value before storage confirmation would not make the save durable.
 
 142
-00:10:00,587 --> 00:10:05,900
+00:10:00,687 --> 00:10:06,000
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 143
-00:10:08,084 --> 00:10:10,833
+00:10:08,184 --> 00:10:10,933
 A successful shallow commit reports its Viewpoint.
 
 144
-00:10:10,833 --> 00:10:16,213
+00:10:10,933 --> 00:10:16,313
 This historical teaching response predates the Timeline prefix added by later milestones.
 
 145
-00:10:16,213 --> 00:10:20,333
+00:10:16,313 --> 00:10:20,433
 This is an authored teaching projection, not a new upstream schema.
 
 146
-00:10:22,413 --> 00:10:26,024
+00:10:22,513 --> 00:10:26,124
 The requested position did not match the next expected position.
 
 147
-00:10:26,024 --> 00:10:30,554
+00:10:26,124 --> 00:10:30,654
 This is an expectation report, not a successful save at position one.
 
 148
-00:10:30,554 --> 00:10:35,905
+00:10:30,654 --> 00:10:36,005
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 149
-00:10:38,074 --> 00:10:42,345
+00:10:38,174 --> 00:10:42,445
 A Viewpoint conflict returns the expected next Viewpoint inside next.
 
 150
-00:10:42,345 --> 00:10:44,443
+00:10:42,445 --> 00:10:44,543
 A rejection does not advance it.
 
 151
-00:10:44,443 --> 00:10:47,867
+00:10:44,543 --> 00:10:47,967
 This is an authored teaching projection, not a new upstream schema.
 
 152
-00:10:49,958 --> 00:10:51,938
+00:10:50,058 --> 00:10:52,038
 The Flow commit is position zero.
 
 153
-00:10:51,938 --> 00:10:54,627
+00:10:52,038 --> 00:10:54,727
 The shared durable prefix is Milestone two.
 
 154
-00:10:54,627 --> 00:10:58,799
+00:10:54,727 --> 00:10:58,899
 These counters name different scopes and should not be substituted for each other.
 
 155
-00:10:58,799 --> 00:11:04,900
+00:10:58,899 --> 00:11:05,000
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 156
-00:11:06,930 --> 00:11:12,807
+00:11:07,030 --> 00:11:12,907
 A later successful commit reports its Viewpoint together with the durable Basin Timeline
 prefix.
 
 157
-00:11:12,807 --> 00:11:16,433
+00:11:12,907 --> 00:11:16,533
 This is an authored teaching projection, not a new upstream schema.
 
 158
-00:11:18,521 --> 00:11:23,914
+00:11:18,621 --> 00:11:24,014
 The server expected Flow position one and reports the Basin prefix it used for the answer.
 
 159
-00:11:23,914 --> 00:11:28,951
+00:11:24,014 --> 00:11:29,051
 That prefix must be established before a reply depending on its prepared state is sent.
 
 160
-00:11:28,951 --> 00:11:34,395
+00:11:29,051 --> 00:11:34,495
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 161
-00:11:36,886 --> 00:11:41,467
+00:11:36,986 --> 00:11:41,567
 The conflict response reports the expected next Viewpoint and the durable prefix.
 
 162
-00:11:41,467 --> 00:11:44,497
+00:11:41,567 --> 00:11:44,597
 The client can use both to resynchronize its view.
 
 163
-00:11:44,497 --> 00:11:47,919
+00:11:44,597 --> 00:11:48,019
 This is an authored teaching projection, not a new upstream schema.
 
 164
-00:11:50,520 --> 00:11:55,308
+00:11:50,620 --> 00:11:55,408
 These code and message strings are illustrative, not a new protocol error catalog.
 
 165
-00:11:55,308 --> 00:12:00,267
+00:11:55,408 --> 00:12:00,367
 The schema additionally requires the prefix describing the state used for this response.
 
 166
-00:12:00,267 --> 00:12:05,331
+00:12:00,367 --> 00:12:05,431
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 167
-00:12:07,794 --> 00:12:13,463
+00:12:07,894 --> 00:12:13,563
 This projected error body has an error identifier, a message, and the reported durable
 prefix.
 
 168
-00:12:13,463 --> 00:12:19,531
+00:12:13,563 --> 00:12:19,631
 Status codes still distinguish structural errors, content errors, conflicts, and stopped
 servers.
 
 169
-00:12:19,531 --> 00:12:23,033
+00:12:19,631 --> 00:12:23,133
 This is an authored teaching projection, not a new upstream schema.
 
 170
-00:12:25,153 --> 00:12:28,957
+00:12:25,213 --> 00:12:29,361
 This example requests the four DATA message bytes after the envelope header.
 
 171
-00:12:28,957 --> 00:12:31,333
+00:12:29,361 --> 00:12:31,718
 If Match star requires presence.
 
 172
-00:12:31,333 --> 00:12:35,872
+00:12:31,718 --> 00:12:36,564
 A signed response can supply additional headers that the client must preserve.
 
 173
-00:12:35,872 --> 00:12:41,833
+00:12:36,564 --> 00:12:41,614
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 174
-00:12:44,170 --> 00:12:47,243
+00:12:44,070 --> 00:12:47,144
 The returned headers are part of the signed read instructions.
 
 175
-00:12:47,243 --> 00:12:51,862
+00:12:47,144 --> 00:12:51,762
 Range selects only message bytes; If-Match requires the signed condition.
 
 176
-00:12:51,862 --> 00:12:54,535
+00:12:51,762 --> 00:12:54,435
 Preserve additional required headers too.
 
 177
-00:12:54,535 --> 00:12:58,433
+00:12:54,435 --> 00:12:58,333
 This is an authored teaching projection, not a new upstream schema.
 
 178
-00:13:00,527 --> 00:13:02,580
+00:13:00,427 --> 00:13:02,481
 Dot G T means greater than.
 
 179
-00:13:02,580 --> 00:13:07,813
+00:13:02,481 --> 00:13:07,713
 A length declared uint dot G T zero must be a nonnegative integer greater than zero.
 
 180
-00:13:07,813 --> 00:13:09,818
+00:13:07,713 --> 00:13:09,718
 Four passes; zero fails.
 
 181
-00:13:09,818 --> 00:13:15,335
+00:13:09,718 --> 00:13:15,235
 This constrains the numeric value of length, unlike dot size, which constrains the length of
 the byte string
 
 182
-00:13:15,335 --> 00:13:15,802
+00:13:15,235 --> 00:13:15,702
 itself.
 
 183
-00:13:17,983 --> 00:13:20,076
+00:13:17,938 --> 00:13:19,911
 The length is the message’s four bytes.
 
 184
-00:13:20,076 --> 00:13:25,677
+00:13:19,911 --> 00:13:26,022
 The URL and headers are supplied reading instructions; the example address is only a
 placeholder.
 
 185
-00:13:25,677 --> 00:13:29,876
+00:13:26,022 --> 00:13:29,578
 The envelope bytes outside that interval are not part of DATA.
 
 186
-00:13:29,876 --> 00:13:35,900
+00:13:29,578 --> 00:13:35,493
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 187
-00:13:38,079 --> 00:13:43,634
+00:13:37,636 --> 00:13:43,478
 A nonempty latest result has a positive message length, a URL, and required read headers.
 
 188
-00:13:43,634 --> 00:13:47,135
+00:13:43,478 --> 00:13:47,125
 This is the readable message length, not the framed object length.
 
 189
-00:13:47,135 --> 00:13:50,903
+00:13:47,125 --> 00:13:50,867
 This is an authored teaching projection, not a new upstream schema.
 
 190
-00:13:53,011 --> 00:13:55,492
+00:13:52,938 --> 00:13:55,458
 This is a committed entry with an empty message.
 
 191
-00:13:55,492 --> 00:13:58,187
+00:13:55,458 --> 00:13:58,429
 It omits the data-reading URL and headers.
 
 192
-00:13:58,187 --> 00:14:02,008
+00:13:58,429 --> 00:14:02,233
 It differs from latest null, which reports no committed entry.
 
 193
-00:14:02,008 --> 00:14:07,429
+00:14:02,233 --> 00:14:07,343
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 194
-00:14:09,864 --> 00:14:13,030
+00:14:09,642 --> 00:14:12,683
 A committed empty message has a Viewpoint and length zero.
 
 195
-00:14:13,030 --> 00:14:16,450
+00:14:12,683 --> 00:14:16,345
 It omits URL and headers; the entry still exists.
 
 196
-00:14:16,450 --> 00:14:19,700
+00:14:16,345 --> 00:14:19,900
 This is an authored teaching projection, not a new upstream schema.
 
 197
-00:14:21,897 --> 00:14:25,704
+00:14:22,097 --> 00:14:25,904
 Null is a value that explicitly says no value is available.
 
 198
-00:14:25,704 --> 00:14:28,051
+00:14:25,904 --> 00:14:28,251
 Here parent is still a required field.
 
 199
-00:14:28,051 --> 00:14:31,403
+00:14:28,251 --> 00:14:31,603
 A map with parent null contains that field and passes.
 
 200
-00:14:31,403 --> 00:14:33,747
+00:14:31,603 --> 00:14:33,947
 An empty map omits it and fails.
 
 201
-00:14:33,747 --> 00:14:37,867
+00:14:33,947 --> 00:14:38,067
 This differs from a question mark, which permits the key itself to be absent.
 
 202
-00:14:40,023 --> 00:14:41,574
+00:14:40,223 --> 00:14:41,774
 The slash makes a choice.
 
 203
-00:14:41,574 --> 00:14:43,360
+00:14:41,774 --> 00:14:43,560
 Parent can be text or null.
 
 204
-00:14:43,360 --> 00:14:48,622
+00:14:43,560 --> 00:14:48,822
 The examples with a digest label and with null both pass; the integer seven does not.
 
 205
-00:14:48,622 --> 00:14:50,452
+00:14:48,822 --> 00:14:50,652
 The field is still required.
 
 206
-00:14:50,452 --> 00:14:55,033
+00:14:50,652 --> 00:14:55,233
 A type choice does not make it optional and does not permit arbitrary other values.
 
 207
-00:14:57,287 --> 00:15:00,132
+00:14:57,487 --> 00:15:00,332
 The first value says there is no committed entry.
 
 208
-00:15:00,132 --> 00:15:04,047
+00:15:00,332 --> 00:15:04,247
 The second says position zero was committed with an empty message.
 
 209
-00:15:04,047 --> 00:15:07,670
+00:15:04,247 --> 00:15:07,870
 The data alternative adds nonempty reading instructions.
 
 210
-00:15:07,670 --> 00:15:12,719
+00:15:07,870 --> 00:15:12,919
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 211
-00:15:15,020 --> 00:15:20,921
+00:15:15,220 --> 00:15:21,121
 Latest has three alternatives: readable nonempty data, a committed empty message, or null
 when no entry
 
 212
-00:15:20,921 --> 00:15:21,648
+00:15:21,121 --> 00:15:21,848
 exists.
 
 213
-00:15:21,648 --> 00:15:24,646
+00:15:21,848 --> 00:15:24,846
 A missing entry is not an empty saved message.
 
 214
-00:15:24,646 --> 00:15:28,533
+00:15:24,846 --> 00:15:28,733
 This is an authored teaching projection, not a new upstream schema.
 
 215
-00:15:30,630 --> 00:15:35,944
+00:15:30,830 --> 00:15:36,144
 This Flow can have no committed entry even though the shared Basin history has reached
 Milestone two.
 
 216
-00:15:35,944 --> 00:15:40,096
+00:15:36,144 --> 00:15:40,296
 A prefix and a latest Flow entry answer different questions.
 
 217
-00:15:40,096 --> 00:15:45,245
+00:15:40,296 --> 00:15:45,445
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 218
-00:15:47,492 --> 00:15:52,786
+00:15:47,692 --> 00:15:52,986
 The later status reply adds the durable Timeline prefix to the same three-way latest choice.
 
 219
-00:15:52,786 --> 00:15:56,800
+00:15:52,986 --> 00:15:57,000
 This is an authored teaching projection, not a new upstream schema.
 
 220
-00:15:59,029 --> 00:16:02,627
+00:15:59,229 --> 00:16:02,827
 The requested leaf has four message bytes and no child edges.
 
 221
-00:16:02,627 --> 00:16:09,126
+00:16:02,827 --> 00:16:09,326
 The empty edge array is required by this projection; it is not a request to erase existing
 children.
 
 222
-00:16:09,126 --> 00:16:14,167
+00:16:09,326 --> 00:16:14,367
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 223
-00:16:16,267 --> 00:16:22,474
+00:16:16,467 --> 00:16:22,674
 A leaf reservation declares its capability and byte length, optional context, and an exactly
 empty edge
 
 224
-00:16:22,474 --> 00:16:23,129
+00:16:22,674 --> 00:16:23,329
 list.
 
 225
-00:16:23,129 --> 00:16:25,117
+00:16:23,329 --> 00:16:25,317
 It cannot introduce children.
 
 226
-00:16:25,117 --> 00:16:28,600
+00:16:25,317 --> 00:16:28,800
 This is an authored teaching projection, not a new upstream schema.
 
 227
-00:16:30,773 --> 00:16:34,115
+00:16:30,973 --> 00:16:34,315
 The parent height is one and its child is at height zero.
 
 228
-00:16:34,115 --> 00:16:40,843
+00:16:34,315 --> 00:16:41,043
 The shape describes the supplied data; verifying access, heights, live allocation identity,
 and object
 
 229
-00:16:40,843 --> 00:16:43,784
+00:16:41,043 --> 00:16:43,984
 availability requires the protocol checks too.
 
 230
-00:16:43,784 --> 00:16:48,700
+00:16:43,984 --> 00:16:48,900
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 231
-00:16:50,794 --> 00:16:57,225
+00:16:50,994 --> 00:16:57,425
 A general node reservation declares capability, byte length, optional context, and zero or
 more child
 
 232
-00:16:57,225 --> 00:16:58,243
+00:16:57,425 --> 00:16:58,443
 capabilities.
 
 233
-00:16:58,243 --> 00:17:01,378
+00:16:58,443 --> 00:17:01,578
 Height and child validity still need semantic checks.
 
 234
-00:17:01,378 --> 00:17:04,900
+00:17:01,578 --> 00:17:05,100
 This is an authored teaching projection, not a new upstream schema.
 
 235
-00:17:07,006 --> 00:17:10,545
+00:17:07,206 --> 00:17:10,745
 The two names here stand for complete leaf-reservation values.
 
 236
-00:17:10,545 --> 00:17:13,866
+00:17:10,745 --> 00:17:14,066
 Their order determines the input-index keys in the response.
 
 237
-00:17:13,866 --> 00:17:19,838
+00:17:14,066 --> 00:17:20,038
 The actual JSON0 request carries those full values, not these teaching aliases.
 
 238
-00:17:19,838 --> 00:17:25,114
+00:17:20,038 --> 00:17:25,314
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 239
-00:17:27,264 --> 00:17:31,445
+00:17:27,464 --> 00:17:31,645
 The leaf batch names a Flow and Viewpoint and lists leaf reservations.
 
 240
-00:17:31,445 --> 00:17:35,182
+00:17:31,645 --> 00:17:35,382
 Preserve each input index for interpreting per-item results.
 
 241
-00:17:35,182 --> 00:17:38,733
+00:17:35,382 --> 00:17:38,933
 This is an authored teaching projection, not a new upstream schema.
 
 242
-00:17:40,869 --> 00:17:46,222
+00:17:41,069 --> 00:17:46,422
 The named inputs stand for complete higher-node reservation values, each with its own
 children.
 
 243
-00:17:46,222 --> 00:17:52,328
+00:17:46,422 --> 00:17:52,528
 The response’s index zero refers to the first supplied parent, not a derived node
 identifier.
 
 244
-00:17:52,328 --> 00:17:58,000
+00:17:52,528 --> 00:17:58,200
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 245
-00:18:00,188 --> 00:18:04,785
+00:18:00,388 --> 00:18:04,985
 The general reservation batch lists node reservations for a Flow and Viewpoint.
 
 246
-00:18:04,785 --> 00:18:10,737
+00:18:04,985 --> 00:18:10,937
 Some items may succeed while others fail; the response maps use original input indices.
 
 247
-00:18:10,737 --> 00:18:14,300
+00:18:10,937 --> 00:18:14,500
 This is an authored teaching projection, not a new upstream schema.
 
 248
-00:18:16,406 --> 00:18:20,553
+00:18:16,629 --> 00:18:20,754
 This placeholder address illustrates the shape of an authorized storage action.
 
 249
-00:18:20,553 --> 00:18:24,239
+00:18:20,754 --> 00:18:24,475
 The client must use the provided URL and required headers.
 
 250
-00:18:24,239 --> 00:18:29,388
+00:18:24,475 --> 00:18:28,972
 A schema match alone does not grant permission or supply a valid signature.
 
 251
-00:18:29,388 --> 00:18:34,967
+00:18:28,972 --> 00:18:34,409
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 252
-00:18:37,011 --> 00:18:40,565
+00:18:36,770 --> 00:18:40,730
 A presigned action supplies a URL and required headers.
 
 253
-00:18:40,565 --> 00:18:45,007
+00:18:40,730 --> 00:18:45,032
 Method and body expectations come from the endpoint contract and action role.
 
 254
-00:18:45,007 --> 00:18:48,800
+00:18:45,032 --> 00:18:48,700
 This is an authored teaching projection, not a new upstream schema.
 
 255
-00:18:50,846 --> 00:18:52,835
+00:18:50,814 --> 00:18:53,275
 Write and preview may explicitly be null.
 
 256
-00:18:52,835 --> 00:18:54,310
+00:18:53,275 --> 00:18:54,632
 Read is still required.
 
 257
-00:18:54,310 --> 00:19:00,007
+00:18:54,632 --> 00:19:01,022
 The teaching alias on the last line means a complete URL-and-headers action value, not a
 string that
 
 258
-00:19:00,007 --> 00:19:01,719
+00:19:01,022 --> 00:19:02,489
 replaces that object.
 
 259
-00:19:01,719 --> 00:19:07,289
+00:19:02,489 --> 00:19:07,645
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 260
-00:19:09,518 --> 00:19:13,613
+00:19:09,818 --> 00:19:13,913
 Write and preview may be explicitly null, while read is present.
 
 261
-00:19:13,613 --> 00:19:18,384
+00:19:13,913 --> 00:19:18,684
 Null means the action is unavailable, not that the client should fabricate an address.
 
 262
-00:19:18,384 --> 00:19:22,500
+00:19:18,684 --> 00:19:22,800
 This is an authored teaching projection, not a new upstream schema.
 
 263
-00:19:24,947 --> 00:19:28,903
+00:19:25,247 --> 00:19:29,203
 The actions value must satisfy the node-actions rule just explained.
 
 264
-00:19:28,903 --> 00:19:34,792
+00:19:29,203 --> 00:19:35,092
 The wrapper does not add a new upload confirmation: the supplied permission is separate from
 the object
 
 265
-00:19:34,792 --> 00:19:36,560
+00:19:35,092 --> 00:19:36,860
 later arriving in storage.
 
 266
-00:19:36,560 --> 00:19:42,333
+00:19:36,860 --> 00:19:42,633
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 267
-00:19:44,424 --> 00:19:47,332
+00:19:44,724 --> 00:19:47,632
 Each successful item contains its action set.
 
 268
-00:19:47,332 --> 00:19:51,507
+00:19:47,632 --> 00:19:51,807
 Match its surrounding response-map key to the corresponding request index.
 
 269
-00:19:51,507 --> 00:19:55,333
+00:19:51,807 --> 00:19:55,633
 This is an authored teaching projection, not a new upstream schema.
 
 270
-00:19:57,506 --> 00:19:59,405
+00:19:57,806 --> 00:19:59,705
 An item error describes one input.
 
 271
-00:19:59,405 --> 00:20:03,445
+00:19:59,705 --> 00:20:03,745
 These strings illustrate the shape, not the valid error-code catalog.
 
 272
-00:20:03,445 --> 00:20:06,697
+00:20:03,745 --> 00:20:06,997
 A neighboring input can still have a valid result.
 
 273
-00:20:06,697 --> 00:20:12,067
+00:20:06,997 --> 00:20:12,367
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 274
-00:20:14,186 --> 00:20:17,179
+00:20:14,486 --> 00:20:17,479
 An item error gives a code and explanatory message.
 
 275
-00:20:17,179 --> 00:20:22,016
+00:20:17,479 --> 00:20:22,316
 It belongs to one request index rather than necessarily failing the whole batch.
 
 276
-00:20:22,016 --> 00:20:25,767
+00:20:22,316 --> 00:20:26,067
 This is an authored teaching projection, not a new upstream schema.
 
 277
-00:20:27,869 --> 00:20:31,056
+00:20:28,169 --> 00:20:31,356
 Input zero has a result and input one has an error.
 
 278
-00:20:31,056 --> 00:20:33,872
+00:20:31,356 --> 00:20:34,172
 The aliases mean complete values of those rules.
 
 279
-00:20:33,872 --> 00:20:35,791
+00:20:34,172 --> 00:20:36,091
 Either map can instead be null.
 
 280
-00:20:35,791 --> 00:20:40,986
+00:20:36,091 --> 00:20:41,286
 The schema does not itself prove cross-map consistency or durable publication.
 
 281
-00:20:40,986 --> 00:20:46,200
+00:20:41,286 --> 00:20:46,500
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 282
-00:20:48,345 --> 00:20:52,561
+00:20:48,645 --> 00:20:52,861
 Errors and results are separately nullable maps from original input indices.
 
 283
-00:20:52,561 --> 00:20:55,562
+00:20:52,861 --> 00:20:55,862
 A mixed response can contain successes and failures.
 
 284
-00:20:55,562 --> 00:20:59,428
+00:20:55,862 --> 00:20:59,728
 The Timeline prefix describes the state on which that answer is based.
 
 285
-00:20:59,428 --> 00:21:04,004
+00:20:59,728 --> 00:21:04,304
 This is an authored teaching projection, not a new upstream schema.
 
 286
-00:21:06,122 --> 00:21:11,630
+00:21:06,422 --> 00:21:11,930
 Here Viewpoint is decimal text, the digest is hexadecimal text, and blob is raw bytes.
 
 287
-00:21:11,630 --> 00:21:16,372
+00:21:11,930 --> 00:21:16,672
 This differs from the client details projection that uses a typed bigint and digest bytes.
 
 288
-00:21:16,372 --> 00:21:21,003
+00:21:16,672 --> 00:21:21,303
 The placeholders identify lengths and types, not literal upload strings.
 
 289
-00:21:21,003 --> 00:21:26,477
+00:21:21,303 --> 00:21:26,777
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 290
-00:21:28,843 --> 00:21:35,715
+00:21:29,143 --> 00:21:36,015
 This earlier stored marker projection has Viewpoint text, hexadecimal digest text, raw blob
 bytes, and
 
 291
-00:21:35,715 --> 00:21:36,586
+00:21:36,015 --> 00:21:36,886
 context.
 
 292
-00:21:36,586 --> 00:21:41,629
+00:21:36,886 --> 00:21:41,929
 Marker-to-node edges are introduced later, so this projection deliberately omits them.
 
 293
-00:21:41,629 --> 00:21:45,133
+00:21:41,929 --> 00:21:45,433
 This is an authored teaching projection, not a new upstream schema.
 
 294
-00:21:47,288 --> 00:21:53,139
+00:21:47,588 --> 00:21:53,439
 The route selects commitflow, and the query maps the normalized Flow name alpha to the full
 stored marker.
 
 295
-00:21:53,139 --> 00:21:59,988
+00:21:53,439 --> 00:22:00,288
 The aliases stand for the genuine fixed symbol, host, route, and marker values shown in the
 schema, not
 
 296
-00:21:59,988 --> 00:22:02,029
+00:22:00,288 --> 00:22:02,329
 arbitrary replacement strings.
 
 297
-00:22:02,029 --> 00:22:07,595
+00:22:02,329 --> 00:22:07,895
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 298
-00:22:09,746 --> 00:22:15,045
+00:22:10,046 --> 00:22:15,345
 This earlier command wraps the projected marker map without introducing later graph edges.
 
 299
-00:22:15,045 --> 00:22:18,623
+00:22:15,345 --> 00:22:18,923
 The fixed tuple prefix and path identify the command.
 
 300
-00:22:18,623 --> 00:22:22,300
+00:22:18,923 --> 00:22:22,600
 This is an authored teaching projection, not a new upstream schema.
 
 301
-00:22:24,363 --> 00:22:28,688
+00:22:24,663 --> 00:22:28,988
 This historical milestone stores one database image as its raw message.
 
 302
-00:22:28,688 --> 00:22:30,931
+00:22:28,988 --> 00:22:31,231
 It is not the later paired-root map.
 
 303
-00:22:30,931 --> 00:22:34,127
+00:22:31,231 --> 00:22:34,427
 Keep the tutorial boundary while comparing the two formats.
 
 304
-00:22:34,127 --> 00:22:39,433
+00:22:34,427 --> 00:22:39,733
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 305
-00:22:41,594 --> 00:22:45,432
+00:22:41,894 --> 00:22:45,732
 The earlier backup stores a raw database image as bytes.
 
 306
-00:22:45,432 --> 00:22:50,922
+00:22:45,732 --> 00:22:51,222
 It predates the paired default-and-kernel root object, so do not reinterpret it as that
 later map.
 
 307
-00:22:50,922 --> 00:22:54,567
+00:22:51,222 --> 00:22:54,867
 This is an authored teaching projection, not a new upstream schema.
 
 308
-00:22:56,699 --> 00:23:02,797
+00:22:56,999 --> 00:23:03,097
 This is a compact field-value illustration; the schema uses the complete metadata header
 names.
 
 309
-00:23:02,797 --> 00:23:05,073
+00:23:03,097 --> 00:23:05,373
 Milestone and coordinate are decimal text.
 
 310
-00:23:05,073 --> 00:23:09,453
+00:23:05,373 --> 00:23:09,753
 Checksums and digests use their specified hexadecimal text lengths.
 
 311
-00:23:09,453 --> 00:23:12,897
+00:23:09,753 --> 00:23:13,197
 Relations among them require verification beyond shape.
 
 312
-00:23:12,897 --> 00:23:18,057
+00:23:13,197 --> 00:23:18,357
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 313
-00:23:20,130 --> 00:23:26,669
+00:23:20,430 --> 00:23:26,969
 These application metadata headers identify the Milestone, coordinate, cumulative checksum,
 event digest,
 
 314
-00:23:26,669 --> 00:23:28,806
+00:23:26,969 --> 00:23:29,106
 image digest, and Turso version.
 
 315
-00:23:28,806 --> 00:23:32,027
+00:23:29,106 --> 00:23:32,327
 Provider transport headers are outside this projection.
 
 316
-00:23:32,027 --> 00:23:35,967
+00:23:32,327 --> 00:23:36,267
 This is an authored teaching projection, not a new upstream schema.
 
 317
-00:23:38,148 --> 00:23:42,051
+00:23:38,448 --> 00:23:42,351
 The upstream value eight is decimal text naming the committing event.
 
 318
-00:23:42,051 --> 00:23:44,717
+00:23:42,351 --> 00:23:45,017
 It is not the worker’s current progress position.
 
 319
-00:23:44,717 --> 00:23:50,347
+00:23:45,017 --> 00:23:50,647
 The schema models this application metadata separately from the sign envelope and provider
 headers.
 
 320
-00:23:50,347 --> 00:23:56,337
+00:23:50,647 --> 00:23:56,637
 Now read the genuine projection to see its exact field names, types, and required structure.
 
 321
-00:23:58,586 --> 00:24:03,908
+00:23:58,886 --> 00:24:04,208
 The upstream metadata value is decimal text linking promotion to its documented upstream
 position.
 
 322
-00:24:03,908 --> 00:24:07,160
+00:24:04,208 --> 00:24:07,460
 This is metadata on an object, not an extra stored node.
 
 323
-00:24:07,160 --> 00:24:11,067
+00:24:07,460 --> 00:24:11,367
 This is an authored teaching projection, not a new upstream schema.
 
 324
-00:24:13,657 --> 00:24:19,425
+00:24:13,957 --> 00:24:19,725
 The coverage index links each schema occurrence and variant to its slides, including the
 authored teaching
 
 325
-00:24:19,425 --> 00:24:20,287
+00:24:19,725 --> 00:24:20,587
 projections.
 
 326
-00:24:20,287 --> 00:24:26,701
+00:24:20,587 --> 00:24:27,001
 Use the complete upstream rules for stored messages and keep validator rewrites local to
 their adapters.
 
 327
-00:24:26,701 --> 00:24:33,889
+00:24:27,001 --> 00:24:34,189
 Then review the semantic checks: digest identity, canonical keys, ordered ends, event
 boundaries, database
 
 328
-00:24:33,889 --> 00:24:36,326
+00:24:34,189 --> 00:24:36,626
 consistency, and durable publication.
 
 329
-00:24:36,326 --> 00:24:39,360
+00:24:36,626 --> 00:24:39,660
 A schema alone does not establish those relationships.

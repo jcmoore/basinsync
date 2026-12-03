@@ -3,6 +3,7 @@
 [build_index]: <scripts/build_index.py>
 [build_video]: <scripts/build_video.py>
 [check_coverage]: <scripts/check_coverage.py>
+[check_slide_audio]: <scripts/check_slide_audio.py>
 [coverage-checks]: <coverage-checks.json>
 [media-checks]: <media-checks.json>
 [zonos3]: <../../../skills/narrated-explainer-videos/references/zonos3.md>
@@ -11,7 +12,7 @@
 
 The *video engine*[~][build_video] uses local Zonos3 Mini with the bundled Savannah
 voice, FuseAlign word timings, browser-captured frames, and FFmpeg with H.264/AAC,
-libass, and measured audio normalization. The *pinned profile and setup*[~][zonos3]
+libass, per-passage loudness mastering, and decoded-slide audio checks. The *pinned profile and setup*[~][zonos3]
 include runtime, model, cache, and alignment commands. No service or installed
 personal skill is needed to reuse these project-local sources. The recordings
 disclose synthetic narration.
@@ -20,7 +21,7 @@ Generate and align complete slide passages using that profile. From
 `docs/review/formal-methods`, prepare one lesson in an ignored working folder:
 
 ```sh
-EXPLAINER_SPEECH_CACHE=<speech-cache> <runtime-python> production/scripts/build_video.py prepare --spec cddl/video/narration.json --work <work>
+EXPLAINER_FFMPEG=<ffmpeg-path> EXPLAINER_LEVELLED_CACHE=<mastered-cache> EXPLAINER_SPEECH_CACHE=<speech-cache> <runtime-python> production/scripts/build_video.py prepare --spec cddl/video/narration.json --work <work>
 ```
 
 Load `<work>/capture.html` in a permitted browser recorder at 1920×1080. For each
@@ -44,11 +45,16 @@ bundle. Sources, captions, transcripts, players, and MP4s stay inside it.
 Preparation maps aligned speech to captions in a reserved top lane. VTT cues also
 request top positioning. Assembly uses sparse motion samples followed by a held
 scene, draws captions at the selected output frame rate, and preserves chapters.
-Two-pass normalization starts from uncompressed speech. The encoder measures the
-final AAC track and can add headroom from that original source while copying the
-video stream. Check every scene's layout and source image,
+Each passage is mastered to −16 LUFS before joining, with speech-window and
+ending-drift checks that preserve pauses. Overly weak takes are replaced.
+Assembly preserves those gains; a second dynamic whole-track pass can undo
+their consistency. The encoder measures the final AAC track and can add a peak
+guard from the uncompressed source while copying the video stream. Check every scene's layout and source image,
 full-file decoding, cue timing, chapters, actual browser playback, and local links
-before delivering a changed video.
+before delivering a changed video. The *slide audio checker*[~][check_slide_audio]
+measures each decoded AAC passage, including its final sentence; keep the
+per-video `audio-levels.json` report with the recording. A whole-track average
+cannot establish consistent volume within or across slides.
 
 The *recorded media checks*[~][media-checks] report scene/image agreement, complete
 decoding, caption timing, chapters, encoded audio, visible number checks, browser

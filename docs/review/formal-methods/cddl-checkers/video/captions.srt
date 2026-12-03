@@ -21,112 +21,112 @@ A shape check describes decoded values; it does not replace the real request or 
 format.
 
 6
-00:00:22,691 --> 00:00:24,890
+00:00:22,606 --> 00:00:24,638
 A saved message needs an agreed shape.
 
 7
-00:00:24,890 --> 00:00:27,952
+00:00:24,638 --> 00:00:27,575
 A schema states which fields and value types are allowed.
 
 8
-00:00:27,952 --> 00:00:31,904
+00:00:27,575 --> 00:00:31,306
 CDDL is the notation used for that agreement here.
 
 9
-00:00:31,904 --> 00:00:37,080
+00:00:31,306 --> 00:00:36,254
 In this small teaching shape, t string means text, so label may contain DATA.
 
 10
-00:00:37,080 --> 00:00:42,200
+00:00:36,254 --> 00:00:41,592
 The rule describes a value after decoding; it is not another message for the client to
 upload.
 
 11
-00:00:44,292 --> 00:00:47,691
+00:00:43,992 --> 00:00:47,391
 Encoding turns values into bytes according to a format.
 
 12
-00:00:47,691 --> 00:00:50,520
+00:00:47,391 --> 00:00:50,221
 Decoding reads those bytes back into values.
 
 13
-00:00:50,520 --> 00:00:53,466
+00:00:50,221 --> 00:00:53,166
 The schema checks the resulting fields and types.
 
 14
-00:00:53,466 --> 00:00:57,653
+00:00:53,166 --> 00:00:57,353
 It does not replace the actual stored format with its own notation.
 
 15
-00:00:57,653 --> 00:01:03,600
+00:00:57,353 --> 00:01:03,300
 A readable teaching map on screen is therefore not an instruction to upload that map as new
 wire text.
 
 16
-00:01:05,857 --> 00:01:07,463
+00:01:05,570 --> 00:01:07,252
 Read the field from left to right.
 
 17
-00:01:07,463 --> 00:01:08,949
+00:01:07,252 --> 00:01:08,811
 Label is its name.
 
 18
-00:01:08,949 --> 00:01:11,636
+00:01:08,811 --> 00:01:11,582
 The colon says what kind of value may appear there.
 
 19
-00:01:11,636 --> 00:01:15,730
+00:01:11,582 --> 00:01:15,498
 T string means text, so the example value DATA is allowed.
 
 20
-00:01:15,730 --> 00:01:18,464
+00:01:15,498 --> 00:01:18,204
 Braces enclose the map of named fields.
 
 21
-00:01:18,464 --> 00:01:21,700
+00:01:18,204 --> 00:01:21,200
 The schema name note lets another rule refer to this shape.
 
 22
-00:01:23,749 --> 00:01:25,365
+00:01:23,306 --> 00:01:25,138
 A byte string holds bytes.
 
 23
-00:01:25,365 --> 00:01:28,699
+00:01:25,138 --> 00:01:28,169
 The four values shown spell DATA in this example.
 
 24
-00:01:28,699 --> 00:01:34,577
+00:01:28,169 --> 00:01:34,567
 Text containing those hexadecimal pairs is different: it contains printable characters
 describing the bytes.
 
 25
-00:01:34,577 --> 00:01:38,556
+00:01:34,567 --> 00:01:38,175
 The schema uses b string when it requires the bytes themselves.
 
 26
-00:01:38,556 --> 00:01:42,469
+00:01:38,175 --> 00:01:42,543
 A JSON transport may need a typed spelling to preserve this distinction.
 
 27
-00:01:45,013 --> 00:01:50,382
+00:01:44,806 --> 00:01:50,347
 The checker needs to distinguish an arbitrary-size positive integer from an ordinary byte
 string.
 
 28
-00:01:50,382 --> 00:01:53,889
+00:01:50,347 --> 00:01:53,953
 Tag two gives those magnitude bytes their integer meaning.
 
 29
-00:01:53,889 --> 00:01:57,694
+00:01:53,953 --> 00:01:57,588
 The example magnitude zero one represents positive one.
 
 30
-00:01:57,694 --> 00:02:03,983
+00:01:57,588 --> 00:02:04,017
 A tag is part of the checker’s decoded value model here; it does not mean adding this
 notation to an HTTP
 
 31
-00:02:03,983 --> 00:02:04,560
+00:02:04,017 --> 00:02:04,732
 request.
 
 32
@@ -151,483 +151,483 @@ The canonical payload spelling is an additional obligation beyond a generic byte
 type.
 
 37
-00:02:29,348 --> 00:02:31,384
+00:02:29,353 --> 00:02:31,527
 A symbol is a named typed value.
 
 38
-00:02:31,384 --> 00:02:37,585
+00:02:31,527 --> 00:02:37,886
 The checker maps a well-known symbol to tag sixty thousand, and a global symbol to sixty
 thousand one.
 
 39
-00:02:37,585 --> 00:02:40,537
+00:02:37,886 --> 00:02:40,474
 The name remains text inside that annotation.
 
 40
-00:02:40,537 --> 00:02:46,326
+00:02:40,474 --> 00:02:46,004
 These are checker representations of the decoded value, not extra characters to put into the
 stored object
 
 41
-00:02:46,326 --> 00:02:47,889
+00:02:46,004 --> 00:02:47,751
 or an HTTP request.
 
 42
-00:02:50,195 --> 00:02:56,051
+00:02:49,995 --> 00:02:55,851
 The r five adapter uses private tags sixty-two and sixty-three for the two bigint kinds.
 
 43
-00:02:56,051 --> 00:02:59,233
+00:02:55,851 --> 00:02:59,032
 It changes the schema and converted value consistently.
 
 44
-00:02:59,233 --> 00:03:05,018
+00:02:59,032 --> 00:03:04,818
 A schema using sixty-two cannot validate a value still tagged two as that same private form.
 
 45
-00:03:05,018 --> 00:03:09,738
+00:03:04,818 --> 00:03:09,538
 This is a validator-compatibility choice, not a change to basinsync’s stored wire bytes.
 
 46
-00:03:11,969 --> 00:03:17,043
+00:03:11,769 --> 00:03:16,843
 This conversion maps the decoded FlexBuffers value into the validator’s representation.
 
 47
-00:03:17,043 --> 00:03:23,351
+00:03:16,843 --> 00:03:23,151
 Positive and negative bigint extensions become the private r5 tags sixty-two and sixty-
 three.
 
 48
-00:03:23,351 --> 00:03:27,633
+00:03:23,151 --> 00:03:27,433
 Symbol extensions keep their separate well-known or global symbol tags.
 
 49
-00:03:27,633 --> 00:03:30,754
+00:03:27,433 --> 00:03:30,554
 The map case recursively converts its entries.
 
 50
-00:03:30,754 --> 00:03:36,325
+00:03:30,554 --> 00:03:36,125
 This is the data side of the adapter; the next source page shows the corresponding schema
 rewrites.
 
 51
-00:03:38,464 --> 00:03:42,312
+00:03:38,264 --> 00:03:42,112
 This small closed map requires the label field and allows no others.
 
 52
-00:03:42,312 --> 00:03:44,096
+00:03:42,112 --> 00:03:43,896
 The first value passes.
 
 53
-00:03:44,096 --> 00:03:47,086
+00:03:43,896 --> 00:03:46,886
 The empty map fails because label is missing.
 
 54
-00:03:47,086 --> 00:03:50,515
+00:03:46,886 --> 00:03:50,315
 Adding an unnamed extra field also fails.
 
 55
-00:03:50,515 --> 00:03:56,067
+00:03:50,315 --> 00:03:55,867
 This prevents a decoder from silently accepting a message shape that the agreed contract
 does not describe.
 
 56
-00:03:58,197 --> 00:04:02,005
+00:03:57,997 --> 00:04:01,804
 Null is a value that explicitly says no value is available.
 
 57
-00:04:02,005 --> 00:04:04,351
+00:04:01,804 --> 00:04:04,151
 Here parent is still a required field.
 
 58
-00:04:04,351 --> 00:04:07,703
+00:04:04,151 --> 00:04:07,503
 A map with parent null contains that field and passes.
 
 59
-00:04:07,703 --> 00:04:10,047
+00:04:07,503 --> 00:04:09,847
 An empty map omits it and fails.
 
 60
-00:04:10,047 --> 00:04:14,167
+00:04:09,847 --> 00:04:13,967
 This differs from a question mark, which permits the key itself to be absent.
 
 61
-00:04:16,323 --> 00:04:17,874
+00:04:16,123 --> 00:04:17,674
 The slash makes a choice.
 
 62
-00:04:17,874 --> 00:04:19,660
+00:04:17,674 --> 00:04:19,460
 Parent can be text or null.
 
 63
-00:04:19,660 --> 00:04:24,923
+00:04:19,460 --> 00:04:24,722
 The examples with a digest label and with null both pass; the integer seven does not.
 
 64
-00:04:24,923 --> 00:04:26,752
+00:04:24,722 --> 00:04:26,553
 The field is still required.
 
 65
-00:04:26,752 --> 00:04:31,333
+00:04:26,553 --> 00:04:31,133
 A type choice does not make it optional and does not permit arbitrary other values.
 
 66
-00:04:33,414 --> 00:04:35,582
+00:04:33,214 --> 00:04:35,382
 An array can have fixed positions.
 
 67
-00:04:35,582 --> 00:04:39,545
+00:04:35,382 --> 00:04:39,345
 This teaching command has a text route first and a byte body second.
 
 68
-00:04:39,545 --> 00:04:42,957
+00:04:39,345 --> 00:04:42,757
 Swapping the items changes their roles and fails the rule.
 
 69
-00:04:42,957 --> 00:04:45,226
+00:04:42,757 --> 00:04:45,026
 Omitting the body also fails.
 
 70
-00:04:45,226 --> 00:04:50,911
+00:04:45,026 --> 00:04:50,711
 Read the actual command tuple in order; the notation does not label its values with map
 field names.
 
 71
-00:04:53,073 --> 00:04:56,079
+00:04:52,873 --> 00:04:55,879
 A generic rule is a reusable shape with parameters.
 
 72
-00:04:56,079 --> 00:04:59,629
+00:04:55,879 --> 00:04:59,429
 This teaching pair accepts a left shape and a right shape.
 
 73
-00:04:59,629 --> 00:05:04,894
+00:04:59,429 --> 00:05:04,695
 Supplying text and bytes produces an ordered array with text first and bytes second.
 
 74
-00:05:04,894 --> 00:05:09,151
+00:05:04,695 --> 00:05:08,951
 Substitution does not send a request or execute a server operation.
 
 75
-00:05:09,151 --> 00:05:12,752
+00:05:08,951 --> 00:05:12,552
 The actual command rule supplies its own route and payload shapes.
 
 76
-00:05:15,253 --> 00:05:18,796
+00:05:15,053 --> 00:05:18,596
 The schema normally defines species through a named parameter.
 
 77
-00:05:18,796 --> 00:05:22,245
+00:05:18,596 --> 00:05:22,045
 This validator cannot resolve that parameter inside the tag.
 
 78
-00:05:22,245 --> 00:05:28,115
+00:05:22,045 --> 00:05:27,915
 The adapter replaces the instance with the concrete tag sixty thousand containing species.
 
 79
-00:05:28,115 --> 00:05:34,341
+00:05:27,915 --> 00:05:34,141
 The intended shape is the same; the rewrite avoids a library limitation rather than changing
 the value to
 
 80
-00:05:34,341 --> 00:05:35,123
+00:05:34,141 --> 00:05:34,923
 plain text.
 
 81
-00:05:37,495 --> 00:05:41,747
+00:05:37,295 --> 00:05:41,547
 The r five library misreads a parenthesized choice in this map value.
 
 82
-00:05:41,747 --> 00:05:45,630
+00:05:41,547 --> 00:05:45,430
 The adapter gives that choice a separate name, prefix or null.
 
 83
-00:05:45,630 --> 00:05:47,877
+00:05:45,430 --> 00:05:47,677
 Both alternatives remain present.
 
 84
-00:05:47,877 --> 00:05:53,962
+00:05:47,677 --> 00:05:53,762
 A command prefix and an explicit null for a margin run are still allowed, unlike narrowing
 the tested input
 
 85
-00:05:53,962 --> 00:05:55,067
+00:05:53,762 --> 00:05:54,867
 to prefixes only.
 
 86
-00:05:57,099 --> 00:06:01,041
+00:05:56,899 --> 00:06:00,841
 Here are the actual r5 schema adaptations together.
 
 87
-00:06:01,041 --> 00:06:05,725
+00:06:00,841 --> 00:06:05,525
 The first replacement agrees with the private bigint tags in the converted data.
 
 88
-00:06:05,725 --> 00:06:08,661
+00:06:05,525 --> 00:06:08,461
 The next makes the species instance concrete.
 
 89
-00:06:08,661 --> 00:06:13,449
+00:06:08,461 --> 00:06:13,249
 The final replacement names the prefix-or-null choice without removing null.
 
 90
-00:06:13,449 --> 00:06:19,043
+00:06:13,249 --> 00:06:18,844
 These are the three compatibility changes we just examined separately, followed by
 construction of the
 
 91
-00:06:19,043 --> 00:06:20,195
+00:06:18,844 --> 00:06:19,995
 selected root rule.
 
 92
-00:06:22,385 --> 00:06:27,934
+00:06:22,185 --> 00:06:27,734
 The r six adapter makes a similar compatibility choice using private tags sixty-five
 thousand two and
 
 93
-00:06:27,934 --> 00:06:29,627
+00:06:27,734 --> 00:06:29,427
 sixty-five thousand three.
 
 94
-00:06:29,627 --> 00:06:33,712
+00:06:29,427 --> 00:06:33,512
 Schema rewrites and converted values must agree on those numbers.
 
 95
-00:06:33,712 --> 00:06:40,466
+00:06:33,512 --> 00:06:40,266
 Do not carry r five’s private tag pair into r six or interpret either pair as new stored
 protocol bytes.
 
 96
-00:06:42,669 --> 00:06:46,323
+00:06:42,469 --> 00:06:46,123
 The r six generated feeds contain no inner margin runs.
 
 97
-00:06:46,323 --> 00:06:53,097
+00:06:46,123 --> 00:06:52,897
 Its adapter therefore replaces command prefix or null with command prefix alone to work
 around the parser.
 
 98
-00:06:53,097 --> 00:06:56,529
+00:06:52,897 --> 00:06:56,329
 That excludes valid null cases from this particular test.
 
 99
-00:06:56,529 --> 00:07:02,589
+00:06:56,329 --> 00:07:02,389
 It must be reviewed as a narrower tested subset, not complete validation of every permitted
 range manifest.
 
 100
-00:07:04,794 --> 00:07:07,163
+00:07:04,594 --> 00:07:06,963
 Read the r6 schema replacements.
 
 101
-00:07:07,163 --> 00:07:13,317
+00:07:06,963 --> 00:07:13,117
 Bigints use the r6 private tag pair, and species is inlined as a concrete tagged value.
 
 102
-00:07:13,317 --> 00:07:18,461
+00:07:13,117 --> 00:07:18,261
 The last replacement drops the null alternative for the generated feeds used by this test.
 
 103
-00:07:18,461 --> 00:07:24,420
+00:07:18,261 --> 00:07:24,220
 That narrows coverage as the preceding example showed; it does not alter the upstream range-
 manifest
 
 104
-00:07:24,420 --> 00:07:25,061
+00:07:24,220 --> 00:07:24,861
 contract.
 
 105
-00:07:27,294 --> 00:07:29,789
+00:07:27,094 --> 00:07:29,589
 This is the matching r6 data conversion.
 
 106
-00:07:29,789 --> 00:07:34,460
+00:07:29,589 --> 00:07:34,260
 A negative bigint uses tag sixty-five thousand three and the complement magnitude.
 
 107
-00:07:34,460 --> 00:07:37,734
+00:07:34,260 --> 00:07:37,534
 A nonnegative bigint uses sixty-five thousand two.
 
 108
-00:07:37,734 --> 00:07:41,484
+00:07:37,534 --> 00:07:41,284
 The two symbol alternatives retain their separate tags and names.
 
 109
-00:07:41,484 --> 00:07:45,963
+00:07:41,284 --> 00:07:45,763
 These choices must match the adapted schema on the previous source page.
 
 110
-00:07:48,394 --> 00:07:51,439
+00:07:48,194 --> 00:07:51,239
 Uint permits ordinary nonnegative integer values.
 
 111
-00:07:51,439 --> 00:07:53,895
+00:07:51,239 --> 00:07:53,695
 Zero is allowed and four is allowed.
 
 112
-00:07:53,895 --> 00:07:55,538
+00:07:53,695 --> 00:07:55,338
 Negative one is not.
 
 113
-00:07:55,538 --> 00:08:01,251
+00:07:55,338 --> 00:08:01,051
 This type rule says nothing by itself about an upper protocol limit or whether a count
 agrees with a message
 
 114
-00:08:01,251 --> 00:08:01,746
+00:08:01,051 --> 00:08:01,546
 length.
 
 115
-00:08:01,746 --> 00:08:07,833
+00:08:01,546 --> 00:08:07,633
 Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
 
 116
-00:08:09,922 --> 00:08:12,945
+00:08:09,722 --> 00:08:12,745
 A bulk manifest needs at least one end offset.
 
 117
-00:08:12,945 --> 00:08:15,017
+00:08:12,745 --> 00:08:14,817
 Plus permits one or more entries.
 
 118
-00:08:15,017 --> 00:08:19,024
+00:08:14,817 --> 00:08:18,824
 The array containing twenty-four passes, while the empty array fails.
 
 119
-00:08:19,024 --> 00:08:21,813
+00:08:18,824 --> 00:08:21,613
 The values must still have the declared type.
 
 120
-00:08:21,813 --> 00:08:27,337
+00:08:21,613 --> 00:08:27,137
 Strictly increasing offsets and agreement with actual event boundaries are separate semantic
 requirements.
 
 121
-00:08:29,797 --> 00:08:35,582
+00:08:29,597 --> 00:08:35,382
 Square brackets around a single byte-string type mean an array containing exactly one byte
 string.
 
 122
-00:08:35,582 --> 00:08:37,518
+00:08:35,382 --> 00:08:37,318
 It is not an arbitrary list.
 
 123
-00:08:37,518 --> 00:08:41,301
+00:08:37,318 --> 00:08:41,101
 No frame fails; one frame passes; two frames fail.
 
 124
-00:08:41,301 --> 00:08:46,978
+00:08:41,101 --> 00:08:46,778
 This exact count matters for Turso’s logical frame schema and for the checker workaround
 that must enforce
 
 125
-00:08:46,978 --> 00:08:47,751
+00:08:46,778 --> 00:08:47,551
 the same count.
 
 126
-00:08:49,969 --> 00:08:53,978
+00:08:49,977 --> 00:08:54,537
 The PR’s library cannot handle the exact one-frame rule directly.
 
 127
-00:08:53,978 --> 00:08:59,552
+00:08:54,537 --> 00:09:00,677
 It first checks one or more frames through the schema, then explicitly requires the count to
 equal one.
 
 128
-00:08:59,552 --> 00:09:01,201
+00:09:00,677 --> 00:09:02,563
 One frame passes both.
 
 129
-00:09:01,201 --> 00:09:05,295
+00:09:02,563 --> 00:09:06,289
 Two frames pass the substitute schema but fail the count check.
 
 130
-00:09:05,295 --> 00:09:08,300
+00:09:06,289 --> 00:09:09,167
 Neither piece alone supplies the intended validation.
 
 131
-00:09:10,457 --> 00:09:16,596
+00:09:11,300 --> 00:09:17,599
 The PR checker finds the exact one-frame spelling and substitutes the one-or-more spelling
 for the library.
 
 132
-00:09:16,596 --> 00:09:23,102
+00:09:17,599 --> 00:09:23,727
 The ensure call first checks that the expected source rule was actually present, so a
 changed upstream rule
 
 133
-00:09:23,102 --> 00:09:25,174
+00:09:23,727 --> 00:09:25,569
 is not silently ignored.
 
 134
-00:09:25,174 --> 00:09:28,091
+00:09:25,569 --> 00:09:28,514
 This source page supplies the broader shape check.
 
 135
-00:09:28,091 --> 00:09:31,222
+00:09:28,514 --> 00:09:31,747
 The next page supplies the required exact-count check.
 
 136
-00:09:33,497 --> 00:09:36,891
+00:09:34,297 --> 00:09:37,691
 This explicit check requires the frame count to equal one.
 
 137
-00:09:36,891 --> 00:09:40,614
+00:09:37,691 --> 00:09:41,414
 If two frames passed the substitute schema, they fail here.
 
 138
-00:09:40,614 --> 00:09:44,414
+00:09:41,414 --> 00:09:45,215
 The error message reports the database name and observed count.
 
 139
-00:09:44,414 --> 00:09:50,309
+00:09:45,215 --> 00:09:51,109
 Read this check together with the library-schema substitution: their combination preserves
 the genuine
 
 140
-00:09:50,309 --> 00:09:51,949
+00:09:51,109 --> 00:09:52,749
 exact-one-frame contract.
 
 141
-00:09:54,297 --> 00:10:00,680
+00:09:55,097 --> 00:10:01,592
 The PR conversion uses the documented bigint tags two and three rather than either
 cleanroom’s private pair.
 
 142
-00:10:00,680 --> 00:10:04,872
+00:10:01,592 --> 00:10:05,760
 It selects the tag from the integer sign and preserves magnitude bytes.
 
 143
-00:10:04,872 --> 00:10:09,388
+00:10:05,760 --> 00:10:10,210
 Well-known and global symbols use sixty thousand and sixty thousand one.
 
 144
-00:10:09,388 --> 00:10:14,333
+00:10:10,210 --> 00:10:15,265
 These are converted checker values, not a re-encoding of the object’s wire format.
 
 145
-00:10:16,457 --> 00:10:22,226
+00:10:17,557 --> 00:10:23,326
 The coverage index links each schema occurrence and variant to its slides, including the
 authored teaching
 
 146
-00:10:22,226 --> 00:10:23,087
+00:10:23,326 --> 00:10:24,187
 projections.
 
 147
-00:10:23,087 --> 00:10:29,501
+00:10:24,187 --> 00:10:30,601
 Use the complete upstream rules for stored messages and keep validator rewrites local to
 their adapters.
 
 148
-00:10:29,501 --> 00:10:36,689
+00:10:30,601 --> 00:10:37,789
 Then review the semantic checks: digest identity, canonical keys, ordered ends, event
 boundaries, database
 
 149
-00:10:36,689 --> 00:10:39,126
+00:10:37,789 --> 00:10:40,226
 consistency, and durable publication.
 
 150
-00:10:39,126 --> 00:10:42,160
+00:10:40,226 --> 00:10:43,260
 A schema alone does not establish those relationships.

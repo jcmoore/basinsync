@@ -39,6 +39,10 @@ several independent mechanisms in one scene just to match a dense source paragra
 Give each new independent term its own visible example; introduce notation where
 it is first needed instead of front-loading a glossary over an unchanged visual.
 Remove unused notation. Work from the small example to the genuine definition.
+Audit the complete sequence after expanding dense prose: remove legacy recap
+slides that now repeat the new teaching slides. Preserve a concept's first
+definition and useful running examples; do not delete needed vocabulary just to
+reduce the slide count. Keep an old-to-new slide map when revising numbered media.
 
 Build from pieces, through one successful operation, to the failure and recovery
 cases. Put byte formats and exceptional compatibility checks after the basic
@@ -56,7 +60,8 @@ to advance to the next step.
 
 Keep actual requests visible: sender, receiver, method, target key, relevant
 headers, and outcome. Distinguish sending a PUT from confirming its response.
-Show LIST as the actual request used by the storage API. Explain storage-side COPY
+Show a listing’s actual wire request: S3 LIST uses GET with listing query
+parameters. Explain storage-side COPY
 as a destination PUT with source headers, and keep source and destination clear.
 Do not invent an object or namespace for a local database, task row, metric, or
 relationship. Observe generation/revision identity, ordering, and retry rules.
@@ -97,12 +102,19 @@ local engine. Its *scene format*[~][scenes] is deliberately small.
 Author the narration; do not substitute raw source paragraphs or dense slide
 labels for spoken explanations.
 
-For this basinsync series, use the approved *local Zonos3 Mini profile*[~][zonos3]
+Prefer Zonos3 Mini for new explainers when it is available and the user has not
+selected another provider. For this basinsync series, use the approved *local Zonos3 Mini profile*[~][zonos3]
 with the bundled Savannah voice. Synthesize each complete slide passage, then
 align its words for captions. The user found this dramatically clearer than the
 earlier macOS voice. Splitting synthesis at caption boundaries breaks the flow
 of speech; caption length is a display constraint, not an audio-generation unit.
 Preserve a different voice or provider when the user selects one for another task.
+Treat visual capitalization separately from pronunciation. Ordinary labels such
+as `DATA`, `APPLE`, and `BERRY`, and HTTP method names such as `GET`, should sound
+like words; genuine acronyms may need spelled letters. Audit identifiers instead
+of assuming every all-caps spelling is an acronym. Keep captions and genuine code
+unchanged. Use “Envy Buff” for `EnvBuf`; name it once rather than narrating the
+name and then repeating its pronunciation.
 
 Deliver the MP4, local player, transcript, caption files, and editable scene
 source inside the requested project. Put caches and recording frames in an
@@ -123,6 +135,11 @@ the encoded states match their intended source states and that chapter times are
 ordered. Decode the complete final file, check browser playback, and measure audio
 levels. Inspect representative encoded opening, request/response, dense-format,
 and closing frames. Do not claim a listening pass that was not performed.
+Measure loudness for each slide and within its speech, including the last
+sentence. A whole-video LUFS number can hide both a quiet slide and a fading
+ending. Level speech passages to a common target, retain pauses and natural
+intonation, and validate the final encoded slides across the collection. Replace
+an excessively weak take rather than amplifying quantization noise indefinitely.
 
 Review the first-use vocabulary and prerequisite boundary again, especially in
 the first couple of minutes. Check that a viewer can point to the concrete example

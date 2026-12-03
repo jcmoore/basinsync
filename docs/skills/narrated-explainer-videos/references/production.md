@@ -1,3 +1,6 @@
+[dynaudnorm]: <https://ffmpeg.org/ffmpeg-filters.html#dynaudnorm>
+[meter]: <https://github.com/csteinmetz1/pyloudnorm>
+
 # Local production path
 
 The basinsync series uses the approved Zonos3 Mini profile in `zonos3.md`: local
@@ -56,12 +59,29 @@ against its source screenshot, excluding the subtitle area. Confirm that caption
 images change during a held slide. A useful audio target is around −16 LUFS with
 true peak below −1 dBTP; inspect the encoded audio rather than assuming the filter
 settings guarantee the result. AAC encoding can overshoot a normalization ceiling;
-the Zonos3 encoder measures the complete uncompressed narration and uses two-pass
-loudness normalization with peak headroom. The legacy path uses its older limiter.
-If the encoded measurement
+prepared Zonos3 passages already have loudness and peak headroom. Preserve that
+mastering during assembly: another whole-film dynamic normalization pass can
+reintroduce volume drift and fading, even when requested as a linear pass.
+For AAC overshoot, try a higher bitrate from the original WAV before lowering
+otherwise stable passage levels. If the encoded measurement
 fails, correct the audio and verify that final encoded track again. Check the actual local player's video decoder and
 seek behavior. These checks are production verification, not benchmarks of the
 software described by the tutorial.
+
+Whole-file normalization is insufficient for a slideshow. `level_speech.py`
+masters each raw passage to −16 LUFS (±0.5 LU), checks three-second speech
+windows for drift and fading endings, and retains immutable raw synthesis in a
+separate cache. Install `pyloudnorm==0.2.0`; set `EXPLAINER_FFMPEG` when FFmpeg
+is not on PATH. The bounded local gain pass uses alternative boundary handling
+so the *bounded gain filter*[~][dynaudnorm] does not add a fade at a clip boundary.
+The *BS.1770 loudness meter*[~][meter] records its installed version in the cache
+profile. Measure the encoded
+slides too; preserve pauses and reject an unrepairably weak take. Keep the
+per-slide report with the delivered media, not only a whole-video average.
+
+```sh
+<runtime-python> <skill>/scripts/check_slide_audio.py --plan <work>/timeline.json --cache <speech-cache> --ffmpeg <ffmpeg-path> --output <work>/encoded-slide-audio.json
+```
 
 Captions use a reserved top lane above all slide content. The ASS track is
 aligned top-center; VTT cues request a top line position. Source-image checks

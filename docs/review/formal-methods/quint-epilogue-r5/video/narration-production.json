@@ -62,23 +62,23 @@
   "media": {
     "id": "quint-epilogue-r5",
     "scenes": 84,
-    "duration": 1781.8,
-    "frames": 17818,
+    "duration": 1778.0,
+    "frames": 17780,
     "chapters": 9,
     "min_scene_ssim": 0.998953,
     "audio": {
-      "input_i": "-16.90",
-      "input_tp": "-1.28",
-      "input_lra": "8.50",
-      "input_thresh": "-27.47",
-      "output_i": "-16.03",
+      "input_i": "-16.37",
+      "input_tp": "-1.51",
+      "input_lra": "4.90",
+      "input_thresh": "-26.91",
+      "output_i": "-16.02",
       "output_tp": "-1.50",
-      "output_lra": "7.70",
-      "output_thresh": "-26.52",
+      "output_lra": "4.80",
+      "output_thresh": "-26.56",
       "normalization_type": "dynamic",
-      "target_offset": "0.03"
+      "target_offset": "0.02"
     },
-    "bytes": 38403337
+    "bytes": 38139472
   },
   "slide_numbers_checked": 84,
   "captions": {
@@ -105,13 +105,13 @@
     "1e953118513da84681fa252871a1eb9ff94d754cfb188812b9dd43686722c8cf",
     "234862f89cca2fdf2944fb4e068ef9c13da46d31741e07163dffd1ff7cce632c",
     "ba8a30e307f756342fc8cd8fd6d764fcb780179c52613cf931a01a9a10da91f8",
-    "fe80d54b2562175b1951b0db198254b8e1d8e6aebfd31d8753e4f32ae19a3c25",
+    "19d42e01f943c1153805485bf3015697aa0147c96e828b10a2fc24e212a24a30",
     "421b935d11dead98a2246fd3abf773964ebe0c959095695225652683fd7c68c9",
     "a5a8a450736272620dbca865ef81e8beee1258699da3b154252ae0b4b7bccdd2",
     "d5496543ab6a931ed733ab6803be371c2756947df27a7247e9cf404ef4d219a2",
-    "111eee5cc13279ce42c8bf5479fb62f75d966ee25ae4c93aa377229320643641",
-    "028c86ecbca51fa4e45f37e775a52d5b423a7b5579563788d51b3330071026b5",
-    "028c86ecbca51fa4e45f37e775a52d5b423a7b5579563788d51b3330071026b5",
+    "521906053f3f374fe6144744d276b84f61f40d9947c6a72f3fcee96ddbf876fb",
+    "1d9f7d0225b9ef856fa56dd72331f5455409a5bebc180f5c33ccd63de1b100aa",
+    "1d9f7d0225b9ef856fa56dd72331f5455409a5bebc180f5c33ccd63de1b100aa",
     "45bd3d765a0ce82f18719bc230c2e18a95c8df432a5a6ebc5d12be53ee65de37",
     "f78dfeb56f9b9795c36d524c0678cf004c32629f4eb36a6b11a4e379b61f99ba",
     "23d7e38fc0d4884a3c183e595761740523606439b4dade2e48408d1794bf0ad2",
@@ -128,7 +128,7 @@
     "9e4b78abb0434da05f87f527a50699b9219e663bf0ac1c725a5afe8dcb0710e7",
     "b648c93e74333b9b2b98cc8bd4b944635d3c510d5f6851c3464e4463c761298f",
     "87763dd9559b77118d218951279729728c735dfe44e356f36d36b57402430575",
-    "9a809c0f2abd118ffdeb29e761f4c9aa0e4094d9014a9039343cb16ba65aefe6",
+    "d66a5fd30b351c0ba0a4d8432253537bd4f41a14e670b637de396b641c76fc62",
     "b576b88cc38b0ac2fc510d0642b7493cb39e4c3e1f2825be7855d3bc15c20d2d",
     "5ebd1db17229b21633807b1796dfbbe345fc9d87fed3adbaf08907be8fc3d296",
     "a1a1b5e2557a6e5bd0785b1b77c5b017dbd638adecac208a4f61d629f96f5ec4",
@@ -181,698 +181,793 @@
     "77aa05c3212fe17f4dc41cf0b1545e497ab8b40641d496a333fb8b37cfd9987e",
     "26f2694fa0726667bf3819f3d87af68d04fd15f9f5ec3f2a867f6d4d5e78c924",
     "0577d9a45b4686a465e9622eed992f137dc19ecc828a6d65f39380cc8e9f1311",
-    "73142f64d9f53c0a842760f1ad29aee3300002d7449294c7506c3946211beea4"
+    "16b4a4aa7dd32c773cc0e2311020dd2e6cb3a085d0acddaebed24438e333a96a"
   ],
   "alignment_reviews": [],
-  "video_sha256": "0f76ec5065eb33225409aced21b0d0c45adbf8fd58f5b64c3becaccc912f0580",
+  "video_sha256": "c78daaf7e16aeb155b8fe9eacc3c5c60874b75c2c10451c87b7a2763507a8703",
   "audio_normalization": {
-    "input": {
-      "input_i": "-22.07",
-      "input_tp": "-1.35",
-      "input_lra": "15.10",
-      "input_thresh": "-33.07",
-      "output_i": "-17.81",
-      "output_tp": "-2.00",
-      "output_lra": "9.70",
-      "output_thresh": "-28.44",
-      "normalization_type": "dynamic",
-      "target_offset": "1.81"
+    "mode": "Preserve per-passage mastering",
+    "profile": {
+      "version": 1,
+      "target_lufs": -16.0,
+      "ceiling_dbfs": -3.0,
+      "slide_tolerance_lu": 0.5,
+      "local_spread_lu": 3.0,
+      "max_tail_drop_lu": 2.0,
+      "window_seconds": 3.0,
+      "meter": "pyloudnorm 0.2.0 / BS.1770-4"
     },
-    "filter": "loudnorm=I=-16:TP=-2:LRA=11:measured_I=-22.07:measured_TP=-1.35:measured_LRA=15.10:measured_thresh=-33.07:offset=1.81:linear=true"
+    "filter": "anull"
   },
   "speech_clips": [
     {
       "key": "b2b470b39c2d228015a046a7e9e9156a87bccf430b752f1c23a31348ac8889db",
       "seed": 2998169779,
       "seconds": 16.4,
+      "synthesis_text": "Writer A saves x at position 0. Writer B then tries y at that same position. The first saved message must survive. We will follow that familiar Basin sync operation into this particular cleanroom edition, using a visible example for each new piece of notation.",
+      "mastering_sha256": "e4fe3df1527cedb4d193be8480fc0d70042e88e5ef59088a3a57f789921b7c35",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Writer A saves x at position 0. Writer B then tries y at that same position. The first saved message must survive. We will follow that familiar Basin sync operation into this particular cleanroom edition, using a visible example for each new piece of notation."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "af11f4d1d9c0cabe8e2eba3d572dd2acf254cf681945453dc0f6132c81d2aa98",
       "seed": 2937189585,
       "seconds": 18.933333333333334,
+      "synthesis_text": "A model is a smaller picture of an operation. Instead of every stored byte and every network packet, we name a few facts that matter to a particular question. Here a position and a short message stand in for an object key and its saved content. The genuine source will say exactly what this edition keeps.",
+      "mastering_sha256": "205ce6578298973475aa9d441fe9f8fbd68620bf1d50567fd9bb3fb9722319ba",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "A model is a smaller picture of an operation. Instead of every stored byte and every network packet, we name a few facts that matter to a particular question. Here a position and a short message stand in for an object key and its saved content. The genuine source will say exactly what this edition keeps."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "870e7f1eb2ff99e8faa25670a2b2cff896082639337c6ef4ab377ff172f78595",
       "seed": 2265874206,
       "seconds": 16.866666666666667,
+      "synthesis_text": "Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.",
+      "mastering_sha256": "7c1a334e43eacabf698ae1babd9b3bbc84e091a9ba86dc0caa6fd75ff5312334",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "26c9c4ddefd8841cc37252c4c419adb8bed31fdfc2e8b9870d15b312ccdbdca4",
       "seed": 650757341,
       "seconds": 16.533333333333335,
+      "synthesis_text": "Get reads an existing entry. In this table, get with zero in parentheses returns x. Get with one returns y. No entry changes. The dot joins the name of the table to the operation we apply to it. The surrounding real formula must ensure that the key being read exists.",
+      "mastering_sha256": "5682adb55c3eeec4051adcf75d194f2ec71e00792ef9041027b39f697c07a734",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Get reads an existing entry. In this table, get with zero in parentheses returns x. Get with one returns y. No entry changes. The dot joins the name of the table to the operation we apply to it. The surrounding real formula must ensure that the key being read exists."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "1e953118513da84681fa252871a1eb9ff94d754cfb188812b9dd43686722c8cf",
       "seed": 513093912,
       "seconds": 17.666666666666668,
+      "synthesis_text": "Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.",
+      "mastering_sha256": "5e2c6afccee938069953b1144bb2c9c9f4a6df01c2fd28c3f4d8a14264be778f",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "234862f89cca2fdf2944fb4e068ef9c13da46d31741e07163dffd1ff7cce632c",
       "seed": 591946488,
       "seconds": 16.6,
+      "synthesis_text": "Contains asks a yes-or-no question about a set. Zero is present, so the answer is true. Two is missing, so the answer is false. Those two possible answers are the Boolean type, written bool. The model can use this result to decide whether a position is already occupied.",
+      "mastering_sha256": "d304870d267a29d5c0675b38ef35879ab9f1b1296940cc0b6348cd7f60ef7374",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Contains asks a yes-or-no question about a set. Zero is present, so the answer is true. Two is missing, so the answer is false. Those two possible answers are the Boolean type, written bool. The model can use this result to decide whether a position is already occupied."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "ba8a30e307f756342fc8cd8fd6d764fcb780179c52613cf931a01a9a10da91f8",
       "seed": 3129618659,
       "seconds": 18.733333333333334,
+      "synthesis_text": "This is the r5 cleanroom edition. The complete pinned source follows, with examples before unfamiliar notation. Its own variables, permitted changes, and limits define the question being reviewed. Other editions keep separate walkthroughs because their assumptions and their definitions can differ.",
+      "mastering_sha256": "896eebb18d881e5e600de614b18fea6a89a4a21a5e72785868d17fa39262e75b",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This is the r5 cleanroom edition. The complete pinned source follows, with examples before unfamiliar notation. Its own variables, permitted changes, and limits define the question being reviewed. Other editions keep separate walkthroughs because their assumptions and their definitions can differ."
+      "caption_boundary_repairs": 0
     },
     {
-      "key": "fe80d54b2562175b1951b0db198254b8e1d8e6aebfd31d8753e4f32ae19a3c25",
-      "seed": 4269856075,
-      "seconds": 18.2,
+      "key": "19d42e01f943c1153805485bf3015697aa0147c96e828b10a2fc24e212a24a30",
+      "seed": 433335809,
+      "seconds": 18.333333333333332,
+      "synthesis_text": "Pure val gives a name to a fixed value. In this small example, actors contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.",
+      "mastering_sha256": "11636ed89fc3ab9c3ef94467eb73d28ca2f31fc4bb65207580731c61cb965235",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Pure val gives a name to a fixed value. In this small example, ACTORS contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "421b935d11dead98a2246fd3abf773964ebe0c959095695225652683fd7c68c9",
       "seed": 1109103453,
       "seconds": 21.066666666666666,
+      "synthesis_text": "A model often uses a small finite range. Zero dot to three includes both endpoints: zero, one, two, and three. A different expression named range uses an exclusive upper endpoint, so range zero comma four describes the same four integers. Read the actual endpoint expression rather than assuming every range uses the same convention.",
+      "mastering_sha256": "39b85631c8c58a03f64b5f9a5011a06592242900896e17d43fc8762654ebb439",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "A model often uses a small finite range. Zero dot to three includes both endpoints: zero, one, two, and three. A different expression named range uses an exclusive upper endpoint, so range zero comma four describes the same four integers. Read the actual endpoint expression rather than assuming every range uses the same convention."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "a5a8a450736272620dbca865ef81e8beee1258699da3b154252ae0b4b7bccdd2",
       "seed": 2779292752,
       "seconds": 18.333333333333332,
+      "synthesis_text": "A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.",
+      "mastering_sha256": "7bf12dddc1d9965c776a92d805086c44da0a9a7ba754649bb0fb91c27cff4ac7",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "d5496543ab6a931ed733ab6803be371c2756947df27a7247e9cf404ef4d219a2",
       "seed": 3578357059,
       "seconds": 16.0,
+      "synthesis_text": "A server has several facts that belong together. This teaching record gives it a next position and an up flag. The field name next identifies the integer one; up identifies true. A dot reads one field. Reading server dot next gives one, without changing the record.",
+      "mastering_sha256": "310d7eb5abdd6e6484e75f60719f1f0a199c2fa233e59432cdac1c71a36d5544",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "A server has several facts that belong together. This teaching record gives it a next position and an up flag. The field name next identifies the integer one; up identifies true. A dot reads one field. Reading server dot next gives one, without changing the record."
+      "caption_boundary_repairs": 0
     },
     {
-      "key": "111eee5cc13279ce42c8bf5479fb62f75d966ee25ae4c93aa377229320643641",
-      "seed": 287239772,
-      "seconds": 26.0,
+      "key": "521906053f3f374fe6144744d276b84f61f40d9947c6a72f3fcee96ddbf876fb",
+      "seed": 1377371653,
+      "seconds": 24.066666666666666,
+      "synthesis_text": "The declarations here introduce servers, contents, max position, positions, max margin, none. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises.",
+      "mastering_sha256": "964e24a8654aa398fa1986a179786418576c51e168087763df0a662fa4313293",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The declarations here introduce SERVERS, CONTENTS, MAX_POS, POSITIONS, MAX_MARGIN, NONE. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises."
+      "caption_boundary_repairs": 0
     },
     {
-      "key": "028c86ecbca51fa4e45f37e775a52d5b423a7b5579563788d51b3330071026b5",
-      "seed": 42764012,
-      "seconds": 33.13333333333333,
+      "key": "1d9f7d0225b9ef856fa56dd72331f5455409a5bebc180f5c33ccd63de1b100aa",
+      "seed": 496991490,
+      "seconds": 32.06666666666667,
+      "synthesis_text": "Continue the same source definition. The declarations here introduce servers, contents, max position, positions, max margin, none. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "4eb66ea6bcd365c2d7cab6962ed862cd8df2ac79203144de3ce2bc7849a43039",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Continue the same source definition. The declarations here introduce SERVERS, CONTENTS, MAX_POS, POSITIONS, MAX_MARGIN, NONE. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises. This is the continuation of the genuine source, not a simplified replacement."
+      "caption_boundary_repairs": 0
     },
     {
-      "key": "028c86ecbca51fa4e45f37e775a52d5b423a7b5579563788d51b3330071026b5",
-      "seed": 42764012,
-      "seconds": 33.13333333333333,
+      "key": "1d9f7d0225b9ef856fa56dd72331f5455409a5bebc180f5c33ccd63de1b100aa",
+      "seed": 496991490,
+      "seconds": 32.06666666666667,
+      "synthesis_text": "Continue the same source definition. The declarations here introduce servers, contents, max position, positions, max margin, none. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "4eb66ea6bcd365c2d7cab6962ed862cd8df2ac79203144de3ce2bc7849a43039",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Continue the same source definition. The declarations here introduce SERVERS, CONTENTS, MAX_POS, POSITIONS, MAX_MARGIN, NONE. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises. This is the continuation of the genuine source, not a simplified replacement."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "45bd3d765a0ce82f18719bc230c2e18a95c8df432a5a6ebc5d12be53ee65de37",
       "seed": 1170029942,
       "seconds": 18.2,
+      "synthesis_text": "Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.",
+      "mastering_sha256": "b6ec76d69e7d0fe6f07a7a094416144133d719db2416048b019e9c1b8093d751",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "f78dfeb56f9b9795c36d524c0678cf004c32629f4eb36a6b11a4e379b61f99ba",
       "seed": 4153278133,
       "seconds": 17.666666666666668,
+      "synthesis_text": "Def names a helper calculation. In this teaching example, occupied takes an integer position p and returns a Boolean. Asking occupied zero checks whether the current key set contains zero. It answers true for this table. The helper itself does not change the table or send a request.",
+      "mastering_sha256": "4e118aca4f4c6510c8f531b6ace5295bbdddedde23b39ee518663d56dcc5429b",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Def names a helper calculation. In this teaching example, occupied takes an integer position p and returns a Boolean. Asking occupied zero checks whether the current key set contains zero. It answers true for this table. The helper itself does not change the table or send a request."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "23d7e38fc0d4884a3c183e595761740523606439b4dade2e48408d1794bf0ad2",
       "seed": 601351055,
       "seconds": 17.733333333333334,
+      "synthesis_text": "Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.",
+      "mastering_sha256": "13a3a23a14f4513c4f5dfd760cad12fe6b83ea2bc21bb7a98fa868214e7502b6",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "153fd83872bd2817c7c53b34af1d8dad2351a035feaa061b45d0d6f3aa2e5d23",
       "seed": 356505656,
       "seconds": 21.933333333333334,
+      "synthesis_text": "The declarations here introduce bucket, alive, nextVp, op, lastResponse, sentinelSeq. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises.",
+      "mastering_sha256": "88e5011b8ad518645d869c00ed7a13941bcec22d88afc865bac6f6aa93f65800",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The declarations here introduce bucket, alive, nextVp, op, lastResponse, sentinelSeq. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "bf3fb620a8c3ad89347f53cfc98c7c3891eb809f46532597e650316ee89a2cbf",
       "seed": 3208623648,
       "seconds": 18.466666666666665,
+      "synthesis_text": "This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.",
+      "mastering_sha256": "bc03edd21b13254ccc3ba2499c80f3728c86f7cc130d526184f5f7cf5a47a002",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "13cc11e2569a0848a22a772185b0cbd8d7885e4367d9cb4a77389054949c25e3",
       "seed": 332141026,
       "seconds": 16.0,
+      "synthesis_text": "Start with positions zero, one, and two. Filter asks whether each position is smaller than two. Zero passes, one passes, and two fails. The result contains only zero and one. This changes the calculated collection; it does not delete anything from object storage.",
+      "mastering_sha256": "08d80f7b65bc54a1181792b8a630f97e1f4566be3d15f1e2f45acc3079c7ab1e",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Start with positions zero, one, and two. Filter asks whether each position is smaller than two. Zero passes, one passes, and two fails. The result contains only zero and one. This changes the calculated collection; it does not delete anything from object storage."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "de1ede51e722a851a8cf80c6703e3dc25d27b282cd7cf8c927bf740ef7002f0e",
       "seed": 3726564945,
       "seconds": 17.8,
+      "synthesis_text": "The set zero and one has two members, so size returns two. Its greatest member is only one. The empty set has size zero. Keep that distinction visible when reading recovery formulas: a count can determine the next position only when the model also establishes the required gaplessness.",
+      "mastering_sha256": "49de8fcf8ab9ff5032a8109ac05c24b9a5c6f15d62803bff4d30b5298b438e86",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The set zero and one has two members, so size returns two. Its greatest member is only one. The empty set has size zero. Keep that distinction visible when reading recovery formulas: a count can determine the next position only when the model also establishes the required gaplessness."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "3debb293b712c4c60498f8bbcd0fb41ada740217cddc73e1cf8110e6e70e6a64",
       "seed": 1038856851,
       "seconds": 27.866666666666667,
+      "synthesis_text": "This helper computes the durable publication boundary from stored objects. The helper published Tail supplies part of the epilogue calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state.",
+      "mastering_sha256": "1820051816bab2dd7f229455a6de91b45068e8e0ebb938576daf2374a1477707",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This helper computes the durable publication boundary from stored objects. The helper published Tail supplies part of the epilogue calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "a7267a1d44478f0f3c9fe098514153efbdb22cf21cb616600bbb349d42edf5b6",
       "seed": 2804316701,
       "seconds": 18.533333333333335,
+      "synthesis_text": "If chooses between two results. For an empty collection, the teaching next-position calculation returns zero. Otherwise it returns the latest position plus one. Only the selected branch supplies this result. When an action uses if, each branch can instead describe its own allowed next-state requirements.",
+      "mastering_sha256": "7b9610bf0873262509fbb92a67ca8da9473cf4c400beab0c01c069aa7cbc36f9",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "If chooses between two results. For an empty collection, the teaching next-position calculation returns zero. Otherwise it returns the latest position plus one. Only the selected branch supplies this result. When an action uses if, each branch can instead describe its own allowed next-state requirements."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "94faeb7c79e3df760782bc0f2983f0b645a9e753733b82dcea1c8b8bdaaa3041",
       "seed": 2499472252,
       "seconds": 19.466666666666665,
+      "synthesis_text": "An occupied position and an eligible writer are separate checks. And requires both. True and true permits the combined condition, but true and false does not. Read each side before treating the whole expression as permission for the next step. An and inside a formula does not run its operands as network operations.",
+      "mastering_sha256": "6f715c3e1934099d96d1de9160e62778d7657cfc019b7937f940d8ac1a3f57a9",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "An occupied position and an eligible writer are separate checks. And requires both. True and true permits the combined condition, but true and false does not. Read each side before treating the whole expression as permission for the next step. An and inside a formula does not run its operands as network operations."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "7aa838f18bab5d8d130cfb1aa743b1b97d6ac6e1d6f41d8764d14a941f3beef7",
       "seed": 2057844977,
       "seconds": 18.866666666666667,
+      "synthesis_text": "To find the greatest saved position, start an answer at zero. Visit zero and keep zero. Visit one and replace the answer with one. Fold passes the running answer m and the next candidate p into the calculation. For this maximum calculation, visiting the set in another order produces the same greatest value.",
+      "mastering_sha256": "de62215e5d895cf61a34b2e3c1fde3fec5424344207d4bd9b9be5b5c4f49304e",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "To find the greatest saved position, start an answer at zero. Visit zero and keep zero. Visit one and replace the answer with one. Fold passes the running answer m and the next candidate p into the calculation. For this maximum calculation, visiting the set in another order produces the same greatest value."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "82889b745ac2721cea897c23d4835d7ba25f573f9c54c5ef25c9f06861d8d5bf",
       "seed": 2189990772,
       "seconds": 18.066666666666666,
+      "synthesis_text": "Finds one plus the highest published position, treating sentinels as boundaries. This helper computes a value from its displayed inputs; it does not send a storage request or change the modeled state. Follow the collection and the predicate together to see which entries contribute to its answer.",
+      "mastering_sha256": "3bec3547b36f332c98f6a6283953185337b0b2c9cde187e1cb51230235a44fad",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Finds one plus the highest published position, treating sentinels as boundaries. This helper computes a value from its displayed inputs; it does not send a storage request or change the modeled state. Follow the collection and the predicate together to see which entries contribute to its answer."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "b943150d49f01ffa89daab61420c94b12685652298c8de738e09db1150fc8f71",
       "seed": 3108181261,
       "seconds": 18.666666666666668,
+      "synthesis_text": "Record spread copies the existing fields before replacing a named field. This teaching server record starts with next position one and up true. The update keeps next at one but replaces up with false. It computes a new record; the enclosing next-state equation decides which state component receives it.",
+      "mastering_sha256": "01e5def9528ca926794a59bceb4f9746cdd7ffa47419a101b5918d60cd4ca766",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Record spread copies the existing fields before replacing a named field. This teaching server record starts with next position one and up true. The update keeps next at one but replaces up with false. It computes a new record; the enclosing next-state equation decides which state component receives it."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "9e4b78abb0434da05f87f527a50699b9219e663bf0ac1c725a5afe8dcb0710e7",
       "seed": 2655746219,
       "seconds": 19.666666666666668,
+      "synthesis_text": "An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.",
+      "mastering_sha256": "feccbbbda380d6b90efff4350ffbe3b2ce9051494a362c6659f8b9527f705dee",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "b648c93e74333b9b2b98cc8bd4b944635d3c510d5f6851c3464e4463c761298f",
-      "seed": 3058223422,
-      "seconds": 20.733333333333334,
+      "seed": 3058223423,
+      "seconds": 21.066666666666666,
+      "synthesis_text": "Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.",
+      "mastering_sha256": "308e1a267181c107f63160b544f5580f27a10e18563840fc7e16dbea563590da",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "87763dd9559b77118d218951279729728c735dfe44e356f36d36b57402430575",
       "seed": 2272673241,
       "seconds": 18.533333333333335,
+      "synthesis_text": "This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.",
+      "mastering_sha256": "7a0f97420ac68ab15ceef5c015f66f51e8356da7f226b077e15d92ac86f27320",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation."
+      "caption_boundary_repairs": 0
     },
     {
-      "key": "9a809c0f2abd118ffdeb29e761f4c9aa0e4094d9014a9039343cb16ba65aefe6",
-      "seed": 2592119823,
-      "seconds": 17.333333333333332,
+      "key": "d66a5fd30b351c0ba0a4d8432253537bd4f41a14e670b637de396b641c76fc62",
+      "seed": 3597295571,
+      "seconds": 17.0,
+      "synthesis_text": "The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an H T T P put request.",
+      "mastering_sha256": "d324a61cd5424f8e4779838fb335b5daf20cae7deb6164bc61f51505456ea197",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an HTTP PUT request."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "b576b88cc38b0ac2fc510d0642b7493cb39e4c3e1f2825be7855d3bc15c20d2d",
       "seed": 3044456588,
       "seconds": 17.4,
+      "synthesis_text": "A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.",
+      "mastering_sha256": "34b462c8d2288b12a2d3d25f004035aff7ebf19237fb45b7dd5272d7c3a4963b",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "5ebd1db17229b21633807b1796dfbbe345fc9d87fed3adbaf08907be8fc3d296",
       "seed": 1589452209,
       "seconds": 17.133333333333333,
+      "synthesis_text": "Writer A already has a next-position entry. Set changes that entry from zero to one and leaves writer B alone. Put can also add a previously missing key, for example adding a new saved position. Both expressions compute maps; neither expression by itself sends a storage request.",
+      "mastering_sha256": "8c751a2e1c132a1f9db698719157db1bf5f1331177f1e776875c78007a9b038d",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Writer A already has a next-position entry. Set changes that entry from zero to one and leaves writer B alone. Put can also add a previously missing key, for example adding a new saved position. Both expressions compute maps; neither expression by itself sends a storage request."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "a1a1b5e2557a6e5bd0785b1b77c5b017dbd638adecac208a4f61d629f96f5ec4",
       "seed": 2711729634,
       "seconds": 18.266666666666666,
+      "synthesis_text": "An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries.",
+      "mastering_sha256": "28763d3cb91b1a8b9e180b6ff944eb0fab1092db62f73bc778a58302d2bc1b34",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "eb964f520aee2b51ba27094e8a7e7fd2afe73da5d56878acf372a263ac99ae2e",
       "seed": 3952496466,
       "seconds": 20.666666666666668,
+      "synthesis_text": "Records the object produced by an accepted conditional write. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "cd1db1e66d8e8e1077b864ea7b762fa385e887ad729759876f4bd12d174ecf2c",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Records the object produced by an accepted conditional write. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "d4992ee6f1332c5bdd0c9f766d55090a464462c2ccc3586e7765eaceba18291a",
       "seed": 3566808806,
       "seconds": 16.933333333333334,
+      "synthesis_text": "Or needs at least one true answer. A flag remembering a lost race can stay true if a race was lost earlier or one was lost now. True or false is true; false or true is also true. Both false makes the result false. The actual source supplies the two conditions it combines.",
+      "mastering_sha256": "48aff50278d8de99702c562f136f5b6673630d935f8fa6dd6bfead1de45808a6",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Or needs at least one true answer. A flag remembering a lost race can stay true if a race was lost earlier or one was lost now. True or false is true; false or true is also true. Both false makes the result false. The actual source supplies the two conditions it combines."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "955aa75a243b04f847897b117c8c738d67604d6f7134178a15e7062470cfebd0",
       "seed": 2505746266,
       "seconds": 17.533333333333335,
+      "synthesis_text": "Union combines set members without duplicates. Suppose A has already been acknowledged and the next update includes A and B. The union contains A and B, with A still appearing only once. This is a calculated collection of observations; it is not an additional object-storage namespace.",
+      "mastering_sha256": "7b9358f4aaee017bebda14a25486d698efd2f43f5a532a052d14626ce1fb2df0",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Union combines set members without duplicates. Suppose A has already been acknowledged and the next update includes A and B. The union contains A and B, with A still appearing only once. This is a calculated collection of observations; it is not an additional object-storage namespace."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "3ec6679ba74b84329c9cfa51c3ef73b60f36cf40846447de233bc5d09506d070",
       "seed": 1053190043,
       "seconds": 28.266666666666666,
+      "synthesis_text": "Continue the same source definition. Records the object produced by an accepted conditional write. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "3934184f64f543fdb97dbe79ff2e36b59f366a0ee5accbbfd9b5662773560231",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Continue the same source definition. Records the object produced by an accepted conditional write. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "827f279ffa222cf7f74098f2dd408a39c82cc59107b7c98bac87e7ea305c04a7",
       "seed": 2189371295,
       "seconds": 22.0,
+      "synthesis_text": "Stops the losing writer and preserves the durable store while recording its failure. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "b7bdbe818dea631e7579e8db07e76868fba9fd40da643d7ef577ba88e8da7d5b",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Stops the losing writer and preserves the durable store while recording its failure. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "43cc53dd138f9965406c748bdcec07f986296babc06b016e1fdefb0053849282",
       "seed": 1137464285,
       "seconds": 21.0,
+      "synthesis_text": "Records the replacement state for another margin attempt. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "8e84628912ea3353d0528c22c810de351cb51d13f4ce2f65e3818c0281837d74",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Records the replacement state for another margin attempt. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "6804db3211404f8c37e42dc031ff16646c731fa19580edbac0136f02bc8bc25f",
       "seed": 1745148722,
       "seconds": 17.266666666666666,
+      "synthesis_text": "Map constructs the table shown here. The first arrow pairs writer A with position zero. The second pairs writer B with position one. These arrows describe associations, not network traffic or steps in time. Later get can read either writer\u2019s remembered position from this table.",
+      "mastering_sha256": "a1487ce006e0d3b89858e3362043fa46c04ecb5af7812a0ad52eb116088491bb",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Map constructs the table shown here. The first arrow pairs writer A with position zero. The second pairs writer B with position one. These arrows describe associations, not network traffic or steps in time. Later get can read either writer\u2019s remembered position from this table."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "41e2c473f53e6c698cf75de044ce77672c59b9c00d0b34e4d69ef854ffe4f3cb",
       "seed": 1105380467,
       "seconds": 18.733333333333334,
+      "synthesis_text": "Initialization can give every writer the same next position. Map By visits A and B, keeping each name as a key and computing zero as its value. The underscore says that this calculation does not need the particular writer name. The result is a table with two entries, not a single shared writer variable.",
+      "mastering_sha256": "09c6b3173efb68a42913b23eead83a260e885c0e12cf6b89a92ece413f992683",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Initialization can give every writer the same next position. Map By visits A and B, keeping each name as a key and computing zero as its value. The underscore says that this calculation does not need the particular writer name. The result is a table with two entries, not a single shared writer variable."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "f0b1dcf23720d80229ef4d31b58948a7f6f5f51be31b1941ee140743807d7ef3",
       "seed": 4038188274,
       "seconds": 20.666666666666668,
+      "synthesis_text": "Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "faf978a6b2cb5d359cc8be86e24bf7f008afd6a4d666daf1b07fa4b9e0ea5ed3",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "6df064d0a53770ed9e1c3ee8097c9948dc357cfc55653852ec78c60bfa18ec0f",
       "seed": 1844470992,
       "seconds": 15.933333333333334,
+      "synthesis_text": "Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.",
+      "mastering_sha256": "74947498933725533742544a5178bef8b2e07be65b2e44f5c184600650685cb1",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "6c7839c0bd5d897af876269ab9863f79a57a5777684dd2d7cba61a1fe015f055",
       "seed": 1819818432,
       "seconds": 21.066666666666666,
+      "synthesis_text": "Checks the requested Viewpoint and content before starting publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "09c25e9a81d0459d82a7a06fe5203c981a4868abe702574baf60085d3e7a4cd7",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Checks the requested Viewpoint and content before starting publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "0776dec795ae48cf23d23d1d2cc09cda9b83da7827ef17ecf0ef267d659698f4",
       "seed": 125230791,
       "seconds": 22.0,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update op, lastResponse, ghost. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "ca4f6643605da9bcd03a0632cb1491840383a52ab6cf83bba8a6c7bb20b90498",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Continue the same definition. The next-state assignments here update op, lastResponse, ghost. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "1c3caa12106403c79c45ce3923052678b7a8527f054b37455576de41c19ce4e4",
       "seed": 473737746,
       "seconds": 20.866666666666667,
+      "synthesis_text": "Models the storage result for the pending conditional creation. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "61a5e498ea1df7fd681205a5dffa2035cb24e21f7c456985a0262bb797227279",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Models the storage result for the pending conditional creation. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "90efe6fd3f656dea9ab201ada4d53ad4ed593665ae93639ab0378a983130244f",
       "seed": 2431641341,
       "seconds": 20.2,
+      "synthesis_text": "Models replacement under the observed sentinel E tag. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "5b7a97aedcd9dca9d4a89f17de21373c8f2a416100f997dab9e29cdf062d994d",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Models replacement under the observed sentinel E tag. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "44ae5f5731e26160b74840639dfb47e4699a757edd0641e853c75c6701a931d2",
       "seed": 1152278359,
       "seconds": 20.733333333333334,
+      "synthesis_text": "Retries publication after an empty-reference E tag collision. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "c2d054c984969b20311d23f9df0a21e476c145c83b67dbabe72c2c7fda520ec2",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Retries publication after an empty-reference E tag collision. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "c41d673c78057a23969b2d3a59d2923545ff6505253676eef97c8545b49b9b4b",
       "seed": 3290261308,
       "seconds": 22.533333333333335,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update nextVp, op, lastResponse, ghost. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "ff8a1c89f7d6282f406d72953baf0c8fa7624ea05bd8002c6ae7e8efb8a856ed",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Continue the same definition. The next-state assignments here update nextVp, op, lastResponse, ghost. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "0a9829b9426c8ba63e1d4c80de293df63a55200ed574bd853ddb60d280c177e6",
       "seed": 177744313,
       "seconds": 20.733333333333334,
+      "synthesis_text": "Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "356403f244f99c751f4f77fe199373d64130634741d2253b2096873f01fe398f",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "814c40247e272fe828a10d6daac559828bf75b57d724a7ee2cc1ff0b0d97743c",
       "seed": 2169258020,
       "seconds": 22.133333333333333,
+      "synthesis_text": "Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "1515a45c52c60190ec1352908e1f15ff90606674f9857bf895270aaf0d7ba5fd",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "b6e9b2618f19b84017367d7767c133f3b851c1eac51c261bd8202036c4faf387",
       "seed": 3068768865,
       "seconds": 22.133333333333333,
+      "synthesis_text": "Lets an external actor create a zero-byte boundary at an eligible position. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "dffaf904fe2c5cb82cae80b18019f2d4a00755017076cf6fe9c19319b0a097af",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Lets an external actor create a zero-byte boundary at an eligible position. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "0230100b974f29e9d4cdc9f87aa8a52125f43ea0e1370f178dabd39c91810836",
       "seed": 36704267,
       "seconds": 17.6,
+      "synthesis_text": "Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.",
+      "mastering_sha256": "95cd18fb5021f337cad19e0d6ba2d27a8319112744eb992854ca8fe0ccbfb8c6",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "6c7839c0bd5d897af876269ab9863f79a57a5777684dd2d7cba61a1fe015f055",
       "seed": 1819818432,
       "seconds": 21.066666666666666,
+      "synthesis_text": "Checks the requested Viewpoint and content before starting publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "09c25e9a81d0459d82a7a06fe5203c981a4868abe702574baf60085d3e7a4cd7",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Checks the requested Viewpoint and content before starting publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "9d44c308955fd757ea040426d19fb7ae6d650a16015b219c6f6c73a2e62263c6",
       "seed": 2638529288,
       "seconds": 23.133333333333333,
+      "synthesis_text": "Models conditional creation: an occupied key produces a precondition failure instead of a second winner. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "5084c01c60da8c5450e79186da511d850d19b8a8b3e486982b6556306d36ae90",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Models conditional creation: an occupied key produces a precondition failure instead of a second winner. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "e2dee3daca8846e4848e1dd1814ca8bc3e5fbe665cb6360f1413400af3d160b5",
       "seed": 3806258138,
       "seconds": 19.933333333333334,
+      "synthesis_text": "Replaces a sentinel under the observed label. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "53c0efd9adc3bfc4e6a8ba584bc5bb6d3d6364eb35ffe44afba2f85ef005ac35",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Replaces a sentinel under the observed label. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "44ae5f5731e26160b74840639dfb47e4699a757edd0641e853c75c6701a931d2",
       "seed": 1152278359,
       "seconds": 20.733333333333334,
+      "synthesis_text": "Retries publication after an empty-reference E tag collision. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "c2d054c984969b20311d23f9df0a21e476c145c83b67dbabe72c2c7fda520ec2",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Retries publication after an empty-reference E tag collision. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "0a9829b9426c8ba63e1d4c80de293df63a55200ed574bd853ddb60d280c177e6",
       "seed": 177744313,
       "seconds": 20.733333333333334,
+      "synthesis_text": "Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "356403f244f99c751f4f77fe199373d64130634741d2253b2096873f01fe398f",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "814c40247e272fe828a10d6daac559828bf75b57d724a7ee2cc1ff0b0d97743c",
       "seed": 2169258020,
       "seconds": 22.133333333333333,
+      "synthesis_text": "Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "1515a45c52c60190ec1352908e1f15ff90606674f9857bf895270aaf0d7ba5fd",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "b6e9b2618f19b84017367d7767c133f3b851c1eac51c261bd8202036c4faf387",
       "seed": 3068768865,
       "seconds": 22.133333333333333,
+      "synthesis_text": "Lets an external actor create a zero-byte boundary at an eligible position. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "dffaf904fe2c5cb82cae80b18019f2d4a00755017076cf6fe9c19319b0a097af",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Lets an external actor create a zero-byte boundary at an eligible position. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "ebe99004f8d8cc0c81459656e44321fb192526c438ee9731da9b0e7868b27db2",
       "seed": 3957952516,
       "seconds": 19.066666666666666,
+      "synthesis_text": "Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.",
+      "mastering_sha256": "ed1c7b0c3f158e320142274c8d2af3cd334af84f511e72a5202ebc50495a4513",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "e2da5340dfc128c4a6f335b48b1462d3767d52d4b4f62177d68afaff442203a5",
       "seed": 3805958976,
       "seconds": 22.733333333333334,
+      "synthesis_text": "Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "cbd25577e15a7debeef935bf01e810bdc8596f4a1e7f5108096dad26077631be",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "eaeea12354fcb49514a10886abb64afbbd3acf0edec8064b17324b5986a7c606",
       "seed": 3941507363,
       "seconds": 18.866666666666667,
+      "synthesis_text": "For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.",
+      "mastering_sha256": "94a2ed5d30777495ebc018355cea2f4c2e3131f756fba0d86a73644c71dad8c0",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "a480d42c4f18ae1c616acec926d37acd9b0add950820d78a842646f027c416db",
       "seed": 2759906348,
       "seconds": 21.266666666666666,
+      "synthesis_text": "Read this as: if a result has been acknowledged, the required evidence must be durably stored. True on the left and false on the right fails. If no acknowledgment occurred, this particular implication imposes no requirement. Other properties still apply. The genuine formula identifies the exact saved content or history position being checked.",
+      "mastering_sha256": "1d8dc6960d5bc8d7347af3fe2fe87d2d305c4fc9bf341a1ea97a43756d57fb25",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Read this as: if a result has been acknowledged, the required evidence must be durably stored. True on the left and false on the right fails. If no acknowledgment occurred, this particular implication imposes no requirement. Other properties still apply. The genuine formula identifies the exact saved content or history position being checked."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "cadc86bc9a8059aea403040d7b564041ac197d8ae8c9fba0b5847fe80a349cc7",
       "seed": 3403450044,
       "seconds": 19.0,
+      "synthesis_text": "An invariant is a promise about all states the model can reach. If a client has been told that x was saved at zero, the required stored content must agree with that promise. A state where the acknowledged x has become a different saved message breaks it. We will now read the edition\u2019s exact formulas and assumptions.",
+      "mastering_sha256": "4e28b9747ab36732de710b8aa2b87fe660c061a479e9ca11455a09d79abfa281",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "An invariant is a promise about all states the model can reach. If a client has been told that x was saved at zero, the required stored content must agree with that promise. A state where the acknowledged x has become a different saved message breaks it. We will now read the edition\u2019s exact formulas and assumptions."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "212f2c20d4afa57582c93cc47427695ae8b568b62d31bbae1f1ee610a552d20b",
       "seed": 556739616,
       "seconds": 18.8,
+      "synthesis_text": "The safety property here is gapless Prefix. It must hold in the initial state and after every explored step. The materialized state must equal replay of the reported durable prefix, not merely a plausible local view. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "bfc82cec3eb7324ecb63589bcbb261eb143c3fb704de826c8205066446c68c51",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The safety property here is gapless Prefix. It must hold in the initial state and after every explored step. The materialized state must equal replay of the reported durable prefix, not merely a plausible local view. A false property produces a trace to inspect, within the model and exploration bounds."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "f06edd719270eab35a1ce61903da9336cd8cfa841a9f06886c62da255c2607f9",
       "seed": 4033797489,
       "seconds": 12.066666666666666,
+      "synthesis_text": "The safety property here is winner Never Changes. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "eca12ccb0e829d1629e840851c6624cabb46e31fbe65f9825bcf59aaa15ead13",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The safety property here is winner Never Changes. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "e3ce6b930648971b99f35ab6f78006010d7b09e93055b2b4ef8fbc935778fb72",
       "seed": 3821955987,
       "seconds": 16.8,
+      "synthesis_text": "The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "44cf55842b2986034b8233c008e8bbf40004198c134ff9d9e3da7b3d8696b9db",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. A false property produces a trace to inspect, within the model and exploration bounds."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "41164aa4744b2e95c30d388e516ed5457dc2492351bf9939ebdb98c1a4235610",
       "seed": 1091979940,
       "seconds": 11.666666666666666,
+      "synthesis_text": "The safety property here is unique Acks. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "8644fbaa2f0c44a00cf201ab7ca8395ec016ba6467afbd6a314ffa4b8be96d7e",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The safety property here is unique Acks. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "f0886c35a99547706370bd87537d4618593a43f3f73ec9e681ff8a4b84e2e53e",
       "seed": 4035472437,
       "seconds": 11.866666666666667,
+      "synthesis_text": "The safety property here is next Not Ahead. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "9282ccf4a70f9de0802a3315a3fcca5f4d842ea4f7a539ceb7f8307e69a39849",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The safety property here is next Not Ahead. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "d837f63f76eb7bfaffe365306d720c575497597e5cce7a09fbfe21f41c79df2b",
       "seed": 3627546175,
       "seconds": 12.066666666666666,
+      "synthesis_text": "The safety property here is margin On Own Object. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "b95f2bed06c3bbbd40755fb5ab0d835394578a59008fe92b0a855a3facafed9f",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The safety property here is margin On Own Object. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "de3e5bee911de65ccfacdb811a6842f0d2e20ed59cbe8d27cad616389f20f045",
-      "seed": 3728628718,
-      "seconds": 12.2,
+      "seed": 3728628719,
+      "seconds": 12.133333333333333,
+      "synthesis_text": "The safety property here is reject No Advance. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "8627e244e61e7b294a44aba5d1e747ee777d41dd2d0388c0a563f8c07207c6d2",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The safety property here is reject No Advance. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "1a02f5b8c5d031a69fdddcd49df53f2f64f409ed9c6d02826cc2584fb096a8eb",
       "seed": 436401592,
       "seconds": 15.466666666666667,
+      "synthesis_text": "This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.",
+      "mastering_sha256": "14f45fbdfd4edafc4cb7bc12eaee49a7e1da88426bc88b8466f8bf41721f1a08",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "4003e6d161a4baedf8da7c6cdcf89ee162c6bf32b2ef104b9cd55129fab8661b",
       "seed": 1073997521,
       "seconds": 20.0,
+      "synthesis_text": "A witness asks whether an interesting scenario is reachable. To find a lost race, the model can claim that no race has been lost, then seek a path making that claim false. A failure of that intentionally restrictive claim supplies the wanted example. It is different from breaking the safety promise protecting acknowledged work.",
+      "mastering_sha256": "20fef267231b0f196513334364751508415364ce37c1e9c14c58393b04e09961",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "A witness asks whether an interesting scenario is reachable. To find a lost race, the model can claim that no race has been lost, then seek a path making that claim false. A failure of that intentionally restrictive claim supplies the wanted example. It is different from breaking the safety promise protecting acknowledged work."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "9b48fc0c4fdc06b8a158d4d20e23453f189be96a177d84fdcd4b09f3539956df",
       "seed": 2605251596,
       "seconds": 20.0,
+      "synthesis_text": "This witness forbids the interesting state named witness Race Lost. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "4304cc2747e93582561bd314a500070652807c5dd15319937571a482c0aef59d",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This witness forbids the interesting state named witness Race Lost. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "dfd857562736e3116931527ddf156d74e6e17098853c3f4a0c27fbcc9e8634b6",
       "seed": 3755497302,
       "seconds": 20.933333333333334,
+      "synthesis_text": "This witness forbids the interesting state named witness Sentinel Replaced. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "2d7073c9722b7959e9805c22ce41733808986b363b6129b74961eb1284790c44",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This witness forbids the interesting state named witness Sentinel Replaced. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "eb9c6a3ecec38432926b3bd547d8932937c41d93aa7e7fed696754e25a1984d3",
       "seed": 3952896574,
       "seconds": 14.4,
+      "synthesis_text": "Exists asks whether at least one member supplies a passing example. In the writer set A and B, A matches the requested name A, so the result is true. B need not pass. Searching for writer C instead would fail because neither member matches C.",
+      "mastering_sha256": "5bbffd5c6b2d23debaa727d06542a1399b21d2a56bd721327a9e4d9b492f9093",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "Exists asks whether at least one member supplies a passing example. In the writer set A and B, A matches the requested name A, so the result is true. B need not pass. Searching for writer C instead would fail because neither member matches C."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "0b2fca7bcf09fdfbf4310bbc8a827cf3c28c9284e193f607d120c360c0330142",
       "seed": 187681403,
       "seconds": 20.666666666666668,
+      "synthesis_text": "This witness forbids the interesting state named witness Etag Collision Retried. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "2503c95bda15d4f1177b72fd6773654c9575f4847fbd74121621eafae67548df",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This witness forbids the interesting state named witness Etag Collision Retried. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "19a0455e7732d3d49699bb1792e8d7d97d83cdf39a9a6f931f2f15cdefbdf1fd",
       "seed": 429933918,
       "seconds": 20.8,
+      "synthesis_text": "This witness forbids the interesting state named witness Restart After Loss. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "5e946fd940d86c97499aa51aab4957c60288a5e10e01cb53a6555c77e1a9e537",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This witness forbids the interesting state named witness Restart After Loss. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "77aa05c3212fe17f4dc41cf0b1545e497ab8b40641d496a333fb8b37cfd9987e",
       "seed": 2007631299,
       "seconds": 21.0,
+      "synthesis_text": "This witness forbids the interesting state named witness Rejected409. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "75b0b9d84585e5be3df08f009c101ab1740187291ca95f55550e73d057cb5f13",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This witness forbids the interesting state named witness Rejected409. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "26f2694fa0726667bf3819f3d87af68d04fd15f9f5ec3f2a867f6d4d5e78c924",
       "seed": 653420879,
       "seconds": 19.4,
+      "synthesis_text": "This witness forbids the interesting state named witness Full Epilogue. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "58be42435cca882e285a9ab8d81f1b5d2df00174ee60ffdb4cdaae23a48d22fb",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This witness forbids the interesting state named witness Full Epilogue. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes."
+      "caption_boundary_repairs": 0
     },
     {
       "key": "0577d9a45b4686a465e9622eed992f137dc19ecc828a6d65f39380cc8e9f1311",
       "seed": 91740580,
       "seconds": 20.933333333333334,
+      "synthesis_text": "This witness forbids the interesting state named witness Unacked In Progress Recovered. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "cc91f054ad9af4fb5e43edcfbb3733f41df19020ec308ff98dfff7b6be95a1ac",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "This witness forbids the interesting state named witness Unacked In Progress Recovered. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes."
+      "caption_boundary_repairs": 0
     },
     {
-      "key": "73142f64d9f53c0a842760f1ad29aee3300002d7449294c7506c3946211beea4",
-      "seed": 1930702692,
-      "seconds": 28.933333333333334,
+      "key": "16b4a4aa7dd32c773cc0e2311020dd2e6cb3a085d0acddaebed24438e333a96a",
+      "seed": 380937386,
+      "seconds": 29.133333333333333,
+      "synthesis_text": "The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire put outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.",
+      "mastering_sha256": "9ce6c10dde1129624de43dbab1e55ab9794df500bc2e0460bf2a31c84a8aea1e",
       "reviewed_alignment": null,
-      "caption_boundary_repairs": 0,
-      "synthesis_text": "The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire PUT outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed."
+      "caption_boundary_repairs": 0
     }
   ],
-  "pronunciation_hints": []
+  "pronunciation_hints": [],
+  "audio_level_profile": {
+    "version": 1,
+    "target_lufs": -16.0,
+    "ceiling_dbfs": -3.0,
+    "slide_tolerance_lu": 0.5,
+    "local_spread_lu": 3.0,
+    "max_tail_drop_lu": 2.0,
+    "window_seconds": 3.0,
+    "meter": "pyloudnorm 0.2.0 / BS.1770-4"
+  },
+  "encoded_slide_audio": "audio-levels.json",
+  "review_revision": null
 }

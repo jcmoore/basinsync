@@ -17,240 +17,240 @@ Each genuine rule keeps its source label.
 A shape check describes decoded values; it does not replace the real request or stored byte
 format.
 
-00:00:22.691 --> 00:00:24.890 line:2% position:50% align:center
+00:00:22.606 --> 00:00:24.638 line:2% position:50% align:center
 A saved message needs an agreed shape.
 
-00:00:24.890 --> 00:00:27.952 line:2% position:50% align:center
+00:00:24.638 --> 00:00:27.575 line:2% position:50% align:center
 A schema states which fields and value types are allowed.
 
-00:00:27.952 --> 00:00:31.904 line:2% position:50% align:center
+00:00:27.575 --> 00:00:31.306 line:2% position:50% align:center
 CDDL is the notation used for that agreement here.
 
-00:00:31.904 --> 00:00:37.080 line:2% position:50% align:center
+00:00:31.306 --> 00:00:36.254 line:2% position:50% align:center
 In this small teaching shape, t string means text, so label may contain DATA.
 
-00:00:37.080 --> 00:00:42.200 line:2% position:50% align:center
+00:00:36.254 --> 00:00:41.592 line:2% position:50% align:center
 The rule describes a value after decoding; it is not another message for the client to
 upload.
 
-00:00:44.292 --> 00:00:47.691 line:2% position:50% align:center
+00:00:43.992 --> 00:00:47.391 line:2% position:50% align:center
 Encoding turns values into bytes according to a format.
 
-00:00:47.691 --> 00:00:50.520 line:2% position:50% align:center
+00:00:47.391 --> 00:00:50.221 line:2% position:50% align:center
 Decoding reads those bytes back into values.
 
-00:00:50.520 --> 00:00:53.466 line:2% position:50% align:center
+00:00:50.221 --> 00:00:53.166 line:2% position:50% align:center
 The schema checks the resulting fields and types.
 
-00:00:53.466 --> 00:00:57.653 line:2% position:50% align:center
+00:00:53.166 --> 00:00:57.353 line:2% position:50% align:center
 It does not replace the actual stored format with its own notation.
 
-00:00:57.653 --> 00:01:03.600 line:2% position:50% align:center
+00:00:57.353 --> 00:01:03.300 line:2% position:50% align:center
 A readable teaching map on screen is therefore not an instruction to upload that map as new
 wire text.
 
-00:01:05.793 --> 00:01:08.638 line:2% position:50% align:center
+00:01:05.493 --> 00:01:08.338 line:2% position:50% align:center
 A Viewpoint can be an arbitrary-size integer.
 
-00:01:08.638 --> 00:01:14.748 line:2% position:50% align:center
+00:01:08.338 --> 00:01:14.448 line:2% position:50% align:center
 The schema’s bigint alias names that typed value, rather than ordinary text containing
 decimal digits.
 
-00:01:14.748 --> 00:01:19.280 line:2% position:50% align:center
+00:01:14.448 --> 00:01:18.980 line:2% position:50% align:center
 In this teaching display, bigint zero means the integer zero with that type.
 
-00:01:19.280 --> 00:01:26.533 line:2% position:50% align:center
+00:01:18.980 --> 00:01:26.233 line:2% position:50% align:center
 The wire format and validator mapping supply its actual representation; the CDDL rule
 describes the decoded
 
-00:01:26.533 --> 00:01:27.100 line:2% position:50% align:center
+00:01:26.233 --> 00:01:26.800 line:2% position:50% align:center
 value.
 
-00:01:29.357 --> 00:01:30.963 line:2% position:50% align:center
+00:01:29.070 --> 00:01:30.752 line:2% position:50% align:center
 Read the field from left to right.
 
-00:01:30.963 --> 00:01:32.449 line:2% position:50% align:center
+00:01:30.752 --> 00:01:32.311 line:2% position:50% align:center
 Label is its name.
 
-00:01:32.449 --> 00:01:35.136 line:2% position:50% align:center
+00:01:32.311 --> 00:01:35.082 line:2% position:50% align:center
 The colon says what kind of value may appear there.
 
-00:01:35.136 --> 00:01:39.230 line:2% position:50% align:center
+00:01:35.082 --> 00:01:38.998 line:2% position:50% align:center
 T string means text, so the example value DATA is allowed.
 
-00:01:39.230 --> 00:01:41.964 line:2% position:50% align:center
+00:01:38.998 --> 00:01:41.704 line:2% position:50% align:center
 Braces enclose the map of named fields.
 
-00:01:41.964 --> 00:01:45.200 line:2% position:50% align:center
+00:01:41.704 --> 00:01:44.700 line:2% position:50% align:center
 The schema name note lets another rule refer to this shape.
 
-00:01:47.294 --> 00:01:50.338 line:2% position:50% align:center
+00:01:46.794 --> 00:01:49.838 line:2% position:50% align:center
 Uint permits ordinary nonnegative integer values.
 
-00:01:50.338 --> 00:01:52.794 line:2% position:50% align:center
+00:01:49.838 --> 00:01:52.294 line:2% position:50% align:center
 Zero is allowed and four is allowed.
 
-00:01:52.794 --> 00:01:54.438 line:2% position:50% align:center
+00:01:52.294 --> 00:01:53.938 line:2% position:50% align:center
 Negative one is not.
 
-00:01:54.438 --> 00:02:00.151 line:2% position:50% align:center
+00:01:53.938 --> 00:01:59.651 line:2% position:50% align:center
 This type rule says nothing by itself about an upper protocol limit or whether a count
 agrees with a message
 
-00:02:00.151 --> 00:02:00.646 line:2% position:50% align:center
+00:01:59.651 --> 00:02:00.146 line:2% position:50% align:center
 length.
 
-00:02:00.646 --> 00:02:06.733 line:2% position:50% align:center
+00:02:00.146 --> 00:02:06.233 line:2% position:50% align:center
 Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
 
-00:02:08.814 --> 00:02:10.983 line:2% position:50% align:center
+00:02:08.314 --> 00:02:10.482 line:2% position:50% align:center
 An array can have fixed positions.
 
-00:02:10.983 --> 00:02:14.945 line:2% position:50% align:center
+00:02:10.482 --> 00:02:14.445 line:2% position:50% align:center
 This teaching command has a text route first and a byte body second.
 
-00:02:14.945 --> 00:02:18.358 line:2% position:50% align:center
+00:02:14.445 --> 00:02:17.857 line:2% position:50% align:center
 Swapping the items changes their roles and fails the rule.
 
-00:02:18.358 --> 00:02:20.626 line:2% position:50% align:center
+00:02:17.857 --> 00:02:20.126 line:2% position:50% align:center
 Omitting the body also fails.
 
-00:02:20.626 --> 00:02:26.311 line:2% position:50% align:center
+00:02:20.126 --> 00:02:25.811 line:2% position:50% align:center
 Read the actual command tuple in order; the notation does not label its values with map
 field names.
 
-00:02:28.422 --> 00:02:31.445 line:2% position:50% align:center
+00:02:27.922 --> 00:02:30.945 line:2% position:50% align:center
 A bulk manifest needs at least one end offset.
 
-00:02:31.445 --> 00:02:33.517 line:2% position:50% align:center
+00:02:30.945 --> 00:02:33.017 line:2% position:50% align:center
 Plus permits one or more entries.
 
-00:02:33.517 --> 00:02:37.524 line:2% position:50% align:center
+00:02:33.017 --> 00:02:37.024 line:2% position:50% align:center
 The array containing twenty-four passes, while the empty array fails.
 
-00:02:37.524 --> 00:02:40.312 line:2% position:50% align:center
+00:02:37.024 --> 00:02:39.812 line:2% position:50% align:center
 The values must still have the declared type.
 
-00:02:40.312 --> 00:02:45.837 line:2% position:50% align:center
+00:02:39.812 --> 00:02:45.337 line:2% position:50% align:center
 Strictly increasing offsets and agreement with actual event boundaries are separate semantic
 requirements.
 
-00:02:48.255 --> 00:02:54.077 line:2% position:50% align:center
+00:02:47.755 --> 00:02:53.577 line:2% position:50% align:center
 The bulk manifest names the lowest covered Milestone, the starting coordinate, and one or
 more cumulative
 
-00:02:54.077 --> 00:02:55.038 line:2% position:50% align:center
+00:02:53.577 --> 00:02:54.538 line:2% position:50% align:center
 event ends.
 
-00:02:55.038 --> 00:03:01.444 line:2% position:50% align:center
+00:02:54.538 --> 00:03:00.944 line:2% position:50% align:center
 Unsigned integer type rejects negative ends, but strict increasing order, byte boundaries,
 and agreement
 
-00:03:01.444 --> 00:03:05.085 line:2% position:50% align:center
+00:03:00.944 --> 00:03:04.585 line:2% position:50% align:center
 with the actual feed need semantic checks beyond this shape rule.
 
-00:03:07.464 --> 00:03:11.312 line:2% position:50% align:center
+00:03:06.964 --> 00:03:10.812 line:2% position:50% align:center
 This small closed map requires the label field and allows no others.
 
-00:03:11.312 --> 00:03:13.096 line:2% position:50% align:center
+00:03:10.812 --> 00:03:12.596 line:2% position:50% align:center
 The first value passes.
 
-00:03:13.096 --> 00:03:16.086 line:2% position:50% align:center
+00:03:12.596 --> 00:03:15.586 line:2% position:50% align:center
 The empty map fails because label is missing.
 
-00:03:16.086 --> 00:03:19.515 line:2% position:50% align:center
+00:03:15.586 --> 00:03:19.015 line:2% position:50% align:center
 Adding an unnamed extra field also fails.
 
-00:03:19.515 --> 00:03:25.067 line:2% position:50% align:center
+00:03:19.015 --> 00:03:24.567 line:2% position:50% align:center
 This prevents a decoder from silently accepting a message shape that the agreed contract
 does not describe.
 
-00:03:27.197 --> 00:03:31.004 line:2% position:50% align:center
+00:03:26.697 --> 00:03:30.504 line:2% position:50% align:center
 Null is a value that explicitly says no value is available.
 
-00:03:31.004 --> 00:03:33.351 line:2% position:50% align:center
+00:03:30.504 --> 00:03:32.851 line:2% position:50% align:center
 Here parent is still a required field.
 
-00:03:33.351 --> 00:03:36.703 line:2% position:50% align:center
+00:03:32.851 --> 00:03:36.203 line:2% position:50% align:center
 A map with parent null contains that field and passes.
 
-00:03:36.703 --> 00:03:39.047 line:2% position:50% align:center
+00:03:36.203 --> 00:03:38.547 line:2% position:50% align:center
 An empty map omits it and fails.
 
-00:03:39.047 --> 00:03:43.167 line:2% position:50% align:center
+00:03:38.547 --> 00:03:42.667 line:2% position:50% align:center
 This differs from a question mark, which permits the key itself to be absent.
 
-00:03:45.323 --> 00:03:46.874 line:2% position:50% align:center
+00:03:44.823 --> 00:03:46.374 line:2% position:50% align:center
 The slash makes a choice.
 
-00:03:46.874 --> 00:03:48.660 line:2% position:50% align:center
+00:03:46.374 --> 00:03:48.160 line:2% position:50% align:center
 Parent can be text or null.
 
-00:03:48.660 --> 00:03:53.922 line:2% position:50% align:center
+00:03:48.160 --> 00:03:53.422 line:2% position:50% align:center
 The examples with a digest label and with null both pass; the integer seven does not.
 
-00:03:53.922 --> 00:03:55.752 line:2% position:50% align:center
+00:03:53.422 --> 00:03:55.252 line:2% position:50% align:center
 The field is still required.
 
-00:03:55.752 --> 00:04:00.333 line:2% position:50% align:center
+00:03:55.252 --> 00:03:59.833 line:2% position:50% align:center
 A type choice does not make it optional and does not permit arbitrary other values.
 
-00:04:02.483 --> 00:04:05.711 line:2% position:50% align:center
+00:04:01.983 --> 00:04:05.211 line:2% position:50% align:center
 The star permits any number of matching entries, including none.
 
-00:04:05.711 --> 00:04:10.855 line:2% position:50% align:center
+00:04:05.211 --> 00:04:10.355 line:2% position:50% align:center
 T string before the arrow describes each key; t string after it describes each value.
 
-00:04:10.855 --> 00:04:13.460 line:2% position:50% align:center
+00:04:10.355 --> 00:04:12.960 line:2% position:50% align:center
 The label owner with value Ada passes.
 
-00:04:13.460 --> 00:04:15.137 line:2% position:50% align:center
+00:04:12.960 --> 00:04:14.637 line:2% position:50% align:center
 A numeric value does not.
 
-00:04:15.137 --> 00:04:19.181 line:2% position:50% align:center
+00:04:14.637 --> 00:04:18.681 line:2% position:50% align:center
 This is a map of text labels, not permission for arbitrary nested objects.
 
-00:04:21.494 --> 00:04:27.500 line:2% position:50% align:center
+00:04:20.994 --> 00:04:27.000 line:2% position:50% align:center
 The range manifest records the feed coordinate and a map from encoded envelope end positions
 to command
 
-00:04:27.500 --> 00:04:28.984 line:2% position:50% align:center
+00:04:27.000 --> 00:04:28.484 line:2% position:50% align:center
 prefixes or null.
 
-00:04:28.984 --> 00:04:32.865 line:2% position:50% align:center
+00:04:28.484 --> 00:04:32.365 line:2% position:50% align:center
 Null identifies a margin run, not a missing map entry.
 
-00:04:32.865 --> 00:04:38.704 line:2% position:50% align:center
+00:04:32.365 --> 00:04:38.204 line:2% position:50% align:center
 The positive Lexidecimal pattern constrains characters but the full key grammar and ordering
 are additional
 
-00:04:38.704 --> 00:04:39.549 line:2% position:50% align:center
+00:04:38.204 --> 00:04:39.049 line:2% position:50% align:center
 requirements.
 
-00:04:39.549 --> 00:04:46.140 line:2% position:50% align:center
+00:04:39.049 --> 00:04:45.640 line:2% position:50% align:center
 A prefix has only the first three tuple elements because the manifest indexes the command
 rather than
 
-00:04:46.140 --> 00:04:47.267 line:2% position:50% align:center
+00:04:45.640 --> 00:04:46.767 line:2% position:50% align:center
 copying its query.
 
-00:04:49.357 --> 00:04:55.125 line:2% position:50% align:center
+00:04:48.857 --> 00:04:54.625 line:2% position:50% align:center
 The coverage index links each schema occurrence and variant to its slides, including the
 authored teaching
 
-00:04:55.125 --> 00:04:55.987 line:2% position:50% align:center
+00:04:54.625 --> 00:04:55.487 line:2% position:50% align:center
 projections.
 
-00:04:55.987 --> 00:05:02.401 line:2% position:50% align:center
+00:04:55.487 --> 00:05:01.901 line:2% position:50% align:center
 Use the complete upstream rules for stored messages and keep validator rewrites local to
 their adapters.
 
-00:05:02.401 --> 00:05:09.589 line:2% position:50% align:center
+00:05:01.901 --> 00:05:09.089 line:2% position:50% align:center
 Then review the semantic checks: digest identity, canonical keys, ordered ends, event
 boundaries, database
 
-00:05:09.589 --> 00:05:12.026 line:2% position:50% align:center
+00:05:09.089 --> 00:05:11.526 line:2% position:50% align:center
 consistency, and durable publication.
 
-00:05:12.026 --> 00:05:15.060 line:2% position:50% align:center
+00:05:11.526 --> 00:05:14.560 line:2% position:50% align:center
 A schema alone does not establish those relationships.
