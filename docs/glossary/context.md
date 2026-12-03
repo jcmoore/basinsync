@@ -12,9 +12,9 @@ string values. Each entry becomes `x-amz-meta-ctx-${key}` metadata on the stored
 *CommitMarker*[~][commit-marker] or uploaded *node*[~][node]; omitted context means an empty map.
 
 Names must be nonempty HTTP header suffixes without NUL and distinct ignoring
-case. Values must be printable ASCII; metadata, including service metadata, must fit
-S3's 2 KiB user-metadata limit. Count each entry as the lengths of `ctx-`, its name,
-and its value, and allow 102 bytes for `sha384` and its digest: at most 2048 in all.
+case. Values must be printable ASCII. Context may use at most 1 KiB of S3's 2 KiB
+user-metadata limit, leaving the rest for service metadata now and later: count each
+entry as the lengths of `ctx-`, its name, and its value, at most 1024 in all.
 Validate before accepting the request.
 
 Commits keep context names as supplied in their *CommitMarker*[~][commit-marker].

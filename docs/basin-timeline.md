@@ -48,8 +48,10 @@ A nonempty object under the *Timeline*[~][timeline] prefix whose key is not a
 canonical complemented *Milestone*[~][milestone], among those recovery lists, is corruption; refuse to start. Leading *tombstones*[~][tombstone] occupy retired positions, not replayable
 entries; recovery needs a snapshot covering them. An empty *Timeline*[~][timeline] expects *Milestone*[~][milestone] one.
 Use *conditional reads*[~][conditional-read] for GETs and HEADs, including search probes.
-A probe or catch-up read that fails, rather than finding the position absent,
-stops the server like a lost race.
+Retry a read that fails, by transport error or HTTP 408, 429, or 5xx, up to
+`BASINSYNC_READ_RETRY_LIMIT` (3) more times with exponential backoff from 100 ms; an
+answer such as 404, 304, or 412 is not a failure. A probe or catch-up read that
+still fails, rather than finding the position absent, stops the server like a lost race.
 
 Commitflow tuples begin with `Symbol.species`, using the
 *FlexBuffers*[~][flexbuffers] extension encoding, and carry a `markers` map
@@ -76,12 +78,20 @@ never re-encode a decoded root, since *FlexBuffers*[~][flexbuffers] allows more
 than one layout of the same map. Reservations use only ingestion frames.
 
 ```cddl
-commitkernel-command = command<"sts/0/databasin/commitkernel", {
+commitkernel-command = command<domain, "sts/0/databasin/commitkernel", {
   viewpoint: decimal, sha384: hex384, blob: bstr,  ; blob: a basin-root message
 }>
 ```
 
-Shared definitions such as `command` and `decimal` are in the *message schemas*[~][message-schemas].
+```ts
+type CommitkernelCommand = Command<Domain, "sts/0/databasin/commitkernel", {
+  viewpoint: Decimal; sha384: Hex384;
+  blob: Uint8Array;  // a BasinRoot message
+}>;
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 At most two batches sit between preparation and durable publication. A batch
 takes the oldest admitted requests in admission order, resubmissions included as

@@ -6,6 +6,18 @@ import { WELL_KNOWN_BY_NAME } from "./symbols";
 import { vectors } from "./vectors";
 
 describe("JSON0", () => {
+  test.each(["0+0", "0+1.25", "0-1.25", "0+1e1000", "0-1e-1000"])(
+    "preserves signed-real-looking literal text and rejects an unsupported real %s", (wire) => {
+      expect(JSON.parse(stringify(wire))).toBe(`0${wire}`);
+      expect(parse<string>(stringify(wire))).toBe(wire);
+      expect(() => parse(JSON.stringify(wire))).toThrow("Exact JSON0 decimal reals are unsupported");
+    },
+  );
+
+  test("rejects the retired decimal prefix", () => {
+    expect(() => parse('"0.1.25"')).toThrow("Invalid string encoding.");
+    expect(parse<string>(stringify("0.1.25"))).toBe("0.1.25");
+  });
   test.each(["", "0", "00", "0x1", "0~f", "0*AA", "0$shared", "0#iterator", "0.1e1000", "0w1z", "0yvf", "0zg0", "0X1", "0_custom", "ordinary 🌎"])(
     "round-trips the literal string %s", (value) => {
       expect(parse<typeof value>(stringify(value))).toBe(value);

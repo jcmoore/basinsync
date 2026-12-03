@@ -1,4 +1,5 @@
 use super::*;
+use basinsync::object_read::Retrying;
 use std::collections::BTreeMap;
 fn submission_outcome<T>(
     result: &std::result::Result<T, Failure>,
@@ -472,7 +473,7 @@ impl Preparation {
                                 let mut milestone = basin.milestone.clone();
                                 while milestone > 0u8.into() {
                                     let bytes = basinsync::object_read::if_present(&self.bucket)?
-                                        .get_object(timeline::key(&milestone)?)
+                                        .get_retrying(timeline::key(&milestone)?)
                                         .await?;
                                     anyhow::ensure!(
                                         bytes.status_code() == 200,

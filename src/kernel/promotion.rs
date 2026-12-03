@@ -1,5 +1,6 @@
 //! Bounded promotion of the shallow Basin backup graphs.
 use super::*;
+use crate::object_read::Retrying;
 use std::{collections::BTreeSet, sync::Arc};
 use tracing::Instrument;
 
@@ -197,7 +198,7 @@ pub(crate) fn apply(conn: &Arc<Connection>, change: &Change) -> Result<()> {
 async fn old_exists(bucket: &s3::Bucket, proof: &Proof) -> Result<bool> {
     // Presence is enough; restore verifies image lengths and checksums.
     let (_, status) = crate::object_read::if_present(bucket)?
-        .head_object(proof.node.key(OLD)?)
+        .head_retrying(proof.node.key(OLD)?)
         .await?;
     match status {
         200 => Ok(true),
@@ -209,7 +210,7 @@ async fn promote_one(bucket: &s3::Bucket, proof: &Proof) -> Result<()> {
     if !old_exists(bucket, proof).await? {
         let mut reader = bucket.clone();
         reader.add_header("if-match", &proof.etag);
-        let (_, status) = reader.head_object(proof.node.key(YOUNG)?).await?;
+        let (_, status) = reader.head_retrying(proof.node.key(YOUNG)?).await?;
         ensure!(status == 200, "young KernelSpace object changed");
         let metadata = BTreeMap::from([("x-amz-meta-sha384".into(), proof.node.sha384.clone())]);
         if let Err(error) = crate::promotion::conditional_copy(
@@ -239,10 +240,10 @@ async fn confirm(bucket: &s3::Bucket, task: Task) -> Result<ConfirmedSign> {
     let vp = Viewpoint::parse(&task.commit.viewpoint)?;
     let cp = task.commit.graph.checkpoint(vp.clone(), &task.blob)?;
     let reader = crate::object_read::if_present(bucket)?;
-    let (mut head, mut status) = reader.head_object(vp.key()?).await?;
+    let (mut head, mut status) = reader.head_retrying(vp.key()?).await?;
     if status == 200 && head.e_tag == Some(crate::sequence::reference(bucket)?) {
         crate::sequence::settle(bucket, &vp.key()?).await?;
-        (head, status) = reader.head_object(vp.key()?).await?;
+        (head, status) = reader.head_retrying(vp.key()?).await?;
     }
     ensure!(
         status == 200

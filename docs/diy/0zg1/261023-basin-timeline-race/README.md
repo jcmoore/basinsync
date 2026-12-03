@@ -58,7 +58,7 @@ Wrap each *DifferentialEvent's*[~][differential-event] command feed in one neste
 *commitflow tuple*[~][basin-timeline]:
 
 ```cddl
-commitflow-command = command<"sts/0/databasin/commitflow", {
+commitflow-command = command<domain, "sts/0/databasin/commitflow", {
   markers: { * tstr => commit-marker }
 }>
 commit-marker = {
@@ -67,7 +67,18 @@ commit-marker = {
 }
 ```
 
-Shared definitions such as `command` and `decimal` are in the *message schemas*[~][message-schemas].
+```ts
+type CommitflowCommand = Command<Domain, "sts/0/databasin/commitflow", {
+  markers: { [flow: string]: CommitMarker };
+}>;
+type CommitMarker = {
+  viewpoint: Decimal; sha384: Hex384; blob: Uint8Array;
+  context: Record<string, string>; edges: string[];
+};
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 Preserve *context*[~][context] for later *CommitMarker*[~][commit-marker] replication.
 

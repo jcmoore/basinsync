@@ -165,7 +165,7 @@ pub fn decode_scalar(wire: &str) -> anyhow::Result<Scalar> {
             Scalar::WellKnownSymbol(payload.to_owned())
         }
         '$' => Scalar::GlobalSymbol(payload.to_owned()),
-        '.' => bail!("JSON0 decimal reals are not supported here"),
+        '+' | '-' => bail!("JSON0 exact decimal reals are not supported here"),
         _ => bail!("reserved or invalid JSON0 prefix"),
     })
 }
@@ -173,6 +173,30 @@ pub fn decode_scalar(wire: &str) -> anyhow::Result<Scalar> {
 #[cfg(test)]
 mod tests {
     use serde::{Deserialize, Serialize};
+
+    #[test]
+    fn signed_exact_decimal_tags_remain_unsupported_without_rounding() {
+        use super::{Scalar, decode_scalar, encode_scalar};
+        for wire in ["0+0", "0+1.25", "0-1.25", "0+1e1000", "0-1e-1000"] {
+            assert!(
+                decode_scalar(wire)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("exact decimal")
+            );
+            let literal = Scalar::Text(wire.into());
+            assert_eq!(
+                decode_scalar(&encode_scalar(&literal).unwrap()).unwrap(),
+                literal
+            );
+        }
+        assert!(
+            decode_scalar("0.1.25")
+                .unwrap_err()
+                .to_string()
+                .contains("invalid")
+        );
+    }
 
     #[derive(Serialize, Deserialize, PartialEq, Debug)]
     struct Text(

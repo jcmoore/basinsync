@@ -17,14 +17,15 @@ pub struct CommitDetails {
 }
 
 /// Validate before journal publication: S3 metadata names are case-insensitive,
-/// and its 2 KiB user-metadata budget includes our SHA-384 field.
+/// and context may use 1 KiB of S3's 2 KiB user-metadata budget, leaving the
+/// rest for service metadata.
 pub fn context_headers(
     context: &std::collections::BTreeMap<String, String>,
 ) -> anyhow::Result<axum::http::HeaderMap> {
     use anyhow::ensure;
     use axum::http::{HeaderMap, HeaderName, HeaderValue};
     let mut headers = HeaderMap::new();
-    let mut size = "sha384".len() + 96;
+    let mut size = 0;
     for (key, value) in context {
         ensure!(
             !key.is_empty() && !key.contains('\0'),
@@ -41,8 +42,8 @@ pub fn context_headers(
         );
         size += "ctx-".len() + key.len() + value.len();
         ensure!(
-            size <= 2048,
-            "context exceeds S3's user-metadata size limit"
+            size <= 1024,
+            "context exceeds its 1 KiB user-metadata share"
         );
         headers.insert(name, HeaderValue::from_str(value)?);
     }
@@ -98,13 +99,15 @@ mod tests {
                 .is_err()
             );
         }
-        assert!(
+        let sized = |n: usize| {
             context_headers(&std::collections::BTreeMap::from([(
                 "a".into(),
-                "x".repeat(2048)
+                "x".repeat(n),
             )]))
-            .is_err()
-        );
+        };
+        // `ctx-` + `a` + value: 1024 bytes in all is the limit.
+        assert!(sized(1019).is_ok());
+        assert!(sized(1020).is_err());
     }
 
     #[test]

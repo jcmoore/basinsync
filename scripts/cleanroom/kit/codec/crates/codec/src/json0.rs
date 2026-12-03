@@ -6,7 +6,8 @@
 //! | `00` | literal string: remove the first `0` |
 //! | `0x` | nonnegative bigint, hexadecimal |
 //! | `0~` | complement of a hexadecimal bigint |
-//! | `0.` | arbitrary-precision decimal real (`e` exponent) |
+//! | `0+` | nonnegative arbitrary-precision decimal real (`e` exponent) |
+//! | `0-` | negated arbitrary-precision decimal magnitude |
 //! | `0*` | bytes, base64url (writers omit padding) |
 //! | `0%` | bytes, standard base64 |
 //! | `0#` | well-known symbol |
@@ -33,7 +34,7 @@ pub enum Value {
     String(String),
     /// `0x` / `0~` bigint.
     BigInt(BigInt),
-    /// `0.` decimal real: the validated text after the prefix.
+    /// `0+` / `0-` decimal real, as signed JSON number text (`-` for `0-`).
     Decimal(String),
     /// `0*` / `0%` bytes.
     Bytes(Vec<u8>),
@@ -260,9 +261,10 @@ pub fn interpret_string(s: &str, opts: Options) -> Result<Value> {
     match tag {
         b'x' => Ok(Value::BigInt(BigInt::from_hex_digits(rest.as_bytes()).map_err(|_| Error::BadNumber)?)),
         b'~' => Ok(Value::BigInt(BigInt::from_hex_digits(rest.as_bytes()).map_err(|_| Error::BadNumber)?.not())),
-        b'.' => {
-            if is_json_number(rest.as_bytes()) {
-                Ok(Value::Decimal(rest.to_string()))
+        b'+' | b'-' => {
+            // The prefix carries the sign; the payload is an unsigned magnitude.
+            if rest.as_bytes().first() != Some(&b'-') && is_json_number(rest.as_bytes()) {
+                Ok(Value::Decimal(if tag == b'-' { format!("-{rest}") } else { rest.to_string() }))
             } else {
                 Err(Error::BadNumber)
             }
@@ -499,7 +501,10 @@ pub fn string_spelling(v: &Value) -> Result<Option<String>> {
             if !is_json_number(d.as_bytes()) {
                 return Err(Error::BadNumber);
             }
-            format!("0.{d}")
+            match d.strip_prefix('-') {
+                Some(magnitude) => format!("0-{magnitude}"),
+                None => format!("0+{d}"),
+            }
         }
         Value::Bytes(b) => format!("0*{}", base64_encode(b, true)),
         Value::WellKnownSymbol(s) => {
@@ -579,7 +584,10 @@ mod tests {
         assert_eq!(p(r#""0x0""#), Value::BigInt(BigInt::zero()));
         assert_eq!(p(r#""0xff""#), Value::BigInt(BigInt::from_i128(255)));
         assert_eq!(p(r#""0~0""#), Value::BigInt(BigInt::from_i128(-1)));
-        assert_eq!(p(r#""0.-1.5e3""#), Value::Decimal("-1.5e3".into()));
+        assert_eq!(p(r#""0-1.5e3""#), Value::Decimal("-1.5e3".into()));
+        assert_eq!(p(r#""0+1e-1000""#), Value::Decimal("1e-1000".into()));
+        assert_eq!(string_spelling(&Value::Decimal("-1.5e3".into())).unwrap().unwrap(), "0-1.5e3");
+        assert_eq!(string_spelling(&Value::Decimal("0".into())).unwrap().unwrap(), "0+0");
         assert_eq!(p(r#""0*AAE""#), Value::Bytes(vec![0, 1]));
         assert_eq!(p(r#""0%AAE=""#), Value::Bytes(vec![0, 1]));
         assert_eq!(p(r#""0*-_8""#), Value::Bytes(vec![0xfb, 0xff]));
@@ -590,7 +598,7 @@ mod tests {
         assert_eq!(p(r#"{"0x":1}"#), Value::Object(vec![("0x".into(), Value::Number("1".into()))]));
         for bad in [
             r#""0""#, r#""0w1""#, r#""0y""#, r#""0zg0""#, r#""0A""#, r#""0_ext""#, r#""0!""#,
-            r#""0#toString""#, r#""0x""#, r#""0xg""#, r#""0.""#, r#""0.1.""#, r#""0*A""#,
+            r#""0#toString""#, r#""0x""#, r#""0xg""#, r#""0.1""#, r#""0+""#, r#""0+-1""#, r#""0--1""#, r#""0+1.""#, r#""0*A""#,
             r#""0*AB""#, r#""0%A-==""#, r#""01""#,
         ] {
             assert!(parse(bad).is_err(), "{bad}");

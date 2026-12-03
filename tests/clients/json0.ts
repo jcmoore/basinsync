@@ -72,6 +72,12 @@ export const reviver = (_key: string, value: unknown): unknown => {
       throw new Error("Invalid string encoding.");
     }
 
+    // Signed exact decimals need an exact decimal type, never JavaScript Number.
+    case 0x2b: // "+"
+    case 0x2d: { // "-"
+      throw new Error("Exact JSON0 decimal reals are unsupported by this adapter.");
+    }
+
     // "*".codePointAt -- Uint8Array (url-safe)
     case 0x2a: {
       return strictBase64(value.slice(2), "base64url");

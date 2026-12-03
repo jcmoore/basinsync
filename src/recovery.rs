@@ -1,4 +1,5 @@
 //! Bounded downloads with one ordered, validated ingestion cursor.
+use crate::object_read::Retrying;
 use crate::{
     analogue::{self, Order},
     envbuf,
@@ -262,7 +263,7 @@ struct Download {
 
 async fn get_event(bucket: &Bucket, milestone: BigUint, max_bytes: usize) -> Result<Download> {
     let response = crate::object_read::if_present(bucket)?
-        .get_object(timeline::key(&milestone)?)
+        .get_retrying(timeline::key(&milestone)?)
         .await?;
     ensure!(
         response.status_code() == 200,
@@ -308,7 +309,7 @@ async fn ranged_get(
     );
     let mut reader = crate::object_read::if_present(bucket)?;
     reader.add_header("range", &format!("bytes={}-{}", range.start, range.end - 1));
-    let response = reader.get_object(key).await?;
+    let response = reader.get_retrying(key).await?;
     ensure!(
         response.status_code() == 206 && response.as_slice().len() == range.len(),
         "BulkOrder Range GET failed"
@@ -329,7 +330,7 @@ async fn get_manifest(bucket: &Bucket, candidate: &Candidate) -> Result<analogue
     );
     let mut reader = crate::object_read::if_present(bucket)?;
     reader.add_header("range", &format!("bytes={start}-"));
-    let response = reader.get_object(&candidate.key).await?;
+    let response = reader.get_retrying(&candidate.key).await?;
     ensure!(
         response.status_code() == 206 && response.as_slice().len() == length,
         "BulkManifest tail GET failed"
@@ -385,7 +386,7 @@ async fn get_order(
             "BulkOrder exceeds recovery buffer limit"
         );
         let response = crate::object_read::if_present(bucket)?
-            .get_object(&candidate.key)
+            .get_retrying(&candidate.key)
             .await?;
         ensure!(
             response.status_code() == 200 && response.as_slice().len() <= max_bytes,

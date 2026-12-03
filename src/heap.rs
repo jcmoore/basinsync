@@ -1,4 +1,5 @@
 //! Token-free heap reservations. Raw authentication material stops at this boundary.
+use crate::object_read::Retrying;
 use crate::{
     event,
     lexidecimal::{self, Viewpoint},
@@ -240,7 +241,7 @@ async fn child_etag(bucket: &s3::Bucket, id: &str, child: &Child) -> Result<Stri
     );
     for generation in [YOUNG, OLD] {
         let result = reader
-            .head_object(key(generation, id, &child.revision))
+            .head_retrying(key(generation, id, &child.revision))
             .await;
         match result {
             Ok((head, 200))
