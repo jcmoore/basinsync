@@ -12,6 +12,7 @@
 [quint-reference]: <https://quint.sh/docs/what-does-quint-do>
 [results]: <examples/results.json>
 [sources]: <sources.json>
+[zonos3-model]: <https://huggingface.co/Zyphra/ZONOS3-Mini/tree/2921b8821772b0bd10a04456863d21abf9d2f283>
 
 # Reviewing the formal-methods material in PR #5
 
@@ -19,7 +20,8 @@ Open the *slide decks and narrated videos*[~][index]. Start with the three intro
 with basinsync and teach the notation and formal-methods vocabulary from the
 beginning. Every slide has a number and total. The slide viewers provide keyboard
 navigation, the spoken explanation, and links to the exact examples being discussed.
-The videos use local synthetic narration, top-positioned burned captions, slide seeking, and chapter navigation.
+The videos use local *Zonos3 Mini*[~][zonos3-model] narration with the Savannah
+voice, top-positioned burned captions, slide seeking, and chapter navigation.
 Review the guides, editable narration sources, and examples first; generated
 players, captions, transcripts, and lockfile are marked as generated for the PR diff.
 

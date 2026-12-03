@@ -6,6 +6,7 @@ description: Create or revise narrated technical explainer videos from repositor
 [production]: <references/production.md>
 [scenes]: <references/scenes.md>
 [teaching]: <references/teaching.md>
+[zonos3]: <references/zonos3.md>
 
 # Narrated explainer videos
 
@@ -95,6 +96,13 @@ Read *the production reference*[~][production] when using the included
 local engine. Its *scene format*[~][scenes] is deliberately small.
 Author the narration; do not substitute raw source paragraphs or dense slide
 labels for spoken explanations.
+
+For this basinsync series, use the approved *local Zonos3 Mini profile*[~][zonos3]
+with the bundled Savannah voice. Synthesize each complete slide passage, then
+align its words for captions. The user found this dramatically clearer than the
+earlier macOS voice. Splitting synthesis at caption boundaries breaks the flow
+of speech; caption length is a display constraint, not an audio-generation unit.
+Preserve a different voice or provider when the user selects one for another task.
 
 Deliver the MP4, local player, transcript, caption files, and editable scene
 source inside the requested project. Put caches and recording frames in an

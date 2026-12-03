@@ -1,1727 +1,1727 @@
 WEBVTT
 
-00:00:00.800 --> 00:00:04.436 line:2% position:50% align:center
+00:00:01.257 --> 00:00:04.921 line:2% position:50% align:center
 Flow a and Flow b can each submit their own position zero.
 
-00:00:04.616 --> 00:00:08.545 line:2% position:50% align:center
+00:00:04.921 --> 00:00:08.236 line:2% position:50% align:center
 The Timeline puts their changes into shared Milestones.
 
-00:00:08.725 --> 00:00:13.001 line:2% position:50% align:center
+00:00:08.236 --> 00:00:12.254 line:2% position:50% align:center
 Our example places a’s change at Milestone one and b’s at two.
 
-00:00:13.181 --> 00:00:20.162 line:2% position:50% align:center
+00:00:12.254 --> 00:00:18.698 line:2% position:50% align:center
 We will connect this familiar ordering problem to the exact cleanroom definitions, one
 notation feature at a
 
-00:00:20.342 --> 00:00:21.125 line:2% position:50% align:center
+00:00:18.698 --> 00:00:19.133 line:2% position:50% align:center
 time.
 
-00:00:22.800 --> 00:00:25.778 line:2% position:50% align:center
+00:00:21.257 --> 00:00:23.889 line:2% position:50% align:center
 A model is a smaller picture of an operation.
 
-00:00:25.958 --> 00:00:32.034 line:2% position:50% align:center
+00:00:23.889 --> 00:00:29.732 line:2% position:50% align:center
 Instead of every stored byte and every network packet, we name a few facts that matter to a
 particular
 
-00:00:32.214 --> 00:00:32.983 line:2% position:50% align:center
+00:00:29.732 --> 00:00:30.475 line:2% position:50% align:center
 question.
 
-00:00:33.163 --> 00:00:38.512 line:2% position:50% align:center
+00:00:30.475 --> 00:00:36.213 line:2% position:50% align:center
 Here a position and a short message stand in for an object key and its saved content.
 
-00:00:38.692 --> 00:00:42.699 line:2% position:50% align:center
+00:00:36.213 --> 00:00:39.622 line:2% position:50% align:center
 The genuine source will say exactly what this edition keeps.
 
-00:00:44.300 --> 00:00:45.890 line:2% position:50% align:center
+00:00:41.905 --> 00:00:43.035 line:2% position:50% align:center
 Read this as a table.
 
-00:00:46.070 --> 00:00:50.893 line:2% position:50% align:center
+00:00:43.035 --> 00:00:47.291 line:2% position:50% align:center
 The left column identifies a position; the right column gives its message.
 
-00:00:51.073 --> 00:00:55.281 line:2% position:50% align:center
+00:00:47.291 --> 00:00:51.663 line:2% position:50% align:center
 At position zero the message is x, and at position one it is y.
 
-00:00:55.461 --> 00:00:58.276 line:2% position:50% align:center
+00:00:51.663 --> 00:00:54.406 line:2% position:50% align:center
 A map associates each key with one value.
 
-00:00:58.456 --> 00:01:02.999 line:2% position:50% align:center
+00:00:54.406 --> 00:00:58.254 line:2% position:50% align:center
 The name table refers to the whole collection, not one stored message.
 
-00:01:04.600 --> 00:01:06.593 line:2% position:50% align:center
+00:01:00.353 --> 00:01:02.070 line:2% position:50% align:center
 Get reads an existing entry.
 
-00:01:06.773 --> 00:01:10.714 line:2% position:50% align:center
+00:01:02.070 --> 00:01:05.915 line:2% position:50% align:center
 In this table, get with zero in parentheses returns x.
 
-00:01:10.894 --> 00:01:12.864 line:2% position:50% align:center
+00:01:05.915 --> 00:01:07.805 line:2% position:50% align:center
 Get with one returns y.
 
-00:01:13.044 --> 00:01:14.744 line:2% position:50% align:center
+00:01:07.805 --> 00:01:09.225 line:2% position:50% align:center
 No entry changes.
 
-00:01:14.924 --> 00:01:19.072 line:2% position:50% align:center
+00:01:09.225 --> 00:01:12.630 line:2% position:50% align:center
 The dot joins the name of the table to the operation we apply to it.
 
-00:01:19.252 --> 00:01:23.633 line:2% position:50% align:center
+00:01:12.630 --> 00:01:16.284 line:2% position:50% align:center
 The surrounding real formula must ensure that the key being read exists.
 
-00:01:25.300 --> 00:01:29.206 line:2% position:50% align:center
+00:01:18.593 --> 00:01:21.903 line:2% position:50% align:center
 Sometimes we need only the positions, without their messages.
 
-00:01:29.386 --> 00:01:31.740 line:2% position:50% align:center
+00:01:21.903 --> 00:01:24.049 line:2% position:50% align:center
 Keys gives the set zero and one.
 
-00:01:31.920 --> 00:01:34.780 line:2% position:50% align:center
+00:01:24.049 --> 00:01:26.803 line:2% position:50% align:center
 Set is the Quint constructor for this collection.
 
-00:01:34.960 --> 00:01:40.294 line:2% position:50% align:center
+00:01:26.803 --> 00:01:32.162 line:2% position:50% align:center
 Its members are distinct, so adding zero again would not create a second zero.
 
-00:01:40.474 --> 00:01:43.852 line:2% position:50% align:center
+00:01:32.162 --> 00:01:35.767 line:2% position:50% align:center
 Compare the map on the left with the keys alone on the right.
 
-00:01:45.500 --> 00:01:48.741 line:2% position:50% align:center
+00:01:37.894 --> 00:01:40.943 line:2% position:50% align:center
 Contains asks a yes-or-no question about a set.
 
-00:01:48.921 --> 00:01:51.979 line:2% position:50% align:center
+00:01:40.943 --> 00:01:43.223 line:2% position:50% align:center
 Zero is present, so the answer is true.
 
-00:01:52.159 --> 00:01:54.792 line:2% position:50% align:center
+00:01:43.223 --> 00:01:45.902 line:2% position:50% align:center
 Two is missing, so the answer is false.
 
-00:01:54.972 --> 00:01:59.110 line:2% position:50% align:center
+00:01:45.902 --> 00:01:50.089 line:2% position:50% align:center
 Those two possible answers are the Boolean type, written bool.
 
-00:01:59.290 --> 00:02:04.039 line:2% position:50% align:center
+00:01:50.089 --> 00:01:54.000 line:2% position:50% align:center
 The model can use this result to decide whether a position is already occupied.
 
-00:02:05.700 --> 00:02:08.246 line:2% position:50% align:center
+00:01:56.129 --> 00:01:58.615 line:2% position:50% align:center
 This is the r6 cleanroom edition.
 
-00:02:08.426 --> 00:02:13.410 line:2% position:50% align:center
+00:01:58.615 --> 00:02:03.377 line:2% position:50% align:center
 The complete pinned source follows, with examples before unfamiliar notation.
 
-00:02:13.590 --> 00:02:18.785 line:2% position:50% align:center
+00:02:03.377 --> 00:02:08.622 line:2% position:50% align:center
 Its own variables, permitted changes, and limits define the question being reviewed.
 
-00:02:18.965 --> 00:02:24.299 line:2% position:50% align:center
+00:02:08.622 --> 00:02:13.861 line:2% position:50% align:center
 Other editions keep separate walkthroughs because their assumptions and their definitions
 can differ.
 
-00:02:25.900 --> 00:02:29.117 line:2% position:50% align:center
+00:02:16.428 --> 00:02:19.166 line:2% position:50% align:center
 The module groups this version of the specification.
 
-00:02:29.297 --> 00:02:35.105 line:2% position:50% align:center
+00:02:19.166 --> 00:02:24.665 line:2% position:50% align:center
 Its source branch and immutable commit identify the implementation assumptions being
 reviewed.
 
-00:02:35.285 --> 00:02:40.770 line:2% position:50% align:center
+00:02:24.665 --> 00:02:29.401 line:2% position:50% align:center
 These are historical alternatives, not pieces to combine into one larger protocol.
 
-00:02:42.400 --> 00:02:45.118 line:2% position:50% align:center
+00:02:31.794 --> 00:02:34.113 line:2% position:50% align:center
 Pure val gives a name to a fixed value.
 
-00:02:45.298 --> 00:02:49.842 line:2% position:50% align:center
+00:02:34.113 --> 00:02:38.252 line:2% position:50% align:center
 In this small example, ACTORS contains two names, A and B.
 
-00:02:50.022 --> 00:02:54.403 line:2% position:50% align:center
+00:02:38.252 --> 00:02:42.164 line:2% position:50% align:center
 The set does not change when a message is saved or a server restarts.
 
-00:02:54.583 --> 00:03:01.445 line:2% position:50% align:center
+00:02:42.164 --> 00:02:48.194 line:2% position:50% align:center
 The real model chooses its own actor names and limits; a small actor set is a modeling
 choice, not a limit
 
-00:03:01.625 --> 00:03:03.383 line:2% position:50% align:center
+00:02:48.194 --> 00:02:49.370 line:2% position:50% align:center
 on the production service.
 
-00:03:05.000 --> 00:03:07.593 line:2% position:50% align:center
+00:02:51.537 --> 00:02:53.586 line:2% position:50% align:center
 Map constructs the table shown here.
 
-00:03:07.773 --> 00:03:11.082 line:2% position:50% align:center
+00:02:53.586 --> 00:02:56.842 line:2% position:50% align:center
 The first arrow pairs writer A with position zero.
 
-00:03:11.262 --> 00:03:14.111 line:2% position:50% align:center
+00:02:56.842 --> 00:02:59.580 line:2% position:50% align:center
 The second pairs writer B with position one.
 
-00:03:14.291 --> 00:03:19.575 line:2% position:50% align:center
+00:02:59.580 --> 00:03:04.415 line:2% position:50% align:center
 These arrows describe associations, not network traffic or steps in time.
 
-00:03:19.755 --> 00:03:23.870 line:2% position:50% align:center
+00:03:04.415 --> 00:03:08.367 line:2% position:50% align:center
 Later get can read either writer’s remembered position from this table.
 
-00:03:25.500 --> 00:03:28.454 line:2% position:50% align:center
+00:03:10.406 --> 00:03:13.028 line:2% position:50% align:center
 A model often uses a small finite range.
 
-00:03:28.634 --> 00:03:34.990 line:2% position:50% align:center
+00:03:13.028 --> 00:03:18.050 line:2% position:50% align:center
 Zero dot to three includes both endpoints: zero, one, two, and three.
 
-00:03:35.170 --> 00:03:42.210 line:2% position:50% align:center
+00:03:18.050 --> 00:03:24.453 line:2% position:50% align:center
 A different expression named range uses an exclusive upper endpoint, so range zero comma
 four describes the
 
-00:03:42.390 --> 00:03:44.067 line:2% position:50% align:center
+00:03:24.453 --> 00:03:25.863 line:2% position:50% align:center
 same four integers.
 
-00:03:44.247 --> 00:03:49.848 line:2% position:50% align:center
+00:03:25.863 --> 00:03:31.067 line:2% position:50% align:center
 Read the actual endpoint expression rather than assuming every range uses the same
 convention.
 
-00:03:51.500 --> 00:03:55.162 line:2% position:50% align:center
+00:03:33.138 --> 00:03:36.105 line:2% position:50% align:center
 A type describes which kind of value belongs in a place.
 
-00:03:55.342 --> 00:03:57.807 line:2% position:50% align:center
+00:03:36.105 --> 00:03:38.433 line:2% position:50% align:center
 Int permits integers such as zero.
 
-00:03:57.987 --> 00:04:00.709 line:2% position:50% align:center
+00:03:38.433 --> 00:03:40.659 line:2% position:50% align:center
 Str permits text such as x.
 
-00:04:00.889 --> 00:04:03.005 line:2% position:50% align:center
+00:03:40.659 --> 00:03:42.589 line:2% position:50% align:center
 Bool permits true or false.
 
-00:04:03.185 --> 00:04:07.551 line:2% position:50% align:center
+00:03:42.589 --> 00:03:46.342 line:2% position:50% align:center
 These names describe shapes of values; they do not write anything.
 
-00:04:07.731 --> 00:04:13.734 line:2% position:50% align:center
+00:03:46.342 --> 00:03:50.880 line:2% position:50% align:center
 The real declarations combine those pieces into object, server, and collection types.
 
-00:04:15.400 --> 00:04:18.446 line:2% position:50% align:center
+00:03:53.165 --> 00:03:55.779 line:2% position:50% align:center
 A server has several facts that belong together.
 
-00:04:18.626 --> 00:04:22.486 line:2% position:50% align:center
+00:03:55.779 --> 00:03:59.504 line:2% position:50% align:center
 This teaching record gives it a next position and an up flag.
 
-00:04:22.666 --> 00:04:27.812 line:2% position:50% align:center
+00:03:59.504 --> 00:04:03.708 line:2% position:50% align:center
 The field name next identifies the integer one; up identifies true.
 
-00:04:27.992 --> 00:04:29.832 line:2% position:50% align:center
+00:04:03.708 --> 00:04:05.371 line:2% position:50% align:center
 A dot reads one field.
 
-00:04:30.012 --> 00:04:34.359 line:2% position:50% align:center
+00:04:05.371 --> 00:04:08.663 line:2% position:50% align:center
 Reading server dot next gives one, without changing the record.
 
-00:04:36.000 --> 00:04:43.795 line:2% position:50% align:center
+00:04:10.795 --> 00:04:19.925 line:2% position:50% align:center
 The declarations here introduce SERVERS, FLOWS, REQ_ORDER, REQS, REQ_FLOW, REQ_VP.
 
-00:04:43.975 --> 00:04:47.684 line:2% position:50% align:center
+00:04:19.925 --> 00:04:22.842 line:2% position:50% align:center
 A pure value is fixed independently of the current state.
 
-00:04:47.864 --> 00:04:50.935 line:2% position:50% align:center
+00:04:22.842 --> 00:04:25.197 line:2% position:50% align:center
 Small domains keep exploration finite.
 
-00:04:51.115 --> 00:04:56.493 line:2% position:50% align:center
+00:04:25.197 --> 00:04:29.616 line:2% position:50% align:center
 The maximum values are exploration bounds, not production capacity limits.
 
-00:04:56.673 --> 00:05:03.712 line:2% position:50% align:center
+00:04:29.616 --> 00:04:34.617 line:2% position:50% align:center
 Keep the durable Timeline separate from prepared batches, applied views, and the replies
 clients have
 
-00:05:03.892 --> 00:05:04.791 line:2% position:50% align:center
+00:04:34.617 --> 00:04:35.106 line:2% position:50% align:center
 observed.
 
-00:05:06.400 --> 00:05:09.992 line:2% position:50% align:center
+00:04:37.383 --> 00:04:39.982 line:2% position:50% align:center
 This arrow connects one candidate to a calculation.
 
-00:05:10.172 --> 00:05:17.688 line:2% position:50% align:center
+00:04:39.982 --> 00:04:47.035 line:2% position:50% align:center
 Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is
 smaller than
 
-00:05:17.868 --> 00:05:18.472 line:2% position:50% align:center
+00:04:47.035 --> 00:04:47.465 line:2% position:50% align:center
 two.
 
-00:05:18.652 --> 00:05:21.031 line:2% position:50% align:center
+00:04:47.465 --> 00:04:49.502 line:2% position:50% align:center
 Try zero and the result is true.
 
-00:05:21.211 --> 00:05:23.415 line:2% position:50% align:center
+00:04:49.502 --> 00:04:51.536 line:2% position:50% align:center
 Try two and the result is false.
 
-00:05:23.595 --> 00:05:28.249 line:2% position:50% align:center
+00:04:51.536 --> 00:04:55.313 line:2% position:50% align:center
 Collection operations use that same small calculation for each member.
 
-00:05:29.900 --> 00:05:34.037 line:2% position:50% align:center
+00:04:57.441 --> 00:05:00.874 line:2% position:50% align:center
 Initialization can give every writer the same next position.
 
-00:05:34.217 --> 00:05:39.886 line:2% position:50% align:center
+00:05:00.874 --> 00:05:06.716 line:2% position:50% align:center
 Map By visits A and B, keeping each name as a key and computing zero as its value.
 
-00:05:40.066 --> 00:05:44.767 line:2% position:50% align:center
+00:05:06.716 --> 00:05:11.169 line:2% position:50% align:center
 The underscore says that this calculation does not need the particular writer name.
 
-00:05:44.947 --> 00:05:49.936 line:2% position:50% align:center
+00:05:11.169 --> 00:05:15.733 line:2% position:50% align:center
 The result is a table with two entries, not a single shared writer variable.
 
-00:05:51.600 --> 00:05:53.938 line:2% position:50% align:center
+00:05:17.824 --> 00:05:19.674 line:2% position:50% align:center
 Continue the same source definition.
 
-00:05:54.118 --> 00:06:01.914 line:2% position:50% align:center
+00:05:19.674 --> 00:05:28.744 line:2% position:50% align:center
 The declarations here introduce SERVERS, FLOWS, REQ_ORDER, REQS, REQ_FLOW, REQ_VP.
 
-00:06:02.094 --> 00:06:05.803 line:2% position:50% align:center
+00:05:28.744 --> 00:05:32.006 line:2% position:50% align:center
 A pure value is fixed independently of the current state.
 
-00:06:05.983 --> 00:06:09.053 line:2% position:50% align:center
+00:05:32.006 --> 00:05:34.611 line:2% position:50% align:center
 Small domains keep exploration finite.
 
-00:06:09.233 --> 00:06:14.611 line:2% position:50% align:center
+00:05:34.611 --> 00:05:38.859 line:2% position:50% align:center
 The maximum values are exploration bounds, not production capacity limits.
 
-00:06:14.791 --> 00:06:21.831 line:2% position:50% align:center
+00:05:38.859 --> 00:05:44.652 line:2% position:50% align:center
 Keep the durable Timeline separate from prepared batches, applied views, and the replies
 clients have
 
-00:06:22.011 --> 00:06:22.909 line:2% position:50% align:center
+00:05:44.652 --> 00:05:45.300 line:2% position:50% align:center
 observed.
 
-00:06:23.089 --> 00:06:28.155 line:2% position:50% align:center
+00:05:45.300 --> 00:05:49.667 line:2% position:50% align:center
 This is the continuation of the genuine source, not a simplified replacement.
 
-00:06:29.800 --> 00:06:32.394 line:2% position:50% align:center
+00:05:51.965 --> 00:05:54.024 line:2% position:50% align:center
 Var declares changing model state.
 
-00:06:32.574 --> 00:06:36.189 line:2% position:50% align:center
+00:05:54.024 --> 00:05:57.949 line:2% position:50% align:center
 Here table is a map from integer keys to text values.
 
-00:06:36.369 --> 00:06:40.343 line:2% position:50% align:center
+00:05:57.949 --> 00:06:01.343 line:2% position:50% align:center
 Int names the integer type, and str names text.
 
-00:06:40.523 --> 00:06:44.331 line:2% position:50% align:center
+00:06:01.343 --> 00:06:04.774 line:2% position:50% align:center
 This type arrow describes the allowed key and value shapes.
 
-00:06:44.511 --> 00:06:50.518 line:2% position:50% align:center
+00:06:04.774 --> 00:06:09.500 line:2% position:50% align:center
 After a modeled write, table can contain a different set of entries while keeping that same
 type.
 
-00:06:52.200 --> 00:06:58.034 line:2% position:50% align:center
+00:06:11.525 --> 00:06:16.985 line:2% position:50% align:center
 A model may remember that a lost race occurred even if the current stored bytes do not
 reveal it.
 
-00:06:58.214 --> 00:07:00.977 line:2% position:50% align:center
+00:06:16.985 --> 00:06:20.278 line:2% position:50% align:center
 That extra observation is ghost state.
 
-00:07:01.157 --> 00:07:04.622 line:2% position:50% align:center
+00:06:20.278 --> 00:06:23.529 line:2% position:50% align:center
 A false flag changes to true when the event happens.
 
-00:07:04.802 --> 00:07:07.802 line:2% position:50% align:center
+00:06:23.529 --> 00:06:25.956 line:2% position:50% align:center
 It supports a later witness or safety check.
 
-00:07:07.982 --> 00:07:12.793 line:2% position:50% align:center
+00:06:25.956 --> 00:06:29.997 line:2% position:50% align:center
 It is not an extra object-storage key that an implementation must create.
 
-00:07:14.400 --> 00:07:20.663 line:2% position:50% align:center
+00:06:32.406 --> 00:06:37.473 line:2% position:50% align:center
 The declarations here introduce timeline, up, applied, view, prepared, queue.
 
-00:07:20.843 --> 00:07:23.006 line:2% position:50% align:center
+00:06:37.473 --> 00:06:39.472 line:2% position:50% align:center
 A var is mutable model state.
 
-00:07:23.186 --> 00:07:26.012 line:2% position:50% align:center
+00:06:39.472 --> 00:06:41.756 line:2% position:50% align:center
 A type describes the shape of its values.
 
-00:07:26.192 --> 00:07:30.586 line:2% position:50% align:center
+00:06:41.756 --> 00:06:45.654 line:2% position:50% align:center
 Maps associate keys with values; sets contain distinct members.
 
-00:07:30.766 --> 00:07:37.805 line:2% position:50% align:center
+00:06:45.654 --> 00:06:51.046 line:2% position:50% align:center
 Keep the durable Timeline separate from prepared batches, applied views, and the replies
 clients have
 
-00:07:37.985 --> 00:07:38.884 line:2% position:50% align:center
+00:06:51.046 --> 00:06:51.833 line:2% position:50% align:center
 observed.
 
-00:07:40.500 --> 00:07:42.838 line:2% position:50% align:center
+00:06:53.906 --> 00:06:55.840 line:2% position:50% align:center
 Continue the same source definition.
 
-00:07:43.018 --> 00:07:49.281 line:2% position:50% align:center
+00:06:55.840 --> 00:07:00.497 line:2% position:50% align:center
 The declarations here introduce timeline, up, applied, view, prepared, queue.
 
-00:07:49.461 --> 00:07:51.625 line:2% position:50% align:center
+00:07:00.497 --> 00:07:02.656 line:2% position:50% align:center
 A var is mutable model state.
 
-00:07:51.805 --> 00:07:54.630 line:2% position:50% align:center
+00:07:02.656 --> 00:07:05.155 line:2% position:50% align:center
 A type describes the shape of its values.
 
-00:07:54.810 --> 00:07:59.204 line:2% position:50% align:center
+00:07:05.155 --> 00:07:09.740 line:2% position:50% align:center
 Maps associate keys with values; sets contain distinct members.
 
-00:07:59.384 --> 00:08:06.423 line:2% position:50% align:center
+00:07:09.740 --> 00:07:15.540 line:2% position:50% align:center
 Keep the durable Timeline separate from prepared batches, applied views, and the replies
 clients have
 
-00:08:06.603 --> 00:08:07.502 line:2% position:50% align:center
+00:07:15.540 --> 00:07:16.214 line:2% position:50% align:center
 observed.
 
-00:08:07.682 --> 00:08:12.748 line:2% position:50% align:center
+00:07:16.214 --> 00:07:20.767 line:2% position:50% align:center
 This is the continuation of the genuine source, not a simplified replacement.
 
-00:08:14.400 --> 00:08:16.861 line:2% position:50% align:center
+00:07:22.853 --> 00:07:25.070 line:2% position:50% align:center
 Def names a helper calculation.
 
-00:08:17.041 --> 00:08:22.513 line:2% position:50% align:center
+00:07:25.070 --> 00:07:30.221 line:2% position:50% align:center
 In this teaching example, occupied takes an integer position p and returns a Boolean.
 
-00:08:22.693 --> 00:08:27.261 line:2% position:50% align:center
+00:07:30.221 --> 00:07:34.660 line:2% position:50% align:center
 Asking occupied zero checks whether the current key set contains zero.
 
-00:08:27.441 --> 00:08:29.548 line:2% position:50% align:center
+00:07:34.660 --> 00:07:36.596 line:2% position:50% align:center
 It answers true for this table.
 
-00:08:29.728 --> 00:08:33.773 line:2% position:50% align:center
+00:07:36.596 --> 00:07:39.968 line:2% position:50% align:center
 The helper itself does not change the table or send a request.
 
-00:08:35.400 --> 00:08:37.808 line:2% position:50% align:center
+00:07:42.110 --> 00:07:44.085 line:2% position:50% align:center
 Double equals tests equality.
 
-00:08:37.988 --> 00:08:42.056 line:2% position:50% align:center
+00:07:44.085 --> 00:07:47.817 line:2% position:50% align:center
 Message x equals message x, but does not equal message y.
 
-00:08:42.236 --> 00:08:46.032 line:2% position:50% align:center
+00:07:47.817 --> 00:07:51.197 line:2% position:50% align:center
 Exclamation-mark equals tests the opposite relationship.
 
-00:08:46.212 --> 00:08:48.910 line:2% position:50% align:center
+00:07:51.197 --> 00:07:53.871 line:2% position:50% align:center
 These operators return Boolean answers.
 
-00:08:49.090 --> 00:08:56.154 line:2% position:50% align:center
+00:07:53.871 --> 00:07:59.433 line:2% position:50% align:center
 They do not assign a new value; next-state equations using a prime describe the state
 relation separately.
 
-00:08:57.800 --> 00:09:01.892 line:2% position:50% align:center
+00:08:01.557 --> 00:08:05.303 line:2% position:50% align:center
 An occupied position and an eligible writer are separate checks.
 
-00:09:02.072 --> 00:09:03.621 line:2% position:50% align:center
+00:08:05.303 --> 00:08:06.680 line:2% position:50% align:center
 And requires both.
 
-00:09:03.801 --> 00:09:08.561 line:2% position:50% align:center
+00:08:06.680 --> 00:08:11.418 line:2% position:50% align:center
 True and true permits the combined condition, but true and false does not.
 
-00:09:08.741 --> 00:09:13.435 line:2% position:50% align:center
+00:08:11.418 --> 00:08:15.884 line:2% position:50% align:center
 Read each side before treating the whole expression as permission for the next step.
 
-00:09:13.615 --> 00:09:18.704 line:2% position:50% align:center
+00:08:15.884 --> 00:08:20.521 line:2% position:50% align:center
 An and inside a formula does not run its operands as network operations.
 
-00:09:20.400 --> 00:09:25.624 line:2% position:50% align:center
+00:08:22.697 --> 00:08:27.812 line:2% position:50% align:center
 This helper recognizes a durable data event rather than an absent position or sentinel.
 
-00:09:25.804 --> 00:09:29.918 line:2% position:50% align:center
+00:08:27.812 --> 00:08:31.875 line:2% position:50% align:center
 The helper is Data supplies part of the timeline calculation.
 
-00:09:30.098 --> 00:09:36.978 line:2% position:50% align:center
+00:08:31.875 --> 00:08:38.683 line:2% position:50% align:center
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
-00:09:37.158 --> 00:09:41.842 line:2% position:50% align:center
+00:08:38.683 --> 00:08:43.133 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:09:43.500 --> 00:09:46.860 line:2% position:50% align:center
+00:08:45.302 --> 00:08:47.719 line:2% position:50% align:center
 Start with positions zero, one, and two.
 
-00:09:47.040 --> 00:09:50.597 line:2% position:50% align:center
+00:08:47.719 --> 00:08:50.806 line:2% position:50% align:center
 Filter asks whether each position is smaller than two.
 
-00:09:50.777 --> 00:09:54.517 line:2% position:50% align:center
+00:08:50.806 --> 00:08:53.672 line:2% position:50% align:center
 Zero passes, one passes, and two fails.
 
-00:09:54.697 --> 00:09:57.468 line:2% position:50% align:center
+00:08:53.672 --> 00:08:56.322 line:2% position:50% align:center
 The result contains only zero and one.
 
-00:09:57.648 --> 00:10:03.318 line:2% position:50% align:center
+00:08:56.322 --> 00:09:00.762 line:2% position:50% align:center
 This changes the calculated collection; it does not delete anything from object storage.
 
-00:10:05.000 --> 00:10:09.283 line:2% position:50% align:center
+00:09:02.981 --> 00:09:06.780 line:2% position:50% align:center
 This helper selects the Milestones whose stored objects contain data.
 
-00:10:09.463 --> 00:10:13.451 line:2% position:50% align:center
+00:09:06.780 --> 00:09:10.531 line:2% position:50% align:center
 The helper data Ms supplies part of the timeline calculation.
 
-00:10:13.631 --> 00:10:20.219 line:2% position:50% align:center
+00:09:10.531 --> 00:09:16.636 line:2% position:50% align:center
 Filter keeps only members satisfying the condition; inspect whether it selects durable
 entries, live
 
-00:10:20.399 --> 00:10:22.587 line:2% position:50% align:center
+00:09:16.636 --> 00:09:18.361 line:2% position:50% align:center
 retainers, or pending work.
 
-00:10:22.767 --> 00:10:27.450 line:2% position:50% align:center
+00:09:18.361 --> 00:09:23.053 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:10:29.100 --> 00:10:31.392 line:2% position:50% align:center
+00:09:25.222 --> 00:09:26.871 line:2% position:50% align:center
 If chooses between two results.
 
-00:10:31.572 --> 00:10:36.743 line:2% position:50% align:center
+00:09:26.871 --> 00:09:31.529 line:2% position:50% align:center
 For an empty collection, the teaching next-position calculation returns zero.
 
-00:10:36.923 --> 00:10:40.702 line:2% position:50% align:center
+00:09:31.529 --> 00:09:34.471 line:2% position:50% align:center
 Otherwise it returns the latest position plus one.
 
-00:10:40.882 --> 00:10:44.056 line:2% position:50% align:center
+00:09:34.471 --> 00:09:37.367 line:2% position:50% align:center
 Only the selected branch supplies this result.
 
-00:10:44.236 --> 00:10:50.810 line:2% position:50% align:center
+00:09:37.367 --> 00:09:43.264 line:2% position:50% align:center
 When an action uses if, each branch can instead describe its own allowed next-state
 requirements.
 
-00:10:52.500 --> 00:10:56.864 line:2% position:50% align:center
+00:09:45.406 --> 00:09:48.653 line:2% position:50% align:center
 To find the greatest saved position, start an answer at zero.
 
-00:10:57.044 --> 00:10:59.186 line:2% position:50% align:center
+00:09:48.653 --> 00:09:50.746 line:2% position:50% align:center
 Visit zero and keep zero.
 
-00:10:59.366 --> 00:11:01.891 line:2% position:50% align:center
+00:09:50.746 --> 00:09:53.188 line:2% position:50% align:center
 Visit one and replace the answer with one.
 
-00:11:02.071 --> 00:11:07.009 line:2% position:50% align:center
+00:09:53.188 --> 00:09:57.988 line:2% position:50% align:center
 Fold passes the running answer m and the next candidate p into the calculation.
 
-00:11:07.189 --> 00:11:13.382 line:2% position:50% align:center
+00:09:57.988 --> 00:10:03.789 line:2% position:50% align:center
 For this maximum calculation, visiting the set in another order produces the same greatest
 value.
 
-00:11:15.000 --> 00:11:18.343 line:2% position:50% align:center
+00:10:05.945 --> 00:10:09.043 line:2% position:50% align:center
 This helper finds the highest stored data Milestone.
 
-00:11:18.523 --> 00:11:22.603 line:2% position:50% align:center
+00:10:09.043 --> 00:10:13.115 line:2% position:50% align:center
 The helper tail Of supplies part of the timeline calculation.
 
-00:11:22.783 --> 00:11:29.405 line:2% position:50% align:center
+00:10:13.115 --> 00:10:19.343 line:2% position:50% align:center
 Fold accumulates a result across a collection, such as finding a tail or rebuilding graph
 reachability.
 
-00:11:29.585 --> 00:11:34.269 line:2% position:50% align:center
+00:10:19.343 --> 00:10:23.433 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:11:35.900 --> 00:11:39.324 line:2% position:50% align:center
+00:10:25.580 --> 00:10:29.079 line:2% position:50% align:center
 This helper names that durable tail for the current Timeline.
 
-00:11:39.504 --> 00:11:43.863 line:2% position:50% align:center
+00:10:29.079 --> 00:10:33.056 line:2% position:50% align:center
 The helper tl Tail supplies part of the timeline calculation.
 
-00:11:44.043 --> 00:11:50.014 line:2% position:50% align:center
+00:10:33.056 --> 00:10:38.897 line:2% position:50% align:center
 This names a reusable formula over the model state, rather than performing a storage
 request.
 
-00:11:50.194 --> 00:11:54.402 line:2% position:50% align:center
+00:10:38.897 --> 00:10:42.926 line:2% position:50% align:center
 Follow its inputs into the callers that use it as a guard or invariant.
 
-00:11:54.582 --> 00:11:59.266 line:2% position:50% align:center
+00:10:42.926 --> 00:10:47.340 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:12:00.900 --> 00:12:05.305 line:2% position:50% align:center
+00:10:49.594 --> 00:10:53.210 line:2% position:50% align:center
 The set zero and one has two members, so size returns two.
 
-00:12:05.485 --> 00:12:07.845 line:2% position:50% align:center
+00:10:53.210 --> 00:10:55.337 line:2% position:50% align:center
 Its greatest member is only one.
 
-00:12:08.025 --> 00:12:10.257 line:2% position:50% align:center
+00:10:55.337 --> 00:10:57.625 line:2% position:50% align:center
 The empty set has size zero.
 
-00:12:10.437 --> 00:12:16.797 line:2% position:50% align:center
+00:10:57.625 --> 00:11:03.812 line:2% position:50% align:center
 Keep that distinction visible when reading recovery formulas: a count can determine the next
 position only
 
-00:12:16.977 --> 00:12:20.809 line:2% position:50% align:center
+00:11:03.812 --> 00:11:06.860 line:2% position:50% align:center
 when the model also establishes the required gaplessness.
 
-00:12:22.500 --> 00:12:27.480 line:2% position:50% align:center
+00:11:09.094 --> 00:11:13.524 line:2% position:50% align:center
 This helper counts commits for one Flow so its next Viewpoint can be derived.
 
-00:12:27.660 --> 00:12:31.706 line:2% position:50% align:center
+00:11:13.524 --> 00:11:17.467 line:2% position:50% align:center
 The helper count Flow supplies part of the timeline calculation.
 
-00:12:31.886 --> 00:12:38.473 line:2% position:50% align:center
+00:11:17.467 --> 00:11:23.646 line:2% position:50% align:center
 Filter keeps only members satisfying the condition; inspect whether it selects durable
 entries, live
 
-00:12:38.653 --> 00:12:40.841 line:2% position:50% align:center
+00:11:23.646 --> 00:11:25.555 line:2% position:50% align:center
 retainers, or pending work.
 
-00:12:41.021 --> 00:12:45.705 line:2% position:50% align:center
+00:11:25.555 --> 00:11:30.433 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:12:47.400 --> 00:12:52.438 line:2% position:50% align:center
+00:11:32.597 --> 00:11:36.513 line:2% position:50% align:center
 This helper applies the included commits to the per-Flow next-Viewpoint map.
 
-00:12:52.618 --> 00:12:56.815 line:2% position:50% align:center
+00:11:36.513 --> 00:11:40.537 line:2% position:50% align:center
 The helper add Commits supplies part of the timeline calculation.
 
-00:12:56.995 --> 00:13:02.152 line:2% position:50% align:center
+00:11:40.537 --> 00:11:45.954 line:2% position:50% align:center
 MapBy makes a map from every member of a finite set to its computed value.
 
-00:13:02.332 --> 00:13:09.212 line:2% position:50% align:center
+00:11:45.954 --> 00:11:52.696 line:2% position:50% align:center
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
-00:13:09.392 --> 00:13:14.076 line:2% position:50% align:center
+00:11:52.696 --> 00:11:56.833 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:13:15.700 --> 00:13:21.162 line:2% position:50% align:center
+00:11:58.971 --> 00:12:03.912 line:2% position:50% align:center
 Reconstructs materialized Flow state from a selected durable Timeline prefix.
 
-00:13:21.342 --> 00:13:28.110 line:2% position:50% align:center
+00:12:03.912 --> 00:12:09.681 line:2% position:50% align:center
 This helper computes a value from its displayed inputs; it does not send a storage request
 or change the
 
-00:13:28.290 --> 00:13:29.444 line:2% position:50% align:center
+00:12:09.681 --> 00:12:10.578 line:2% position:50% align:center
 modeled state.
 
-00:13:29.624 --> 00:13:34.876 line:2% position:50% align:center
+00:12:10.578 --> 00:12:15.948 line:2% position:50% align:center
 Follow the collection and the predicate together to see which entries contribute to its
 answer.
 
-00:13:36.500 --> 00:13:39.576 line:2% position:50% align:center
+00:12:18.245 --> 00:12:20.425 line:2% position:50% align:center
 Map applies a calculation to each member.
 
-00:13:39.756 --> 00:13:44.281 line:2% position:50% align:center
+00:12:20.425 --> 00:12:24.450 line:2% position:50% align:center
 Here each saved position becomes its following position by adding one.
 
-00:13:44.461 --> 00:13:47.531 line:2% position:50% align:center
+00:12:24.450 --> 00:12:27.308 line:2% position:50% align:center
 Zero becomes one, and one becomes two.
 
-00:13:47.711 --> 00:13:49.913 line:2% position:50% align:center
+00:12:27.308 --> 00:12:29.637 line:2% position:50% align:center
 The result is the set one and two.
 
-00:13:50.093 --> 00:13:57.062 line:2% position:50% align:center
+00:12:29.637 --> 00:12:35.651 line:2% position:50% align:center
 Map does not keep the original members as table keys; map By is the separate operation that
 builds a lookup
 
-00:13:57.242 --> 00:13:57.928 line:2% position:50% align:center
+00:12:35.651 --> 00:12:36.102 line:2% position:50% align:center
 table.
 
-00:13:59.600 --> 00:14:03.668 line:2% position:50% align:center
+00:12:38.253 --> 00:12:41.510 line:2% position:50% align:center
 A calculation can first produce collections of child names.
 
-00:14:03.848 --> 00:14:06.024 line:2% position:50% align:center
+00:12:41.510 --> 00:12:43.549 line:2% position:50% align:center
 Flatten removes that inner grouping.
 
-00:14:06.204 --> 00:14:11.764 line:2% position:50% align:center
+00:12:43.549 --> 00:12:49.573 line:2% position:50% align:center
 In this set example, a and b from one group and b from another become the distinct set a and
 b.
 
-00:14:11.944 --> 00:14:14.746 line:2% position:50% align:center
+00:12:49.573 --> 00:12:52.374 line:2% position:50% align:center
 It does not create a second copy of b.
 
-00:14:14.926 --> 00:14:18.251 line:2% position:50% align:center
+00:12:52.374 --> 00:12:55.368 line:2% position:50% align:center
 Check the actual collection type when order is important.
 
-00:14:19.900 --> 00:14:23.731 line:2% position:50% align:center
+00:12:57.546 --> 00:13:00.624 line:2% position:50% align:center
 This helper collects commits from all durable Timeline events.
 
-00:14:23.911 --> 00:14:27.945 line:2% position:50% align:center
+00:13:00.624 --> 00:13:04.497 line:2% position:50% align:center
 The helper all Commits supplies part of the timeline calculation.
 
-00:14:28.125 --> 00:14:35.004 line:2% position:50% align:center
+00:13:04.497 --> 00:13:11.206 line:2% position:50% align:center
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
-00:14:35.184 --> 00:14:41.505 line:2% position:50% align:center
+00:13:11.206 --> 00:13:17.819 line:2% position:50% align:center
 The set operations combine reachable nodes or collected commits without introducing
 duplicate members.
 
-00:14:41.685 --> 00:14:46.369 line:2% position:50% align:center
+00:13:17.819 --> 00:13:23.005 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:14:48.000 --> 00:14:50.536 line:2% position:50% align:center
+00:13:25.195 --> 00:13:27.189 line:2% position:50% align:center
 Not reverses a yes-or-no answer.
 
-00:14:50.716 --> 00:14:53.786 line:2% position:50% align:center
+00:13:27.189 --> 00:13:29.824 line:2% position:50% align:center
 If the key is present, not present is false.
 
-00:14:53.966 --> 00:14:57.059 line:2% position:50% align:center
+00:13:29.824 --> 00:13:32.415 line:2% position:50% align:center
 If the key is missing, not present is true.
 
-00:14:57.239 --> 00:15:01.389 line:2% position:50% align:center
+00:13:32.415 --> 00:13:36.155 line:2% position:50% align:center
 A create-only condition can use this to demand an unused key.
 
-00:15:01.569 --> 00:15:06.517 line:2% position:50% align:center
+00:13:36.155 --> 00:13:40.633 line:2% position:50% align:center
 The actual action still needs to express how the modeled write changes the store.
 
-00:15:08.200 --> 00:15:13.610 line:2% position:50% align:center
+00:13:42.753 --> 00:13:47.624 line:2% position:50% align:center
 This helper selects prepared batches whose storage publication is not yet confirmed.
 
-00:15:13.790 --> 00:15:17.940 line:2% position:50% align:center
+00:13:47.624 --> 00:13:51.214 line:2% position:50% align:center
 The helper nondurable supplies part of the timeline calculation.
 
-00:15:18.120 --> 00:15:24.707 line:2% position:50% align:center
+00:13:51.214 --> 00:13:57.277 line:2% position:50% align:center
 Filter keeps only members satisfying the condition; inspect whether it selects durable
 entries, live
 
-00:15:24.887 --> 00:15:27.075 line:2% position:50% align:center
+00:13:57.277 --> 00:13:59.351 line:2% position:50% align:center
 retainers, or pending work.
 
-00:15:27.255 --> 00:15:34.135 line:2% position:50% align:center
+00:13:59.351 --> 00:14:06.356 line:2% position:50% align:center
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
-00:15:34.315 --> 00:15:38.999 line:2% position:50% align:center
+00:14:06.356 --> 00:14:10.700 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:15:40.600 --> 00:15:45.371 line:2% position:50% align:center
+00:14:12.740 --> 00:14:16.718 line:2% position:50% align:center
 This helper selects the earliest outstanding batch for ordered publication.
 
-00:15:45.551 --> 00:15:49.562 line:2% position:50% align:center
+00:14:16.718 --> 00:14:20.369 line:2% position:50% align:center
 The helper min Batch supplies part of the timeline calculation.
 
-00:15:49.742 --> 00:15:56.363 line:2% position:50% align:center
+00:14:20.369 --> 00:14:27.153 line:2% position:50% align:center
 Fold accumulates a result across a collection, such as finding a tail or rebuilding graph
 reachability.
 
-00:15:56.543 --> 00:16:01.227 line:2% position:50% align:center
+00:14:27.153 --> 00:14:31.939 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:16:02.900 --> 00:16:07.775 line:2% position:50% align:center
+00:14:34.053 --> 00:14:38.495 line:2% position:50% align:center
 This helper tests whether a server has no outstanding non-durable batches.
 
-00:16:07.955 --> 00:16:11.954 line:2% position:50% align:center
+00:14:38.495 --> 00:14:42.095 line:2% position:50% align:center
 The helper drained supplies part of the timeline calculation.
 
-00:16:12.134 --> 00:16:18.105 line:2% position:50% align:center
+00:14:42.095 --> 00:14:47.940 line:2% position:50% align:center
 This names a reusable formula over the model state, rather than performing a storage
 request.
 
-00:16:18.285 --> 00:16:22.492 line:2% position:50% align:center
+00:14:47.940 --> 00:14:51.887 line:2% position:50% align:center
 Follow its inputs into the callers that use it as a guard or invariant.
 
-00:16:22.672 --> 00:16:27.356 line:2% position:50% align:center
+00:14:51.887 --> 00:14:56.600 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:16:29.000 --> 00:16:33.980 line:2% position:50% align:center
+00:14:58.699 --> 00:15:03.282 line:2% position:50% align:center
 This helper computes the prepared prefix against which queued Viewpoints are checked.
 
-00:16:34.160 --> 00:16:38.664 line:2% position:50% align:center
+00:15:03.282 --> 00:15:07.570 line:2% position:50% align:center
 The helper prefix View supplies part of the timeline calculation.
 
-00:16:38.844 --> 00:16:45.465 line:2% position:50% align:center
+00:15:07.570 --> 00:15:13.874 line:2% position:50% align:center
 Fold accumulates a result across a collection, such as finding a tail or rebuilding graph
 reachability.
 
-00:16:45.645 --> 00:16:52.525 line:2% position:50% align:center
+00:15:13.874 --> 00:15:20.052 line:2% position:50% align:center
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
-00:16:52.705 --> 00:16:57.389 line:2% position:50% align:center
+00:15:20.052 --> 00:15:24.467 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:16:59.000 --> 00:17:03.748 line:2% position:50% align:center
+00:15:26.594 --> 00:15:31.103 line:2% position:50% align:center
 This helper chooses the Milestone following the prepared or durable prefix.
 
-00:17:03.928 --> 00:17:07.985 line:2% position:50% align:center
+00:15:31.103 --> 00:15:34.507 line:2% position:50% align:center
 The helper next Ms supplies part of the timeline calculation.
 
-00:17:08.165 --> 00:17:14.753 line:2% position:50% align:center
+00:15:34.507 --> 00:15:40.682 line:2% position:50% align:center
 Filter keeps only members satisfying the condition; inspect whether it selects durable
 entries, live
 
-00:17:14.933 --> 00:17:17.121 line:2% position:50% align:center
+00:15:40.682 --> 00:15:42.301 line:2% position:50% align:center
 retainers, or pending work.
 
-00:17:17.301 --> 00:17:24.180 line:2% position:50% align:center
+00:15:42.301 --> 00:15:48.828 line:2% position:50% align:center
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
-00:17:24.360 --> 00:17:29.044 line:2% position:50% align:center
+00:15:48.828 --> 00:15:53.433 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:17:30.700 --> 00:17:33.341 line:2% position:50% align:center
+00:15:55.538 --> 00:15:57.923 line:2% position:50% align:center
 Or needs at least one true answer.
 
-00:17:33.521 --> 00:17:39.667 line:2% position:50% align:center
+00:15:57.923 --> 00:16:03.248 line:2% position:50% align:center
 A flag remembering a lost race can stay true if a race was lost earlier or one was lost now.
 
-00:17:39.847 --> 00:17:43.760 line:2% position:50% align:center
+00:16:03.248 --> 00:16:07.108 line:2% position:50% align:center
 True or false is true; false or true is also true.
 
-00:17:43.940 --> 00:17:46.209 line:2% position:50% align:center
+00:16:07.108 --> 00:16:09.126 line:2% position:50% align:center
 Both false makes the result false.
 
-00:17:46.389 --> 00:17:50.014 line:2% position:50% align:center
+00:16:09.126 --> 00:16:11.962 line:2% position:50% align:center
 The actual source supplies the two conditions it combines.
 
-00:17:51.700 --> 00:17:56.232 line:2% position:50% align:center
+00:16:14.157 --> 00:16:17.862 line:2% position:50% align:center
 Exists asks whether at least one member supplies a passing example.
 
-00:17:56.412 --> 00:18:02.141 line:2% position:50% align:center
+00:16:17.862 --> 00:16:22.954 line:2% position:50% align:center
 In the writer set A and B, A matches the requested name A, so the result is true.
 
-00:18:02.321 --> 00:18:03.882 line:2% position:50% align:center
+00:16:22.954 --> 00:16:24.301 line:2% position:50% align:center
 B need not pass.
 
-00:18:04.061 --> 00:18:08.734 line:2% position:50% align:center
+00:16:24.301 --> 00:16:28.100 line:2% position:50% align:center
 Searching for writer C instead would fail because neither member matches C.
 
-00:18:10.400 --> 00:18:16.111 line:2% position:50% align:center
+00:16:30.197 --> 00:16:35.766 line:2% position:50% align:center
 This helper finds requests already included in prepared batches so they cannot be queued
 twice.
 
-00:18:16.291 --> 00:18:20.464 line:2% position:50% align:center
+00:16:35.766 --> 00:16:39.516 line:2% position:50% align:center
 The helper in Batches supplies part of the timeline calculation.
 
-00:18:20.644 --> 00:18:26.615 line:2% position:50% align:center
+00:16:39.516 --> 00:16:45.071 line:2% position:50% align:center
 This names a reusable formula over the model state, rather than performing a storage
 request.
 
-00:18:26.795 --> 00:18:31.002 line:2% position:50% align:center
+00:16:45.071 --> 00:16:49.199 line:2% position:50% align:center
 Follow its inputs into the callers that use it as a guard or invariant.
 
-00:18:31.182 --> 00:18:35.866 line:2% position:50% align:center
+00:16:49.199 --> 00:16:54.033 line:2% position:50% align:center
 This keeps the model expression connected to the corresponding basinsync state.
 
-00:18:37.500 --> 00:18:41.325 line:2% position:50% align:center
+00:16:56.194 --> 00:16:59.673 line:2% position:50% align:center
 An action relates the current situation to a next situation.
 
-00:18:41.505 --> 00:18:47.143 line:2% position:50% align:center
+00:16:59.673 --> 00:17:05.353 line:2% position:50% align:center
 Picture an absent position zero before a write, and message x at that position afterward.
 
-00:18:47.323 --> 00:18:50.298 line:2% position:50% align:center
+00:17:05.353 --> 00:17:08.187 line:2% position:50% align:center
 The action defines which such pairs are allowed.
 
-00:18:50.478 --> 00:18:56.938 line:2% position:50% align:center
+00:17:08.187 --> 00:17:14.069 line:2% position:50% align:center
 It does not automatically expand into real request and response phases; the actual source
 chooses where
 
-00:18:57.118 --> 00:18:58.747 line:2% position:50% align:center
+00:17:14.069 --> 00:17:15.313 line:2% position:50% align:center
 those boundaries occur.
 
-00:19:00.400 --> 00:19:04.330 line:2% position:50% align:center
+00:17:17.501 --> 00:17:21.025 line:2% position:50% align:center
 Atomic means treated as one indivisible step in this model.
 
-00:19:04.510 --> 00:19:10.359 line:2% position:50% align:center
+00:17:21.025 --> 00:17:26.169 line:2% position:50% align:center
 A combined write-and-reply action has no intermediate state for another writer to interrupt.
 
-00:19:10.539 --> 00:19:15.014 line:2% position:50% align:center
+00:17:26.169 --> 00:17:30.299 line:2% position:50% align:center
 A model with separate write and reply actions can explore that interval.
 
-00:19:15.194 --> 00:19:21.573 line:2% position:50% align:center
+00:17:30.299 --> 00:17:36.638 line:2% position:50% align:center
 This difference limits which races the model can express; compare the genuine action
 boundaries with real
 
-00:19:21.753 --> 00:19:22.768 line:2% position:50% align:center
+00:17:36.638 --> 00:17:37.345 line:2% position:50% align:center
 requests.
 
-00:19:24.400 --> 00:19:27.772 line:2% position:50% align:center
+00:17:39.843 --> 00:17:42.620 line:2% position:50% align:center
 This teaching guard requires a position below four.
 
-00:19:27.952 --> 00:19:31.392 line:2% position:50% align:center
+00:17:42.620 --> 00:17:46.161 line:2% position:50% align:center
 At zero it is true, so the bound permits the step.
 
-00:19:31.572 --> 00:19:36.012 line:2% position:50% align:center
+00:17:46.161 --> 00:17:50.423 line:2% position:50% align:center
 At four it is false, so this action cannot produce a next state.
 
-00:19:36.192 --> 00:19:41.534 line:2% position:50% align:center
+00:17:50.423 --> 00:17:55.359 line:2% position:50% align:center
 The real model can add other guards, such as a running server or an unchanged revision.
 
-00:19:41.714 --> 00:19:45.097 line:2% position:50% align:center
+00:17:55.359 --> 00:17:57.933 line:2% position:50% align:center
 Every required guard must permit the operation.
 
-00:19:46.700 --> 00:19:49.389 line:2% position:50% align:center
+00:18:00.106 --> 00:18:02.249 line:2% position:50% align:center
 The small mark after table is a prime.
 
-00:19:49.569 --> 00:19:51.869 line:2% position:50% align:center
+00:18:02.249 --> 00:18:04.159 line:2% position:50% align:center
 Table without it is the current map.
 
-00:19:52.049 --> 00:19:54.304 line:2% position:50% align:center
+00:18:04.159 --> 00:18:06.555 line:2% position:50% align:center
 Table prime is the map after the step.
 
-00:19:54.484 --> 00:20:01.259 line:2% position:50% align:center
+00:18:06.555 --> 00:18:12.778 line:2% position:50% align:center
 Put computes a table containing x at zero, and the equality requires the next table to have
 that value.
 
-00:20:01.439 --> 00:20:05.747 line:2% position:50% align:center
+00:18:12.778 --> 00:18:16.933 line:2% position:50% align:center
 This map operation is not itself an HTTP PUT request.
 
-00:20:07.400 --> 00:20:12.154 line:2% position:50% align:center
+00:18:19.014 --> 00:18:23.068 line:2% position:50% align:center
 A modeled step can require a storage change and a reply record together.
 
-00:20:12.334 --> 00:20:14.379 line:2% position:50% align:center
+00:18:23.068 --> 00:18:24.848 line:2% position:50% align:center
 All joins the requirements.
 
-00:20:14.559 --> 00:20:20.809 line:2% position:50% align:center
+00:18:24.848 --> 00:18:30.227 line:2% position:50% align:center
 In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes
 true.
 
-00:20:20.989 --> 00:20:23.940 line:2% position:50% align:center
+00:18:30.227 --> 00:18:32.964 line:2% position:50% align:center
 Satisfying only one line is insufficient.
 
-00:20:24.120 --> 00:20:27.643 line:2% position:50% align:center
+00:18:32.964 --> 00:18:35.975 line:2% position:50% align:center
 All is not a sequence of separate requests in time.
 
-00:20:29.300 --> 00:20:33.299 line:2% position:50% align:center
+00:18:38.094 --> 00:18:41.655 line:2% position:50% align:center
 Sets every state variable to the initial empty-system state.
 
-00:20:33.479 --> 00:20:36.479 line:2% position:50% align:center
+00:18:41.655 --> 00:18:44.480 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:20:36.659 --> 00:20:43.163 line:2% position:50% align:center
+00:18:44.480 --> 00:18:50.122 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:20:43.343 --> 00:20:46.610 line:2% position:50% align:center
+00:18:50.122 --> 00:18:53.134 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:20:46.790 --> 00:20:52.424 line:2% position:50% align:center
+00:18:53.134 --> 00:18:58.160 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:20:54.100 --> 00:20:56.160 line:2% position:50% align:center
+00:19:00.326 --> 00:19:01.995 line:2% position:50% align:center
 Continue the same definition.
 
-00:20:56.340 --> 00:21:02.264 line:2% position:50% align:center
+00:19:01.995 --> 00:19:07.465 line:2% position:50% align:center
 The next-state assignments here update ambiguousFails, catchUps, anchorRestarts.
 
-00:21:02.444 --> 00:21:08.927 line:2% position:50% align:center
+00:19:07.465 --> 00:19:13.460 line:2% position:50% align:center
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
-00:21:09.107 --> 00:21:09.960 line:2% position:50% align:center
+00:19:13.460 --> 00:19:14.178 line:2% position:50% align:center
 state.
 
-00:21:10.140 --> 00:21:14.185 line:2% position:50% align:center
+00:19:14.178 --> 00:19:17.709 line:2% position:50% align:center
 Follow these assignments together with the guard on the preceding slide.
 
-00:21:14.365 --> 00:21:19.999 line:2% position:50% align:center
+00:19:17.709 --> 00:19:22.833 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:21:21.600 --> 00:21:24.860 line:2% position:50% align:center
+00:19:24.927 --> 00:19:27.520 line:2% position:50% align:center
 Union combines set members without duplicates.
 
-00:21:25.040 --> 00:21:29.638 line:2% position:50% align:center
+00:19:27.520 --> 00:19:32.561 line:2% position:50% align:center
 Suppose A has already been acknowledged and the next update includes A and B.
 
-00:21:29.818 --> 00:21:34.019 line:2% position:50% align:center
+00:19:32.561 --> 00:19:36.668 line:2% position:50% align:center
 The union contains A and B, with A still appearing only once.
 
-00:21:34.200 --> 00:21:40.381 line:2% position:50% align:center
+00:19:36.668 --> 00:19:42.033 line:2% position:50% align:center
 This is a calculated collection of observations; it is not an additional object-storage
 namespace.
 
-00:21:42.000 --> 00:21:44.943 line:2% position:50% align:center
+00:19:44.194 --> 00:19:46.929 line:2% position:50% align:center
 Writer A already has a next-position entry.
 
-00:21:45.123 --> 00:21:49.644 line:2% position:50% align:center
+00:19:46.929 --> 00:19:50.869 line:2% position:50% align:center
 Set changes that entry from zero to one and leaves writer B alone.
 
-00:21:49.824 --> 00:21:55.502 line:2% position:50% align:center
+00:19:50.869 --> 00:19:55.787 line:2% position:50% align:center
 Put can also add a previously missing key, for example adding a new saved position.
 
-00:21:55.682 --> 00:22:01.480 line:2% position:50% align:center
+00:19:55.787 --> 00:20:00.730 line:2% position:50% align:center
 Both expressions compute maps; neither expression by itself sends a storage request.
 
-00:22:03.100 --> 00:22:07.029 line:2% position:50% align:center
+00:20:02.920 --> 00:20:06.987 line:2% position:50% align:center
 An action must say what stays unchanged as well as what changes.
 
-00:22:07.209 --> 00:22:11.878 line:2% position:50% align:center
+00:20:06.987 --> 00:20:11.534 line:2% position:50% align:center
 Table prime equals table requires the next map to equal the current map.
 
-00:22:12.058 --> 00:22:15.384 line:2% position:50% align:center
+00:20:11.534 --> 00:20:14.557 line:2% position:50% align:center
 A separate flag may change during the same action.
 
-00:22:15.564 --> 00:22:21.943 line:2% position:50% align:center
+00:20:14.557 --> 00:20:20.625 line:2% position:50% align:center
 A failed attempt can therefore record that a race was lost while preserving all saved
 message entries.
 
-00:22:23.600 --> 00:22:29.410 line:2% position:50% align:center
+00:20:22.808 --> 00:20:27.786 line:2% position:50% align:center
 Accepts a client request into the model, subject to the server phase and request checks.
 
-00:22:29.590 --> 00:22:32.590 line:2% position:50% align:center
+00:20:27.786 --> 00:20:30.518 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:22:32.770 --> 00:22:39.274 line:2% position:50% align:center
+00:20:30.518 --> 00:20:36.378 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:22:39.454 --> 00:22:42.721 line:2% position:50% align:center
+00:20:36.378 --> 00:20:39.254 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:22:42.901 --> 00:22:48.534 line:2% position:50% align:center
+00:20:39.254 --> 00:20:44.299 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:22:50.200 --> 00:22:54.675 line:2% position:50% align:center
+00:20:46.694 --> 00:20:51.108 line:2% position:50% align:center
 A pending queue has an order: request A can come before request B.
 
-00:22:54.855 --> 00:22:57.659 line:2% position:50% align:center
+00:20:51.108 --> 00:20:53.878 line:2% position:50% align:center
 A list preserves that order, unlike a set.
 
-00:22:57.839 --> 00:23:01.826 line:2% position:50% align:center
+00:20:53.878 --> 00:20:57.689 line:2% position:50% align:center
 Appending B to a one-item list produces A followed by B.
 
-00:23:02.006 --> 00:23:04.180 line:2% position:50% align:center
+00:20:57.689 --> 00:20:59.659 line:2% position:50% align:center
 List length counts the entries.
 
-00:23:04.360 --> 00:23:09.585 line:2% position:50% align:center
+00:20:59.659 --> 00:21:03.733 line:2% position:50% align:center
 The model uses this distinction when the first prepared batch must be answered first.
 
-00:23:11.200 --> 00:23:13.899 line:2% position:50% align:center
+00:21:05.830 --> 00:21:08.195 line:2% position:50% align:center
 A list of commits must be applied in order.
 
-00:23:14.079 --> 00:23:20.120 line:2% position:50% align:center
+00:21:08.195 --> 00:21:13.584 line:2% position:50% align:center
 Fold L starts with an accumulated view and passes that result into the next item’s
 calculation.
 
-00:23:20.300 --> 00:23:27.373 line:2% position:50% align:center
+00:21:13.584 --> 00:21:20.135 line:2% position:50% align:center
 In this numeric teaching example, the first item changes zero to one, and the second changes
 one to three.
 
-00:23:27.553 --> 00:23:32.466 line:2% position:50% align:center
+00:21:20.135 --> 00:21:25.593 line:2% position:50% align:center
 In a Timeline model the running answer can instead be a whole map of Flow positions.
 
-00:23:34.100 --> 00:23:40.152 line:2% position:50% align:center
+00:21:27.906 --> 00:21:33.159 line:2% position:50% align:center
 Groups queued requests into a batch and computes its projected state before durable
 publication.
 
-00:23:40.332 --> 00:23:43.333 line:2% position:50% align:center
+00:21:33.159 --> 00:21:36.153 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:23:43.513 --> 00:23:50.016 line:2% position:50% align:center
+00:21:36.153 --> 00:21:42.354 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:23:50.196 --> 00:23:53.463 line:2% position:50% align:center
+00:21:42.354 --> 00:21:45.404 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:23:53.643 --> 00:23:59.277 line:2% position:50% align:center
+00:21:45.404 --> 00:21:50.225 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:24:00.900 --> 00:24:06.896 line:2% position:50% align:center
+00:21:52.405 --> 00:21:57.994 line:2% position:50% align:center
 Read this as: if a result has been acknowledged, the required evidence must be durably
 stored.
 
-00:24:07.076 --> 00:24:09.909 line:2% position:50% align:center
+00:21:57.994 --> 00:22:00.775 line:2% position:50% align:center
 True on the left and false on the right fails.
 
-00:24:10.089 --> 00:24:15.574 line:2% position:50% align:center
+00:22:00.775 --> 00:22:05.770 line:2% position:50% align:center
 If no acknowledgment occurred, this particular implication imposes no requirement.
 
-00:24:15.754 --> 00:24:17.605 line:2% position:50% align:center
+00:22:05.770 --> 00:22:07.745 line:2% position:50% align:center
 Other properties still apply.
 
-00:24:17.785 --> 00:24:23.685 line:2% position:50% align:center
+00:22:07.745 --> 00:22:13.096 line:2% position:50% align:center
 The genuine formula identifies the exact saved content or history position being checked.
 
-00:24:25.300 --> 00:24:30.052 line:2% position:50% align:center
+00:22:15.314 --> 00:22:19.752 line:2% position:50% align:center
 A cleanup step may stop retaining one node while another must remain live.
 
-00:24:30.232 --> 00:24:32.985 line:2% position:50% align:center
+00:22:19.752 --> 00:22:22.761 line:2% position:50% align:center
 Removing a from the set a and b leaves b.
 
-00:24:33.165 --> 00:24:37.966 line:2% position:50% align:center
+00:22:22.761 --> 00:22:26.942 line:2% position:50% align:center
 This is a collection calculation, not confirmation that the bytes were deleted.
 
-00:24:38.146 --> 00:24:43.047 line:2% position:50% align:center
+00:22:26.942 --> 00:22:31.066 line:2% position:50% align:center
 The genuine action must separately describe any change to stored objects.
 
-00:24:44.700 --> 00:24:46.760 line:2% position:50% align:center
+00:22:33.605 --> 00:22:35.163 line:2% position:50% align:center
 Continue the same definition.
 
-00:24:46.940 --> 00:24:54.269 line:2% position:50% align:center
+00:22:35.163 --> 00:22:41.979 line:2% position:50% align:center
 The next-state assignments here update prepared, queue, reqStatus, nextBatchId, timeline.
 
-00:24:54.449 --> 00:25:00.932 line:2% position:50% align:center
+00:22:41.979 --> 00:22:47.701 line:2% position:50% align:center
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
-00:25:01.112 --> 00:25:01.964 line:2% position:50% align:center
+00:22:47.701 --> 00:22:48.401 line:2% position:50% align:center
 state.
 
-00:25:02.144 --> 00:25:06.190 line:2% position:50% align:center
+00:22:48.401 --> 00:22:52.003 line:2% position:50% align:center
 Follow these assignments together with the guard on the preceding slide.
 
-00:25:06.370 --> 00:25:12.003 line:2% position:50% align:center
+00:22:52.003 --> 00:22:56.733 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:25:13.700 --> 00:25:16.038 line:2% position:50% align:center
+00:22:58.863 --> 00:23:00.682 line:2% position:50% align:center
 Continue the same source definition.
 
-00:25:16.218 --> 00:25:22.271 line:2% position:50% align:center
+00:23:00.682 --> 00:23:06.328 line:2% position:50% align:center
 Groups queued requests into a batch and computes its projected state before durable
 publication.
 
-00:25:22.451 --> 00:25:25.451 line:2% position:50% align:center
+00:23:06.328 --> 00:23:09.114 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:25:25.631 --> 00:25:32.135 line:2% position:50% align:center
+00:23:09.114 --> 00:23:14.735 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:25:32.315 --> 00:25:35.582 line:2% position:50% align:center
+00:23:14.735 --> 00:23:17.795 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:25:35.762 --> 00:25:41.395 line:2% position:50% align:center
+00:23:17.795 --> 00:23:22.843 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:25:41.575 --> 00:25:46.641 line:2% position:50% align:center
+00:23:22.843 --> 00:23:27.534 line:2% position:50% align:center
 This is the continuation of the genuine source, not a simplified replacement.
 
-00:25:48.300 --> 00:25:53.982 line:2% position:50% align:center
+00:23:29.994 --> 00:23:34.649 line:2% position:50% align:center
 Settles the appropriate pending requests and stops a server after publication failure.
 
-00:25:54.162 --> 00:25:57.163 line:2% position:50% align:center
+00:23:34.649 --> 00:23:37.887 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:25:57.343 --> 00:26:03.846 line:2% position:50% align:center
+00:23:37.887 --> 00:23:43.747 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:26:04.026 --> 00:26:07.293 line:2% position:50% align:center
+00:23:43.747 --> 00:23:46.682 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:26:07.473 --> 00:26:13.107 line:2% position:50% align:center
+00:23:46.682 --> 00:23:51.541 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:26:14.800 --> 00:26:16.860 line:2% position:50% align:center
+00:23:53.797 --> 00:23:55.683 line:2% position:50% align:center
 Continue the same definition.
 
-00:26:17.040 --> 00:26:22.964 line:2% position:50% align:center
+00:23:55.683 --> 00:24:01.832 line:2% position:50% align:center
 The next-state assignments here update reqMs, up, prepared, queue, applied.
 
-00:26:23.144 --> 00:26:29.627 line:2% position:50% align:center
+00:24:01.832 --> 00:24:07.545 line:2% position:50% align:center
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
-00:26:29.807 --> 00:26:30.660 line:2% position:50% align:center
+00:24:07.545 --> 00:24:08.383 line:2% position:50% align:center
 state.
 
-00:26:30.840 --> 00:26:34.885 line:2% position:50% align:center
+00:24:08.383 --> 00:24:12.023 line:2% position:50% align:center
 Follow these assignments together with the guard on the preceding slide.
 
-00:26:35.065 --> 00:26:40.699 line:2% position:50% align:center
+00:24:12.023 --> 00:24:16.478 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:26:42.300 --> 00:26:47.042 line:2% position:50% align:center
+00:24:18.637 --> 00:24:22.956 line:2% position:50% align:center
 Record spread copies the existing fields before replacing a named field.
 
-00:26:47.222 --> 00:26:51.720 line:2% position:50% align:center
+00:24:22.956 --> 00:24:27.088 line:2% position:50% align:center
 This teaching server record starts with next position one and up true.
 
-00:26:51.900 --> 00:26:55.782 line:2% position:50% align:center
+00:24:27.088 --> 00:24:31.065 line:2% position:50% align:center
 The update keeps next at one but replaces up with false.
 
-00:26:55.962 --> 00:27:02.223 line:2% position:50% align:center
+00:24:31.065 --> 00:24:36.861 line:2% position:50% align:center
 It computes a new record; the enclosing next-state equation decides which state component
 receives it.
 
-00:27:03.900 --> 00:27:07.665 line:2% position:50% align:center
+00:24:38.948 --> 00:24:42.507 line:2% position:50% align:center
 Conditionally publishes the next event in Milestone order.
 
-00:27:07.845 --> 00:27:10.845 line:2% position:50% align:center
+00:24:42.507 --> 00:24:45.241 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:27:11.025 --> 00:27:17.529 line:2% position:50% align:center
+00:24:45.241 --> 00:24:51.524 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:27:17.709 --> 00:27:20.976 line:2% position:50% align:center
+00:24:51.524 --> 00:24:54.535 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:27:21.156 --> 00:27:26.789 line:2% position:50% align:center
+00:24:54.535 --> 00:24:59.562 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:27:28.400 --> 00:27:30.460 line:2% position:50% align:center
+00:25:01.606 --> 00:25:03.141 line:2% position:50% align:center
 Continue the same definition.
 
-00:27:30.640 --> 00:27:37.887 line:2% position:50% align:center
+00:25:03.141 --> 00:25:09.823 line:2% position:50% align:center
 The next-state assignments here update catchUps, anchorRestarts, lostRaces, ambiguousFails.
 
-00:27:38.067 --> 00:27:44.551 line:2% position:50% align:center
+00:25:09.823 --> 00:25:15.675 line:2% position:50% align:center
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
-00:27:44.731 --> 00:27:45.583 line:2% position:50% align:center
+00:25:15.675 --> 00:25:16.231 line:2% position:50% align:center
 state.
 
-00:27:45.763 --> 00:27:49.808 line:2% position:50% align:center
+00:25:16.231 --> 00:25:19.841 line:2% position:50% align:center
 Follow these assignments together with the guard on the preceding slide.
 
-00:27:49.988 --> 00:27:55.622 line:2% position:50% align:center
+00:25:19.841 --> 00:25:24.665 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:27:57.300 --> 00:28:03.746 line:2% position:50% align:center
+00:25:26.797 --> 00:25:32.677 line:2% position:50% align:center
 Models an unknown write outcome: the event may have landed even though the server must
 report failure.
 
-00:28:03.926 --> 00:28:06.927 line:2% position:50% align:center
+00:25:32.677 --> 00:25:35.806 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:28:07.107 --> 00:28:13.610 line:2% position:50% align:center
+00:25:35.806 --> 00:25:41.470 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:28:13.790 --> 00:28:17.057 line:2% position:50% align:center
+00:25:41.470 --> 00:25:44.730 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:28:17.237 --> 00:28:22.871 line:2% position:50% align:center
+00:25:44.730 --> 00:25:49.356 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:28:24.500 --> 00:28:28.545 line:2% position:50% align:center
+00:25:51.697 --> 00:25:55.514 line:2% position:50% align:center
 Replies only for the durable batch at the front of the response order.
 
-00:28:28.725 --> 00:28:31.726 line:2% position:50% align:center
+00:25:55.514 --> 00:25:58.063 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:28:31.906 --> 00:28:38.410 line:2% position:50% align:center
+00:25:58.063 --> 00:26:04.177 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:28:38.590 --> 00:28:41.856 line:2% position:50% align:center
+00:26:04.177 --> 00:26:07.253 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:28:42.036 --> 00:28:47.670 line:2% position:50% align:center
+00:26:07.253 --> 00:26:12.076 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:28:49.300 --> 00:28:51.360 line:2% position:50% align:center
+00:26:14.393 --> 00:26:16.071 line:2% position:50% align:center
 Continue the same definition.
 
-00:28:51.540 --> 00:28:57.324 line:2% position:50% align:center
+00:26:16.071 --> 00:26:21.381 line:2% position:50% align:center
 The next-state assignments here update timeline, up, applied, view, queue.
 
-00:28:57.504 --> 00:29:03.988 line:2% position:50% align:center
+00:26:21.381 --> 00:26:27.217 line:2% position:50% align:center
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
-00:29:04.168 --> 00:29:05.020 line:2% position:50% align:center
+00:26:27.217 --> 00:26:27.923 line:2% position:50% align:center
 state.
 
-00:29:05.200 --> 00:29:09.246 line:2% position:50% align:center
+00:26:27.923 --> 00:26:31.699 line:2% position:50% align:center
 Follow these assignments together with the guard on the preceding slide.
 
-00:29:09.426 --> 00:29:15.059 line:2% position:50% align:center
+00:26:31.699 --> 00:26:36.733 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:29:16.700 --> 00:29:21.338 line:2% position:50% align:center
+00:26:38.861 --> 00:26:43.057 line:2% position:50% align:center
 Replays new durable work only at the allowed drained-pipeline boundary.
 
-00:29:21.518 --> 00:29:24.518 line:2% position:50% align:center
+00:26:43.057 --> 00:26:46.044 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:29:24.698 --> 00:29:31.202 line:2% position:50% align:center
+00:26:46.044 --> 00:26:51.946 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:29:31.382 --> 00:29:34.649 line:2% position:50% align:center
+00:26:51.946 --> 00:26:54.781 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:29:34.829 --> 00:29:40.462 line:2% position:50% align:center
+00:26:54.781 --> 00:26:59.613 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:29:42.100 --> 00:29:44.438 line:2% position:50% align:center
+00:27:01.880 --> 00:27:03.904 line:2% position:50% align:center
 Continue the same source definition.
 
-00:29:44.618 --> 00:29:49.256 line:2% position:50% align:center
+00:27:03.904 --> 00:27:08.187 line:2% position:50% align:center
 Replays new durable work only at the allowed drained-pipeline boundary.
 
-00:29:49.436 --> 00:29:52.436 line:2% position:50% align:center
+00:27:08.187 --> 00:27:10.809 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:29:52.616 --> 00:29:59.120 line:2% position:50% align:center
+00:27:10.809 --> 00:27:16.880 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:29:59.300 --> 00:30:02.567 line:2% position:50% align:center
+00:27:16.880 --> 00:27:19.961 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:30:02.747 --> 00:30:08.380 line:2% position:50% align:center
+00:27:19.961 --> 00:27:25.158 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:30:08.560 --> 00:30:13.626 line:2% position:50% align:center
+00:27:25.158 --> 00:27:29.733 line:2% position:50% align:center
 This is the continuation of the genuine source, not a simplified replacement.
 
-00:30:15.300 --> 00:30:19.474 line:2% position:50% align:center
+00:27:31.849 --> 00:27:35.441 line:2% position:50% align:center
 Drops process progress while leaving durable objects intact.
 
-00:30:19.654 --> 00:30:22.655 line:2% position:50% align:center
+00:27:35.441 --> 00:27:38.178 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:30:22.835 --> 00:30:29.338 line:2% position:50% align:center
+00:27:38.178 --> 00:27:43.690 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:30:29.518 --> 00:30:32.785 line:2% position:50% align:center
+00:27:43.690 --> 00:27:46.518 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:30:32.965 --> 00:30:38.599 line:2% position:50% align:center
+00:27:46.518 --> 00:27:52.005 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:30:40.200 --> 00:30:45.639 line:2% position:50% align:center
+00:27:54.245 --> 00:27:58.959 line:2% position:50% align:center
 Rebuilds the process state from durable storage rather than trusting pre-crash memory.
 
-00:30:45.819 --> 00:30:48.819 line:2% position:50% align:center
+00:27:58.959 --> 00:28:01.814 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:30:48.999 --> 00:30:55.503 line:2% position:50% align:center
+00:28:01.814 --> 00:28:07.624 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:30:55.683 --> 00:30:58.950 line:2% position:50% align:center
+00:28:07.624 --> 00:28:10.687 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:30:59.130 --> 00:31:04.763 line:2% position:50% align:center
+00:28:10.687 --> 00:28:15.725 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:31:06.400 --> 00:31:08.460 line:2% position:50% align:center
+00:28:18.037 --> 00:28:19.706 line:2% position:50% align:center
 Continue the same definition.
 
-00:31:08.640 --> 00:31:13.356 line:2% position:50% align:center
+00:28:19.706 --> 00:28:23.766 line:2% position:50% align:center
 The next-state assignments here update ambiguousFails, catchUps.
 
-00:31:13.536 --> 00:31:20.020 line:2% position:50% align:center
+00:28:23.766 --> 00:28:29.796 line:2% position:50% align:center
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
-00:31:20.200 --> 00:31:21.052 line:2% position:50% align:center
+00:28:29.796 --> 00:28:30.371 line:2% position:50% align:center
 state.
 
-00:31:21.232 --> 00:31:25.278 line:2% position:50% align:center
+00:28:30.371 --> 00:28:34.331 line:2% position:50% align:center
 Follow these assignments together with the guard on the preceding slide.
 
-00:31:25.458 --> 00:31:31.091 line:2% position:50% align:center
+00:28:34.331 --> 00:28:39.359 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:31:32.700 --> 00:31:37.662 line:2% position:50% align:center
+00:28:41.822 --> 00:28:46.705 line:2% position:50% align:center
 Records a recovery anchor whose state must equal replay at that Milestone.
 
-00:31:37.842 --> 00:31:40.843 line:2% position:50% align:center
+00:28:46.705 --> 00:28:49.665 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:31:41.023 --> 00:31:47.527 line:2% position:50% align:center
+00:28:49.665 --> 00:28:55.449 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:31:47.707 --> 00:31:50.974 line:2% position:50% align:center
+00:28:55.449 --> 00:28:58.403 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:31:51.154 --> 00:31:56.787 line:2% position:50% align:center
+00:28:58.403 --> 00:29:03.333 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:31:58.400 --> 00:32:03.385 line:2% position:50% align:center
+00:29:05.401 --> 00:29:09.919 line:2% position:50% align:center
 Lets an external actor create a zero-byte boundary at an eligible position.
 
-00:32:03.565 --> 00:32:06.566 line:2% position:50% align:center
+00:29:09.919 --> 00:29:13.027 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:32:06.746 --> 00:32:13.249 line:2% position:50% align:center
+00:29:13.027 --> 00:29:18.454 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:32:13.429 --> 00:32:16.696 line:2% position:50% align:center
+00:29:18.454 --> 00:29:21.455 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:32:16.876 --> 00:32:22.510 line:2% position:50% align:center
+00:29:21.455 --> 00:29:27.133 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:32:24.200 --> 00:32:29.767 line:2% position:50% align:center
+00:29:29.297 --> 00:29:33.388 line:2% position:50% align:center
 A request might select no requests, one request, or both requests.
 
-00:32:29.947 --> 00:32:32.657 line:2% position:50% align:center
+00:29:33.388 --> 00:29:35.777 line:2% position:50% align:center
 Powerset describes all those subsets.
 
-00:32:32.837 --> 00:32:39.644 line:2% position:50% align:center
+00:29:35.777 --> 00:29:42.131 line:2% position:50% align:center
 For the two-request set a and b, it contains the empty set, a alone, b alone, and a with b.
 
-00:32:39.824 --> 00:32:46.268 line:2% position:50% align:center
+00:29:42.131 --> 00:29:47.872 line:2% position:50% align:center
 Choosing among those cases lets the model explore different selections without assuming that
 every request
 
-00:32:46.448 --> 00:32:48.101 line:2% position:50% align:center
+00:29:47.872 --> 00:29:49.131 line:2% position:50% align:center
 uses every request.
 
-00:32:49.800 --> 00:32:52.533 line:2% position:50% align:center
+00:29:51.394 --> 00:29:54.059 line:2% position:50% align:center
 Nondet means nondeterministic choice.
 
-00:32:52.713 --> 00:32:55.286 line:2% position:50% align:center
+00:29:54.059 --> 00:29:57.161 line:2% position:50% align:center
 One Of selects an allowed member of a set.
 
-00:32:55.466 --> 00:32:58.726 line:2% position:50% align:center
+00:29:57.161 --> 00:30:00.290 line:2% position:50% align:center
 Here a path may choose writer A or writer B.
 
-00:32:58.906 --> 00:33:01.921 line:2% position:50% align:center
+00:30:00.290 --> 00:30:02.859 line:2% position:50% align:center
 Other explored paths can make the other choice.
 
-00:33:02.101 --> 00:33:07.827 line:2% position:50% align:center
+00:30:02.859 --> 00:30:07.967 line:2% position:50% align:center
 The expression does not give probabilities and does not guarantee that each writer will
 eventually get a
 
-00:33:08.007 --> 00:33:08.661 line:2% position:50% align:center
+00:30:07.967 --> 00:30:08.500 line:2% position:50% align:center
 turn.
 
-00:33:10.300 --> 00:33:12.545 line:2% position:50% align:center
+00:30:10.697 --> 00:30:12.705 line:2% position:50% align:center
 Any offers alternative actions.
 
-00:33:12.725 --> 00:33:16.861 line:2% position:50% align:center
+00:30:12.705 --> 00:30:16.611 line:2% position:50% align:center
 One step can be a commit, and a later step can be a recovery.
 
-00:33:17.041 --> 00:33:20.414 line:2% position:50% align:center
+00:30:16.611 --> 00:30:19.603 line:2% position:50% align:center
 A disabled action cannot supply a next state.
 
-00:33:20.594 --> 00:33:27.350 line:2% position:50% align:center
+00:30:19.603 --> 00:30:25.475 line:2% position:50% align:center
 Compare this with all: all requires the entire group together, whereas any leaves
 alternatives open.
 
-00:33:27.530 --> 00:33:32.099 line:2% position:50% align:center
+00:30:25.475 --> 00:30:29.145 line:2% position:50% align:center
 The real step definition supplies the actual action names and inputs.
 
-00:33:33.700 --> 00:33:39.750 line:2% position:50% align:center
+00:30:31.340 --> 00:30:36.541 line:2% position:50% align:center
 Chooses one enabled action and its bounded parameters, exploring alternative interleavings.
 
-00:33:39.930 --> 00:33:42.930 line:2% position:50% align:center
+00:30:36.541 --> 00:30:39.663 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:33:43.110 --> 00:33:49.614 line:2% position:50% align:center
+00:30:39.663 --> 00:30:45.241 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:33:49.794 --> 00:33:53.061 line:2% position:50% align:center
+00:30:45.241 --> 00:30:48.337 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:33:53.241 --> 00:33:58.874 line:2% position:50% align:center
+00:30:48.337 --> 00:30:53.633 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:34:00.500 --> 00:34:02.838 line:2% position:50% align:center
+00:30:55.705 --> 00:30:57.858 line:2% position:50% align:center
 Continue the same source definition.
 
-00:34:03.018 --> 00:34:09.068 line:2% position:50% align:center
+00:30:57.858 --> 00:31:02.892 line:2% position:50% align:center
 Chooses one enabled action and its bounded parameters, exploring alternative interleavings.
 
-00:34:09.248 --> 00:34:12.248 line:2% position:50% align:center
+00:31:02.892 --> 00:31:05.986 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:34:12.428 --> 00:34:18.932 line:2% position:50% align:center
+00:31:05.986 --> 00:31:11.972 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:34:19.112 --> 00:34:22.379 line:2% position:50% align:center
+00:31:11.972 --> 00:31:14.745 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:34:22.559 --> 00:34:28.193 line:2% position:50% align:center
+00:31:14.745 --> 00:31:20.690 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:34:28.373 --> 00:34:33.438 line:2% position:50% align:center
+00:31:20.690 --> 00:31:25.367 line:2% position:50% align:center
 This is the continuation of the genuine source, not a simplified replacement.
 
-00:34:35.100 --> 00:34:37.438 line:2% position:50% align:center
+00:31:27.405 --> 00:31:29.558 line:2% position:50% align:center
 Continue the same source definition.
 
-00:34:37.618 --> 00:34:43.668 line:2% position:50% align:center
+00:31:29.558 --> 00:31:34.592 line:2% position:50% align:center
 Chooses one enabled action and its bounded parameters, exploring alternative interleavings.
 
-00:34:43.848 --> 00:34:46.848 line:2% position:50% align:center
+00:31:34.592 --> 00:31:37.687 line:2% position:50% align:center
 The guard must hold before the action is enabled.
 
-00:34:47.028 --> 00:34:53.532 line:2% position:50% align:center
+00:31:37.687 --> 00:31:43.672 line:2% position:50% align:center
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
-00:34:53.712 --> 00:34:56.979 line:2% position:50% align:center
+00:31:43.672 --> 00:31:46.446 line:2% position:50% align:center
 Explicit self-assignments preserve components.
 
-00:34:57.159 --> 00:35:02.793 line:2% position:50% align:center
+00:31:46.446 --> 00:31:52.390 line:2% position:50% align:center
 Check whether this branch combines several real requests into one atomic model step.
 
-00:35:02.973 --> 00:35:08.038 line:2% position:50% align:center
+00:31:52.390 --> 00:31:57.067 line:2% position:50% align:center
 This is the continuation of the genuine source, not a simplified replacement.
 
-00:35:09.700 --> 00:35:12.653 line:2% position:50% align:center
+00:31:59.194 --> 00:32:01.938 line:2% position:50% align:center
 For All asks the same question of every member.
 
-00:35:12.833 --> 00:35:17.046 line:2% position:50% align:center
+00:32:01.938 --> 00:32:05.359 line:2% position:50% align:center
 For the set zero and one, ask whether each is smaller than two.
 
-00:35:17.226 --> 00:35:19.887 line:2% position:50% align:center
+00:32:05.359 --> 00:32:07.767 line:2% position:50% align:center
 Both pass, so the result is true.
 
-00:35:20.067 --> 00:35:25.087 line:2% position:50% align:center
+00:32:07.767 --> 00:32:12.038 line:2% position:50% align:center
 Replacing one with two introduces a failing member and makes the result false.
 
-00:35:25.267 --> 00:35:30.828 line:2% position:50% align:center
+00:32:12.038 --> 00:32:17.496 line:2% position:50% align:center
 We will use this pattern to read a promise about all acknowledged messages or all live
 nodes.
 
-00:35:32.500 --> 00:35:36.325 line:2% position:50% align:center
+00:32:19.706 --> 00:32:23.213 line:2% position:50% align:center
 An invariant is a promise about all states the model can reach.
 
-00:35:36.505 --> 00:35:43.035 line:2% position:50% align:center
+00:32:23.213 --> 00:32:29.217 line:2% position:50% align:center
 If success reports a commit at Milestone two, the required event must exist in durable
 history.
 
-00:35:43.215 --> 00:35:47.249 line:2% position:50% align:center
+00:32:29.217 --> 00:32:32.921 line:2% position:50% align:center
 A reply referring to an unpublished event would break that promise.
 
-00:35:47.429 --> 00:35:53.979 line:2% position:50% align:center
+00:32:32.921 --> 00:32:38.684 line:2% position:50% align:center
 The genuine formulas state which request, Flow position, and history prefix each edition
 compares.
 
-00:35:55.600 --> 00:35:58.702 line:2% position:50% align:center
+00:32:41.285 --> 00:32:43.817 line:2% position:50% align:center
 The safety property here is pipeline Bound.
 
-00:35:58.882 --> 00:36:03.076 line:2% position:50% align:center
+00:32:43.817 --> 00:32:47.604 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:36:03.256 --> 00:36:08.834 line:2% position:50% align:center
+00:32:47.604 --> 00:32:52.360 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:36:10.500 --> 00:36:13.880 line:2% position:50% align:center
+00:32:54.597 --> 00:32:57.772 line:2% position:50% align:center
 The safety property here is milestones Gapless.
 
-00:36:14.060 --> 00:36:18.255 line:2% position:50% align:center
+00:32:57.772 --> 00:33:01.914 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:36:18.435 --> 00:36:25.522 line:2% position:50% align:center
+00:33:01.914 --> 00:33:08.528 line:2% position:50% align:center
 Every earlier sequence position must also exist; counting entries alone is not enough unless
 uniqueness and
 
-00:36:25.702 --> 00:36:27.257 line:2% position:50% align:center
+00:33:08.528 --> 00:33:10.070 line:2% position:50% align:center
 bounds are established.
 
-00:36:27.437 --> 00:36:33.015 line:2% position:50% align:center
+00:33:10.070 --> 00:33:14.885 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:36:34.700 --> 00:36:38.191 line:2% position:50% align:center
+00:33:17.206 --> 00:33:20.433 line:2% position:50% align:center
 The safety property here is flow Viewpoints Gapless.
 
-00:36:38.371 --> 00:36:42.566 line:2% position:50% align:center
+00:33:20.433 --> 00:33:24.289 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:36:42.746 --> 00:36:49.833 line:2% position:50% align:center
+00:33:24.289 --> 00:33:30.625 line:2% position:50% align:center
 Every earlier sequence position must also exist; counting entries alone is not enough unless
 uniqueness and
 
-00:36:50.013 --> 00:36:51.567 line:2% position:50% align:center
+00:33:30.625 --> 00:33:32.095 line:2% position:50% align:center
 bounds are established.
 
-00:36:51.747 --> 00:36:57.325 line:2% position:50% align:center
+00:33:32.095 --> 00:33:36.909 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:36:59.000 --> 00:37:02.305 line:2% position:50% align:center
+00:33:39.326 --> 00:33:42.288 line:2% position:50% align:center
 The safety property here is request Committed Once.
 
-00:37:02.485 --> 00:37:06.680 line:2% position:50% align:center
+00:33:42.288 --> 00:33:45.995 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:37:06.860 --> 00:37:12.438 line:2% position:50% align:center
+00:33:45.995 --> 00:33:51.058 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:37:14.100 --> 00:37:16.702 line:2% position:50% align:center
+00:33:53.386 --> 00:33:55.735 line:2% position:50% align:center
 The safety property here is acked Durable.
 
-00:37:16.882 --> 00:37:21.077 line:2% position:50% align:center
+00:33:55.735 --> 00:33:59.564 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:37:21.257 --> 00:37:26.487 line:2% position:50% align:center
+00:33:59.564 --> 00:34:04.827 line:2% position:50% align:center
 A successful reply is a promise about durable bytes, including after a crash.
 
-00:37:26.667 --> 00:37:32.245 line:2% position:50% align:center
+00:34:04.827 --> 00:34:09.530 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:37:33.900 --> 00:37:37.530 line:2% position:50% align:center
+00:34:11.994 --> 00:34:14.875 line:2% position:50% align:center
 The safety property here is answered Milestone Durable.
 
-00:37:37.710 --> 00:37:41.905 line:2% position:50% align:center
+00:34:14.875 --> 00:34:18.688 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:37:42.085 --> 00:37:47.663 line:2% position:50% align:center
+00:34:18.688 --> 00:34:23.763 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:37:49.300 --> 00:37:52.756 line:2% position:50% align:center
+00:34:26.460 --> 00:34:29.659 line:2% position:50% align:center
 The safety property here is durable Batches Published.
 
-00:37:52.936 --> 00:37:57.131 line:2% position:50% align:center
+00:34:29.659 --> 00:34:33.277 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:37:57.311 --> 00:38:02.889 line:2% position:50% align:center
+00:34:33.277 --> 00:34:38.200 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:38:04.500 --> 00:38:07.427 line:2% position:50% align:center
+00:34:40.238 --> 00:34:43.415 line:2% position:50% align:center
 The safety property here is view Is Replay.
 
-00:38:07.607 --> 00:38:11.802 line:2% position:50% align:center
+00:34:43.415 --> 00:34:47.444 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:38:11.982 --> 00:38:19.197 line:2% position:50% align:center
+00:34:47.444 --> 00:34:54.067 line:2% position:50% align:center
 The materialized state must equal replay of the reported durable prefix, not merely a
 plausible local view.
 
-00:38:19.377 --> 00:38:24.955 line:2% position:50% align:center
+00:34:54.067 --> 00:34:58.879 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:38:26.600 --> 00:38:29.743 line:2% position:50% align:center
+00:35:01.208 --> 00:35:03.991 line:2% position:50% align:center
 The safety property here is publish At Next.
 
-00:38:29.923 --> 00:38:34.117 line:2% position:50% align:center
+00:35:03.991 --> 00:35:07.824 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:38:34.297 --> 00:38:39.875 line:2% position:50% align:center
+00:35:07.824 --> 00:35:12.600 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:38:41.500 --> 00:38:44.590 line:2% position:50% align:center
+00:35:14.646 --> 00:35:17.487 line:2% position:50% align:center
 The safety property here is anchors Are Replay.
 
-00:38:44.770 --> 00:38:48.965 line:2% position:50% align:center
+00:35:17.487 --> 00:35:21.170 line:2% position:50% align:center
 It must hold in the initial state and after every explored step.
 
-00:38:49.145 --> 00:38:56.359 line:2% position:50% align:center
+00:35:21.170 --> 00:35:28.194 line:2% position:50% align:center
 The materialized state must equal replay of the reported durable prefix, not merely a
 plausible local view.
 
-00:38:56.539 --> 00:39:02.117 line:2% position:50% align:center
+00:35:28.194 --> 00:35:32.849 line:2% position:50% align:center
 A false property produces a trace to inspect, within the model and exploration bounds.
 
-00:39:03.800 --> 00:39:08.432 line:2% position:50% align:center
+00:35:35.305 --> 00:35:39.532 line:2% position:50% align:center
 This conjunction requires all of its listed safety properties together.
 
-00:39:08.612 --> 00:39:12.146 line:2% position:50% align:center
+00:35:39.532 --> 00:35:43.451 line:2% position:50% align:center
 Each comma inside and is another required obligation.
 
-00:39:12.326 --> 00:39:19.222 line:2% position:50% align:center
+00:35:43.451 --> 00:35:49.486 line:2% position:50% align:center
 Compare the actual list when moving between editions; a successful run of one component is
 not a result for
 
-00:39:19.402 --> 00:39:20.695 line:2% position:50% align:center
+00:35:49.486 --> 00:35:50.267 line:2% position:50% align:center
 the entire group.
 
-00:39:22.300 --> 00:39:26.101 line:2% position:50% align:center
+00:35:52.709 --> 00:35:55.943 line:2% position:50% align:center
 A witness asks whether an interesting scenario is reachable.
 
-00:39:26.281 --> 00:39:33.408 line:2% position:50% align:center
+00:35:55.943 --> 00:36:02.029 line:2% position:50% align:center
 To find a lost race, the model can claim that no race has been lost, then seek a path making
 that claim
 
-00:39:33.588 --> 00:39:34.450 line:2% position:50% align:center
+00:36:02.029 --> 00:36:02.796 line:2% position:50% align:center
 false.
 
-00:39:34.630 --> 00:39:39.534 line:2% position:50% align:center
+00:36:02.796 --> 00:36:07.717 line:2% position:50% align:center
 A failure of that intentionally restrictive claim supplies the wanted example.
 
-00:39:39.714 --> 00:39:44.235 line:2% position:50% align:center
+00:36:07.717 --> 00:36:11.773 line:2% position:50% align:center
 It is different from breaking the safety promise protecting acknowledged work.
 
-00:39:45.900 --> 00:39:49.992 line:2% position:50% align:center
+00:36:14.008 --> 00:36:17.826 line:2% position:50% align:center
 This witness forbids the interesting state named witness race Lost.
 
-00:39:50.172 --> 00:39:55.866 line:2% position:50% align:center
+00:36:17.826 --> 00:36:23.573 line:2% position:50% align:center
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
-00:39:56.046 --> 00:40:02.970 line:2% position:50% align:center
+00:36:23.573 --> 00:36:29.619 line:2% position:50% align:center
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
-00:40:03.150 --> 00:40:07.601 line:2% position:50% align:center
+00:36:29.619 --> 00:36:33.900 line:2% position:50% align:center
 Read the Boolean expression to see exactly what state it recognizes.
 
-00:40:09.300 --> 00:40:13.274 line:2% position:50% align:center
+00:36:35.953 --> 00:36:40.271 line:2% position:50% align:center
 This witness forbids the interesting state named witness two In Flight.
 
-00:40:13.454 --> 00:40:19.148 line:2% position:50% align:center
+00:36:40.271 --> 00:36:45.520 line:2% position:50% align:center
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
-00:40:19.328 --> 00:40:26.252 line:2% position:50% align:center
+00:36:45.520 --> 00:36:51.510 line:2% position:50% align:center
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
-00:40:26.432 --> 00:40:30.884 line:2% position:50% align:center
+00:36:51.510 --> 00:36:55.724 line:2% position:50% align:center
 Read the Boolean expression to see exactly what state it recognizes.
 
-00:40:32.500 --> 00:40:36.255 line:2% position:50% align:center
+00:36:57.857 --> 00:37:01.450 line:2% position:50% align:center
 This witness forbids the interesting state named witness caught Up.
 
-00:40:36.435 --> 00:40:42.129 line:2% position:50% align:center
+00:37:01.450 --> 00:37:06.946 line:2% position:50% align:center
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
-00:40:42.309 --> 00:40:49.233 line:2% position:50% align:center
+00:37:06.946 --> 00:37:12.795 line:2% position:50% align:center
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
-00:40:49.413 --> 00:40:53.865 line:2% position:50% align:center
+00:37:12.795 --> 00:37:16.689 line:2% position:50% align:center
 Read the Boolean expression to see exactly what state it recognizes.
 
-00:40:55.500 --> 00:41:00.136 line:2% position:50% align:center
+00:37:18.843 --> 00:37:23.490 line:2% position:50% align:center
 This witness forbids the interesting state named witness restart From Anchor.
 
-00:41:00.316 --> 00:41:06.010 line:2% position:50% align:center
+00:37:23.490 --> 00:37:28.890 line:2% position:50% align:center
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
-00:41:06.190 --> 00:41:13.114 line:2% position:50% align:center
+00:37:28.890 --> 00:37:34.903 line:2% position:50% align:center
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
-00:41:13.294 --> 00:41:17.745 line:2% position:50% align:center
+00:37:34.903 --> 00:37:38.883 line:2% position:50% align:center
 Read the Boolean expression to see exactly what state it recognizes.
 
-00:41:19.400 --> 00:41:24.431 line:2% position:50% align:center
+00:37:41.303 --> 00:37:45.446 line:2% position:50% align:center
 This witness forbids the interesting state named witness conflict409.
 
-00:41:24.611 --> 00:41:30.305 line:2% position:50% align:center
+00:37:45.446 --> 00:37:51.668 line:2% position:50% align:center
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
-00:41:30.485 --> 00:41:37.409 line:2% position:50% align:center
+00:37:51.668 --> 00:37:57.898 line:2% position:50% align:center
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
-00:41:37.589 --> 00:41:42.040 line:2% position:50% align:center
+00:37:57.898 --> 00:38:01.900 line:2% position:50% align:center
 Read the Boolean expression to see exactly what state it recognizes.
 
-00:41:43.700 --> 00:41:47.720 line:2% position:50% align:center
+00:38:03.995 --> 00:38:08.574 line:2% position:50% align:center
 This witness forbids the interesting state named witness batch Of Two.
 
-00:41:47.900 --> 00:41:53.595 line:2% position:50% align:center
+00:38:08.574 --> 00:38:13.717 line:2% position:50% align:center
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
-00:41:53.775 --> 00:42:00.699 line:2% position:50% align:center
+00:38:13.717 --> 00:38:19.483 line:2% position:50% align:center
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
-00:42:00.879 --> 00:42:05.330 line:2% position:50% align:center
+00:38:19.483 --> 00:38:23.364 line:2% position:50% align:center
 Read the Boolean expression to see exactly what state it recognizes.
 
-00:42:07.000 --> 00:42:11.450 line:2% position:50% align:center
+00:38:25.494 --> 00:38:29.792 line:2% position:50% align:center
 This witness forbids the interesting state named witness ambiguous Committed.
 
-00:42:11.630 --> 00:42:17.324 line:2% position:50% align:center
+00:38:29.792 --> 00:38:35.711 line:2% position:50% align:center
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
-00:42:17.504 --> 00:42:24.428 line:2% position:50% align:center
+00:38:35.711 --> 00:38:41.587 line:2% position:50% align:center
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
-00:42:24.608 --> 00:42:29.060 line:2% position:50% align:center
+00:38:41.587 --> 00:38:45.317 line:2% position:50% align:center
 Read the Boolean expression to see exactly what state it recognizes.
 
-00:42:30.700 --> 00:42:34.848 line:2% position:50% align:center
+00:38:47.672 --> 00:38:51.915 line:2% position:50% align:center
 This witness forbids the interesting state named witness two Writers.
 
-00:42:35.028 --> 00:42:40.722 line:2% position:50% align:center
+00:38:51.915 --> 00:38:57.535 line:2% position:50% align:center
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
-00:42:40.902 --> 00:42:47.826 line:2% position:50% align:center
+00:38:57.535 --> 00:39:03.540 line:2% position:50% align:center
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
-00:42:48.006 --> 00:42:52.458 line:2% position:50% align:center
+00:39:03.540 --> 00:39:07.496 line:2% position:50% align:center
 Read the Boolean expression to see exactly what state it recognizes.
 
-00:42:54.100 --> 00:42:58.329 line:2% position:50% align:center
+00:39:09.786 --> 00:39:14.439 line:2% position:50% align:center
 This witness forbids the interesting state named witness all Flows Acked.
 
-00:42:58.509 --> 00:43:04.204 line:2% position:50% align:center
+00:39:14.439 --> 00:39:19.724 line:2% position:50% align:center
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
-00:43:04.384 --> 00:43:11.308 line:2% position:50% align:center
+00:39:19.724 --> 00:39:25.907 line:2% position:50% align:center
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
-00:43:11.488 --> 00:43:15.939 line:2% position:50% align:center
+00:39:25.907 --> 00:39:29.365 line:2% position:50% align:center
 Read the Boolean expression to see exactly what state it recognizes.
 
-00:43:17.600 --> 00:43:22.317 line:2% position:50% align:center
+00:39:31.430 --> 00:39:35.304 line:2% position:50% align:center
 The source coverage index maps every edition and definition to these slides.
 
-00:43:22.497 --> 00:43:29.492 line:2% position:50% align:center
+00:39:35.304 --> 00:39:41.557 line:2% position:50% align:center
 Review state abstraction, atomicity, bounds, and property strength before reading archived
 results.
 
-00:43:29.672 --> 00:43:37.514 line:2% position:50% align:center
+00:39:41.557 --> 00:39:49.536 line:2% position:50% align:center
 For example, a model may choose one entire PUT outcome atomically, omit a network failure,
 or bound a retry
 
-00:43:37.694 --> 00:43:38.547 line:2% position:50% align:center
+00:39:49.536 --> 00:39:50.367 line:2% position:50% align:center
 counter.
 
-00:43:38.727 --> 00:43:41.031 line:2% position:50% align:center
+00:39:50.367 --> 00:39:52.547 line:2% position:50% align:center
 Those choices limit its evidence.
 
-00:43:41.211 --> 00:43:48.368 line:2% position:50% align:center
+00:39:52.547 --> 00:39:58.589 line:2% position:50% align:center
 This update adds explanatory media and source coverage; it does not rerun Apalache or assert
 that every
 
-00:43:48.548 --> 00:43:50.825 line:2% position:50% align:center
+00:39:58.589 --> 00:39:59.933 line:2% position:50% align:center
 historical invariant passed.

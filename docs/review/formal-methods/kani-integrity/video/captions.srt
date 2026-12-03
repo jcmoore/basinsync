@@ -1,779 +1,779 @@
 1
-00:00:00,800 --> 00:00:04,588
+00:00:01,186 --> 00:00:04,693
 Take one value, encode it, then decode the result.
 
 2
-00:00:04,768 --> 00:00:07,871
+00:00:04,693 --> 00:00:07,659
 We want the recovered value to match the input.
 
 3
-00:00:08,051 --> 00:00:11,060
+00:00:07,659 --> 00:00:10,397
 That familiar round trip will anchor this lesson.
 
 4
-00:00:11,240 --> 00:00:17,962
+00:00:10,397 --> 00:00:16,476
 We will introduce Kani and Rust notation beside small examples before reading the genuine
 harnesses and
 
 5
-00:00:18,142 --> 00:00:19,088
+00:00:16,476 --> 00:00:17,088
 their limits.
 
 6
-00:00:20,700 --> 00:00:25,415
+00:00:19,300 --> 00:00:24,105
 A proof harness is a small Rust program written to ask one checkable question.
 
 7
-00:00:25,595 --> 00:00:31,811
+00:00:24,105 --> 00:00:29,193
 This example encodes a value, decodes the result, and requires the original value back.
 
 8
-00:00:31,991 --> 00:00:37,034
+00:00:29,193 --> 00:00:34,056
 Kani analyzes the admitted cases rather than running only a hand-picked test.
 
 9
-00:00:37,214 --> 00:00:41,011
+00:00:34,056 --> 00:00:37,400
 The input choices and limits still define the exact scope.
 
 10
-00:00:42,700 --> 00:00:46,629
+00:00:39,594 --> 00:00:44,071
 The u in u eight means unsigned, and eight is its bit width.
 
 11
-00:00:46,809 --> 00:00:50,274
+00:00:44,071 --> 00:00:47,221
 A byte ranges from zero to two hundred fifty-five.
 
 12
-00:00:50,454 --> 00:00:55,785
+00:00:47,221 --> 00:00:52,305
 A signed eight-bit integer instead ranges from negative one hundred twenty-eight through one
 hundred
 
 13
-00:00:55,965 --> 00:00:57,084
+00:00:52,305 --> 00:00:53,293
 twenty-seven.
 
 14
-00:00:57,264 --> 00:00:59,242
+00:00:53,293 --> 00:00:55,276
 Wider types keep more bits.
 
 15
-00:00:59,422 --> 00:01:03,453
+00:00:55,276 --> 00:00:58,700
 The actual harness’s chosen type is part of its input domain.
 
 16
-00:01:05,100 --> 00:01:07,822
+00:01:00,822 --> 00:01:03,263
 Kani Any supplies a symbolic value.
 
 17
-00:01:08,002 --> 00:01:14,776
+00:01:03,263 --> 00:01:08,665
 For a byte, that means the analysis represents every possible byte value from zero through
 two hundred
 
 18
-00:01:14,956 --> 00:01:16,063
+00:01:08,665 --> 00:01:09,579
 fifty-five.
 
 19
-00:01:16,243 --> 00:01:18,443
+00:01:09,579 --> 00:01:11,516
 It is not one random sample.
 
 20
-00:01:18,623 --> 00:01:25,025
+00:01:11,516 --> 00:01:17,646
 A later assumption can narrow which values count, but without such a restriction the
 property must handle
 
 21
-00:01:25,205 --> 00:01:27,055
+00:01:17,646 --> 00:01:19,134
 all values of this type.
 
 22
-00:01:28,700 --> 00:01:32,316
+00:01:21,337 --> 00:01:24,376
 An assumption restricts the symbolic cases being checked.
 
 23
-00:01:32,496 --> 00:01:36,640
+00:01:24,376 --> 00:01:28,738
 If length is at most four, then lengths zero through four count.
 
 24
-00:01:36,820 --> 00:01:38,433
+00:01:28,738 --> 00:01:30,521
 Length five does not.
 
 25
-00:01:38,613 --> 00:01:42,646
+00:01:30,521 --> 00:01:34,510
 This is not a runtime validation added to the real application.
 
 26
-00:01:42,826 --> 00:01:47,239
+00:01:34,510 --> 00:01:38,334
 A proof with this assumption makes a claim only about the inputs that remain.
 
 27
-00:01:48,900 --> 00:01:53,178
+00:01:40,482 --> 00:01:44,518
 An assertion is the obligation the harness asks Kani to establish.
 
 28
-00:01:53,358 --> 00:01:57,221
+00:01:44,518 --> 00:01:48,143
 Here decoded must equal input after the codec round trip.
 
 29
-00:01:57,401 --> 00:02:01,203
+00:01:48,143 --> 00:01:52,190
 A single admitted case with a different value would violate it.
 
 30
-00:02:01,383 --> 00:02:06,067
+00:01:52,190 --> 00:01:56,637
 An assumption removes cases; an assertion checks the cases that remain.
 
 31
-00:02:06,247 --> 00:02:09,443
+00:01:56,637 --> 00:01:59,302
 Keep those two roles separate when reading the source.
 
 32
-00:02:11,100 --> 00:02:16,248
+00:02:01,502 --> 00:02:06,023
 CRC thirty-two C is the checksum used for the relevant basinsync stream.
 
 33
-00:02:16,428 --> 00:02:19,625
+00:02:06,023 --> 00:02:08,913
 It summarizes bytes with a fixed calculation.
 
 34
-00:02:19,805 --> 00:02:26,239
+00:02:08,913 --> 00:02:15,128
 A harness may compare an optimized implementation with a simple reference or compare
 incremental processing
 
 35
-00:02:26,419 --> 00:02:28,093
+00:02:15,128 --> 00:02:16,582
 with concatenation.
 
 36
-00:02:28,273 --> 00:02:34,785
+00:02:16,582 --> 00:02:22,280
 Those are implementation-agreement questions, not a promise that different messages never
 share a checksum.
 
 37
-00:02:36,400 --> 00:02:39,318
+00:02:24,621 --> 00:02:27,727
 Split the same stream into DATA and MORE.
 
 38
-00:02:39,498 --> 00:02:45,843
+00:02:27,727 --> 00:02:33,765
 A checksum computed over their concatenation should equal the result obtained by processing
 DATA and then
 
 39
-00:02:46,023 --> 00:02:47,611
+00:02:33,765 --> 00:02:35,322
 continuing with MORE.
 
 40
-00:02:47,791 --> 00:02:51,611
+00:02:35,322 --> 00:02:38,982
 The property compares two ways of processing the same bytes.
 
 41
-00:02:51,791 --> 00:02:55,662
+00:02:38,982 --> 00:02:42,717
 It does not claim that different messages can never share a checksum.
 
 42
-00:02:57,300 --> 00:03:01,508
+00:02:44,822 --> 00:02:49,190
 SHA three eighty-four produces a forty-eight-byte digest.
 
 43
-00:03:01,688 --> 00:03:07,740
+00:02:49,190 --> 00:02:54,453
 A representation harness may turn those bytes into ninety-six hexadecimal characters and
 back.
 
 44
-00:03:07,920 --> 00:03:12,027
+00:02:54,453 --> 00:02:58,670
 That checks the spelling and recovery of an already supplied digest.
 
 45
-00:03:12,207 --> 00:03:19,480
+00:02:58,670 --> 00:03:05,594
 It does not prove collision resistance of SHA, and one known input-output vector remains a
 concrete test
 
 46
-00:03:19,660 --> 00:03:21,906
+00:03:05,594 --> 00:03:07,533
 rather than every possible message.
 
 47
-00:03:23,600 --> 00:03:27,436
+00:03:09,694 --> 00:03:12,825
 Square brackets with a semicolon declare an array type.
 
 48
-00:03:27,616 --> 00:03:30,941
+00:03:12,825 --> 00:03:16,657
 U eight semicolon four means four byte slots.
 
 49
-00:03:31,121 --> 00:03:36,404
+00:03:16,657 --> 00:03:21,786
 The symbolic array can contain any byte in every slot, subject to later assumptions.
 
 50
-00:03:36,584 --> 00:03:42,602
+00:03:21,786 --> 00:03:26,645
 Its capacity is fixed, even when a separate length says that only part of it will be used as
 input.
 
 51
-00:03:44,300 --> 00:03:47,416
+00:03:28,906 --> 00:03:31,799
 A slice borrows a portion of an existing array.
 
 52
-00:03:47,596 --> 00:03:53,824
+00:03:31,799 --> 00:03:37,443
 With length two, this expression selects the first two bytes and excludes the byte at index
 two.
 
 53
-00:03:54,004 --> 00:03:56,897
+00:03:37,443 --> 00:03:40,392
 The original four-slot array still exists.
 
 54
-00:03:57,077 --> 00:04:03,664
+00:03:40,392 --> 00:03:45,796
 The harness must ensure that the chosen length fits the buffer, otherwise creating the slice
 itself can
 
 55
-00:04:03,844 --> 00:04:04,720
+00:03:45,796 --> 00:03:46,337
 fail.
 
 56
-00:04:06,400 --> 00:04:09,852
+00:03:48,394 --> 00:03:51,408
 Kani expands loops only within a configured bound.
 
 57
-00:04:10,032 --> 00:04:15,552
+00:03:51,408 --> 00:03:56,455
 A four-byte input might require several loop visits plus a final condition check.
 
 58
-00:04:15,732 --> 00:04:20,358
+00:03:56,455 --> 00:04:00,726
 The annotation names an expansion limit, not a new input value.
 
 59
-00:04:20,538 --> 00:04:26,221
+00:04:00,726 --> 00:04:05,993
 If the loop could need more expansion than allowed, that incomplete analysis does not
 establish the
 
 60
-00:04:26,401 --> 00:04:27,307
+00:04:05,993 --> 00:04:06,673
 property.
 
 61
-00:04:29,000 --> 00:04:33,567
+00:04:08,954 --> 00:04:13,048
 The checksum of concatenated bytes must match incremental processing.
 
 62
-00:04:33,747 --> 00:04:37,032
+00:04:13,048 --> 00:04:15,767
 This harness sets the loop-expansion limit to 7.
 
 63
-00:04:38,700 --> 00:04:41,038
+00:04:17,827 --> 00:04:19,991
 Continue the same source definition.
 
 64
-00:04:41,218 --> 00:04:45,785
+00:04:19,991 --> 00:04:24,465
 The checksum of concatenated bytes must match incremental processing.
 
 65
-00:04:45,965 --> 00:04:49,250
+00:04:24,465 --> 00:04:27,606
 This harness sets the loop-expansion limit to 7.
 
 66
-00:04:49,430 --> 00:04:54,496
+00:04:27,606 --> 00:04:31,733
 This is the continuation of the genuine source, not a simplified replacement.
 
 67
-00:04:56,100 --> 00:05:02,293
+00:04:33,814 --> 00:04:39,638
 A round-trip property starts with a value, produces an encoding, and decodes that encoding.
 
 68
-00:05:02,473 --> 00:05:05,357
+00:04:39,638 --> 00:04:42,575
 The recovered value must equal the original.
 
 69
-00:05:05,537 --> 00:05:08,885
+00:04:42,575 --> 00:04:45,771
 This seven-to-bytes-to-seven example shows the question.
 
 70
-00:05:09,065 --> 00:05:15,920
+00:04:45,771 --> 00:04:52,220
 It does not by itself reject every alternate spelling that a decoder might also accept;
 canonicality is a
 
 71
-00:05:16,100 --> 00:05:17,451
+00:04:52,220 --> 00:04:53,105
 separate question.
 
 72
-00:05:19,100 --> 00:05:24,478
+00:04:55,221 --> 00:05:00,549
 Canonicality starts with an accepted spelling, rather than a number we encoded ourselves.
 
 73
-00:05:24,658 --> 00:05:27,693
+00:05:00,549 --> 00:05:03,266
 Decode it, then encode its value again.
 
 74
-00:05:27,873 --> 00:05:30,559
+00:05:03,266 --> 00:05:05,907
 The bytes must be identical to the input.
 
 75
-00:05:30,739 --> 00:05:37,803
+00:05:05,907 --> 00:05:12,417
 If both seven and a redundant zero-seven spelling decode to seven, but only seven is
 produced by the writer,
 
 76
-00:05:37,983 --> 00:05:41,018
+00:05:12,417 --> 00:05:15,185
 accepting the other spelling breaks this property.
 
 77
-00:05:42,700 --> 00:05:46,850
+00:05:17,257 --> 00:05:20,916
 Encoding and decoding must recover the same value or payload.
 
 78
-00:05:47,030 --> 00:05:53,720
+00:05:20,916 --> 00:05:27,581
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 79
-00:05:53,900 --> 00:05:58,467
+00:05:27,581 --> 00:05:31,681
 The checksum of concatenated bytes must match incremental processing.
 
 80
-00:05:58,647 --> 00:06:01,906
+00:05:31,681 --> 00:05:34,856
 Hexadecimal uses two text digits per byte.
 
 81
-00:06:02,086 --> 00:06:07,991
+00:05:34,856 --> 00:05:40,877
 The assertions check the permitted length and canonical spelling, rather than a hash
 security property.
 
 82
-00:06:08,171 --> 00:06:11,398
+00:05:40,877 --> 00:05:43,867
 This harness sets the loop-expansion limit to 10.
 
 83
-00:06:13,000 --> 00:06:18,578
+00:05:45,924 --> 00:05:51,194
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 84
-00:06:18,758 --> 00:06:23,648
+00:05:51,194 --> 00:05:55,767
 This rules out alternative accepted encodings within the displayed input bound.
 
 85
-00:06:23,828 --> 00:06:28,394
+00:05:55,767 --> 00:06:00,014
 The checksum of concatenated bytes must match incremental processing.
 
 86
-00:06:28,574 --> 00:06:31,833
+00:06:00,014 --> 00:06:03,033
 Hexadecimal uses two text digits per byte.
 
 87
-00:06:32,013 --> 00:06:37,918
+00:06:03,033 --> 00:06:08,876
 The assertions check the permitted length and canonical spelling, rather than a hash
 security property.
 
 88
-00:06:38,098 --> 00:06:41,325
+00:06:08,876 --> 00:06:12,233
 This harness sets the loop-expansion limit to 10.
 
 89
-00:06:43,000 --> 00:06:47,150
+00:06:14,326 --> 00:06:17,970
 Encoding and decoding must recover the same value or payload.
 
 90
-00:06:47,330 --> 00:06:54,020
+00:06:17,970 --> 00:06:24,258
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 91
-00:06:54,200 --> 00:06:57,459
+00:06:24,258 --> 00:06:27,402
 Hexadecimal uses two text digits per byte.
 
 92
-00:06:57,639 --> 00:07:03,544
+00:06:27,402 --> 00:06:32,745
 The assertions check the permitted length and canonical spelling, rather than a hash
 security property.
 
 93
-00:07:03,724 --> 00:07:06,986
+00:06:32,745 --> 00:06:35,833
 This harness sets the loop-expansion limit to 50.
 
 94
-00:07:08,600 --> 00:07:14,178
+00:06:37,965 --> 00:06:43,391
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 95
-00:07:14,358 --> 00:07:19,248
+00:06:43,391 --> 00:06:48,458
 This rules out alternative accepted encodings within the displayed input bound.
 
 96
-00:07:19,428 --> 00:07:22,687
+00:06:48,458 --> 00:06:51,838
 Hexadecimal uses two text digits per byte.
 
 97
-00:07:22,867 --> 00:07:28,771
+00:06:51,838 --> 00:06:57,170
 The assertions check the permitted length and canonical spelling, rather than a hash
 security property.
 
 98
-00:07:28,951 --> 00:07:32,178
+00:06:57,170 --> 00:07:00,367
 This harness sets the loop-expansion limit to 10.
 
 99
-00:07:33,800 --> 00:07:36,138
+00:07:02,394 --> 00:07:04,242
 Continue the same source definition.
 
 100
-00:07:36,318 --> 00:07:41,896
+00:07:04,242 --> 00:07:09,633
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 101
-00:07:42,076 --> 00:07:46,966
+00:07:09,633 --> 00:07:14,986
 This rules out alternative accepted encodings within the displayed input bound.
 
 102
-00:07:47,146 --> 00:07:50,405
+00:07:14,986 --> 00:07:18,003
 Hexadecimal uses two text digits per byte.
 
 103
-00:07:50,585 --> 00:07:56,489
+00:07:18,003 --> 00:07:23,742
 The assertions check the permitted length and canonical spelling, rather than a hash
 security property.
 
 104
-00:07:56,669 --> 00:07:59,896
+00:07:23,742 --> 00:07:26,969
 This harness sets the loop-expansion limit to 10.
 
 105
-00:08:00,076 --> 00:08:05,142
+00:07:26,969 --> 00:07:31,800
 This is the continuation of the genuine source, not a simplified replacement.
 
 106
-00:08:06,800 --> 00:08:11,367
+00:07:34,181 --> 00:07:38,129
 The checksum of concatenated bytes must match incremental processing.
 
 107
-00:08:11,547 --> 00:08:14,855
+00:07:38,129 --> 00:07:40,600
 This harness sets the loop-expansion limit to 6.
 
 108
-00:08:16,500 --> 00:08:21,067
+00:07:42,706 --> 00:07:46,812
 The checksum of concatenated bytes must match incremental processing.
 
 109
-00:08:21,247 --> 00:08:27,206
+00:07:46,812 --> 00:07:51,478
 The table-driven implementation is also compared with the bitwise reference for the shown
 seeds and
 
 110
-00:08:27,386 --> 00:08:28,317
+00:07:51,478 --> 00:07:52,434
 messages.
 
 111
-00:08:28,497 --> 00:08:31,712
+00:07:52,434 --> 00:07:55,554
 This harness sets the loop-expansion limit to 9.
 
 112
-00:08:33,400 --> 00:08:37,967
+00:07:58,014 --> 00:08:01,972
 The checksum of concatenated bytes must match incremental processing.
 
 113
-00:08:38,147 --> 00:08:41,432
+00:08:01,972 --> 00:08:04,709
 This harness sets the loop-expansion limit to 5.
 
 114
-00:08:43,100 --> 00:08:46,401
+00:08:06,821 --> 00:08:09,522
 A decoder need not accept every byte sequence.
 
 115
-00:08:46,581 --> 00:08:51,914
+00:08:09,522 --> 00:08:14,155
 A Result distinguishes a successful value, wrapped in Ok, from an error.
 
 116
-00:08:52,094 --> 00:08:56,273
+00:08:14,155 --> 00:08:18,371
 If Let Ok runs the assertion only for successful decodings.
 
 117
-00:08:56,453 --> 00:09:02,542
+00:08:18,371 --> 00:08:23,600
 That makes the claim conditional: it does not say that every admitted input must decode
 successfully.
 
 118
-00:09:04,200 --> 00:09:08,767
+00:08:25,962 --> 00:08:29,991
 The checksum of concatenated bytes must match incremental processing.
 
 119
-00:09:08,947 --> 00:09:12,206
+00:08:29,991 --> 00:08:32,780
 Hexadecimal uses two text digits per byte.
 
 120
-00:09:12,386 --> 00:09:18,291
+00:08:32,780 --> 00:08:38,308
 The assertions check the permitted length and canonical spelling, rather than a hash
 security property.
 
 121
-00:09:18,471 --> 00:09:21,697
+00:08:38,308 --> 00:08:41,533
 This harness sets the loop-expansion limit to 10.
 
 122
-00:09:23,300 --> 00:09:28,878
+00:08:43,665 --> 00:08:49,091
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 123
-00:09:29,058 --> 00:09:33,948
+00:08:49,091 --> 00:08:54,158
 This rules out alternative accepted encodings within the displayed input bound.
 
 124
-00:09:34,128 --> 00:09:37,387
+00:08:54,158 --> 00:08:57,538
 Hexadecimal uses two text digits per byte.
 
 125
-00:09:37,566 --> 00:09:43,471
+00:08:57,538 --> 00:09:02,870
 The assertions check the permitted length and canonical spelling, rather than a hash
 security property.
 
 126
-00:09:43,651 --> 00:09:46,878
+00:09:02,870 --> 00:09:06,067
 This harness sets the loop-expansion limit to 10.
 
 127
-00:09:48,500 --> 00:09:52,650
+00:09:08,109 --> 00:09:11,583
 Encoding and decoding must recover the same value or payload.
 
 128
-00:09:52,830 --> 00:09:59,520
+00:09:11,583 --> 00:09:18,465
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 129
-00:09:59,700 --> 00:10:02,959
+00:09:18,465 --> 00:09:21,736
 Hexadecimal uses two text digits per byte.
 
 130
-00:10:03,139 --> 00:10:09,044
+00:09:21,736 --> 00:09:27,012
 The assertions check the permitted length and canonical spelling, rather than a hash
 security property.
 
 131
-00:10:09,224 --> 00:10:12,532
+00:09:27,012 --> 00:09:29,782
 This harness sets the loop-expansion limit to 6.
 
 132
-00:10:14,200 --> 00:10:17,459
+00:09:32,068 --> 00:09:35,016
 Hexadecimal uses two text digits per byte.
 
 133
-00:10:17,639 --> 00:10:23,544
+00:09:35,016 --> 00:09:40,360
 The assertions check the permitted length and canonical spelling, rather than a hash
 security property.
 
 134
-00:10:23,724 --> 00:10:26,962
+00:09:40,360 --> 00:09:43,533
 This harness sets the loop-expansion limit to 3.
 
 135
-00:10:28,600 --> 00:10:36,766
+00:09:45,684 --> 00:09:52,493
 Accepted Flow identifiers keep their length, become lowercase, and normalize idempotently:
 normalizing twice
 
 136
-00:10:36,946 --> 00:10:38,643
+00:09:52,493 --> 00:09:53,914
 changes nothing further.
 
 137
-00:10:38,823 --> 00:10:42,108
+00:09:53,914 --> 00:09:56,667
 This harness sets the loop-expansion limit to 7.
 
 138
-00:10:43,800 --> 00:10:47,010
+00:09:58,913 --> 00:10:01,518
 A bitwise operator acts on individual bits.
 
 139
-00:10:47,190 --> 00:10:53,882
+00:10:01,518 --> 00:10:07,457
 In this four-bit illustration, complement changes zero zero one one into one one zero zero.
 
 140
-00:10:54,062 --> 00:10:57,929
+00:10:07,457 --> 00:10:10,973
 The real Rust integer width determines how many bits are flipped.
 
 141
-00:10:58,109 --> 00:11:02,908
+00:10:10,973 --> 00:10:14,833
 This is different from Boolean not, which exchanges only true and false.
 
 142
-00:11:04,600 --> 00:11:06,525
+00:10:16,983 --> 00:10:18,697
 Continue the same harness.
 
 143
-00:11:06,705 --> 00:11:13,049
+00:10:18,697 --> 00:10:24,893
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 144
-00:11:13,229 --> 00:11:19,359
+00:10:24,893 --> 00:10:30,647
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 145
-00:11:19,539 --> 00:11:23,966
+00:10:30,647 --> 00:10:35,215
 Keep the input bound and assumptions from the preceding slide in view.
 
 146
-00:11:25,600 --> 00:11:30,586
+00:10:37,669 --> 00:10:42,137
 A constant generic lets one helper be instantiated with different fixed sizes.
 
 147
-00:11:30,766 --> 00:11:33,811
+00:10:42,137 --> 00:10:44,866
 Here N determines the number of array slots.
 
 148
-00:11:33,991 --> 00:11:37,318
+00:10:44,866 --> 00:10:48,836
 Calling the helper with four chooses a four-slot version.
 
 149
-00:11:37,498 --> 00:11:44,086
+00:10:48,836 --> 00:10:54,943
 That is not a single proof over buffers of every possible length; inspect which sizes the
 actual harness
 
 150
-00:11:44,266 --> 00:11:45,583
+00:10:54,943 --> 00:10:55,767
 instantiates.
 
 151
-00:11:47,200 --> 00:11:55,366
+00:10:57,904 --> 00:11:04,822
 Accepted Flow identifiers keep their length, become lowercase, and normalize idempotently:
 normalizing twice
 
 152
-00:11:55,546 --> 00:11:57,243
+00:11:04,822 --> 00:11:06,199
 changes nothing further.
 
 153
-00:11:57,423 --> 00:12:00,650
+00:11:06,199 --> 00:11:08,767
 This harness sets the loop-expansion limit to 10.
 
 154
-00:12:02,300 --> 00:12:06,379
+00:11:10,853 --> 00:11:14,920
 Unwrap extracts a successful result, but panics on an error.
 
 155
-00:12:06,559 --> 00:12:13,481
+00:11:14,920 --> 00:11:21,106
 A harness that first encodes a value may use unwrap because it expects that generated
 encoding to decode.
 
 156
-00:12:13,661 --> 00:12:17,184
+00:11:21,106 --> 00:11:24,464
 That is stronger than simply ignoring rejected inputs.
 
 157
-00:12:17,364 --> 00:12:21,744
+00:11:24,464 --> 00:11:28,208
 Review the code before treating these two styles as the same claim.
 
 158
-00:12:23,400 --> 00:12:25,325
+00:11:30,383 --> 00:11:32,097
 Continue the same harness.
 
 159
-00:12:25,505 --> 00:12:31,849
+00:11:32,097 --> 00:11:38,293
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 160
-00:12:32,029 --> 00:12:38,159
+00:11:38,293 --> 00:11:44,047
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 161
-00:12:38,339 --> 00:12:42,766
+00:11:44,047 --> 00:11:48,615
 Keep the input bound and assumptions from the preceding slide in view.
 
 162
-00:12:44,400 --> 00:12:48,967
+00:11:51,037 --> 00:11:55,124
 The checksum of concatenated bytes must match incremental processing.
 
 163
-00:12:49,147 --> 00:12:55,106
+00:11:55,124 --> 00:12:00,150
 The table-driven implementation is also compared with the bitwise reference for the shown
 seeds and
 
 164
-00:12:55,286 --> 00:12:56,217
+00:12:00,150 --> 00:12:01,023
 messages.
 
 165
-00:12:56,397 --> 00:12:59,624
+00:12:01,023 --> 00:12:04,020
 This harness sets the loop-expansion limit to 10.
 
 166
-00:13:01,300 --> 00:13:07,842
+00:12:06,522 --> 00:12:12,221
 A no-panic harness asks the parser to handle admitted byte sequences without crashing
 through a panic.
 
 167
-00:13:08,022 --> 00:13:10,382
+00:12:12,221 --> 00:12:14,434
 Valid input can return a value.
 
 168
-00:13:10,562 --> 00:13:13,040
+00:12:14,434 --> 00:12:16,637
 Malformed input can return an error.
 
 169
-00:13:13,220 --> 00:13:16,278
+00:12:16,637 --> 00:12:19,578
 Both outcomes satisfy the no-panic question.
 
 170
-00:13:16,458 --> 00:13:22,825
+00:12:19,578 --> 00:12:25,688
 This does not establish that every returned value is correct or that every malformed
 sequence is rejected.
 
 171
-00:13:24,500 --> 00:13:30,426
+00:12:28,094 --> 00:12:33,504
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 172
-00:13:30,606 --> 00:13:36,648
+00:12:33,504 --> 00:12:39,441
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 173
-00:13:36,828 --> 00:13:43,078
+00:12:39,441 --> 00:12:45,914
 This checks selected bytes of the known abc digest and absence of panic for one symbolic
 byte.
 
 174
-00:13:43,258 --> 00:13:50,519
+00:12:45,914 --> 00:12:52,934
 It is a narrow concrete-vector claim; this harness was later removed when SHA moved out of
 the imported kit.
 
 175
-00:13:50,699 --> 00:13:54,889
+00:12:52,934 --> 00:12:57,224
 This harness sets the loop-expansion limit to 129.
 
 176
-00:13:56,500 --> 00:14:01,067
+00:12:59,681 --> 00:13:03,629
 The checksum of concatenated bytes must match incremental processing.
 
 177
-00:14:01,247 --> 00:14:04,555
+00:13:03,629 --> 00:13:06,100
 This harness sets the loop-expansion limit to 6.
 
 178
-00:14:06,200 --> 00:14:10,756
+00:13:08,186 --> 00:13:12,126
 The coverage index links every harness to its exact branch and slides.
 
 179
-00:14:10,936 --> 00:14:17,709
+00:13:12,126 --> 00:13:17,460
 Bounds and implementations differ across rebuilds, so similar names do not transfer a proof
 between
 
 180
-00:14:17,889 --> 00:14:18,799
+00:13:17,460 --> 00:13:18,263
 branches.
 
 181
-00:14:18,979 --> 00:14:22,475
+00:13:18,263 --> 00:13:21,475
 Archived run reports are historical evidence only.
 
 182
-00:14:22,655 --> 00:14:24,982
+00:13:21,475 --> 00:13:23,665
 This update does not rerun Kani.
 
 183
-00:14:25,162 --> 00:14:32,051
+00:13:23,665 --> 00:13:29,994
 Check the reported tool version, result, unwind completion, and timeout for the specific
 harness you intend
 
 184
-00:14:32,231 --> 00:14:33,402
+00:13:29,994 --> 00:13:30,833
 to rely on.

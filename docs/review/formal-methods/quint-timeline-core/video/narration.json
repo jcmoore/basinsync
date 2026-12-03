@@ -3,9 +3,9 @@
   "title": "Quint: Timeline model · core",
   "description": "Complete core cleanroom Timeline model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
   "strapline": "BASINSYNC · REVIEW PR #5",
-  "voice": "Ava (Premium)",
+  "voice": "Zonos3 Mini · Savannah",
   "words_per_minute": 150,
-  "narration_type": "Locally synthesized narration; archived verification results are identified as archived, not rerun.",
+  "narration_type": "Locally synthesized Zonos3 Mini narration with the bundled Savannah voice; complete slide passages, separately aligned top captions.",
   "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
   "sources": [
     {
@@ -1896,5 +1896,25 @@
     "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
     "reference": "quint-epilogue-core",
     "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
-  }
+  },
+  "narration_backend": "zonos3",
+  "narrator": {
+    "settings": {
+      "model": "Zyphra/ZONOS3-Mini",
+      "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+      "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+      "voice": "Savannah_en-American_F_1",
+      "decoder": "full_mr",
+      "condition_values": {
+        "speaking_rate": 16.0
+      }
+    },
+    "alignment": {
+      "repository": "Zyphra/fusealign",
+      "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+      "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+    },
+    "utterance": "complete slide passage"
+  },
+  "review_guide": "../README.md"
 }

@@ -1,1184 +1,1184 @@
 1
-00:00:00,800 --> 00:00:04,588
+00:00:01,186 --> 00:00:04,693
 Take one value, encode it, then decode the result.
 
 2
-00:00:04,768 --> 00:00:07,871
+00:00:04,693 --> 00:00:07,659
 We want the recovered value to match the input.
 
 3
-00:00:08,051 --> 00:00:11,060
+00:00:07,659 --> 00:00:10,397
 That familiar round trip will anchor this lesson.
 
 4
-00:00:11,240 --> 00:00:17,962
+00:00:10,397 --> 00:00:16,476
 We will introduce Kani and Rust notation beside small examples before reading the genuine
 harnesses and
 
 5
-00:00:18,142 --> 00:00:19,088
+00:00:16,476 --> 00:00:17,088
 their limits.
 
 6
-00:00:20,700 --> 00:00:25,415
+00:00:19,300 --> 00:00:24,105
 A proof harness is a small Rust program written to ask one checkable question.
 
 7
-00:00:25,595 --> 00:00:31,811
+00:00:24,105 --> 00:00:29,193
 This example encodes a value, decodes the result, and requires the original value back.
 
 8
-00:00:31,991 --> 00:00:37,034
+00:00:29,193 --> 00:00:34,056
 Kani analyzes the admitted cases rather than running only a hand-picked test.
 
 9
-00:00:37,214 --> 00:00:41,011
+00:00:34,056 --> 00:00:37,400
 The input choices and limits still define the exact scope.
 
 10
-00:00:42,700 --> 00:00:46,629
+00:00:39,594 --> 00:00:44,071
 The u in u eight means unsigned, and eight is its bit width.
 
 11
-00:00:46,809 --> 00:00:50,274
+00:00:44,071 --> 00:00:47,221
 A byte ranges from zero to two hundred fifty-five.
 
 12
-00:00:50,454 --> 00:00:55,785
+00:00:47,221 --> 00:00:52,305
 A signed eight-bit integer instead ranges from negative one hundred twenty-eight through one
 hundred
 
 13
-00:00:55,965 --> 00:00:57,084
+00:00:52,305 --> 00:00:53,293
 twenty-seven.
 
 14
-00:00:57,264 --> 00:00:59,242
+00:00:53,293 --> 00:00:55,276
 Wider types keep more bits.
 
 15
-00:00:59,422 --> 00:01:03,453
+00:00:55,276 --> 00:00:58,700
 The actual harness’s chosen type is part of its input domain.
 
 16
-00:01:05,100 --> 00:01:07,822
+00:01:00,822 --> 00:01:03,263
 Kani Any supplies a symbolic value.
 
 17
-00:01:08,002 --> 00:01:14,776
+00:01:03,263 --> 00:01:08,665
 For a byte, that means the analysis represents every possible byte value from zero through
 two hundred
 
 18
-00:01:14,956 --> 00:01:16,063
+00:01:08,665 --> 00:01:09,579
 fifty-five.
 
 19
-00:01:16,243 --> 00:01:18,443
+00:01:09,579 --> 00:01:11,516
 It is not one random sample.
 
 20
-00:01:18,623 --> 00:01:25,025
+00:01:11,516 --> 00:01:17,646
 A later assumption can narrow which values count, but without such a restriction the
 property must handle
 
 21
-00:01:25,205 --> 00:01:27,055
+00:01:17,646 --> 00:01:19,134
 all values of this type.
 
 22
-00:01:28,700 --> 00:01:32,316
+00:01:21,337 --> 00:01:24,376
 An assumption restricts the symbolic cases being checked.
 
 23
-00:01:32,496 --> 00:01:36,640
+00:01:24,376 --> 00:01:28,738
 If length is at most four, then lengths zero through four count.
 
 24
-00:01:36,820 --> 00:01:38,433
+00:01:28,738 --> 00:01:30,521
 Length five does not.
 
 25
-00:01:38,613 --> 00:01:42,646
+00:01:30,521 --> 00:01:34,510
 This is not a runtime validation added to the real application.
 
 26
-00:01:42,826 --> 00:01:47,239
+00:01:34,510 --> 00:01:38,334
 A proof with this assumption makes a claim only about the inputs that remain.
 
 27
-00:01:48,900 --> 00:01:53,178
+00:01:40,482 --> 00:01:44,518
 An assertion is the obligation the harness asks Kani to establish.
 
 28
-00:01:53,358 --> 00:01:57,221
+00:01:44,518 --> 00:01:48,143
 Here decoded must equal input after the codec round trip.
 
 29
-00:01:57,401 --> 00:02:01,203
+00:01:48,143 --> 00:01:52,190
 A single admitted case with a different value would violate it.
 
 30
-00:02:01,383 --> 00:02:06,067
+00:01:52,190 --> 00:01:56,637
 An assumption removes cases; an assertion checks the cases that remain.
 
 31
-00:02:06,247 --> 00:02:09,443
+00:01:56,637 --> 00:01:59,302
 Keep those two roles separate when reading the source.
 
 32
-00:02:11,100 --> 00:02:16,829
+00:02:01,413 --> 00:02:06,804
 A bigint is an integer that is not limited to a chosen machine width such as sixty-four
 bits.
 
 33
-00:02:17,009 --> 00:02:20,439
+00:02:06,804 --> 00:02:10,099
 Its magnitude is the unsigned size of that value.
 
 34
-00:02:20,619 --> 00:02:24,411
+00:02:10,099 --> 00:02:14,218
 Canonical encoding avoids redundant leading zero bytes.
 
 35
-00:02:24,591 --> 00:02:31,294
+00:02:14,218 --> 00:02:20,067
 The harness still uses a finite input bound, so read the permitted magnitude length in the
 actual code.
 
 36
-00:02:32,900 --> 00:02:37,108
+00:02:22,153 --> 00:02:26,012
 A symbol is a named value with a type distinct from ordinary text.
 
 37
-00:02:37,288 --> 00:02:40,740
+00:02:26,012 --> 00:02:29,575
 The schema or extension tag carries that distinction.
 
 38
-00:02:40,920 --> 00:02:46,551
+00:02:29,575 --> 00:02:35,409
 The letters species alone as plain text are not automatically the well-known species symbol.
 
 39
-00:02:46,731 --> 00:02:52,006
+00:02:35,409 --> 00:02:40,433
 A codec harness can check that encoding and decoding preserve both the name and the type.
 
 40
-00:02:53,700 --> 00:02:59,893
+00:02:42,514 --> 00:02:48,338
 A round-trip property starts with a value, produces an encoding, and decodes that encoding.
 
 41
-00:03:00,073 --> 00:03:02,957
+00:02:48,338 --> 00:02:51,275
 The recovered value must equal the original.
 
 42
-00:03:03,137 --> 00:03:06,485
+00:02:51,275 --> 00:02:54,471
 This seven-to-bytes-to-seven example shows the question.
 
 43
-00:03:06,665 --> 00:03:13,520
+00:02:54,471 --> 00:03:00,921
 It does not by itself reject every alternate spelling that a decoder might also accept;
 canonicality is a
 
 44
-00:03:13,700 --> 00:03:15,051
+00:03:00,921 --> 00:03:01,805
 separate question.
 
 45
-00:03:16,700 --> 00:03:22,078
+00:03:03,921 --> 00:03:09,249
 Canonicality starts with an accepted spelling, rather than a number we encoded ourselves.
 
 46
-00:03:22,258 --> 00:03:25,293
+00:03:09,249 --> 00:03:11,966
 Decode it, then encode its value again.
 
 47
-00:03:25,473 --> 00:03:28,159
+00:03:11,966 --> 00:03:14,607
 The bytes must be identical to the input.
 
 48
-00:03:28,339 --> 00:03:35,403
+00:03:14,607 --> 00:03:21,117
 If both seven and a redundant zero-seven spelling decode to seven, but only seven is
 produced by the writer,
 
 49
-00:03:35,583 --> 00:03:38,619
+00:03:21,117 --> 00:03:23,885
 accepting the other spelling breaks this property.
 
 50
-00:03:40,300 --> 00:03:43,568
+00:03:26,213 --> 00:03:28,781
 Base64 is a text spelling for bytes.
 
 51
-00:03:43,748 --> 00:03:50,625
+00:03:28,781 --> 00:03:35,286
 In the URL-safe form, a dash and underscore replace the plus and slash used in the ordinary
 alphabet.
 
 52
-00:03:50,805 --> 00:03:54,583
+00:03:35,286 --> 00:03:38,662
 The writer’s padding convention is another part of the contract.
 
 53
-00:03:54,763 --> 00:03:59,426
+00:03:38,662 --> 00:03:43,550
 The example byte zero becomes the characters A A without padding here.
 
 54
-00:03:59,606 --> 00:04:03,022
+00:03:43,550 --> 00:03:46,567
 The decoder must still recover the original byte.
 
 55
-00:04:04,700 --> 00:04:07,625
+00:03:48,630 --> 00:03:50,969
 UTF eight encodes text as bytes.
 
 56
-00:04:07,805 --> 00:04:12,523
+00:03:50,969 --> 00:03:55,071
 A plain capital A occupies one byte, forty-one in hexadecimal.
 
 57
-00:04:12,703 --> 00:04:17,770
+00:03:55,071 --> 00:03:59,551
 The character e with an acute accent occupies two bytes, c three a nine.
 
 58
-00:04:17,950 --> 00:04:21,496
+00:03:59,551 --> 00:04:02,492
 A byte bound is therefore not always a character bound.
 
 59
-00:04:21,676 --> 00:04:26,765
+00:04:02,492 --> 00:04:06,902
 An ASCII-only harness checks a smaller text domain than all valid UTF eight.
 
 60
-00:04:28,400 --> 00:04:32,236
+00:04:09,194 --> 00:04:12,325
 Square brackets with a semicolon declare an array type.
 
 61
-00:04:32,416 --> 00:04:35,741
+00:04:12,325 --> 00:04:16,157
 U eight semicolon four means four byte slots.
 
 62
-00:04:35,921 --> 00:04:41,204
+00:04:16,157 --> 00:04:21,286
 The symbolic array can contain any byte in every slot, subject to later assumptions.
 
 63
-00:04:41,384 --> 00:04:47,402
+00:04:21,286 --> 00:04:26,145
 Its capacity is fixed, even when a separate length says that only part of it will be used as
 input.
 
 64
-00:04:49,100 --> 00:04:52,216
+00:04:28,406 --> 00:04:31,299
 A slice borrows a portion of an existing array.
 
 65
-00:04:52,396 --> 00:04:58,624
+00:04:31,299 --> 00:04:36,943
 With length two, this expression selects the first two bytes and excludes the byte at index
 two.
 
 66
-00:04:58,804 --> 00:05:01,697
+00:04:36,943 --> 00:04:39,892
 The original four-slot array still exists.
 
 67
-00:05:01,877 --> 00:05:08,464
+00:04:39,892 --> 00:04:45,296
 The harness must ensure that the chosen length fits the buffer, otherwise creating the slice
 itself can
 
 68
-00:05:08,644 --> 00:05:09,520
+00:04:45,296 --> 00:04:45,837
 fail.
 
 69
-00:05:11,200 --> 00:05:14,501
+00:04:47,921 --> 00:04:50,623
 A decoder need not accept every byte sequence.
 
 70
-00:05:14,681 --> 00:05:20,014
+00:04:50,623 --> 00:04:55,255
 A Result distinguishes a successful value, wrapped in Ok, from an error.
 
 71
-00:05:20,194 --> 00:05:24,373
+00:04:55,255 --> 00:04:59,471
 If Let Ok runs the assertion only for successful decodings.
 
 72
-00:05:24,553 --> 00:05:30,642
+00:04:59,471 --> 00:05:04,700
 That makes the claim conditional: it does not say that every admitted input must decode
 successfully.
 
 73
-00:05:32,300 --> 00:05:36,379
+00:05:06,753 --> 00:05:10,820
 Unwrap extracts a successful result, but panics on an error.
 
 74
-00:05:36,559 --> 00:05:43,481
+00:05:10,820 --> 00:05:17,006
 A harness that first encodes a value may use unwrap because it expects that generated
 encoding to decode.
 
 75
-00:05:43,661 --> 00:05:47,184
+00:05:17,006 --> 00:05:20,364
 That is stronger than simply ignoring rejected inputs.
 
 76
-00:05:47,364 --> 00:05:51,744
+00:05:20,364 --> 00:05:24,108
 Review the code before treating these two styles as the same claim.
 
 77
-00:05:53,400 --> 00:05:56,852
+00:05:26,194 --> 00:05:29,208
 Kani expands loops only within a configured bound.
 
 78
-00:05:57,032 --> 00:06:02,552
+00:05:29,208 --> 00:05:34,255
 A four-byte input might require several loop visits plus a final condition check.
 
 79
-00:06:02,732 --> 00:06:07,358
+00:05:34,255 --> 00:05:38,526
 The annotation names an expansion limit, not a new input value.
 
 80
-00:06:07,538 --> 00:06:13,221
+00:05:38,526 --> 00:05:43,793
 If the loop could need more expansion than allowed, that incomplete analysis does not
 establish the
 
 81
-00:06:13,401 --> 00:06:14,307
+00:05:43,793 --> 00:05:44,473
 property.
 
 82
-00:06:16,000 --> 00:06:19,210
+00:05:46,913 --> 00:05:49,518
 A bitwise operator acts on individual bits.
 
 83
-00:06:19,390 --> 00:06:26,082
+00:05:49,518 --> 00:05:55,457
 In this four-bit illustration, complement changes zero zero one one into one one zero zero.
 
 84
-00:06:26,262 --> 00:06:30,129
+00:05:55,457 --> 00:05:58,973
 The real Rust integer width determines how many bits are flipped.
 
 85
-00:06:30,309 --> 00:06:35,108
+00:05:58,973 --> 00:06:02,833
 This is different from Boolean not, which exchanges only true and false.
 
 86
-00:06:36,800 --> 00:06:42,378
+00:06:04,994 --> 00:06:10,377
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 87
-00:06:42,558 --> 00:06:47,448
+00:06:10,377 --> 00:06:15,004
 This rules out alternative accepted encodings within the displayed input bound.
 
 88
-00:06:47,628 --> 00:06:51,522
+00:06:15,004 --> 00:06:18,601
 A magnitude must not contain a redundant leading zero.
 
 89
-00:06:51,702 --> 00:06:55,980
+00:06:18,601 --> 00:06:22,934
 This keeps zero and negative complement magnitudes unambiguous.
 
 90
-00:06:56,160 --> 00:06:59,468
+00:06:22,934 --> 00:06:25,828
 This harness sets the loop-expansion limit to 6.
 
 91
-00:07:01,100 --> 00:07:06,678
+00:06:28,130 --> 00:06:33,452
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 92
-00:07:06,858 --> 00:07:11,748
+00:06:33,452 --> 00:06:37,641
 This rules out alternative accepted encodings within the displayed input bound.
 
 93
-00:07:11,928 --> 00:07:18,306
+00:06:37,641 --> 00:06:43,884
 The symbol extension must carry the permitted name bytes and retain its distinction from
 ordinary text.
 
 94
-00:07:18,486 --> 00:07:21,701
+00:06:43,884 --> 00:06:47,390
 This harness sets the loop-expansion limit to 9.
 
 95
-00:07:23,400 --> 00:07:25,738
+00:06:49,863 --> 00:06:52,043
 Continue the same source definition.
 
 96
-00:07:25,918 --> 00:07:31,496
+00:06:52,043 --> 00:06:57,522
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 97
-00:07:31,676 --> 00:07:36,566
+00:06:57,522 --> 00:07:02,403
 This rules out alternative accepted encodings within the displayed input bound.
 
 98
-00:07:36,746 --> 00:07:43,124
+00:07:02,403 --> 00:07:08,660
 The symbol extension must carry the permitted name bytes and retain its distinction from
 ordinary text.
 
 99
-00:07:43,304 --> 00:07:46,520
+00:07:08,660 --> 00:07:12,015
 This harness sets the loop-expansion limit to 9.
 
 100
-00:07:46,700 --> 00:07:51,765
+00:07:12,015 --> 00:07:16,761
 This is the continuation of the genuine source, not a simplified replacement.
 
 101
-00:07:53,400 --> 00:07:57,294
+00:07:19,015 --> 00:07:22,456
 A magnitude must not contain a redundant leading zero.
 
 102
-00:07:57,474 --> 00:08:01,752
+00:07:22,456 --> 00:07:26,325
 This keeps zero and negative complement magnitudes unambiguous.
 
 103
-00:08:01,932 --> 00:08:05,240
+00:07:26,325 --> 00:07:28,800
 This harness sets the loop-expansion limit to 6.
 
 104
-00:08:06,900 --> 00:08:08,825
+00:07:30,983 --> 00:07:32,697
 Continue the same harness.
 
 105
-00:08:09,005 --> 00:08:15,349
+00:07:32,697 --> 00:07:38,893
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 106
-00:08:15,529 --> 00:08:21,659
+00:07:38,893 --> 00:07:44,647
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 107
-00:08:21,839 --> 00:08:26,266
+00:07:44,647 --> 00:07:49,215
 Keep the input bound and assumptions from the preceding slide in view.
 
 108
-00:08:27,900 --> 00:08:32,050
+00:07:51,639 --> 00:07:54,910
 Encoding and decoding must recover the same value or payload.
 
 109
-00:08:32,230 --> 00:08:38,920
+00:07:54,910 --> 00:08:01,330
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 110
-00:08:39,100 --> 00:08:43,784
+00:08:01,330 --> 00:08:06,232
 A literal beginning with zero must remain distinguishable from a type prefix.
 
 111
-00:08:43,964 --> 00:08:51,039
+00:08:06,232 --> 00:08:13,254
 Follow which values are escaped and which decoder results are required; the imported PR adds
 the lone-zero
 
 112
-00:08:51,219 --> 00:08:52,744
+00:08:13,254 --> 00:08:14,725
 case explicitly.
 
 113
-00:08:52,924 --> 00:08:56,151
+00:08:14,725 --> 00:08:17,467
 This harness sets the loop-expansion limit to 10.
 
 114
-00:08:57,800 --> 00:09:03,378
+00:08:19,549 --> 00:08:24,541
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 115
-00:09:03,558 --> 00:09:08,448
+00:08:24,541 --> 00:08:29,055
 This rules out alternative accepted encodings within the displayed input bound.
 
 116
-00:09:08,628 --> 00:09:13,311
+00:08:29,055 --> 00:08:34,159
 A literal beginning with zero must remain distinguishable from a type prefix.
 
 117
-00:09:13,491 --> 00:09:20,567
+00:08:34,159 --> 00:08:40,472
 Follow which values are escaped and which decoder results are required; the imported PR adds
 the lone-zero
 
 118
-00:09:20,747 --> 00:09:22,271
+00:08:40,472 --> 00:08:41,892
 case explicitly.
 
 119
-00:09:22,451 --> 00:09:25,678
+00:08:41,892 --> 00:08:45,023
 This harness sets the loop-expansion limit to 10.
 
 120
-00:09:27,300 --> 00:09:29,638
+00:08:47,110 --> 00:08:49,060
 Continue the same source definition.
 
 121
-00:09:29,818 --> 00:09:35,396
+00:08:49,060 --> 00:08:54,772
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 122
-00:09:35,576 --> 00:09:40,466
+00:08:54,772 --> 00:08:59,344
 This rules out alternative accepted encodings within the displayed input bound.
 
 123
-00:09:40,646 --> 00:09:45,329
+00:08:59,344 --> 00:09:04,326
 A literal beginning with zero must remain distinguishable from a type prefix.
 
 124
-00:09:45,509 --> 00:09:52,585
+00:09:04,326 --> 00:09:11,360
 Follow which values are escaped and which decoder results are required; the imported PR adds
 the lone-zero
 
 125
-00:09:52,765 --> 00:09:54,289
+00:09:11,360 --> 00:09:12,815
 case explicitly.
 
 126
-00:09:54,469 --> 00:09:57,696
+00:09:12,815 --> 00:09:16,021
 This harness sets the loop-expansion limit to 10.
 
 127
-00:09:57,876 --> 00:10:02,942
+00:09:16,021 --> 00:09:20,095
 This is the continuation of the genuine source, not a simplified replacement.
 
 128
-00:10:04,600 --> 00:10:11,755
+00:09:22,358 --> 00:09:28,310
 Reserved prefixes must classify as reserved rather than becoming ordinary strings or
 implemented extension
 
 129
-00:10:11,935 --> 00:10:12,916
+00:09:28,310 --> 00:09:28,987
 types.
 
 130
-00:10:13,096 --> 00:10:16,323
+00:09:28,987 --> 00:09:31,672
 This harness sets the loop-expansion limit to 10.
 
 131
-00:10:18,000 --> 00:10:19,925
+00:09:33,883 --> 00:09:35,597
 Continue the same harness.
 
 132
-00:10:20,105 --> 00:10:26,449
+00:09:35,597 --> 00:09:41,793
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 133
-00:10:26,629 --> 00:10:32,759
+00:09:41,793 --> 00:09:47,547
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 134
-00:10:32,939 --> 00:10:37,366
+00:09:47,547 --> 00:09:52,115
 Keep the input bound and assumptions from the preceding slide in view.
 
 135
-00:10:39,000 --> 00:10:43,986
+00:09:54,569 --> 00:09:59,038
 A constant generic lets one helper be instantiated with different fixed sizes.
 
 136
-00:10:44,166 --> 00:10:47,211
+00:09:59,038 --> 00:10:01,767
 Here N determines the number of array slots.
 
 137
-00:10:47,391 --> 00:10:50,718
+00:10:01,767 --> 00:10:05,736
 Calling the helper with four chooses a four-slot version.
 
 138
-00:10:50,898 --> 00:10:57,486
+00:10:05,736 --> 00:10:11,844
 That is not a single proof over buffers of every possible length; inspect which sizes the
 actual harness
 
 139
-00:10:57,666 --> 00:10:58,983
+00:10:11,844 --> 00:10:12,667
 instantiates.
 
 140
-00:11:00,600 --> 00:11:07,142
+00:10:14,822 --> 00:10:20,521
 A no-panic harness asks the parser to handle admitted byte sequences without crashing
 through a panic.
 
 141
-00:11:07,322 --> 00:11:09,682
+00:10:20,521 --> 00:10:22,734
 Valid input can return a value.
 
 142
-00:11:09,862 --> 00:11:12,340
+00:10:22,734 --> 00:10:24,938
 Malformed input can return an error.
 
 143
-00:11:12,520 --> 00:11:15,578
+00:10:24,938 --> 00:10:27,879
 Both outcomes satisfy the no-panic question.
 
 144
-00:11:15,758 --> 00:11:22,125
+00:10:27,879 --> 00:10:33,988
 This does not establish that every returned value is correct or that every malformed
 sequence is rejected.
 
 145
-00:11:23,800 --> 00:11:29,726
+00:10:36,535 --> 00:10:41,359
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 146
-00:11:29,906 --> 00:11:35,948
+00:10:41,359 --> 00:10:47,353
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 147
-00:11:36,128 --> 00:11:39,355
+00:10:47,353 --> 00:10:50,167
 This harness sets the loop-expansion limit to 10.
 
 148
-00:11:41,000 --> 00:11:46,926
+00:10:52,294 --> 00:10:57,311
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 149
-00:11:47,106 --> 00:11:53,148
+00:10:57,311 --> 00:11:02,876
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 150
-00:11:53,328 --> 00:11:56,520
+00:11:02,876 --> 00:11:06,200
 This harness sets the loop-expansion limit to 8.
 
 151
-00:11:58,200 --> 00:12:03,778
+00:11:08,265 --> 00:11:13,838
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 152
-00:12:03,958 --> 00:12:08,848
+00:11:13,838 --> 00:11:18,281
 This rules out alternative accepted encodings within the displayed input bound.
 
 153
-00:12:09,028 --> 00:12:12,922
+00:11:18,281 --> 00:11:21,594
 A magnitude must not contain a redundant leading zero.
 
 154
-00:12:13,102 --> 00:12:17,380
+00:11:21,594 --> 00:11:25,910
 This keeps zero and negative complement magnitudes unambiguous.
 
 155
-00:12:17,560 --> 00:12:20,752
+00:11:25,910 --> 00:11:29,000
 This harness sets the loop-expansion limit to 8.
 
 156
-00:12:22,400 --> 00:12:26,550
+00:11:31,084 --> 00:11:34,536
 Encoding and decoding must recover the same value or payload.
 
 157
-00:12:26,730 --> 00:12:33,420
+00:11:34,536 --> 00:11:41,216
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 158
-00:12:33,600 --> 00:12:36,827
+00:11:41,216 --> 00:11:44,000
 This harness sets the loop-expansion limit to 10.
 
 159
-00:12:38,500 --> 00:12:44,078
+00:11:46,121 --> 00:11:51,211
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 160
-00:12:44,258 --> 00:12:49,148
+00:11:51,211 --> 00:11:55,882
 This rules out alternative accepted encodings within the displayed input bound.
 
 161
-00:12:49,328 --> 00:12:52,554
+00:11:55,882 --> 00:11:59,233
 This harness sets the loop-expansion limit to 10.
 
 162
-00:12:54,200 --> 00:12:56,125
+00:12:01,383 --> 00:12:03,097
 Continue the same harness.
 
 163
-00:12:56,305 --> 00:13:02,649
+00:12:03,097 --> 00:12:09,293
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 164
-00:13:02,829 --> 00:13:08,959
+00:12:09,293 --> 00:12:15,047
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 165
-00:13:09,139 --> 00:13:13,566
+00:12:15,047 --> 00:12:19,615
 Keep the input bound and assumptions from the preceding slide in view.
 
 166
-00:13:15,200 --> 00:13:21,126
+00:12:22,235 --> 00:12:27,059
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 167
-00:13:21,306 --> 00:13:27,348
+00:12:27,059 --> 00:12:33,053
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 168
-00:13:27,528 --> 00:13:30,755
+00:12:33,053 --> 00:12:35,867
 This harness sets the loop-expansion limit to 10.
 
 169
-00:13:32,400 --> 00:13:36,550
+00:12:38,053 --> 00:12:41,581
 Encoding and decoding must recover the same value or payload.
 
 170
-00:13:36,730 --> 00:13:43,420
+00:12:41,581 --> 00:12:47,833
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 171
-00:13:43,600 --> 00:13:46,792
+00:12:47,833 --> 00:12:50,967
 This harness sets the loop-expansion limit to 8.
 
 172
-00:13:48,400 --> 00:13:50,325
+00:12:53,083 --> 00:12:54,798
 Continue the same harness.
 
 173
-00:13:50,505 --> 00:13:56,849
+00:12:54,798 --> 00:13:00,993
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 174
-00:13:57,029 --> 00:14:03,159
+00:13:00,993 --> 00:13:06,747
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 175
-00:14:03,339 --> 00:14:07,766
+00:13:06,747 --> 00:13:11,315
 Keep the input bound and assumptions from the preceding slide in view.
 
 176
-00:14:09,400 --> 00:14:14,978
+00:13:13,740 --> 00:13:19,061
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 177
-00:14:15,158 --> 00:14:20,048
+00:13:19,061 --> 00:13:23,537
 This rules out alternative accepted encodings within the displayed input bound.
 
 178
-00:14:20,228 --> 00:14:24,122
+00:13:23,537 --> 00:13:27,042
 A magnitude must not contain a redundant leading zero.
 
 179
-00:14:24,302 --> 00:14:28,580
+00:13:27,042 --> 00:13:31,617
 This keeps zero and negative complement magnitudes unambiguous.
 
 180
-00:14:28,760 --> 00:14:31,986
+00:13:31,617 --> 00:13:34,700
 This harness sets the loop-expansion limit to 10.
 
 181
-00:14:33,600 --> 00:14:35,525
+00:13:36,783 --> 00:13:38,498
 Continue the same harness.
 
 182
-00:14:35,705 --> 00:14:42,049
+00:13:38,498 --> 00:13:44,693
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 183
-00:14:42,229 --> 00:14:48,359
+00:13:44,693 --> 00:13:50,447
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 184
-00:14:48,539 --> 00:14:52,966
+00:13:50,447 --> 00:13:55,015
 Keep the input bound and assumptions from the preceding slide in view.
 
 185
-00:14:54,600 --> 00:15:00,178
+00:13:57,465 --> 00:14:03,039
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 186
-00:15:00,358 --> 00:15:05,248
+00:14:03,039 --> 00:14:07,482
 This rules out alternative accepted encodings within the displayed input bound.
 
 187
-00:15:05,428 --> 00:15:09,322
+00:14:07,482 --> 00:14:10,794
 A magnitude must not contain a redundant leading zero.
 
 188
-00:15:09,502 --> 00:15:13,780
+00:14:10,794 --> 00:14:15,110
 This keeps zero and negative complement magnitudes unambiguous.
 
 189
-00:15:13,960 --> 00:15:17,152
+00:14:15,110 --> 00:14:18,200
 This harness sets the loop-expansion limit to 8.
 
 190
-00:15:18,800 --> 00:15:20,725
+00:14:20,283 --> 00:14:21,998
 Continue the same harness.
 
 191
-00:15:20,905 --> 00:15:27,249
+00:14:21,998 --> 00:14:28,193
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 192
-00:15:27,429 --> 00:15:33,559
+00:14:28,193 --> 00:14:33,947
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 193
-00:15:33,739 --> 00:15:38,166
+00:14:33,947 --> 00:14:38,515
 Keep the input bound and assumptions from the preceding slide in view.
 
 194
-00:15:39,800 --> 00:15:45,726
+00:14:40,994 --> 00:14:46,220
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 195
-00:15:45,906 --> 00:15:51,948
+00:14:46,220 --> 00:14:51,812
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 196
-00:15:52,128 --> 00:15:55,436
+00:14:51,812 --> 00:14:54,756
 This harness sets the loop-expansion limit to 6.
 
 197
-00:15:57,100 --> 00:16:01,783
+00:14:57,014 --> 00:15:01,258
 A literal beginning with zero must remain distinguishable from a type prefix.
 
 198
-00:16:01,963 --> 00:16:09,039
+00:15:01,258 --> 00:15:07,879
 Follow which values are escaped and which decoder results are required; the imported PR adds
 the lone-zero
 
 199
-00:16:09,219 --> 00:16:10,744
+00:15:07,879 --> 00:15:09,371
 case explicitly.
 
 200
-00:16:10,924 --> 00:16:14,209
+00:15:09,371 --> 00:15:12,200
 This harness sets the loop-expansion limit to 7.
 
 201
-00:16:15,900 --> 00:16:18,238
+00:15:14,248 --> 00:15:16,471
 Continue the same source definition.
 
 202
-00:16:18,418 --> 00:16:23,102
+00:15:16,471 --> 00:15:21,146
 A literal beginning with zero must remain distinguishable from a type prefix.
 
 203
-00:16:23,282 --> 00:16:30,357
+00:15:21,146 --> 00:15:27,927
 Follow which values are escaped and which decoder results are required; the imported PR adds
 the lone-zero
 
 204
-00:16:30,537 --> 00:16:32,062
+00:15:27,927 --> 00:15:29,365
 case explicitly.
 
 205
-00:16:32,242 --> 00:16:35,527
+00:15:29,365 --> 00:15:32,586
 This harness sets the loop-expansion limit to 7.
 
 206
-00:16:35,707 --> 00:16:40,773
+00:15:32,586 --> 00:15:36,864
 This is the continuation of the genuine source, not a simplified replacement.
 
 207
-00:16:42,400 --> 00:16:48,326
+00:15:38,985 --> 00:15:43,785
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 208
-00:16:48,506 --> 00:16:54,548
+00:15:43,785 --> 00:15:49,743
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 209
-00:16:54,728 --> 00:16:58,071
+00:15:49,743 --> 00:15:52,999
 This harness sets the loop-expansion limit to 12.
 
 210
-00:16:59,700 --> 00:17:03,850
+00:15:55,184 --> 00:15:58,636
 Encoding and decoding must recover the same value or payload.
 
 211
-00:17:04,030 --> 00:17:10,720
+00:15:58,636 --> 00:16:05,316
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 212
-00:17:10,900 --> 00:17:14,127
+00:16:05,316 --> 00:16:08,100
 This harness sets the loop-expansion limit to 10.
 
 213
-00:17:15,800 --> 00:17:17,725
+00:16:10,283 --> 00:16:11,998
 Continue the same harness.
 
 214
-00:17:17,905 --> 00:17:24,249
+00:16:11,998 --> 00:16:18,193
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 215
-00:17:24,429 --> 00:17:30,559
+00:16:18,193 --> 00:16:23,947
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 216
-00:17:30,739 --> 00:17:35,166
+00:16:23,947 --> 00:16:28,515
 Keep the input bound and assumptions from the preceding slide in view.
 
 217
-00:17:36,800 --> 00:17:39,138
+00:16:30,933 --> 00:16:33,069
 Continue the same source definition.
 
 218
-00:17:39,318 --> 00:17:43,468
+00:16:33,069 --> 00:16:36,798
 Encoding and decoding must recover the same value or payload.
 
 219
-00:17:43,648 --> 00:17:50,338
+00:16:36,798 --> 00:16:43,227
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 220
-00:17:50,518 --> 00:17:53,745
+00:16:43,227 --> 00:16:46,495
 This harness sets the loop-expansion limit to 10.
 
 221
-00:17:53,925 --> 00:17:58,991
+00:16:46,495 --> 00:16:50,842
 This is the continuation of the genuine source, not a simplified replacement.
 
 222
-00:18:00,600 --> 00:18:06,526
+00:16:52,957 --> 00:16:57,865
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 223
-00:18:06,706 --> 00:18:12,748
+00:16:57,865 --> 00:17:03,176
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 224
-00:18:12,928 --> 00:18:18,308
+00:17:03,176 --> 00:17:07,987
 This exercises the JSON numeric spelling checker on bounded arbitrary bytes.
 
 225
-00:18:18,488 --> 00:18:23,682
+00:17:07,987 --> 00:17:12,543
 It concerns numeric syntax, not the full JSON0 value tree.
 
 226
-00:18:23,862 --> 00:18:27,089
+00:17:12,543 --> 00:17:15,556
 This harness sets the loop-expansion limit to 10.
 
 227
-00:18:28,700 --> 00:18:34,278
+00:17:17,806 --> 00:17:23,182
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 228
-00:18:34,458 --> 00:18:39,348
+00:17:23,182 --> 00:17:27,537
 This rules out alternative accepted encodings within the displayed input bound.
 
 229
-00:18:39,528 --> 00:18:44,431
+00:17:27,537 --> 00:17:32,260
 Check the URL-safe versus standard alphabet and whether padding is required.
 
 230
-00:18:44,611 --> 00:18:49,363
+00:17:32,260 --> 00:17:37,402
 The accepted-input condition determines which canonical re-encoding is demanded.
 
 231
-00:18:49,543 --> 00:18:52,769
+00:17:37,402 --> 00:17:40,544
 This harness sets the loop-expansion limit to 10.
 
 232
-00:18:54,400 --> 00:18:56,325
+00:17:42,783 --> 00:17:44,498
 Continue the same harness.
 
 233
-00:18:56,505 --> 00:19:02,849
+00:17:44,498 --> 00:17:50,693
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 234
-00:19:03,029 --> 00:19:09,159
+00:17:50,693 --> 00:17:56,447
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 235
-00:19:09,339 --> 00:19:13,766
+00:17:56,447 --> 00:18:01,015
 Keep the input bound and assumptions from the preceding slide in view.
 
 236
-00:19:15,400 --> 00:19:18,725
+00:18:03,483 --> 00:18:06,417
 A Rust value can run cleanup when it is dropped.
 
 237
-00:19:18,905 --> 00:19:21,695
+00:18:06,417 --> 00:18:09,067
 Forget intentionally prevents that destruction.
 
 238
-00:19:21,875 --> 00:19:28,170
+00:18:09,067 --> 00:18:14,751
 A harness using it may be checking the parser result while leaving destructor behavior
 outside its claim.
 
 239
-00:19:28,350 --> 00:19:35,192
+00:18:14,751 --> 00:18:21,006
 The saved value does not become a durable object; this is a program-analysis boundary, not a
 storage
 
 240
-00:19:35,372 --> 00:19:36,446
+00:18:21,006 --> 00:18:21,807
 operation.
 
 241
-00:19:38,100 --> 00:19:44,026
+00:18:24,194 --> 00:18:29,420
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 242
-00:19:44,206 --> 00:19:50,248
+00:18:29,420 --> 00:18:35,012
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 243
-00:19:50,428 --> 00:19:53,736
+00:18:35,012 --> 00:18:37,956
 This harness sets the loop-expansion limit to 6.
 
 244
-00:19:55,400 --> 00:20:00,978
+00:18:40,220 --> 00:18:45,752
 Every accepted representation must reproduce its original spelling or bytes on re-encoding.
 
 245
-00:20:01,158 --> 00:20:06,048
+00:18:45,752 --> 00:18:50,710
 This rules out alternative accepted encodings within the displayed input bound.
 
 246
-00:20:06,228 --> 00:20:09,513
+00:18:50,710 --> 00:18:53,733
 This harness sets the loop-expansion limit to 7.
 
 247
-00:20:11,200 --> 00:20:14,926
+00:18:55,894 --> 00:18:59,270
 This helper constructs the domain used by later harnesses.
 
 248
-00:20:15,106 --> 00:20:22,170
+00:18:59,270 --> 00:19:05,926
 Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet,
 or minimal
 
 249
-00:20:22,350 --> 00:20:23,214
+00:19:05,926 --> 00:19:06,603
 spelling.
 
 250
-00:20:23,394 --> 00:20:27,268
+00:19:06,603 --> 00:19:10,200
 Those restrictions are part of every claim that calls this helper.
 
 251
-00:20:28,900 --> 00:20:33,050
+00:19:12,325 --> 00:19:15,866
 Encoding and decoding must recover the same value or payload.
 
 252
-00:20:33,230 --> 00:20:39,920
+00:19:15,866 --> 00:19:21,922
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 253
-00:20:40,100 --> 00:20:45,004
+00:19:21,922 --> 00:19:26,463
 Check the URL-safe versus standard alphabet and whether padding is required.
 
 254
-00:20:45,184 --> 00:20:49,935
+00:19:26,463 --> 00:19:31,470
 The accepted-input condition determines which canonical re-encoding is demanded.
 
 255
-00:20:50,115 --> 00:20:53,423
+00:19:31,470 --> 00:19:34,700
 This harness sets the loop-expansion limit to 6.
 
 256
-00:20:55,100 --> 00:21:01,026
+00:19:36,894 --> 00:19:41,596
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 257
-00:21:01,206 --> 00:21:07,248
+00:19:41,596 --> 00:19:47,054
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 258
-00:21:07,428 --> 00:21:12,414
+00:19:47,054 --> 00:19:52,336
 This checks that the text validator does not panic and that ASCII inputs are accepted.
 
 259
-00:21:12,594 --> 00:21:16,546
+00:19:52,336 --> 00:19:56,245
 It does not by itself prove every non-ASCII decoding rule.
 
 260
-00:21:16,726 --> 00:21:20,011
+00:19:56,245 --> 00:19:59,600
 This harness sets the loop-expansion limit to 7.
 
 261
-00:21:21,700 --> 00:21:27,626
+00:20:01,694 --> 00:20:07,077
 This checks that malformed input within the shown size bound cannot make the decoder panic.
 
 262
-00:21:27,806 --> 00:21:33,848
+00:20:07,077 --> 00:20:12,740
 Returning an error is allowed; silently accepting everything is not what the harness claims.
 
 263
-00:21:34,028 --> 00:21:38,932
+00:20:12,740 --> 00:20:17,557
 Check the URL-safe versus standard alphabet and whether padding is required.
 
 264
-00:21:39,112 --> 00:21:43,863
+00:20:17,557 --> 00:20:22,263
 The accepted-input condition determines which canonical re-encoding is demanded.
 
 265
-00:21:44,043 --> 00:21:47,351
+00:20:22,263 --> 00:20:25,733
 This harness sets the loop-expansion limit to 6.
 
 266
-00:21:49,000 --> 00:21:53,150
+00:20:27,883 --> 00:20:31,510
 Encoding and decoding must recover the same value or payload.
 
 267
-00:21:53,330 --> 00:22:00,020
+00:20:31,510 --> 00:20:37,616
 The two directions are not interchangeable: this starts from a value, rather than arbitrary
 encoded text.
 
 268
-00:22:00,200 --> 00:22:04,884
+00:20:37,616 --> 00:20:42,698
 A literal beginning with zero must remain distinguishable from a type prefix.
 
 269
-00:22:05,064 --> 00:22:12,139
+00:20:42,698 --> 00:20:49,328
 Follow which values are escaped and which decoder results are required; the imported PR adds
 the lone-zero
 
 270
-00:22:12,319 --> 00:22:13,844
+00:20:49,328 --> 00:20:50,959
 case explicitly.
 
 271
-00:22:14,024 --> 00:22:17,332
+00:20:50,959 --> 00:20:53,764
 This harness sets the loop-expansion limit to 6.
 
 272
-00:22:19,000 --> 00:22:20,925
+00:20:56,083 --> 00:20:57,798
 Continue the same harness.
 
 273
-00:22:21,105 --> 00:22:27,449
+00:20:57,798 --> 00:21:03,993
 The assertions shown here are the conditions Kani must establish for every symbolic input
 allowed earlier.
 
 274
-00:22:27,629 --> 00:22:33,759
+00:21:03,993 --> 00:21:09,747
 They check the result of the codec operation, rather than merely confirming that the
 operation returned.
 
 275
-00:22:33,939 --> 00:22:38,366
+00:21:09,747 --> 00:21:14,315
 Keep the input bound and assumptions from the preceding slide in view.
 
 276
-00:22:40,000 --> 00:22:44,556
+00:21:16,786 --> 00:21:20,726
 The coverage index links every harness to its exact branch and slides.
 
 277
-00:22:44,736 --> 00:22:51,509
+00:21:20,726 --> 00:21:26,060
 Bounds and implementations differ across rebuilds, so similar names do not transfer a proof
 between
 
 278
-00:22:51,689 --> 00:22:52,599
+00:21:26,060 --> 00:21:26,864
 branches.
 
 279
-00:22:52,779 --> 00:22:56,275
+00:21:26,864 --> 00:21:30,075
 Archived run reports are historical evidence only.
 
 280
-00:22:56,455 --> 00:22:58,782
+00:21:30,075 --> 00:21:32,266
 This update does not rerun Kani.
 
 281
-00:22:58,962 --> 00:23:05,851
+00:21:32,266 --> 00:21:38,595
 Check the reported tool version, result, unwind completion, and timeout for the specific
 harness you intend
 
 282
-00:23:06,031 --> 00:23:07,202
+00:21:38,595 --> 00:21:39,433
 to rely on.

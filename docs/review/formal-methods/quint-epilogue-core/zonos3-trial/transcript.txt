@@ -1,0 +1,164 @@
+Quint: Epilogue model · core
+Locally synthesized Zonos3 Mini narration with the bundled Savannah voice; complete slide passages, separately aligned top captions.
+
+1 · One stored message
+Start with one familiar basinsync question. Writer one saves message x at epilogue position zero. Writer two then tries to save message y at that same position. The first message must survive. Keep this one position in mind: we will use it to give the notation something concrete to describe.
+
+1 · One stored message
+The real operation uses an object key and stored bytes. A model keeps a smaller picture. Here, the number zero stands for the object key at position zero, and the letter x stands for its saved message. The model leaves out the key encoding and byte layout. Those details are not being checked by this picture.
+
+1 · One stored message
+This table is called a map. The left column contains keys, and the right column contains their values. At key zero, the value is x. At key one, the value is y. In our example the keys are epilogue positions. The name store refers to this whole table.
+
+1 · One stored message
+Now read one entry. The expression store dot get, with zero in parentheses, asks for the value stored at key zero. The result is x. Nothing is written or removed. The dot connects the table name, store, to the lookup operation, get. We only use this lookup where the key exists.
+
+1 · One stored message
+Suppose we only need to know which positions exist. Store dot keys gives us zero and one, without their messages. That collection is a set. Set, with zero and one in parentheses, is how Quint writes it. Each member occurs once. The messages x and y are values in the map; they are not members of this set of keys.
+
+1 · One stored message
+Contains asks whether a set includes a particular member. Our set contains zero, so the first answer is true. It does not contain two, so the second answer is false. True and false are Boolean values, abbreviated bool. Soon the model will use answers like these to decide whether a write is allowed.
+
+2 · Name the model’s values
+We are reading the core cleanroom edition, dated November twenty-first. Its source is preserved exactly on the coming source slides. We will build up the notation using small examples before reading the real definitions. This edition uses only two writers, two sample messages, and four positions.
+
+2 · Name the model’s values
+The model gives its two writers short names, w one and w two. WRITERS is a fixed set containing those names. Pure val says that this definition does not depend on the changing storage state. Two writers are enough to describe a race over one position; this is not a production limit.
+
+2 · Name the model’s values
+The same idea gives us two sample message names, x and y. MAX VP is four. Later, the write rule requires a position smaller than four, giving positions zero through three. These small limits keep the question manageable. They do not say that basinsync can store only four messages.
+
+2 · Name the model’s values
+The real model wraps the sample message x in the name Marker. Marker, with x in parentheses, means a saved data marker carrying that message. The abbreviation str means text, so Marker of str can carry x or y. This is the model representation of the marker, not the actual stored byte encoding.
+
+2 · Name the model’s values
+A position can also contain a Sentinel. In basinsync, this is a stored zero-byte boundary object. The model uses the word Sentinel for that alternative. Compare it with Marker x: both are stored objects, but only the marker carries a saved message. A missing position is different again: it has no map entry.
+
+2 · Name the model’s values
+Here are those genuine declarations together. Obj is the name of the object type. The vertical bar means either a Sentinel or a Marker carrying text. Below it are the fixed sets of writers and messages, followed by the four-position bound. Each line now names something we have already pictured.
+
+3 · Remember the current situation
+A variable remembers part of the current situation. The keyword var declares one. In store, the type arrow connects integer keys to object values. Int means integer. So this line says that store is a map from integer positions to objects such as Marker x or Sentinel. The arrow here describes the map type; it is not a network arrow.
+
+3 · Remember the current situation
+The model needs to remember each writer separately. Next VP maps writer names to integer positions. In this example, writer one plans to try position one, while writer two still plans to try zero. These values are writer-local knowledge. They can differ even though both writers use the same durable store.
+
+3 · Remember the current situation
+A successful reply is an acknowledgment. The map called acked records which message was acknowledged at each position. If zero maps to x here, a client has been told that x was saved at zero. Later we will compare this promise with the store map. Acked is model bookkeeping, not another object-storage namespace.
+
+3 · Remember the current situation
+Sometimes we want to find an example where a race was lost. The model remembers that event with lost Race. False means it has not happened yet; true means it has. A second flag remembers whether a sentinel was replaced. These are ghost flags: extra model bookkeeping for checks. They do not ask basinsync to store extra objects.
+
+3 · Remember the current situation
+These are all five changing parts of this model. Store describes saved objects. Next VP describes writer knowledge. Acked describes successful replies. The last two Boolean variables remember the events we just discussed. Keep those roles separate as the operations update them.
+
+4 · Ask questions about storage
+The keyword def introduces a helper calculation. Is Marker asks whether a position contains a data marker. The parameter v is the position we are asking about. The result type is bool, so the answer is true or false. In the example, zero is a marker, one is a sentinel, and two is missing.
+
+4 · Ask questions about storage
+Read the two conditions joined by and. First, the set of stored keys must contain v. Second, the stored object must not equal Sentinel. The symbol exclamation mark equals means not equal. For position zero containing Marker x, both conditions are true. For a sentinel or missing entry, the helper answers false.
+
+4 · Ask questions about storage
+Is Sentinel uses the same existence check, but now the double equals sign asks for equality with Sentinel. At position one in our example, the entry exists and equals Sentinel, so the result is true. At missing position two, the result is false. This helper keeps empty stored objects distinct from absent objects.
+
+4 · Ask questions about storage
+Start with the stored keys zero, one, and two. Suppose zero and one contain markers, while two contains a sentinel. Filter visits the keys and keeps only those for which Is Marker answers true. The arrow equals greater-than names a candidate v on the left and the question about v on the right. The result is the set zero and one.
+
+4 · Ask questions about storage
+Published is the name given to that filtered set. Set with int in square brackets describes its type: a set of integers. In the example, published contains zero and one. The sentinel at two is excluded. This is a helper calculation over store, not a separate write or object.
+
+4 · Ask questions about storage
+Size counts the distinct members of a set. Our published set contains zero and one, so published Count is two. If no markers have been stored, published is the empty set and its size is zero. This helper counts markers, not sentinel objects and not bytes.
+
+4 · Ask questions about storage
+Recovery needs the greatest published position. Fold carries a running answer named m, starting at zero. For each position v, it keeps v if v is greater than m; otherwise it keeps m. On the example set zero and one, the final greatest position is one. Adding one gives the next position, two.
+
+4 · Ask questions about storage
+Here is the real recovered helper. If the marker count is zero, it returns position zero. Otherwise, it finds the greatest marker position and adds one. With markers at zero and one and a sentinel at two, the answer is two. This represents the result of storage recovery. It does not spell out the real LIST requests or complemented object-key ordering.
+
+5 · Describe a change
+So far, helpers have only answered questions. An action describes a change. Picture the store before a successful commit: position zero is absent. After the commit it contains Marker x. The action states which before-and-after pairs are allowed. In this core model, one step bundles storage and reply bookkeeping together.
+
+5 · Describe a change
+The small mark after store is called a prime. Store without the prime names the table before the step. Store prime names the table after the step. The put expression computes a table with zero paired to Marker x. The equality says that the next store must be that table. This Quint put is a table operation, not itself an HTTP request.
+
+5 · Describe a change
+One step often changes several things. All groups requirements that must hold together. In this teaching excerpt, the next store contains Marker x at zero, and the next acknowledgment map records x at zero. A step satisfying only one of those equations is not allowed by this group. The genuine action also accounts for the remaining state variables.
+
+5 · Describe a change
+Init describes the starting situation. Map with empty parentheses creates an empty map. Both store and acked begin empty. Map By builds the writer map: the underscore means we ignore which writer is being visited, and give each the value zero. Both event flags begin false. All five equations must hold together in this initial state.
+
+5 · Describe a change
+Before writing, this model checks that the chosen position is smaller than four. That condition is a guard. At position zero it is true, so the bound permits the step. At position four it is false, so this action is disabled. Disabled means there is no allowed next state from this action at that position.
+
+5 · Describe a change
+Return to our opening example. Writer one has saved x at zero, but writer two still remembers zero as its next position. Its conditional PUT must conflict with the existing marker. In the model, store stays unchanged and lost Race becomes true. A self-equation such as store prime equals store explicitly preserves that part of the state.
+
+5 · Describe a change
+Read commit with writer w two and message y. The local value v comes from that writer’s remembered position. If Is Marker of v is true, the first branch keeps storage, writer positions, and acknowledgments unchanged, while marking a lost race. Otherwise the second branch puts a Marker carrying b into store. The next slide continues that successful branch.
+
+5 · Describe a change
+After a successful write at zero, the writer should next try one. Next VP already has an entry for each writer, so set updates the existing w one entry from zero to one. By contrast, put can add the new position-zero entry to acked. These are operations on Quint maps. They are not extra network requests.
+
+5 · Describe a change
+Continue the success branch. The writer’s next position becomes v plus one, and acked records message b at v. Lost Race is preserved. Replaced Sentinel becomes true if it was already true or if this write replaced a sentinel. The word or means either condition is sufficient. These assignments complete the same action shown on the preceding source slide.
+
+5 · Describe a change
+Suppose writer two still remembers zero while markers exist at zero and one. The recovered helper gives two. Recover updates writer two’s existing next VP entry to two. Every other variable is explicitly preserved. In the real protocol, recovery reads storage; this action models the resulting knowledge without separate request and response phases.
+
+5 · Describe a change
+Suppose zero and one contain markers, so recovered is two. Placing a sentinel at two is allowed if two is absent and below four. Not reverses a Boolean answer: not contains means the key must be missing. The action stores Sentinel and preserves the other variables. Placing it behind the recovered position is disallowed.
+
+6 · Explore possible steps
+A model must consider more than one attempt. Nondet, short for nondeterministic, chooses an allowed member. Here w can be w one or w two. One Of picks a member from the set. During exploration, different paths can use different choices. This describes possible behavior; it does not assign probabilities or promise that every writer eventually gets a turn.
+
+6 · Explore possible steps
+After choosing the inputs, any offers three alternative actions: commit, recover, or place Sentinel. Think of a fork in the path. One next step can be a commit, another a recovery. An alternative whose guard is false cannot supply a next step. This is different from all, where every listed requirement must hold together.
+
+6 · Explore possible steps
+Now read the complete step definition. Choose a writer and message from the fixed sets. Choose a position from zero through MAX VP minus one; to includes both endpoints here. Then allow one of the three actions. These choices generate different orders of attempts and recoveries, within the four-position model.
+
+7 · Check promises about every state
+We now know how states can change. An invariant is a promise that should hold at the start and after every explored step. For example, published markers should start at zero with no gaps. Zero and one is acceptable. Zero and two has a gap at one. Those two concrete sets show the difference before we read the formula.
+
+7 · Check promises about every state
+For All applies a test to every member of a set. In this two-marker example, published Count is two. Position zero must be at least zero and smaller than two. It passes. Position one passes too, so the result is true. Replace one with two and the second test fails. The whole answer then becomes false.
+
+7 · Check promises about every state
+The genuine gapless formula uses published Count instead of our literal two. A set of N distinct integer positions, all at least zero and smaller than N, must contain exactly zero through N minus one. That is why this compact test rules out gaps. With no published markers, the empty set also passes: there is no member that fails.
+
+7 · Check promises about every state
+Acked Durable checks every position in the acknowledgment map. For each v, the stored object must equal a Marker carrying the acknowledged message. If acked says x at zero, store must contain Marker x at zero. Marker y would fail. This compares model state; it does not model a crash or network reply arriving late.
+
+7 · Check promises about every state
+Published Acked compares two sets of positions. Published contains marker positions. Acked dot keys contains the positions for which success was recorded. Equality requires that neither side has an extra position. This model records storage and success in the same action, so it does not represent a marker waiting for a reply in flight.
+
+7 · Check promises about every state
+Next Bounded checks each writer in the fixed writer set. That writer’s next position must be no greater than the published marker count. With two published markers, zero, one, or two are permitted; three is too far ahead. A stale writer can be behind. The less-than-or-equal sign intentionally permits that.
+
+7 · Check promises about every state
+The sentinel property only needs a boundary rule for sentinel objects. Implies expresses that condition. If a position contains a sentinel, require it to be at or beyond the published count. For a marker, the left side is false, so this particular implication places no requirement on that marker. Other invariants still apply to it.
+
+7 · Check promises about every state
+Sentinels Trail visits every stored key. At a key containing Sentinel, the implication requires that position to be at least published Count. With markers at zero and one, a sentinel at two passes. A hypothetical sentinel inside the published prefix would fail. At marker keys, the implication itself imposes no extra restriction.
+
+7 · Check promises about every state
+Safety joins the five properties we have just read with and. All five must be true. The name safety is a convenient name for that group of promises, not an additional proof result. A checker run has to identify this exact property, model edition, and exploration settings before we can say what was checked.
+
+8 · Find interesting example paths
+Safety asks whether a bad state can occur. A witness asks whether an interesting scenario can occur at all. To find a lost race, this model claims that no race has been lost, then asks the checker to make that claim false. If it finds such a path, we have an example of a lost race. That expected failure is not a broken safety promise.
+
+8 · Find interesting example paths
+Lost Race begins false. Writer one commits x at zero. Writer two, still targeting zero, loses its attempt, so the flag becomes true. The witness says not lost Race. At that point it becomes false. A counterexample is the sequence of states explaining that failure; here, that sequence is exactly the race example we wanted.
+
+8 · Find interesting example paths
+For the next witness, place a Sentinel at zero in the empty store, then let a writer commit there. The successful branch replaces the sentinel with a marker and sets Replaced Sentinel true. Not of that flag becomes false. The resulting path demonstrates sentinel replacement; it is not a claim about replacing an existing nonempty marker.
+
+8 · Find interesting example paths
+Witness Full claims that the published count is smaller than four. A path that successfully fills positions zero, one, two, and three makes the count four. The comparison then becomes false. This demonstrates reaching the model’s capacity bound, not exhausting a production basin.
+
+8 · Find interesting example paths
+Read the final witness more carefully than its name. It becomes false when every writer’s remembered next position is at least two. That can happen when writer one saves two messages and writer two only recovers to position two. Therefore the formula does not actually require both writers to have won a commit. This is why the exact source matters.
+
+9 · Review the evidence
+We have followed positions, objects, writer knowledge, allowed changes, safety promises, and example paths through one complete core model. The source index links each real definition to its slide. When reviewing archived checker reports, keep this edition and its limits attached: two writers, two message names, four positions, and combined write-and-reply steps. This video revision does not rerun the protocol checker.

@@ -5,18 +5,22 @@
 [check_coverage]: <scripts/check_coverage.py>
 [coverage-checks]: <coverage-checks.json>
 [media-checks]: <media-checks.json>
+[zonos3]: <../../../skills/narrated-explainer-videos/references/zonos3.md>
 
 # Local production
 
-The *video engine*[~][build_video] uses macOS `say` and `afconvert`, an installed
-Ava premium voice, browser-captured frames, and FFmpeg with H.264/AAC, libass,
-loudnorm, and alimiter. No service or installed personal skill is needed to reuse
-these project-local sources. The recordings disclose synthetic narration.
+The *video engine*[~][build_video] uses local Zonos3 Mini with the bundled Savannah
+voice, FuseAlign word timings, browser-captured frames, and FFmpeg with H.264/AAC,
+libass, and measured audio normalization. The *pinned profile and setup*[~][zonos3]
+include runtime, model, cache, and alignment commands. No service or installed
+personal skill is needed to reuse these project-local sources. The recordings
+disclose synthetic narration.
 
-From `docs/review/formal-methods`, prepare one lesson in an ignored working folder:
+Generate and align complete slide passages using that profile. From
+`docs/review/formal-methods`, prepare one lesson in an ignored working folder:
 
 ```sh
-python3 production/scripts/build_video.py prepare --spec cddl/video/narration.json --work <work>
+EXPLAINER_SPEECH_CACHE=<speech-cache> <runtime-python> production/scripts/build_video.py prepare --spec cddl/video/narration.json --work <work>
 ```
 
 Load `<work>/capture.html` in a permitted browser recorder at 1920×1080. For each
@@ -37,11 +41,12 @@ links. The *index builder*[~][build_index] reads final MP4 durations directly.
 For static code scenes, one captured state may be reused across the ten samples after verifying there are no active animations. Intermediate audio, timing plans, and frames belong outside the documentation
 bundle. Sources, captions, transcripts, players, and MP4s stay inside it.
 
-Preparation measures each spoken segment for captions in a reserved top lane. VTT cues also request top positioning. Assembly uses sparse
-motion samples followed by a held scene, expands to 30 fps before drawing
-captions, and preserves chapters. Audio normalization and a post-resampling
-limiter provide headroom; verify the encoded audio rather than assuming a filter
-setting guarantees its true peak. Check every scene's layout and source image,
+Preparation maps aligned speech to captions in a reserved top lane. VTT cues also
+request top positioning. Assembly uses sparse motion samples followed by a held
+scene, draws captions at the selected output frame rate, and preserves chapters.
+Two-pass normalization starts from uncompressed speech. The encoder measures the
+final AAC track and can add headroom from that original source while copying the
+video stream. Check every scene's layout and source image,
 full-file decoding, cue timing, chapters, actual browser playback, and local links
 before delivering a changed video.
 
@@ -59,9 +64,9 @@ python3 production/scripts/build_coverage_page.py
 ```
 
 The *coverage result*[~][coverage-checks] is separate from media validation and
-from any protocol proof. The optional `EXPLAINER_VOICE_CACHE` environment variable
-shares speech clips between working folders. Per-clip file locks prevent two
-preparation jobs from writing the same clip concurrently. No cache is needed to
-play the delivered media.
+from any protocol proof. `EXPLAINER_SPEECH_CACHE` shares complete aligned Zonos3
+passages between working folders; narration-production records preserve seeds
+and pronunciation hints. The older `EXPLAINER_VOICE_CACHE` applies only to legacy
+macOS synthesis. No cache is needed to play the delivered media.
 
 Recordings use 1080p H.264/AAC. Source walkthroughs with `output_fps: 10` retain all ten sampled animation states per second, with caption transitions on that frame grid. Sources without that option use 30 fps. Both expand the held source states before drawing captions.

@@ -1,588 +1,588 @@
 WEBVTT
 
-00:00:00.800 --> 00:00:04.588 line:2% position:50% align:center
+00:00:01.186 --> 00:00:04.693 line:2% position:50% align:center
 Take one value, encode it, then decode the result.
 
-00:00:04.768 --> 00:00:07.871 line:2% position:50% align:center
+00:00:04.693 --> 00:00:07.659 line:2% position:50% align:center
 We want the recovered value to match the input.
 
-00:00:08.051 --> 00:00:11.060 line:2% position:50% align:center
+00:00:07.659 --> 00:00:10.397 line:2% position:50% align:center
 That familiar round trip will anchor this lesson.
 
-00:00:11.240 --> 00:00:17.962 line:2% position:50% align:center
+00:00:10.397 --> 00:00:16.476 line:2% position:50% align:center
 We will introduce Kani and Rust notation beside small examples before reading the genuine
 harnesses and
 
-00:00:18.142 --> 00:00:19.088 line:2% position:50% align:center
+00:00:16.476 --> 00:00:17.088 line:2% position:50% align:center
 their limits.
 
-00:00:20.700 --> 00:00:25.415 line:2% position:50% align:center
+00:00:19.300 --> 00:00:24.105 line:2% position:50% align:center
 A proof harness is a small Rust program written to ask one checkable question.
 
-00:00:25.595 --> 00:00:31.811 line:2% position:50% align:center
+00:00:24.105 --> 00:00:29.193 line:2% position:50% align:center
 This example encodes a value, decodes the result, and requires the original value back.
 
-00:00:31.991 --> 00:00:37.034 line:2% position:50% align:center
+00:00:29.193 --> 00:00:34.056 line:2% position:50% align:center
 Kani analyzes the admitted cases rather than running only a hand-picked test.
 
-00:00:37.214 --> 00:00:41.011 line:2% position:50% align:center
+00:00:34.056 --> 00:00:37.400 line:2% position:50% align:center
 The input choices and limits still define the exact scope.
 
-00:00:42.700 --> 00:00:46.629 line:2% position:50% align:center
+00:00:39.594 --> 00:00:44.071 line:2% position:50% align:center
 The u in u eight means unsigned, and eight is its bit width.
 
-00:00:46.809 --> 00:00:50.274 line:2% position:50% align:center
+00:00:44.071 --> 00:00:47.221 line:2% position:50% align:center
 A byte ranges from zero to two hundred fifty-five.
 
-00:00:50.454 --> 00:00:55.785 line:2% position:50% align:center
+00:00:47.221 --> 00:00:52.305 line:2% position:50% align:center
 A signed eight-bit integer instead ranges from negative one hundred twenty-eight through one
 hundred
 
-00:00:55.965 --> 00:00:57.084 line:2% position:50% align:center
+00:00:52.305 --> 00:00:53.293 line:2% position:50% align:center
 twenty-seven.
 
-00:00:57.264 --> 00:00:59.242 line:2% position:50% align:center
+00:00:53.293 --> 00:00:55.276 line:2% position:50% align:center
 Wider types keep more bits.
 
-00:00:59.422 --> 00:01:03.453 line:2% position:50% align:center
+00:00:55.276 --> 00:00:58.700 line:2% position:50% align:center
 The actual harness’s chosen type is part of its input domain.
 
-00:01:05.100 --> 00:01:07.822 line:2% position:50% align:center
+00:01:00.822 --> 00:01:03.263 line:2% position:50% align:center
 Kani Any supplies a symbolic value.
 
-00:01:08.002 --> 00:01:14.776 line:2% position:50% align:center
+00:01:03.263 --> 00:01:08.665 line:2% position:50% align:center
 For a byte, that means the analysis represents every possible byte value from zero through
 two hundred
 
-00:01:14.956 --> 00:01:16.063 line:2% position:50% align:center
+00:01:08.665 --> 00:01:09.579 line:2% position:50% align:center
 fifty-five.
 
-00:01:16.243 --> 00:01:18.443 line:2% position:50% align:center
+00:01:09.579 --> 00:01:11.516 line:2% position:50% align:center
 It is not one random sample.
 
-00:01:18.623 --> 00:01:25.025 line:2% position:50% align:center
+00:01:11.516 --> 00:01:17.646 line:2% position:50% align:center
 A later assumption can narrow which values count, but without such a restriction the
 property must handle
 
-00:01:25.205 --> 00:01:27.055 line:2% position:50% align:center
+00:01:17.646 --> 00:01:19.134 line:2% position:50% align:center
 all values of this type.
 
-00:01:28.700 --> 00:01:32.316 line:2% position:50% align:center
+00:01:21.337 --> 00:01:24.376 line:2% position:50% align:center
 An assumption restricts the symbolic cases being checked.
 
-00:01:32.496 --> 00:01:36.640 line:2% position:50% align:center
+00:01:24.376 --> 00:01:28.738 line:2% position:50% align:center
 If length is at most four, then lengths zero through four count.
 
-00:01:36.820 --> 00:01:38.433 line:2% position:50% align:center
+00:01:28.738 --> 00:01:30.521 line:2% position:50% align:center
 Length five does not.
 
-00:01:38.613 --> 00:01:42.646 line:2% position:50% align:center
+00:01:30.521 --> 00:01:34.510 line:2% position:50% align:center
 This is not a runtime validation added to the real application.
 
-00:01:42.826 --> 00:01:47.239 line:2% position:50% align:center
+00:01:34.510 --> 00:01:38.334 line:2% position:50% align:center
 A proof with this assumption makes a claim only about the inputs that remain.
 
-00:01:48.900 --> 00:01:53.178 line:2% position:50% align:center
+00:01:40.482 --> 00:01:44.518 line:2% position:50% align:center
 An assertion is the obligation the harness asks Kani to establish.
 
-00:01:53.358 --> 00:01:57.221 line:2% position:50% align:center
+00:01:44.518 --> 00:01:48.143 line:2% position:50% align:center
 Here decoded must equal input after the codec round trip.
 
-00:01:57.401 --> 00:02:01.203 line:2% position:50% align:center
+00:01:48.143 --> 00:01:52.190 line:2% position:50% align:center
 A single admitted case with a different value would violate it.
 
-00:02:01.383 --> 00:02:06.067 line:2% position:50% align:center
+00:01:52.190 --> 00:01:56.637 line:2% position:50% align:center
 An assumption removes cases; an assertion checks the cases that remain.
 
-00:02:06.247 --> 00:02:09.443 line:2% position:50% align:center
+00:01:56.637 --> 00:01:59.302 line:2% position:50% align:center
 Keep those two roles separate when reading the source.
 
-00:02:11.100 --> 00:02:16.040 line:2% position:50% align:center
+00:02:01.494 --> 00:02:05.877 line:2% position:50% align:center
 You know why Lexidecimal order and EnvBuf framing matter to basinsync.
 
-00:02:16.220 --> 00:02:21.109 line:2% position:50% align:center
+00:02:05.877 --> 00:02:10.597 line:2% position:50% align:center
 A few examples help, but they do not cover every input in a chosen domain.
 
-00:02:21.289 --> 00:02:25.020 line:2% position:50% align:center
+00:02:10.597 --> 00:02:14.235 line:2% position:50% align:center
 Kani asks precise questions about actual Rust code.
 
-00:02:25.200 --> 00:02:32.088 line:2% position:50% align:center
+00:02:14.235 --> 00:02:19.959 line:2% position:50% align:center
 We will read one codec harness, learn what its result means, and then connect it to the
 cleanroom's archived
 
-00:02:32.268 --> 00:02:33.532 line:2% position:50% align:center
+00:02:19.959 --> 00:02:20.699 line:2% position:50% align:center
 proof evidence.
 
-00:02:35.200 --> 00:02:39.420 line:2% position:50% align:center
+00:02:23.006 --> 00:02:26.737 line:2% position:50% align:center
 A unit test might choose zero, sixteen, and minus one.
 
-00:02:39.600 --> 00:02:45.293 line:2% position:50% align:center
+00:02:26.737 --> 00:02:32.075 line:2% position:50% align:center
 Kani's any call describes every value of the requested type within the verification model.
 
-00:02:45.473 --> 00:02:49.367 line:2% position:50% align:center
+00:02:32.075 --> 00:02:35.847 line:2% position:50% align:center
 It is not asking a random-number generator for one example.
 
-00:02:49.547 --> 00:02:55.102 line:2% position:50% align:center
+00:02:35.847 --> 00:02:41.101 line:2% position:50% align:center
 The verifier looks for an assignment to those symbolic bits that would make a checked
 condition fail.
 
-00:02:56.800 --> 00:03:00.636 line:2% position:50% align:center
+00:02:43.494 --> 00:02:46.625 line:2% position:50% align:center
 Square brackets with a semicolon declare an array type.
 
-00:03:00.816 --> 00:03:04.141 line:2% position:50% align:center
+00:02:46.625 --> 00:02:50.457 line:2% position:50% align:center
 U eight semicolon four means four byte slots.
 
-00:03:04.321 --> 00:03:09.604 line:2% position:50% align:center
+00:02:50.457 --> 00:02:55.586 line:2% position:50% align:center
 The symbolic array can contain any byte in every slot, subject to later assumptions.
 
-00:03:09.784 --> 00:03:15.802 line:2% position:50% align:center
+00:02:55.586 --> 00:03:00.445 line:2% position:50% align:center
 Its capacity is fixed, even when a separate length says that only part of it will be used as
 input.
 
-00:03:17.500 --> 00:03:20.616 line:2% position:50% align:center
+00:03:02.706 --> 00:03:05.599 line:2% position:50% align:center
 A slice borrows a portion of an existing array.
 
-00:03:20.796 --> 00:03:27.024 line:2% position:50% align:center
+00:03:05.599 --> 00:03:11.243 line:2% position:50% align:center
 With length two, this expression selects the first two bytes and excludes the byte at index
 two.
 
-00:03:27.204 --> 00:03:30.097 line:2% position:50% align:center
+00:03:11.243 --> 00:03:14.192 line:2% position:50% align:center
 The original four-slot array still exists.
 
-00:03:30.277 --> 00:03:36.864 line:2% position:50% align:center
+00:03:14.192 --> 00:03:19.596 line:2% position:50% align:center
 The harness must ensure that the chosen length fits the buffer, otherwise creating the slice
 itself can
 
-00:03:37.044 --> 00:03:37.920 line:2% position:50% align:center
+00:03:19.596 --> 00:03:20.137 line:2% position:50% align:center
 fail.
 
-00:03:39.600 --> 00:03:42.901 line:2% position:50% align:center
+00:03:22.221 --> 00:03:24.922 line:2% position:50% align:center
 A decoder need not accept every byte sequence.
 
-00:03:43.081 --> 00:03:48.414 line:2% position:50% align:center
+00:03:24.922 --> 00:03:29.555 line:2% position:50% align:center
 A Result distinguishes a successful value, wrapped in Ok, from an error.
 
-00:03:48.594 --> 00:03:52.773 line:2% position:50% align:center
+00:03:29.555 --> 00:03:33.771 line:2% position:50% align:center
 If Let Ok runs the assertion only for successful decodings.
 
-00:03:52.953 --> 00:03:59.042 line:2% position:50% align:center
+00:03:33.771 --> 00:03:39.000 line:2% position:50% align:center
 That makes the claim conditional: it does not say that every admitted input must decode
 successfully.
 
-00:04:00.700 --> 00:04:04.152 line:2% position:50% align:center
+00:03:40.994 --> 00:03:44.008 line:2% position:50% align:center
 Kani expands loops only within a configured bound.
 
-00:04:04.332 --> 00:04:09.852 line:2% position:50% align:center
+00:03:44.008 --> 00:03:49.055 line:2% position:50% align:center
 A four-byte input might require several loop visits plus a final condition check.
 
-00:04:10.032 --> 00:04:14.658 line:2% position:50% align:center
+00:03:49.055 --> 00:03:53.326 line:2% position:50% align:center
 The annotation names an expansion limit, not a new input value.
 
-00:04:14.838 --> 00:04:20.521 line:2% position:50% align:center
+00:03:53.326 --> 00:03:58.593 line:2% position:50% align:center
 If the loop could need more expansion than allowed, that incomplete analysis does not
 establish the
 
-00:04:20.701 --> 00:04:21.607 line:2% position:50% align:center
+00:03:58.593 --> 00:03:59.273 line:2% position:50% align:center
 property.
 
-00:04:23.300 --> 00:04:27.084 line:2% position:50% align:center
+00:04:01.554 --> 00:04:04.543 line:2% position:50% align:center
 The proof attribute marks a function for Kani to analyze.
 
-00:04:27.264 --> 00:04:34.427 line:2% position:50% align:center
+00:04:04.543 --> 00:04:11.471 line:2% position:50% align:center
 This harness creates a symbolic integer, encodes it using the codec core, then decodes the
 resulting bytes.
 
-00:04:34.607 --> 00:04:38.549 line:2% position:50% align:center
+00:04:11.471 --> 00:04:15.130 line:2% position:50% align:center
 The assertion says the answer must equal the original value.
 
-00:04:38.729 --> 00:04:45.445 line:2% position:50% align:center
+00:04:15.130 --> 00:04:21.921 line:2% position:50% align:center
 The allocating public API wraps this allocation-free core, so review that connection rather
 than assuming a
 
-00:04:45.625 --> 00:04:48.150 line:2% position:50% align:center
+00:04:21.921 --> 00:04:24.026 line:2% position:50% align:center
 harness covers a different implementation.
 
-00:04:49.800 --> 00:04:54.876 line:2% position:50% align:center
+00:04:26.397 --> 00:04:30.970 line:2% position:50% align:center
 The equality is not just a sample expectation attached to one chosen number.
 
-00:04:55.056 --> 00:04:58.706 line:2% position:50% align:center
+00:04:30.970 --> 00:04:34.292 line:2% position:50% align:center
 Kani checks whether some admitted input makes it false.
 
-00:04:58.886 --> 00:05:04.044 line:2% position:50% align:center
+00:04:34.292 --> 00:04:39.290 line:2% position:50% align:center
 This is a round-trip property: the decoder recovers what the encoder started with.
 
-00:05:04.224 --> 00:05:08.977 line:2% position:50% align:center
+00:04:39.290 --> 00:04:43.825 line:2% position:50% align:center
 It does not by itself establish that two encoded numbers sort correctly.
 
-00:05:09.157 --> 00:05:12.007 line:2% position:50% align:center
+00:04:43.825 --> 00:04:46.500 line:2% position:50% align:center
 Ordering needs its own assertion and harness.
 
-00:05:13.700 --> 00:05:18.686 line:2% position:50% align:center
+00:04:48.669 --> 00:04:53.137 line:2% position:50% align:center
 A constant generic lets one helper be instantiated with different fixed sizes.
 
-00:05:18.866 --> 00:05:21.911 line:2% position:50% align:center
+00:04:53.137 --> 00:04:55.866 line:2% position:50% align:center
 Here N determines the number of array slots.
 
-00:05:22.091 --> 00:05:25.418 line:2% position:50% align:center
+00:04:55.866 --> 00:04:59.837 line:2% position:50% align:center
 Calling the helper with four chooses a four-slot version.
 
-00:05:25.598 --> 00:05:32.186 line:2% position:50% align:center
+00:04:59.837 --> 00:05:05.943 line:2% position:50% align:center
 That is not a single proof over buffers of every possible length; inspect which sizes the
 actual harness
 
-00:05:32.366 --> 00:05:33.683 line:2% position:50% align:center
+00:05:05.943 --> 00:05:06.767 line:2% position:50% align:center
 instantiates.
 
-00:05:35.300 --> 00:05:39.670 line:2% position:50% align:center
+00:05:09.006 --> 00:05:13.385 line:2% position:50% align:center
 The byte-array helper chooses every possible array and a symbolic length.
 
-00:05:39.850 --> 00:05:44.930 line:2% position:50% align:center
+00:05:13.385 --> 00:05:18.392 line:2% position:50% align:center
 The assumption limits the length to the array's capacity, making the slice valid.
 
-00:05:45.110 --> 00:05:49.722 line:2% position:50% align:center
+00:05:18.392 --> 00:05:22.788 line:2% position:50% align:center
 This is an input precondition, not something the tool proved about callers.
 
-00:05:49.902 --> 00:05:56.451 line:2% position:50% align:center
+00:05:22.788 --> 00:05:28.509 line:2% position:50% align:center
 If an assumption excludes the troublesome case you care about, a passing result can be
 irrelevant to that
 
-00:05:56.631 --> 00:05:57.443 line:2% position:50% align:center
+00:05:28.509 --> 00:05:29.056 line:2% position:50% align:center
 case.
 
-00:05:59.100 --> 00:06:05.559 line:2% position:50% align:center
+00:05:31.538 --> 00:05:38.060 line:2% position:50% align:center
 Kani translates the relevant Rust execution into a form its model checker and solver can
 analyze.
 
-00:06:05.739 --> 00:06:09.328 line:2% position:50% align:center
+00:05:38.060 --> 00:05:41.426 line:2% position:50% align:center
 The solver asks whether the checked failure is possible.
 
-00:06:09.508 --> 00:06:14.761 line:2% position:50% align:center
+00:05:41.426 --> 00:05:45.774 line:2% position:50% align:center
 If it finds one, the resulting values explain how the assertion can fail.
 
-00:06:14.941 --> 00:06:21.270 line:2% position:50% align:center
+00:05:45.774 --> 00:05:51.955 line:2% position:50% align:center
 This avoids describing the method as literally running a separate test for every integer,
 which would be a
 
-00:06:21.450 --> 00:06:23.788 line:2% position:50% align:center
+00:05:51.955 --> 00:05:53.967 line:2% position:50% align:center
 misleading picture of the machinery.
 
-00:06:25.400 --> 00:06:28.328 line:2% position:50% align:center
+00:05:56.056 --> 00:05:58.627 line:2% position:50% align:center
 Bytes up to ten describes the input space.
 
-00:06:28.508 --> 00:06:34.734 line:2% position:50% align:center
+00:05:58.627 --> 00:06:04.243 line:2% position:50% align:center
 Unwind twelve describes how the verifier expands loops or recursion while checking that
 space.
 
-00:06:34.914 --> 00:06:37.248 line:2% position:50% align:center
+00:06:04.243 --> 00:06:06.436 line:2% position:50% align:center
 These numbers are not interchangeable.
 
-00:06:37.428 --> 00:06:41.462 line:2% position:50% align:center
+00:06:06.436 --> 00:06:10.352 line:2% position:50% align:center
 A short input can contain a length field that drives more work.
 
-00:06:41.642 --> 00:06:47.870 line:2% position:50% align:center
+00:06:10.352 --> 00:06:16.091 line:2% position:50% align:center
 The harness and the code determine how much loop expansion is needed to cover all the
 admitted paths.
 
-00:06:49.500 --> 00:06:54.347 line:2% position:50% align:center
+00:06:18.327 --> 00:06:22.585 line:2% position:50% align:center
 A verifier must not silently stop just before the interesting iteration.
 
-00:06:54.527 --> 00:07:00.035 line:2% position:50% align:center
+00:06:22.585 --> 00:06:28.240 line:2% position:50% align:center
 With unwinding assertions enabled, Kani reports when the supplied bound is insufficient.
 
-00:07:00.215 --> 00:07:04.910 line:2% position:50% align:center
+00:06:28.240 --> 00:06:33.192 line:2% position:50% align:center
 Increase the bound or justify a tighter input domain, then check again.
 
-00:07:05.090 --> 00:07:11.816 line:2% position:50% align:center
+00:06:33.192 --> 00:06:39.468 line:2% position:50% align:center
 A timeout or memory limit is also not a successful proof, and neither is automatically a
 counterexample to
 
-00:07:11.996 --> 00:07:13.498 line:2% position:50% align:center
+00:06:39.468 --> 00:06:40.700 line:2% position:50% align:center
 the intended property.
 
-00:07:15.100 --> 00:07:20.829 line:2% position:50% align:center
+00:06:42.813 --> 00:06:48.204 line:2% position:50% align:center
 A bigint is an integer that is not limited to a chosen machine width such as sixty-four
 bits.
 
-00:07:21.009 --> 00:07:24.439 line:2% position:50% align:center
+00:06:48.204 --> 00:06:51.500 line:2% position:50% align:center
 Its magnitude is the unsigned size of that value.
 
-00:07:24.619 --> 00:07:28.411 line:2% position:50% align:center
+00:06:51.500 --> 00:06:55.618 line:2% position:50% align:center
 Canonical encoding avoids redundant leading zero bytes.
 
-00:07:28.591 --> 00:07:35.294 line:2% position:50% align:center
+00:06:55.618 --> 00:07:01.467 line:2% position:50% align:center
 The harness still uses a finite input bound, so read the permitted magnitude length in the
 actual code.
 
-00:07:36.900 --> 00:07:42.135 line:2% position:50% align:center
+00:07:03.529 --> 00:07:08.969 line:2% position:50% align:center
 The report includes a round-trip harness over all signed one-hundred-twenty-eight-bit
 integers.
 
-00:07:42.315 --> 00:07:47.538 line:2% position:50% align:center
+00:07:08.969 --> 00:07:13.461 line:2% position:50% align:center
 That is a strong claim for that domain, including negative values and boundaries.
 
-00:07:47.718 --> 00:07:51.449 line:2% position:50% align:center
+00:07:13.461 --> 00:07:17.005 line:2% position:50% align:center
 Basinsync also supports arbitrary-size integers.
 
-00:07:51.629 --> 00:07:58.444 line:2% position:50% align:center
+00:07:17.005 --> 00:07:23.544 line:2% position:50% align:center
 The fixed-width harness alone does not cover every larger magnitude; separate structural
 harnesses and other
 
-00:07:58.624 --> 00:08:02.165 line:2% position:50% align:center
+00:07:23.544 --> 00:07:26.433 line:2% position:50% align:center
 tests cover different parts of that broader interface.
 
-00:08:03.800 --> 00:08:09.993 line:2% position:50% align:center
+00:07:28.514 --> 00:07:34.338 line:2% position:50% align:center
 A round-trip property starts with a value, produces an encoding, and decodes that encoding.
 
-00:08:10.173 --> 00:08:13.057 line:2% position:50% align:center
+00:07:34.338 --> 00:07:37.276 line:2% position:50% align:center
 The recovered value must equal the original.
 
-00:08:13.237 --> 00:08:16.585 line:2% position:50% align:center
+00:07:37.276 --> 00:07:40.471 line:2% position:50% align:center
 This seven-to-bytes-to-seven example shows the question.
 
-00:08:16.765 --> 00:08:23.620 line:2% position:50% align:center
+00:07:40.471 --> 00:07:46.921 line:2% position:50% align:center
 It does not by itself reject every alternate spelling that a decoder might also accept;
 canonicality is a
 
-00:08:23.800 --> 00:08:25.151 line:2% position:50% align:center
+00:07:46.921 --> 00:07:47.805 line:2% position:50% align:center
 separate question.
 
-00:08:26.800 --> 00:08:32.178 line:2% position:50% align:center
+00:07:49.921 --> 00:07:55.249 line:2% position:50% align:center
 Canonicality starts with an accepted spelling, rather than a number we encoded ourselves.
 
-00:08:32.358 --> 00:08:35.393 line:2% position:50% align:center
+00:07:55.249 --> 00:07:57.966 line:2% position:50% align:center
 Decode it, then encode its value again.
 
-00:08:35.573 --> 00:08:38.259 line:2% position:50% align:center
+00:07:57.966 --> 00:08:00.607 line:2% position:50% align:center
 The bytes must be identical to the input.
 
-00:08:38.439 --> 00:08:45.503 line:2% position:50% align:center
+00:08:00.607 --> 00:08:07.117 line:2% position:50% align:center
 If both seven and a redundant zero-seven spelling decode to seven, but only seven is
 produced by the writer,
 
-00:08:45.683 --> 00:08:48.719 line:2% position:50% align:center
+00:08:07.117 --> 00:08:09.885 line:2% position:50% align:center
 accepting the other spelling breaks this property.
 
-00:08:50.400 --> 00:08:54.619 line:2% position:50% align:center
+00:08:11.914 --> 00:08:15.589 line:2% position:50% align:center
 A decoder could recover the right number from several different spellings.
 
-00:08:54.799 --> 00:09:00.968 line:2% position:50% align:center
+00:08:15.589 --> 00:08:21.502 line:2% position:50% align:center
 Basinsync often requires the canonical spelling so key ordering and identity stay
 predictable.
 
-00:09:01.148 --> 00:09:07.164 line:2% position:50% align:center
+00:08:21.502 --> 00:08:28.019 line:2% position:50% align:center
 The acceptance harness asks whether every accepted input re-encodes to those exact original
 bytes.
 
-00:09:07.344 --> 00:09:10.321 line:2% position:50% align:center
+00:08:28.019 --> 00:08:30.963 line:2% position:50% align:center
 Its eight-byte input bound is explicit.
 
-00:09:10.501 --> 00:09:16.346 line:2% position:50% align:center
+00:08:30.963 --> 00:08:36.669 line:2% position:50% align:center
 A separate structural harness extends a related check without depending on a fixed integer
 width.
 
-00:09:18.000 --> 00:09:21.927 line:2% position:50% align:center
+00:08:38.770 --> 00:08:42.869 line:2% position:50% align:center
 The ordering harness chooses two signed sixteen-bit integers.
 
-00:09:22.107 --> 00:09:25.629 line:2% position:50% align:center
+00:08:42.869 --> 00:08:46.581 line:2% position:50% align:center
 It compares their encoded byte order with their numeric order.
 
-00:09:25.809 --> 00:09:30.144 line:2% position:50% align:center
+00:08:46.581 --> 00:08:50.746 line:2% position:50% align:center
 That relates two computations rather than checking just one round trip.
 
-00:09:30.324 --> 00:09:34.234 line:2% position:50% align:center
+00:08:50.746 --> 00:08:55.016 line:2% position:50% align:center
 The result supports the encoding's ordering property in this domain.
 
-00:09:34.414 --> 00:09:40.792 line:2% position:50% align:center
+00:08:55.016 --> 00:09:00.826 line:2% position:50% align:center
 Reversing a saved-position sequence with complement is an additional use of that order, not
 the same
 
-00:09:40.972 --> 00:09:41.881 line:2% position:50% align:center
+00:09:00.826 --> 00:09:01.465 line:2% position:50% align:center
 assertion.
 
-00:09:43.500 --> 00:09:50.042 line:2% position:50% align:center
+00:09:03.522 --> 00:09:09.221 line:2% position:50% align:center
 A no-panic harness asks the parser to handle admitted byte sequences without crashing
 through a panic.
 
-00:09:50.222 --> 00:09:52.582 line:2% position:50% align:center
+00:09:09.221 --> 00:09:11.434 line:2% position:50% align:center
 Valid input can return a value.
 
-00:09:52.762 --> 00:09:55.240 line:2% position:50% align:center
+00:09:11.434 --> 00:09:13.637 line:2% position:50% align:center
 Malformed input can return an error.
 
-00:09:55.420 --> 00:09:58.478 line:2% position:50% align:center
+00:09:13.637 --> 00:09:16.578 line:2% position:50% align:center
 Both outcomes satisfy the no-panic question.
 
-00:09:58.658 --> 00:10:05.025 line:2% position:50% align:center
+00:09:16.578 --> 00:09:22.688 line:2% position:50% align:center
 This does not establish that every returned value is correct or that every malformed
 sequence is rejected.
 
-00:10:06.700 --> 00:10:11.597 line:2% position:50% align:center
+00:09:25.099 --> 00:09:29.575 line:2% position:50% align:center
 The no-panic parser harness feeds arbitrary short byte strings to the parser.
 
-00:10:11.777 --> 00:10:13.343 line:2% position:50% align:center
+00:09:29.575 --> 00:09:31.047 line:2% position:50% align:center
 Many should be invalid.
 
-00:10:13.523 --> 00:10:17.591 line:2% position:50% align:center
+00:09:31.047 --> 00:09:35.542 line:2% position:50% align:center
 Returning an error is allowed; panicking is the event being ruled out.
 
-00:10:17.771 --> 00:10:23.094 line:2% position:50% align:center
+00:09:35.542 --> 00:09:40.576 line:2% position:50% align:center
 A parser that rejects every input could satisfy that property while being useless.
 
-00:10:23.274 --> 00:10:29.258 line:2% position:50% align:center
+00:09:40.576 --> 00:09:46.223 line:2% position:50% align:center
 Functional round trips and interoperability tests therefore answer essential additional
 questions.
 
-00:10:30.900 --> 00:10:37.405 line:2% position:50% align:center
+00:09:48.594 --> 00:09:53.858 line:2% position:50% align:center
 The archived report records memory and timeout failures while verifying nested feeds and
 symbolic
 
-00:10:37.585 --> 00:10:38.585 line:2% position:50% align:center
+00:09:53.858 --> 00:09:54.701 line:2% position:50% align:center
 arithmetic.
 
-00:10:38.765 --> 00:10:41.717 line:2% position:50% align:center
+00:09:54.701 --> 00:09:57.512 line:2% position:50% align:center
 Those were not discovered property violations.
 
-00:10:41.897 --> 00:10:50.226 line:2% position:50% align:center
+00:09:57.512 --> 00:10:04.600 line:2% position:50% align:center
 Some fixes made equivalent codec operations easier to analyze: iterative nesting, mask-based
 alignment, and
 
-00:10:50.406 --> 00:10:52.280 line:2% position:50% align:center
+00:10:04.600 --> 00:10:06.330 line:2% position:50% align:center
 allocation-free cores.
 
-00:10:52.460 --> 00:10:58.995 line:2% position:50% align:center
+00:10:06.330 --> 00:10:12.477 line:2% position:50% align:center
 The distinction matters when reviewing production changes driven by verification: ask
 whether semantics
 
-00:10:59.175 --> 00:11:02.326 line:2% position:50% align:center
+00:10:12.477 --> 00:10:15.397 line:2% position:50% align:center
 stayed the same and whether the final scope is stated.
 
-00:11:04.000 --> 00:11:11.155 line:2% position:50% align:center
+00:10:17.697 --> 00:10:24.430 line:2% position:50% align:center
 The codec-only branch records Kani zero point sixty-eight, its backend and Rust version, and
 each harness's
 
-00:11:11.335 --> 00:11:12.650 line:2% position:50% align:center
+00:10:24.430 --> 00:10:25.537 line:2% position:50% align:center
 input domain.
 
-00:11:12.830 --> 00:11:16.562 line:2% position:50% align:center
+00:10:25.537 --> 00:10:28.990 line:2% position:50% align:center
 It also explains the failures that were resource limits.
 
-00:11:16.742 --> 00:11:22.029 line:2% position:50% align:center
+00:10:28.990 --> 00:10:33.887 line:2% position:50% align:center
 These are archived results, not proof runs performed while making this video.
 
-00:11:22.209 --> 00:11:28.529 line:2% position:50% align:center
+00:10:33.887 --> 00:10:39.200 line:2% position:50% align:center
 Follow the pinned report and harness links together before carrying a result forward to
 changed code.
 
-00:11:30.200 --> 00:11:34.408 line:2% position:50% align:center
+00:10:41.222 --> 00:10:45.590 line:2% position:50% align:center
 SHA three eighty-four produces a forty-eight-byte digest.
 
-00:11:34.588 --> 00:11:40.640 line:2% position:50% align:center
+00:10:45.590 --> 00:10:50.853 line:2% position:50% align:center
 A representation harness may turn those bytes into ninety-six hexadecimal characters and
 back.
 
-00:11:40.820 --> 00:11:44.927 line:2% position:50% align:center
+00:10:50.853 --> 00:10:55.070 line:2% position:50% align:center
 That checks the spelling and recovery of an already supplied digest.
 
-00:11:45.107 --> 00:11:52.380 line:2% position:50% align:center
+00:10:55.070 --> 00:11:01.994 line:2% position:50% align:center
 It does not prove collision resistance of SHA, and one known input-output vector remains a
 concrete test
 
-00:11:52.560 --> 00:11:54.806 line:2% position:50% align:center
+00:11:01.994 --> 00:11:03.933 line:2% position:50% align:center
 rather than every possible message.
 
-00:11:56.500 --> 00:12:00.992 line:2% position:50% align:center
+00:11:06.049 --> 00:11:09.542 line:2% position:50% align:center
 PR five imports the codec work and records follow-up checks.
 
-00:12:01.172 --> 00:12:09.196 line:2% position:50% align:center
+00:11:09.542 --> 00:11:17.381 line:2% position:50% align:center
 The JSON0 literal rule gains a new proof, some FlexBuffers harnesses are rerun after parser
 patches, and
 
-00:12:09.376 --> 00:12:13.712 line:2% position:50% align:center
+00:11:17.381 --> 00:11:21.449 line:2% position:50% align:center
 SHA-384 switches to a library implementation.
 
-00:12:13.892 --> 00:12:20.538 line:2% position:50% align:center
+00:11:21.449 --> 00:11:27.026 line:2% position:50% align:center
 Read that import section rather than treating the original table as an unchanged certificate
 for every file
 
-00:12:20.718 --> 00:12:21.722 line:2% position:50% align:center
+00:11:27.026 --> 00:11:27.911 line:2% position:50% align:center
 now in the kit.
 
-00:12:23.400 --> 00:12:29.498 line:2% position:50% align:center
+00:11:30.092 --> 00:11:35.697 line:2% position:50% align:center
 The imported JSON0 proof checks the leading-zero core for byte strings up to four bytes.
 
-00:12:29.678 --> 00:12:35.209 line:2% position:50% align:center
+00:11:35.697 --> 00:11:41.023 line:2% position:50% align:center
 A literal zero becomes double zero on the wire, then decodes back to the literal zero.
 
-00:12:35.389 --> 00:12:41.094 line:2% position:50% align:center
+00:11:41.023 --> 00:11:46.607 line:2% position:50% align:center
 The harness adds the escape when needed and asserts that reading the result returns the
 original bytes.
 
-00:12:41.274 --> 00:12:44.994 line:2% position:50% align:center
+00:11:46.607 --> 00:11:50.259 line:2% position:50% align:center
 The later rule also rejects an unescaped lone zero.
 
-00:12:46.600 --> 00:12:52.631 line:2% position:50% align:center
+00:11:52.602 --> 00:11:58.015 line:2% position:50% align:center
 A proof about a helper matters only if real encoding and decoding use that helper under the
 stated
 
-00:12:52.811 --> 00:12:53.970 line:2% position:50% align:center
+00:11:58.015 --> 00:11:59.254 line:2% position:50% align:center
 preconditions.
 
-00:12:54.150 --> 00:12:57.510 line:2% position:50% align:center
+00:11:59.254 --> 00:12:02.586 line:2% position:50% align:center
 Review the allocation-free core and its public wrapper.
 
-00:12:57.690 --> 00:13:05.635 line:2% position:50% align:center
+00:12:02.586 --> 00:12:09.864 line:2% position:50% align:center
 Then consider what the harness leaves outside its boundary: allocation behavior, callers,
 filesystem access,
 
-00:13:05.815 --> 00:13:10.952 line:2% position:50% align:center
+00:12:09.864 --> 00:12:13.580 line:2% position:50% align:center
 network requests, and server scheduling can require other forms of evidence.
 
-00:13:12.600 --> 00:13:17.307 line:2% position:50% align:center
+00:12:16.091 --> 00:12:20.162 line:2% position:50% align:center
 A concrete counterexample asks you to inspect its input and execution.
 
-00:13:17.487 --> 00:13:21.832 line:2% position:50% align:center
+00:12:20.162 --> 00:12:24.422 line:2% position:50% align:center
 An unwinding failure asks whether the execution bound was sufficient.
 
-00:13:22.012 --> 00:13:26.845 line:2% position:50% align:center
+00:12:24.422 --> 00:12:29.350 line:2% position:50% align:center
 An out-of-memory or timeout result asks whether the problem finished at all.
 
-00:13:27.025 --> 00:13:33.193 line:2% position:50% align:center
+00:12:29.350 --> 00:12:35.295 line:2% position:50% align:center
 The archive's script explicitly distinguishes memory exhaustion from the backend's failure
 banner.
 
-00:13:33.373 --> 00:13:38.125 line:2% position:50% align:center
+00:12:35.295 --> 00:12:39.867 line:2% position:50% align:center
 This prevents a status word from being mistaken for a mathematical conclusion.
 
-00:13:39.800 --> 00:13:42.824 line:2% position:50% align:center
+00:12:42.000 --> 00:12:44.764 line:2% position:50% align:center
 The linked excerpt is not a standalone crate.
 
-00:13:43.004 --> 00:13:48.001 line:2% position:50% align:center
+00:12:44.764 --> 00:12:49.346 line:2% position:50% align:center
 Run the command inside the codec project with its documented Kani toolchain.
 
-00:13:48.181 --> 00:13:52.737 line:2% position:50% align:center
+00:12:49.346 --> 00:12:54.007 line:2% position:50% align:center
 Start with the round-trip harness and compare its body with the recorded report.
 
-00:13:52.917 --> 00:14:00.219 line:2% position:50% align:center
+00:12:54.007 --> 00:13:00.098 line:2% position:50% align:center
 This video supplies the review trail; it does not install a verifier or claim that an
 archived command was
 
-00:14:00.399 --> 00:14:02.320 line:2% position:50% align:center
+00:13:00.098 --> 00:13:02.165 line:2% position:50% align:center
 rerun as part of the recording.
 
-00:14:04.000 --> 00:14:10.008 line:2% position:50% align:center
+00:13:04.594 --> 00:13:10.019 line:2% position:50% align:center
 A useful review statement names what was checked instead of saying the codecs are formally
 proven.
 
-00:14:10.188 --> 00:14:17.797 line:2% position:50% align:center
+00:13:10.019 --> 00:13:18.031 line:2% position:50% align:center
 For example, the archived i64 harness checks round-trip recovery for every signed sixty-
 four-bit value
 
-00:14:17.977 --> 00:14:19.524 line:2% position:50% align:center
+00:13:18.031 --> 00:13:19.590 line:2% position:50% align:center
 through the selected core.
 
-00:14:19.704 --> 00:14:22.682 line:2% position:50% align:center
+00:13:19.590 --> 00:13:22.655 line:2% position:50% align:center
 Keep assumptions and bounds beside that statement.
 
-00:14:22.862 --> 00:14:29.694 line:2% position:50% align:center
+00:13:22.655 --> 00:13:28.367 line:2% position:50% align:center
 Next, Quint will describe the choices between protocol steps, which is a different level of
 abstraction.

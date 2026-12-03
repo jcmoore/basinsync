@@ -1,0 +1,968 @@
+{
+  "voice": "Zonos3 Mini \u00b7 Savannah",
+  "settings": {
+    "model": "Zyphra/ZONOS3-Mini",
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+    "voice": "Savannah_en-American_F_1",
+    "decoder": "full_mr",
+    "condition_values": {
+      "speaking_rate": 16.0
+    }
+  },
+  "alignment": {
+    "repository": "Zyphra/fusealign",
+    "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+    "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+  },
+  "model_files": {
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "files": [
+      {
+        "path": "gguf/backbone-ptq.gguf",
+        "bytes": 663150624,
+        "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec"
+      },
+      {
+        "path": "gguf/zac.gguf",
+        "bytes": 2199903264,
+        "sha256": "9dc8e29cb681dae320bd77329c0f7a39806ad5de6c231ad111adab1a1f6774d8"
+      },
+      {
+        "path": "gguf/steer.gguf",
+        "bytes": 204960,
+        "sha256": "6e8e3f86e89a09801ce083b9286f43263ec696acfaff72e25aca537aa9efa90c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "bytes": 896,
+        "sha256": "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.codes.npy",
+        "bytes": 6968,
+        "sha256": "f6e450fea8fa521c6be32b64fc61f48d6f9fd8301fe5759abd2315ce6ac946fb"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.mp3",
+        "bytes": 183527,
+        "sha256": "f8d5eaf8f6c18a0a3b452652da62d821f819d4e95f6347aa29986a503e219d14"
+      },
+      {
+        "path": "gguf/voices/README.md",
+        "bytes": 2446,
+        "sha256": "f2b98215ff373d71d6bac9928d78ad89e74ca4bcf0d9c036e00eafaad13c7992"
+      }
+    ]
+  },
+  "scenes": 94,
+  "scene_content_sha256": "ea5bd1d6c1df8fb535a3477df15e81de3a9728d64ad9bfbb5818c5dfc6a4dcc7",
+  "original_scene_content_preserved": true,
+  "recorded_visual_states_reused": true,
+  "media": {
+    "id": "quint-timeline-r5",
+    "scenes": 94,
+    "duration": 2023.2,
+    "frames": 20232,
+    "chapters": 9,
+    "min_scene_ssim": 0.998925,
+    "audio": {
+      "input_i": "-16.80",
+      "input_tp": "-1.02",
+      "input_lra": "8.10",
+      "input_thresh": "-27.33",
+      "output_i": "-16.20",
+      "output_tp": "-1.50",
+      "output_lra": "7.50",
+      "output_thresh": "-26.67",
+      "normalization_type": "dynamic",
+      "target_offset": "0.20"
+    },
+    "bytes": 43267441
+  },
+  "slide_numbers_checked": 94,
+  "captions": {
+    "position": "top 110px",
+    "cue_images": [
+      {
+        "expected": "Flow a and Flow b can each submit their own position zero.",
+        "recognized": "Flow a and Flow b can each submit their own position zero.",
+        "similarity": 1.0
+      },
+      {
+        "expected": "The Timeline puts their changes into shared Milestones.",
+        "recognized": "The Timeline puts their changes into shared Milestones.",
+        "similarity": 1.0
+      }
+    ],
+    "changes_during_first_slide": true
+  },
+  "speech_cache_keys": [
+    "5d6e37dddd6eb0b35afe0be44cf48cd1160a2af32f645b2c0a4c2ea24b91b64a",
+    "af11f4d1d9c0cabe8e2eba3d572dd2acf254cf681945453dc0f6132c81d2aa98",
+    "870e7f1eb2ff99e8faa25670a2b2cff896082639337c6ef4ab377ff172f78595",
+    "26c9c4ddefd8841cc37252c4c419adb8bed31fdfc2e8b9870d15b312ccdbdca4",
+    "1e953118513da84681fa252871a1eb9ff94d754cfb188812b9dd43686722c8cf",
+    "234862f89cca2fdf2944fb4e068ef9c13da46d31741e07163dffd1ff7cce632c",
+    "ba8a30e307f756342fc8cd8fd6d764fcb780179c52613cf931a01a9a10da91f8",
+    "fe80d54b2562175b1951b0db198254b8e1d8e6aebfd31d8753e4f32ae19a3c25",
+    "421b935d11dead98a2246fd3abf773964ebe0c959095695225652683fd7c68c9",
+    "a5a8a450736272620dbca865ef81e8beee1258699da3b154252ae0b4b7bccdd2",
+    "d5496543ab6a931ed733ab6803be371c2756947df27a7247e9cf404ef4d219a2",
+    "79138f7dd33cc8e3ae3bc664279030c8b1331f145ce42d896e03eb5d767daaa8",
+    "e35e17a1e9fe6fa7205aadc9f8c4b00c9515f040fe6bbfd63d0c6a7f928cf23f",
+    "1ec566974372833bf82e97375b745bd70ad1db83b116599d41f03124f21d9375",
+    "1ec566974372833bf82e97375b745bd70ad1db83b116599d41f03124f21d9375",
+    "45bd3d765a0ce82f18719bc230c2e18a95c8df432a5a6ebc5d12be53ee65de37",
+    "7d0d4644e1ec8ef9a4eb67666e974eefbda984241c87e11350e0ed515eed5210",
+    "f78dfeb56f9b9795c36d524c0678cf004c32629f4eb36a6b11a4e379b61f99ba",
+    "bf3fb620a8c3ad89347f53cfc98c7c3891eb809f46532597e650316ee89a2cbf",
+    "41e2c473f53e6c698cf75de044ce77672c59b9c00d0b34e4d69ef854ffe4f3cb",
+    "4a2d1a370c3890fcc4293b5da819175daf0ea916437f0b58e60bb9dda394d33e",
+    "5ebd1db17229b21633807b1796dfbbe345fc9d87fed3adbaf08907be8fc3d296",
+    "903bd93248d6849e9780d5331061786b994387205730d4a7ed3fa2ea29b456e3",
+    "a7267a1d44478f0f3c9fe098514153efbdb22cf21cb616600bbb349d42edf5b6",
+    "94faeb7c79e3df760782bc0f2983f0b645a9e753733b82dcea1c8b8bdaaa3041",
+    "43c0df8082a532fa7fa45344f4832dda2b3c792140df583a4ef2c3aa5d90e26e",
+    "de1ede51e722a851a8cf80c6703e3dc25d27b282cd7cf8c927bf740ef7002f0e",
+    "81fc5b974b7db0004879e5c74ae56ac470b77c7207e84a02bc9bd6ec28853e15",
+    "235904320dc90ce7fe9a85694596d843b0a85decb935200c0da08499f0afded0",
+    "23d7e38fc0d4884a3c183e595761740523606439b4dade2e48408d1794bf0ad2",
+    "e7f74980c6d56dcd84b9dc49d1846667986b3c1dbd7b0e65531165c1d0a9cc72",
+    "d4992ee6f1332c5bdd0c9f766d55090a464462c2ccc3586e7765eaceba18291a",
+    "2d9723de1c1365090d90fec7a0a704fb46ba34ad4e2c5f8499bf15e0ca14ce15",
+    "7aa838f18bab5d8d130cfb1aa743b1b97d6ac6e1d6f41d8764d14a941f3beef7",
+    "955aa75a243b04f847897b117c8c738d67604d6f7134178a15e7062470cfebd0",
+    "c12c07eac78d4dd6397313c6799e751442a93fa4bf583da9b48324cb66968e82",
+    "6804db3211404f8c37e42dc031ff16646c731fa19580edbac0136f02bc8bc25f",
+    "9e4b78abb0434da05f87f527a50699b9219e663bf0ac1c725a5afe8dcb0710e7",
+    "b648c93e74333b9b2b98cc8bd4b944635d3c510d5f6851c3464e4463c761298f",
+    "87763dd9559b77118d218951279729728c735dfe44e356f36d36b57402430575",
+    "9a809c0f2abd118ffdeb29e761f4c9aa0e4094d9014a9039343cb16ba65aefe6",
+    "b576b88cc38b0ac2fc510d0642b7493cb39e4c3e1f2825be7855d3bc15c20d2d",
+    "f0b1dcf23720d80229ef4d31b58948a7f6f5f51be31b1941ee140743807d7ef3",
+    "be0746bf3884b8c5be6fa06a3e74f7315a784400b765b8bb9e01335e2ecd11fd",
+    "b943150d49f01ffa89daab61420c94b12685652298c8de738e09db1150fc8f71",
+    "a1a1b5e2557a6e5bd0785b1b77c5b017dbd638adecac208a4f61d629f96f5ec4",
+    "333bc4185c343d64f54e81d771a9cbd9af1c6e82bb592e6f2767bb97b4a727e0",
+    "eda4ca840f7cc06f85c1583ecf00272f1eb9d2f18cb5fcc861828bebe49ac00d",
+    "6df064d0a53770ed9e1c3ee8097c9948dc357cfc55653852ec78c60bfa18ec0f",
+    "4fa048d3a2b904ab74075befae519c3d9c61af9bb3db90425db15c05e69b6369",
+    "034f58469b8d4f4a2c23f2d30fbe806a6d071ea3df9ead9902768db7f14649e3",
+    "1a3839365e2d11e2a683ac23963f91f699559c865e34c5c6c3a0b43251d9c8a8",
+    "047c4e13f1252df05b91ecdf050394767e248be1fc79364ea63f787581f5f7cb",
+    "f1d3feefb862183a0a8cacc241e53bf36b7034e3e5fad5126d5b46bacf04ccb1",
+    "c7e1bcf63250597bcc89a08241eb3c5e16b7421d40e815fcd40c370d31c5f716",
+    "73dd245cf596c04258e8dfead2c9dd39c237f6dce51a609c4ea25576775cfc1a",
+    "b77face1b66060e360fd1a5f5e6b5b53392aca58ad94b9fc9631153266864037",
+    "0a9829b9426c8ba63e1d4c80de293df63a55200ed574bd853ddb60d280c177e6",
+    "814c40247e272fe828a10d6daac559828bf75b57d724a7ee2cc1ff0b0d97743c",
+    "0230100b974f29e9d4cdc9f87aa8a52125f43ea0e1370f178dabd39c91810836",
+    "333bc4185c343d64f54e81d771a9cbd9af1c6e82bb592e6f2767bb97b4a727e0",
+    "4fa048d3a2b904ab74075befae519c3d9c61af9bb3db90425db15c05e69b6369",
+    "034f58469b8d4f4a2c23f2d30fbe806a6d071ea3df9ead9902768db7f14649e3",
+    "c7e1bcf63250597bcc89a08241eb3c5e16b7421d40e815fcd40c370d31c5f716",
+    "0a9829b9426c8ba63e1d4c80de293df63a55200ed574bd853ddb60d280c177e6",
+    "814c40247e272fe828a10d6daac559828bf75b57d724a7ee2cc1ff0b0d97743c",
+    "ebe99004f8d8cc0c81459656e44321fb192526c438ee9731da9b0e7868b27db2",
+    "e2da5340dfc128c4a6f335b48b1462d3767d52d4b4f62177d68afaff442203a5",
+    "eaeea12354fcb49514a10886abb64afbbd3acf0edec8064b17324b5986a7c606",
+    "bc9f997ada8f08ab845c7843961b16707b0e9f525d1e7976e089cb4e79783c4c",
+    "200f6e2167147b21019e4b3340aeee9bcd1003cbab0aed92cd86bae7aadfb25b",
+    "f961679f437c5cd54fe6c89ec2f6d914cfcbf0f97140abd9c23d9d3baded35b1",
+    "13cc11e2569a0848a22a772185b0cbd8d7885e4367d9cb4a77389054949c25e3",
+    "a480d42c4f18ae1c616acec926d37acd9b0add950820d78a842646f027c416db",
+    "e3ce6b930648971b99f35ab6f78006010d7b09e93055b2b4ef8fbc935778fb72",
+    "0d3bb416fcc1a34d0a29cfde8cc96a4d8b7f5a9cc9478d8aa5525b7a08c9e581",
+    "341a0121ab1c4ba00c1abe121d10ffb1bf625a9f61cb57354b94ca629be13eb2",
+    "29846319691c690537a4d6ca4bb4a2cf759634c7e4cb0d9e32e1938114b10f23",
+    "442081d971a9ffdea572387abc0c680f39a6b33abcf2979b71944f423e93f984",
+    "700482cb53564a62c7bc064cbb15d029a81be1f7a298e118674e4d54bae56d57",
+    "cfcbb9e4942705923240321926d2b15ee323adea5ca953e69f0c469663829c45",
+    "1a02f5b8c5d031a69fdddcd49df53f2f64f409ed9c6d02826cc2584fb096a8eb",
+    "4003e6d161a4baedf8da7c6cdcf89ee162c6bf32b2ef104b9cd55129fab8661b",
+    "9b48fc0c4fdc06b8a158d4d20e23453f189be96a177d84fdcd4b09f3539956df",
+    "a98f31356126b418d6ddbb3358fe0ddf95298065055a6966400cf1cb9dbf09e3",
+    "19a0455e7732d3d49699bb1792e8d7d97d83cdf39a9a6f931f2f15cdefbdf1fd",
+    "e4bd0b84f7aade4a1a1c537d8f8da4a1a04e285707cf7f3116a4421086791929",
+    "eb9c6a3ecec38432926b3bd547d8932937c41d93aa7e7fed696754e25a1984d3",
+    "691e0cb55efe03b37d823df45a2d1ce634db1b3a91996920d84a3ce3e149cee7",
+    "b09abd541221c77543fad736e5ff6ad79095b8cbfb9596976f455aa110a923ef",
+    "abb6aa43f00fd53b24be05b9ba2fa12c52665db4a2b833cd2e8fde5aea6d8079",
+    "a991879e1155e1940ff4109122bc30562681c732de1634f65231edf95ca043ad",
+    "b96cf3f9f8afcd4979c5b6cb2e2094b9430eb7b03090c608585a7f2e2c373ebe",
+    "73142f64d9f53c0a842760f1ad29aee3300002d7449294c7506c3946211beea4"
+  ],
+  "alignment_reviews": [],
+  "video_sha256": "938f246fe2518204fdcf348bda139a348a1d480f984adab28fb386f701bfe185",
+  "audio_normalization": {
+    "input": {
+      "input_i": "-22.20",
+      "input_tp": "-1.35",
+      "input_lra": "13.80",
+      "input_thresh": "-33.08",
+      "output_i": "-17.55",
+      "output_tp": "-2.00",
+      "output_lra": "9.10",
+      "output_thresh": "-28.13",
+      "normalization_type": "dynamic",
+      "target_offset": "1.55"
+    },
+    "filter": "loudnorm=I=-16:TP=-2:LRA=11:measured_I=-22.20:measured_TP=-1.35:measured_LRA=13.80:measured_thresh=-33.08:offset=1.55:linear=true"
+  },
+  "speech_clips": [
+    {
+      "key": "5d6e37dddd6eb0b35afe0be44cf48cd1160a2af32f645b2c0a4c2ea24b91b64a",
+      "seed": 1567504349,
+      "seconds": 18.333333333333332,
+      "synthesis_text": "Flow a and Flow b can each submit their own position zero. The Timeline puts their changes into shared Milestones. Our example places a\u2019s change at Milestone one and b\u2019s at two. We will connect this familiar ordering problem to the exact cleanroom definitions, one notation feature at a time.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "af11f4d1d9c0cabe8e2eba3d572dd2acf254cf681945453dc0f6132c81d2aa98",
+      "seed": 2937189585,
+      "seconds": 18.933333333333334,
+      "synthesis_text": "A model is a smaller picture of an operation. Instead of every stored byte and every network packet, we name a few facts that matter to a particular question. Here a position and a short message stand in for an object key and its saved content. The genuine source will say exactly what this edition keeps.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "870e7f1eb2ff99e8faa25670a2b2cff896082639337c6ef4ab377ff172f78595",
+      "seed": 2265874206,
+      "seconds": 16.866666666666667,
+      "synthesis_text": "Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "26c9c4ddefd8841cc37252c4c419adb8bed31fdfc2e8b9870d15b312ccdbdca4",
+      "seed": 650757341,
+      "seconds": 16.533333333333335,
+      "synthesis_text": "Get reads an existing entry. In this table, get with zero in parentheses returns x. Get with one returns y. No entry changes. The dot joins the name of the table to the operation we apply to it. The surrounding real formula must ensure that the key being read exists.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1e953118513da84681fa252871a1eb9ff94d754cfb188812b9dd43686722c8cf",
+      "seed": 513093912,
+      "seconds": 17.666666666666668,
+      "synthesis_text": "Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "234862f89cca2fdf2944fb4e068ef9c13da46d31741e07163dffd1ff7cce632c",
+      "seed": 591946488,
+      "seconds": 16.6,
+      "synthesis_text": "Contains asks a yes-or-no question about a set. Zero is present, so the answer is true. Two is missing, so the answer is false. Those two possible answers are the Boolean type, written bool. The model can use this result to decide whether a position is already occupied.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ba8a30e307f756342fc8cd8fd6d764fcb780179c52613cf931a01a9a10da91f8",
+      "seed": 3129618659,
+      "seconds": 18.733333333333334,
+      "synthesis_text": "This is the r5 cleanroom edition. The complete pinned source follows, with examples before unfamiliar notation. Its own variables, permitted changes, and limits define the question being reviewed. Other editions keep separate walkthroughs because their assumptions and their definitions can differ.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "fe80d54b2562175b1951b0db198254b8e1d8e6aebfd31d8753e4f32ae19a3c25",
+      "seed": 4269856075,
+      "seconds": 18.2,
+      "synthesis_text": "Pure val gives a name to a fixed value. In this small example, ACTORS contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "421b935d11dead98a2246fd3abf773964ebe0c959095695225652683fd7c68c9",
+      "seed": 1109103453,
+      "seconds": 21.066666666666666,
+      "synthesis_text": "A model often uses a small finite range. Zero dot to three includes both endpoints: zero, one, two, and three. A different expression named range uses an exclusive upper endpoint, so range zero comma four describes the same four integers. Read the actual endpoint expression rather than assuming every range uses the same convention.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a5a8a450736272620dbca865ef81e8beee1258699da3b154252ae0b4b7bccdd2",
+      "seed": 2779292752,
+      "seconds": 18.333333333333332,
+      "synthesis_text": "A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "d5496543ab6a931ed733ab6803be371c2756947df27a7247e9cf404ef4d219a2",
+      "seed": 3578357059,
+      "seconds": 16.0,
+      "synthesis_text": "A server has several facts that belong together. This teaching record gives it a next position and an up flag. The field name next identifies the integer one; up identifies true. A dot reads one field. Reading server dot next gives one, without changing the record.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "79138f7dd33cc8e3ae3bc664279030c8b1331f145ce42d896e03eb5d767daaa8",
+      "seed": 2031325053,
+      "seconds": 25.8,
+      "synthesis_text": "The declarations here introduce SERVERS, FLOWS, MAX_MILESTONE, MILESTONES, MAX_VP, MAX_REQS. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e35e17a1e9fe6fa7205aadc9f8c4b00c9515f040fe6bbfd63d0c6a7f928cf23f",
+      "seed": 3814594465,
+      "seconds": 17.533333333333335,
+      "synthesis_text": "A pending queue has an order: request A can come before request B. A list preserves that order, unlike a set. Appending B to a one-item list produces A followed by B. List length counts the entries. The model uses this distinction when the first prepared batch must be answered first.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1ec566974372833bf82e97375b745bd70ad1db83b116599d41f03124f21d9375",
+      "seed": 516253335,
+      "seconds": 33.2,
+      "synthesis_text": "Continue the same source definition. The declarations here introduce SERVERS, FLOWS, MAX_MILESTONE, MILESTONES, MAX_VP, MAX_REQS. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed. This is the continuation of the genuine source, not a simplified replacement.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1ec566974372833bf82e97375b745bd70ad1db83b116599d41f03124f21d9375",
+      "seed": 516253335,
+      "seconds": 33.2,
+      "synthesis_text": "Continue the same source definition. The declarations here introduce SERVERS, FLOWS, MAX_MILESTONE, MILESTONES, MAX_VP, MAX_REQS. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed. This is the continuation of the genuine source, not a simplified replacement.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "45bd3d765a0ce82f18719bc230c2e18a95c8df432a5a6ebc5d12be53ee65de37",
+      "seed": 1170029942,
+      "seconds": 18.2,
+      "synthesis_text": "Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7d0d4644e1ec8ef9a4eb67666e974eefbda984241c87e11350e0ed515eed5210",
+      "seed": 2098021956,
+      "seconds": 20.0,
+      "synthesis_text": "The declarations here introduce timeline, alive, view, pipeline, queue, probed. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f78dfeb56f9b9795c36d524c0678cf004c32629f4eb36a6b11a4e379b61f99ba",
+      "seed": 4153278133,
+      "seconds": 17.666666666666668,
+      "synthesis_text": "Def names a helper calculation. In this teaching example, occupied takes an integer position p and returns a Boolean. Asking occupied zero checks whether the current key set contains zero. It answers true for this table. The helper itself does not change the table or send a request.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "bf3fb620a8c3ad89347f53cfc98c7c3891eb809f46532597e650316ee89a2cbf",
+      "seed": 3208623648,
+      "seconds": 18.466666666666665,
+      "synthesis_text": "This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "41e2c473f53e6c698cf75de044ce77672c59b9c00d0b34e4d69ef854ffe4f3cb",
+      "seed": 1105380467,
+      "seconds": 18.733333333333334,
+      "synthesis_text": "Initialization can give every writer the same next position. Map By visits A and B, keeping each name as a key and computing zero as its value. The underscore says that this calculation does not need the particular writer name. The result is a table with two entries, not a single shared writer variable.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4a2d1a370c3890fcc4293b5da819175daf0ea916437f0b58e60bb9dda394d33e",
+      "seed": 1244469815,
+      "seconds": 20.333333333333332,
+      "synthesis_text": "A list of commits must be applied in order. Fold L starts with an accumulated view and passes that result into the next item\u2019s calculation. In this numeric teaching example, the first item changes zero to one, and the second changes one to three. In a Timeline model the running answer can instead be a whole map of Flow positions.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5ebd1db17229b21633807b1796dfbbe345fc9d87fed3adbaf08907be8fc3d296",
+      "seed": 1589452209,
+      "seconds": 17.133333333333333,
+      "synthesis_text": "Writer A already has a next-position entry. Set changes that entry from zero to one and leaves writer B alone. Put can also add a previously missing key, for example adding a new saved position. Both expressions compute maps; neither expression by itself sends a storage request.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "903bd93248d6849e9780d5331061786b994387205730d4a7ed3fa2ea29b456e3",
+      "seed": 2419841330,
+      "seconds": 16.2,
+      "synthesis_text": "The declarations here introduce EMPTY_VIEW. A pure value is fixed independently of the current state. Small domains keep exploration finite. Keep the durable Timeline separate from prepared batches, applied views, and the replies clients have observed.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a7267a1d44478f0f3c9fe098514153efbdb22cf21cb616600bbb349d42edf5b6",
+      "seed": 2804316701,
+      "seconds": 18.533333333333335,
+      "synthesis_text": "If chooses between two results. For an empty collection, the teaching next-position calculation returns zero. Otherwise it returns the latest position plus one. Only the selected branch supplies this result. When an action uses if, each branch can instead describe its own allowed next-state requirements.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "94faeb7c79e3df760782bc0f2983f0b645a9e753733b82dcea1c8b8bdaaa3041",
+      "seed": 2499472252,
+      "seconds": 19.466666666666665,
+      "synthesis_text": "An occupied position and an eligible writer are separate checks. And requires both. True and true permits the combined condition, but true and false does not. Read each side before treating the whole expression as permission for the next step. An and inside a formula does not run its operands as network operations.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "43c0df8082a532fa7fa45344f4832dda2b3c792140df583a4ef2c3aa5d90e26e",
+      "seed": 1136713600,
+      "seconds": 16.466666666666665,
+      "synthesis_text": "Reconstructs the state of the durable Timeline prefix. This helper computes a value from its displayed inputs; it does not send a storage request or change the modeled state. Follow the collection and the predicate together to see which entries contribute to its answer.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "de1ede51e722a851a8cf80c6703e3dc25d27b282cd7cf8c927bf740ef7002f0e",
+      "seed": 3726564945,
+      "seconds": 17.8,
+      "synthesis_text": "The set zero and one has two members, so size returns two. Its greatest member is only one. The empty set has size zero. Keep that distinction visible when reading recovery formulas: a count can determine the next position only when the model also establishes the required gaplessness.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "81fc5b974b7db0004879e5c74ae56ac470b77c7207e84a02bc9bd6ec28853e15",
+      "seed": 2180799383,
+      "seconds": 19.266666666666666,
+      "synthesis_text": "The helper durable Tail supplies part of the timeline calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "235904320dc90ce7fe9a85694596d843b0a85decb935200c0da08499f0afded0",
+      "seed": 593036338,
+      "seconds": 26.333333333333332,
+      "synthesis_text": "This helper derives the next expected Flow Viewpoint from the model view. The helper expected Next supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "23d7e38fc0d4884a3c183e595761740523606439b4dade2e48408d1794bf0ad2",
+      "seed": 601351055,
+      "seconds": 17.733333333333334,
+      "synthesis_text": "Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e7f74980c6d56dcd84b9dc49d1846667986b3c1dbd7b0e65531165c1d0a9cc72",
+      "seed": 3891743104,
+      "seconds": 21.8,
+      "synthesis_text": "This helper finds the last prepared batch position, or the applied position when empty. The helper last Prepared Milestone supplies part of the timeline calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "d4992ee6f1332c5bdd0c9f766d55090a464462c2ccc3586e7765eaceba18291a",
+      "seed": 3566808806,
+      "seconds": 16.933333333333334,
+      "synthesis_text": "Or needs at least one true answer. A flag remembering a lost race can stay true if a race was lost earlier or one was lost now. True or false is true; false or true is also true. Both false makes the result false. The actual source supplies the two conditions it combines.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2d9723de1c1365090d90fec7a0a704fb46ba34ad4e2c5f8499bf15e0ca14ce15",
+      "seed": 764879838,
+      "seconds": 27.466666666666665,
+      "synthesis_text": "This helper finds the preceding prepared event identity used for the next parent link. The helper last Prepared Id supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7aa838f18bab5d8d130cfb1aa743b1b97d6ac6e1d6f41d8764d14a941f3beef7",
+      "seed": 2057844977,
+      "seconds": 18.866666666666667,
+      "synthesis_text": "To find the greatest saved position, start an answer at zero. Visit zero and keep zero. Visit one and replace the answer with one. Fold passes the running answer m and the next candidate p into the calculation. For this maximum calculation, visiting the set in another order produces the same greatest value.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "955aa75a243b04f847897b117c8c738d67604d6f7134178a15e7062470cfebd0",
+      "seed": 2505746266,
+      "seconds": 17.533333333333335,
+      "synthesis_text": "Union combines set members without duplicates. Suppose A has already been acknowledged and the next update includes A and B. The union contains A and B, with A still appearing only once. This is a calculated collection of observations; it is not an additional object-storage namespace.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c12c07eac78d4dd6397313c6799e751442a93fa4bf583da9b48324cb66968e82",
+      "seed": 3240888298,
+      "seconds": 25.266666666666666,
+      "synthesis_text": "This helper collects requests already held by pending batches. The helper held Reqs supplies part of the timeline calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6804db3211404f8c37e42dc031ff16646c731fa19580edbac0136f02bc8bc25f",
+      "seed": 1745148722,
+      "seconds": 17.266666666666666,
+      "synthesis_text": "Map constructs the table shown here. The first arrow pairs writer A with position zero. The second pairs writer B with position one. These arrows describe associations, not network traffic or steps in time. Later get can read either writer\u2019s remembered position from this table.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9e4b78abb0434da05f87f527a50699b9219e663bf0ac1c725a5afe8dcb0710e7",
+      "seed": 2655746219,
+      "seconds": 19.666666666666668,
+      "synthesis_text": "An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b648c93e74333b9b2b98cc8bd4b944635d3c510d5f6851c3464e4463c761298f",
+      "seed": 3058223422,
+      "seconds": 20.733333333333334,
+      "synthesis_text": "Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "87763dd9559b77118d218951279729728c735dfe44e356f36d36b57402430575",
+      "seed": 2272673241,
+      "seconds": 18.533333333333335,
+      "synthesis_text": "This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9a809c0f2abd118ffdeb29e761f4c9aa0e4094d9014a9039343cb16ba65aefe6",
+      "seed": 2592119823,
+      "seconds": 17.333333333333332,
+      "synthesis_text": "The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an HTTP PUT request.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b576b88cc38b0ac2fc510d0642b7493cb39e4c3e1f2825be7855d3bc15c20d2d",
+      "seed": 3044456588,
+      "seconds": 17.4,
+      "synthesis_text": "A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f0b1dcf23720d80229ef4d31b58948a7f6f5f51be31b1941ee140743807d7ef3",
+      "seed": 4038188274,
+      "seconds": 20.666666666666668,
+      "synthesis_text": "Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "be0746bf3884b8c5be6fa06a3e74f7315a784400b765b8bb9e01335e2ecd11fd",
+      "seed": 3188147903,
+      "seconds": 28.6,
+      "synthesis_text": "Continue the same source definition. Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b943150d49f01ffa89daab61420c94b12685652298c8de738e09db1150fc8f71",
+      "seed": 3108181261,
+      "seconds": 18.666666666666668,
+      "synthesis_text": "Record spread copies the existing fields before replacing a named field. This teaching server record starts with next position one and up true. The update keeps next at one but replaces up with false. It computes a new record; the enclosing next-state equation decides which state component receives it.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a1a1b5e2557a6e5bd0785b1b77c5b017dbd638adecac208a4f61d629f96f5ec4",
+      "seed": 2711729634,
+      "seconds": 18.266666666666666,
+      "synthesis_text": "An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "333bc4185c343d64f54e81d771a9cbd9af1c6e82bb592e6f2767bb97b4a727e0",
+      "seed": 859554840,
+      "seconds": 22.2,
+      "synthesis_text": "Accepts a client request into the model, subject to the server phase and request checks. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eda4ca840f7cc06f85c1583ecf00272f1eb9d2f18cb5fcc861828bebe49ac00d",
+      "seed": 3986999940,
+      "seconds": 29.666666666666668,
+      "synthesis_text": "Continue the same source definition. Accepts a client request into the model, subject to the server phase and request checks. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6df064d0a53770ed9e1c3ee8097c9948dc357cfc55653852ec78c60bfa18ec0f",
+      "seed": 1844470992,
+      "seconds": 15.933333333333334,
+      "synthesis_text": "Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4fa048d3a2b904ab74075befae519c3d9c61af9bb3db90425db15c05e69b6369",
+      "seed": 1335904467,
+      "seconds": 22.0,
+      "synthesis_text": "Checks the next position or current storage state before committing further work. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "034f58469b8d4f4a2c23f2d30fbe806a6d071ea3df9ead9902768db7f14649e3",
+      "seed": 55531590,
+      "seconds": 22.933333333333334,
+      "synthesis_text": "Groups queued requests into a batch and computes its projected state before durable publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1a3839365e2d11e2a683ac23963f91f699559c865e34c5c6c3a0b43251d9c8a8",
+      "seed": 439892278,
+      "seconds": 22.266666666666666,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update queue, probed, pipeline, nextId. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "047c4e13f1252df05b91ecdf050394767e248be1fc79364ea63f787581f5f7cb",
+      "seed": 75255315,
+      "seconds": 22.6,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update responses, ghost, pipeline, nextId. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f1d3feefb862183a0a8cacc241e53bf36b7034e3e5fad5126d5b46bacf04ccb1",
+      "seed": 4057202415,
+      "seconds": 23.2,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update responses, ghost, pipeline, nextId, timeline. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c7e1bcf63250597bcc89a08241eb3c5e16b7421d40e815fcd40c370d31c5f716",
+      "seed": 3353459958,
+      "seconds": 21.066666666666666,
+      "synthesis_text": "Conditionally publishes the next event in Milestone order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "73dd245cf596c04258e8dfead2c9dd39c237f6dce51a609c4ea25576775cfc1a",
+      "seed": 1943872604,
+      "seconds": 23.133333333333333,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update responses, alive, queue, probed, ghost. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b77face1b66060e360fd1a5f5e6b5b53392aca58ad94b9fc9631153266864037",
+      "seed": 3078597857,
+      "seconds": 23.466666666666665,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update responses, alive, ghost, nextReq, nextId. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0a9829b9426c8ba63e1d4c80de293df63a55200ed574bd853ddb60d280c177e6",
+      "seed": 177744313,
+      "seconds": 20.733333333333334,
+      "synthesis_text": "Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "814c40247e272fe828a10d6daac559828bf75b57d724a7ee2cc1ff0b0d97743c",
+      "seed": 2169258020,
+      "seconds": 22.133333333333333,
+      "synthesis_text": "Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0230100b974f29e9d4cdc9f87aa8a52125f43ea0e1370f178dabd39c91810836",
+      "seed": 36704267,
+      "seconds": 17.6,
+      "synthesis_text": "Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "333bc4185c343d64f54e81d771a9cbd9af1c6e82bb592e6f2767bb97b4a727e0",
+      "seed": 859554840,
+      "seconds": 22.2,
+      "synthesis_text": "Accepts a client request into the model, subject to the server phase and request checks. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4fa048d3a2b904ab74075befae519c3d9c61af9bb3db90425db15c05e69b6369",
+      "seed": 1335904467,
+      "seconds": 22.0,
+      "synthesis_text": "Checks the next position or current storage state before committing further work. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "034f58469b8d4f4a2c23f2d30fbe806a6d071ea3df9ead9902768db7f14649e3",
+      "seed": 55531590,
+      "seconds": 22.933333333333334,
+      "synthesis_text": "Groups queued requests into a batch and computes its projected state before durable publication. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c7e1bcf63250597bcc89a08241eb3c5e16b7421d40e815fcd40c370d31c5f716",
+      "seed": 3353459958,
+      "seconds": 21.066666666666666,
+      "synthesis_text": "Conditionally publishes the next event in Milestone order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0a9829b9426c8ba63e1d4c80de293df63a55200ed574bd853ddb60d280c177e6",
+      "seed": 177744313,
+      "seconds": 20.733333333333334,
+      "synthesis_text": "Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "814c40247e272fe828a10d6daac559828bf75b57d724a7ee2cc1ff0b0d97743c",
+      "seed": 2169258020,
+      "seconds": 22.133333333333333,
+      "synthesis_text": "Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ebe99004f8d8cc0c81459656e44321fb192526c438ee9731da9b0e7868b27db2",
+      "seed": 3957952516,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e2da5340dfc128c4a6f335b48b1462d3767d52d4b4f62177d68afaff442203a5",
+      "seed": 3805958976,
+      "seconds": 22.733333333333334,
+      "synthesis_text": "Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eaeea12354fcb49514a10886abb64afbbd3acf0edec8064b17324b5986a7c606",
+      "seed": 3941507363,
+      "seconds": 18.866666666666667,
+      "synthesis_text": "For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "bc9f997ada8f08ab845c7843961b16707b0e9f525d1e7976e089cb4e79783c4c",
+      "seed": 3164576122,
+      "seconds": 19.866666666666667,
+      "synthesis_text": "An invariant is a promise about all states the model can reach. If success reports a commit at Milestone two, the required event must exist in durable history. A reply referring to an unpublished event would break that promise. The genuine formulas state which request, Flow position, and history prefix each edition compares.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "200f6e2167147b21019e4b3340aeee9bcd1003cbab0aed92cd86bae7aadfb25b",
+      "seed": 537882145,
+      "seconds": 20.933333333333334,
+      "synthesis_text": "The safety property here is milestones Gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f961679f437c5cd54fe6c89ec2f6d914cfcbf0f97140abd9c23d9d3baded35b1",
+      "seed": 4183910303,
+      "seconds": 12.0,
+      "synthesis_text": "The safety property here is parent Links. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "13cc11e2569a0848a22a772185b0cbd8d7885e4367d9cb4a77389054949c25e3",
+      "seed": 332141026,
+      "seconds": 16.0,
+      "synthesis_text": "Start with positions zero, one, and two. Filter asks whether each position is smaller than two. Zero passes, one passes, and two fails. The result contains only zero and one. This changes the calculated collection; it does not delete anything from object storage.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a480d42c4f18ae1c616acec926d37acd9b0add950820d78a842646f027c416db",
+      "seed": 2759906348,
+      "seconds": 21.266666666666666,
+      "synthesis_text": "Read this as: if a result has been acknowledged, the required evidence must be durably stored. True on the left and false on the right fails. If no acknowledgment occurred, this particular implication imposes no requirement. Other properties still apply. The genuine formula identifies the exact saved content or history position being checked.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e3ce6b930648971b99f35ab6f78006010d7b09e93055b2b4ef8fbc935778fb72",
+      "seed": 3821955987,
+      "seconds": 16.8,
+      "synthesis_text": "The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0d3bb416fcc1a34d0a29cfde8cc96a4d8b7f5a9cc9478d8aa5525b7a08c9e581",
+      "seed": 222016534,
+      "seconds": 12.4,
+      "synthesis_text": "The safety property here is durable Matches Requests. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "341a0121ab1c4ba00c1abe121d10ffb1bf625a9f61cb57354b94ca629be13eb2",
+      "seed": 874119457,
+      "seconds": 12.066666666666666,
+      "synthesis_text": "The safety property here is durable Not Failed. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "29846319691c690537a4d6ca4bb4a2cf759634c7e4cb0d9e32e1938114b10f23",
+      "seed": 696541977,
+      "seconds": 20.4,
+      "synthesis_text": "The safety property here is flow Viewpoints Gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "442081d971a9ffdea572387abc0c680f39a6b33abcf2979b71944f423e93f984",
+      "seed": 1142981081,
+      "seconds": 19.2,
+      "synthesis_text": "The safety property here is view Is Replay. It must hold in the initial state and after every explored step. The materialized state must equal replay of the reported durable prefix, not merely a plausible local view. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "700482cb53564a62c7bc064cbb15d029a81be1f7a298e118674e4d54bae56d57",
+      "seed": 1879343819,
+      "seconds": 11.866666666666667,
+      "synthesis_text": "The safety property here is pipeline Shape. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cfcbb9e4942705923240321926d2b15ee323adea5ca953e69f0c469663829c45",
+      "seed": 3486235108,
+      "seconds": 12.466666666666667,
+      "synthesis_text": "The safety property here is loss Only After Probe. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1a02f5b8c5d031a69fdddcd49df53f2f64f409ed9c6d02826cc2584fb096a8eb",
+      "seed": 436401592,
+      "seconds": 15.466666666666667,
+      "synthesis_text": "This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4003e6d161a4baedf8da7c6cdcf89ee162c6bf32b2ef104b9cd55129fab8661b",
+      "seed": 1073997521,
+      "seconds": 20.0,
+      "synthesis_text": "A witness asks whether an interesting scenario is reachable. To find a lost race, the model can claim that no race has been lost, then seek a path making that claim false. A failure of that intentionally restrictive claim supplies the wanted example. It is different from breaking the safety promise protecting acknowledged work.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9b48fc0c4fdc06b8a158d4d20e23453f189be96a177d84fdcd4b09f3539956df",
+      "seed": 2605251596,
+      "seconds": 20.0,
+      "synthesis_text": "This witness forbids the interesting state named witness Race Lost. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a98f31356126b418d6ddbb3358fe0ddf95298065055a6966400cf1cb9dbf09e3",
+      "seed": 2844733749,
+      "seconds": 16.666666666666668,
+      "synthesis_text": "An intersection answers which members are shared. The first set contains a and b. The second contains b and c. Only b occurs in both, so it is the result. This is useful when selecting live nodes from a candidate set without introducing members from either side alone.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "19a0455e7732d3d49699bb1792e8d7d97d83cdf39a9a6f931f2f15cdefbdf1fd",
+      "seed": 429933918,
+      "seconds": 20.8,
+      "synthesis_text": "This witness forbids the interesting state named witness Restart After Loss. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e4bd0b84f7aade4a1a1c537d8f8da4a1a04e285707cf7f3116a4421086791929",
+      "seed": 3837594500,
+      "seconds": 20.733333333333334,
+      "synthesis_text": "This witness forbids the interesting state named witness Two Batches In Flight. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eb9c6a3ecec38432926b3bd547d8932937c41d93aa7e7fed696754e25a1984d3",
+      "seed": 3952896574,
+      "seconds": 14.4,
+      "synthesis_text": "Exists asks whether at least one member supplies a passing example. In the writer set A and B, A matches the requested name A, so the result is true. B need not pass. Searching for writer C instead would fail because neither member matches C.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "691e0cb55efe03b37d823df45a2d1ce634db1b3a91996920d84a3ce3e149cee7",
+      "seed": 1763577013,
+      "seconds": 20.533333333333335,
+      "synthesis_text": "This witness forbids the interesting state named witness Both Writers Published. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b09abd541221c77543fad736e5ff6ad79095b8cbfb9596976f455aa110a923ef",
+      "seed": 2962931028,
+      "seconds": 20.333333333333332,
+      "synthesis_text": "This witness forbids the interesting state named witness409. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "abb6aa43f00fd53b24be05b9ba2fa12c52665db4a2b833cd2e8fde5aea6d8079",
+      "seed": 2880875075,
+      "seconds": 19.533333333333335,
+      "synthesis_text": "This witness forbids the interesting state named witness Failed After Ack. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a991879e1155e1940ff4109122bc30562681c732de1634f65231edf95ca043ad",
+      "seed": 2844886942,
+      "seconds": 20.6,
+      "synthesis_text": "This witness forbids the interesting state named witness Full Timeline. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b96cf3f9f8afcd4979c5b6cb2e2094b9430eb7b03090c608585a7f2e2c373ebe",
+      "seed": 3110925305,
+      "seconds": 20.466666666666665,
+      "synthesis_text": "This witness forbids the interesting state named witness Batch Of Two. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "73142f64d9f53c0a842760f1ad29aee3300002d7449294c7506c3946211beea4",
+      "seed": 1930702692,
+      "seconds": 28.933333333333334,
+      "synthesis_text": "The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire PUT outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    }
+  ],
+  "pronunciation_hints": []
+}

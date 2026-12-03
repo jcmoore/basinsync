@@ -1,0 +1,1211 @@
+{
+  "voice": "Zonos3 Mini \u00b7 Savannah",
+  "settings": {
+    "model": "Zyphra/ZONOS3-Mini",
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+    "voice": "Savannah_en-American_F_1",
+    "decoder": "full_mr",
+    "condition_values": {
+      "speaking_rate": 16.0
+    }
+  },
+  "alignment": {
+    "repository": "Zyphra/fusealign",
+    "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+    "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+  },
+  "model_files": {
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "files": [
+      {
+        "path": "gguf/backbone-ptq.gguf",
+        "bytes": 663150624,
+        "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec"
+      },
+      {
+        "path": "gguf/zac.gguf",
+        "bytes": 2199903264,
+        "sha256": "9dc8e29cb681dae320bd77329c0f7a39806ad5de6c231ad111adab1a1f6774d8"
+      },
+      {
+        "path": "gguf/steer.gguf",
+        "bytes": 204960,
+        "sha256": "6e8e3f86e89a09801ce083b9286f43263ec696acfaff72e25aca537aa9efa90c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "bytes": 896,
+        "sha256": "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.codes.npy",
+        "bytes": 6968,
+        "sha256": "f6e450fea8fa521c6be32b64fc61f48d6f9fd8301fe5759abd2315ce6ac946fb"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.mp3",
+        "bytes": 183527,
+        "sha256": "f8d5eaf8f6c18a0a3b452652da62d821f819d4e95f6347aa29986a503e219d14"
+      },
+      {
+        "path": "gguf/voices/README.md",
+        "bytes": 2446,
+        "sha256": "f2b98215ff373d71d6bac9928d78ad89e74ca4bcf0d9c036e00eafaad13c7992"
+      }
+    ]
+  },
+  "scenes": 121,
+  "scene_content_sha256": "03e1948bf908d2754086b7c5fb3d2a439fbc52c5115854f5648e81cd3e42aa2e",
+  "original_scene_content_preserved": true,
+  "recorded_visual_states_reused": true,
+  "media": {
+    "id": "quint-heap-r5",
+    "scenes": 121,
+    "duration": 2682.6,
+    "frames": 26826,
+    "chapters": 9,
+    "min_scene_ssim": 0.998882,
+    "audio": {
+      "input_i": "-16.70",
+      "input_tp": "-1.51",
+      "input_lra": "5.30",
+      "input_thresh": "-27.05",
+      "output_i": "-16.10",
+      "output_tp": "-1.50",
+      "output_lra": "5.20",
+      "output_thresh": "-26.43",
+      "normalization_type": "dynamic",
+      "target_offset": "0.10"
+    },
+    "bytes": 57361581
+  },
+  "slide_numbers_checked": 121,
+  "captions": {
+    "position": "top 110px",
+    "cue_images": [
+      {
+        "expected": "Suppose node a has revision two and a live retainer.",
+        "recognized": "Suppose node a has revision two and a live retainer.",
+        "similarity": 1.0
+      },
+      {
+        "expected": "Its required bytes must stay available.",
+        "recognized": "Its required bytes must stay available.",
+        "similarity": 1.0
+      }
+    ],
+    "changes_during_first_slide": true
+  },
+  "speech_cache_keys": [
+    "92f5c22c2be98fba0e457cdcd3d0775e98a0822c0b74cb51667c41ef85b43e59",
+    "af11f4d1d9c0cabe8e2eba3d572dd2acf254cf681945453dc0f6132c81d2aa98",
+    "870e7f1eb2ff99e8faa25670a2b2cff896082639337c6ef4ab377ff172f78595",
+    "26c9c4ddefd8841cc37252c4c419adb8bed31fdfc2e8b9870d15b312ccdbdca4",
+    "1e953118513da84681fa252871a1eb9ff94d754cfb188812b9dd43686722c8cf",
+    "234862f89cca2fdf2944fb4e068ef9c13da46d31741e07163dffd1ff7cce632c",
+    "ba8a30e307f756342fc8cd8fd6d764fcb780179c52613cf931a01a9a10da91f8",
+    "fe80d54b2562175b1951b0db198254b8e1d8e6aebfd31d8753e4f32ae19a3c25",
+    "6804db3211404f8c37e42dc031ff16646c731fa19580edbac0136f02bc8bc25f",
+    "a5a8a450736272620dbca865ef81e8beee1258699da3b154252ae0b4b7bccdd2",
+    "c3e594cdc42a0379ba3b5a2807ed14a3f85ccf472f8414a8760876dbcc0f6cf2",
+    "2fb0209b291a8159df0f180f341c6f91352b566bd0acd46ffa60a19a820cafb6",
+    "236588c12df3386edb451d0edd31b0560723e30ef3f1cf4dc7859ced906a03ee",
+    "45bd3d765a0ce82f18719bc230c2e18a95c8df432a5a6ebc5d12be53ee65de37",
+    "601d3fd22f629c181e1b398ebbcb25663d2ef8881cbf08c7ee7b62c2eda12d63",
+    "f78dfeb56f9b9795c36d524c0678cf004c32629f4eb36a6b11a4e379b61f99ba",
+    "441d3fa4ae206e5c73c432ee76490b27f26d70c21d506fc611d2d76fb1c467b4",
+    "bf3fb620a8c3ad89347f53cfc98c7c3891eb809f46532597e650316ee89a2cbf",
+    "23d7e38fc0d4884a3c183e595761740523606439b4dade2e48408d1794bf0ad2",
+    "13cc11e2569a0848a22a772185b0cbd8d7885e4367d9cb4a77389054949c25e3",
+    "4f0da97159d892512703cc9b2b04d9a76d61d5b2051fe453657846ddc96cef30",
+    "de603ee8a67b32ae3b9fe39ef379af49cf1aaa62dba13afb41ff85312baae92b",
+    "32021e5d96bf930d7e33b6a264effee54f4f5f6e2b583f4b44654f5b1934f7a4",
+    "5a7ed0bfc464cde33c369331b66973815c914eb8f1f7d5d704bf1dc2da62cea1",
+    "e734c028f97952ed44e0cd89f0d08d04bb8abe868f61e66520cc977ee3ea4b58",
+    "216cbb3881ef68ad6996e8601a60de0c8a8908adffa4a482a712539783aac053",
+    "e0f9e017c13e5c3b604e03703ee86292ff02a6deb00617db56588f61a48f2e21",
+    "9c88e478215640034251ec0ae0a3b6647f47ed7d792c439bf707ca4a2900569e",
+    "421b935d11dead98a2246fd3abf773964ebe0c959095695225652683fd7c68c9",
+    "94faeb7c79e3df760782bc0f2983f0b645a9e753733b82dcea1c8b8bdaaa3041",
+    "6df064d0a53770ed9e1c3ee8097c9948dc357cfc55653852ec78c60bfa18ec0f",
+    "a7267a1d44478f0f3c9fe098514153efbdb22cf21cb616600bbb349d42edf5b6",
+    "7aa838f18bab5d8d130cfb1aa743b1b97d6ac6e1d6f41d8764d14a941f3beef7",
+    "7667b17c170b3494db3df2b41b72a51289d2702f8918b78f8c00909f68d25732",
+    "0f1502c1ceb88b693b0b91ee1ad5a37e5fa08a4823bc844e383b20d989f2b5c9",
+    "8726a3d692b037e918c2b9e6da305ea9a0c24ffcffd28e09f5762c42f9d7df30",
+    "32275a9af9dd895e077a53fdcc147c3bbc4dce5ccb92a9a74ff332c8cb55052d",
+    "030b4fe7c2c0ebfcb66d74654ddf23bacd2142956c5b8a7a22719bab1100c57a",
+    "80f603f43689e9bfe13c9511aa2e90c1e46525e05fb80a5c85b277ce9a6ca207",
+    "5ebd1db17229b21633807b1796dfbbe345fc9d87fed3adbaf08907be8fc3d296",
+    "6addf9ae66999148b8c530128b24d329cfafd3ab8d03514d99097703bc684b8f",
+    "edf1f7187f1d8bde40805a8e9e576d8041249fdb0a3577a229f52bab320788b9",
+    "283d3fa0024e1851543545c86c84554e99499e2fbd4e21a5ed21946d72ebea60",
+    "41e2c473f53e6c698cf75de044ce77672c59b9c00d0b34e4d69ef854ffe4f3cb",
+    "9e4b78abb0434da05f87f527a50699b9219e663bf0ac1c725a5afe8dcb0710e7",
+    "b648c93e74333b9b2b98cc8bd4b944635d3c510d5f6851c3464e4463c761298f",
+    "87763dd9559b77118d218951279729728c735dfe44e356f36d36b57402430575",
+    "9a809c0f2abd118ffdeb29e761f4c9aa0e4094d9014a9039343cb16ba65aefe6",
+    "b576b88cc38b0ac2fc510d0642b7493cb39e4c3e1f2825be7855d3bc15c20d2d",
+    "f0b1dcf23720d80229ef4d31b58948a7f6f5f51be31b1941ee140743807d7ef3",
+    "aae02bae1bdee938adbbf1210a7a4c2569723f5ee166dc6eb6bce663571278fc",
+    "eaeea12354fcb49514a10886abb64afbbd3acf0edec8064b17324b5986a7c606",
+    "a1a1b5e2557a6e5bd0785b1b77c5b017dbd638adecac208a4f61d629f96f5ec4",
+    "594c1225e0ad162c89d52176831ddc4f1415f520244509614efe19a2c45a6f95",
+    "747776200a17cf68c8801c7878f392b2019568dd3f78f8fe35cba857d6fe8dbc",
+    "e1eb8b6065f0533e4095a77ff652cc9e5b0dc99edea2a771e9d3e67d05e05fdc",
+    "c75e641ffc605e867873ab85c4d0ff52289725ca794f31576a6586986dd1c97b",
+    "85b4c72f40fdf3211705e05b1089a1f0c88395a0faaa3d5e5f732db7c9e4ebcc",
+    "fb23e9fac93358000a8175c0e9595873d06d4d83591769073240ff0f0b59371a",
+    "5b012b322c3436e33abcbcd95fa0d918c886b689c774ff380bbdfabfe58288fc",
+    "44ca8374330d5cad82992e8d583726763a6a26c10a354b69485c105a41e1cf20",
+    "9f5b9a0101a5f2ea372295a1471b3d4c9693dfb550a1fe653f5da22768736ae6",
+    "9ac485f1a1844def63856f58a86a943e7ab84aeab756198c16ebfbd5b73d902b",
+    "f2b92cf787690402478500d34eebc6ebfb54fc7b82e58a8221ba8c5d06b939c1",
+    "e492f0b3d2311133cf5c93fcd836dce7ff7d63004b38ba0f27d19cd12f3a7349",
+    "c43ae50b41a8a34304af0a4eae5a01de35cd926f8fdf949126ce065dd1b86565",
+    "2b5966fd0bc5c92dfbe9ecebd357677283e0a6e0d40dea9a3379314c8108a8e0",
+    "4c8acace62727324fdee3ede3c0e2d09b44841bb440f7d296e7095f722f77e04",
+    "b55b36d2dbf918f7a372963c64c1e4e333a817d6c12499c354c8cfe0cb6d12d5",
+    "600c4a1705f230356118d57352ad3b67782a4ae0fee8e27f54e7d630875c3dc4",
+    "ea4a79c14c5c3f64c3bac0b99f32d87cb70c50193d79ce2a039e7fbd2d470853",
+    "3ea6c4a532de1bd17f5802d6e76a9b3eeb943ff52352ca47dc44bca24d264911",
+    "c9afcdc484cabab2473458ad02fa09ce4ffc5237c8afcc94680678c5e0dfca14",
+    "eadd34d487d1e81d08ee0f48ffc44455077c1315fea1542edd2820e34ee3e91e",
+    "5b34728e62843aa9e3212af6719864e50fc6d0692f9dc098b9fd9a53b7b9a555",
+    "0230100b974f29e9d4cdc9f87aa8a52125f43ea0e1370f178dabd39c91810836",
+    "594c1225e0ad162c89d52176831ddc4f1415f520244509614efe19a2c45a6f95",
+    "e1eb8b6065f0533e4095a77ff652cc9e5b0dc99edea2a771e9d3e67d05e05fdc",
+    "7523134ad53cddd5a9b6b8f05433b26f1d613f87489222e6175466bd0b70e551",
+    "c75e641ffc605e867873ab85c4d0ff52289725ca794f31576a6586986dd1c97b",
+    "5b012b322c3436e33abcbcd95fa0d918c886b689c774ff380bbdfabfe58288fc",
+    "9f5b9a0101a5f2ea372295a1471b3d4c9693dfb550a1fe653f5da22768736ae6",
+    "f2b92cf787690402478500d34eebc6ebfb54fc7b82e58a8221ba8c5d06b939c1",
+    "e492f0b3d2311133cf5c93fcd836dce7ff7d63004b38ba0f27d19cd12f3a7349",
+    "2b5966fd0bc5c92dfbe9ecebd357677283e0a6e0d40dea9a3379314c8108a8e0",
+    "b55b36d2dbf918f7a372963c64c1e4e333a817d6c12499c354c8cfe0cb6d12d5",
+    "600c4a1705f230356118d57352ad3b67782a4ae0fee8e27f54e7d630875c3dc4",
+    "ea4a79c14c5c3f64c3bac0b99f32d87cb70c50193d79ce2a039e7fbd2d470853",
+    "c9afcdc484cabab2473458ad02fa09ce4ffc5237c8afcc94680678c5e0dfca14",
+    "eadd34d487d1e81d08ee0f48ffc44455077c1315fea1542edd2820e34ee3e91e",
+    "ebe99004f8d8cc0c81459656e44321fb192526c438ee9731da9b0e7868b27db2",
+    "e2da5340dfc128c4a6f335b48b1462d3767d52d4b4f62177d68afaff442203a5",
+    "4bae6f4b25a77cf929ee9cdd385561924f30ae840d0e16730f970e87e33bdca0",
+    "9b5dbcbcb08dbe90917a7056d1e0b00b5999bceeec654652bbe267e4f3509d11",
+    "2d31d1d4050120005b73c57c64526d17455e459a7461ad0735bc2b25869c96c1",
+    "8d8f6600b74487e4cf1c15d90f6c0835c0393e73a38ec0b4ac16554e5dc5f5cf",
+    "02b65766bb7a3743600d6c4c5b0701c791111ab39f810ee2f79cfcb872212e9a",
+    "6642fc54d300513527ffadad3a8d1a7211f0d817950a1aa6fe01823fd98975d0",
+    "592f8a698f4cd4fe53e8ec44f8f95e89cb1a8fd887ffd52f6a4cb69ab7c4a6a8",
+    "2fb48e4c23b5a1156b2c42d6b970c6f431674878f1f9fd6e9b8399714488e64d",
+    "ad035fcc265331bd348f91deb10cd0d1a0e43f22814b40b3e78dc7c2b681d25c",
+    "192a1c9d5e76120292bcb5b0dc6137e858256d578d7f8bd05e18cf5ac562596d",
+    "ac15cfff897d94421d6e8a2a8ce208abfb0dada8760aec6543e52a36cf65bdf6",
+    "5f2fc75ae3542ae91f31e3af6c5915be3b7a8a1190272daf7ebee47ab4359536",
+    "fa2a2d30220661139117116dfab4b23e29f2b10fed660447c2d8c15117eb6d73",
+    "1d3e4df29a336b96c3fc4bf35b86aec6332fdf42bd679bc68ca445d9467c6572",
+    "c31bd62537cda9a58db665ad609a67efdd633ef5e0f132ebda5ce17c102d2106",
+    "cc57f1c0260c225a684914c228eea9fdaf2d020b8326cf89da07f7fbf5a293ff",
+    "1a02f5b8c5d031a69fdddcd49df53f2f64f409ed9c6d02826cc2584fb096a8eb",
+    "de1ede51e722a851a8cf80c6703e3dc25d27b282cd7cf8c927bf740ef7002f0e",
+    "998c722765c6fec31e31921e3d8964a17af3153b11694ad33a5ebb46535623dd",
+    "ff42ae98b6b85e6ce8598bde06654453f8f53f6e779b29b52fcd68572f67b202",
+    "c3a0ebeb96d134954e6a67ed77746327eb678743a8f0652a879942f70342648e",
+    "b06b2483e8b59b818cf74a7570c47b892c488dd951a61119ff75a40ff0b06d72",
+    "89c97c57c5d48324b94bd748d1105a8ea0ce465011b8aaf0fadb0bc62f2ea4f7",
+    "7f8e304c045aeb44e1fe5bec4ee0d76fce5f44867f8171f356c83d387131ebf8",
+    "5e7e9165b111abc608398b7540da0bdd7a95b4953185a9d8faffdda00ad1cba5",
+    "517bee97403f84c2934c7ce6c388a2a1ee4851a5bb48bb090186df242198ffe8",
+    "6399426d16e1eda5a81d06c1b31616f6343806f735759ed696fb675ee4ec9c3d",
+    "fe664682724252e2f097cb2b8e3fcae947fa3434dd8ec91263accbd89f36b1f8",
+    "73142f64d9f53c0a842760f1ad29aee3300002d7449294c7506c3946211beea4"
+  ],
+  "alignment_reviews": [],
+  "video_sha256": "0171b889806a33ecccd1ff0f8cbebed0f4070217fa18544bdb4bf02fa4904eea",
+  "audio_normalization": {
+    "input": {
+      "input_i": "-22.04",
+      "input_tp": "-1.32",
+      "input_lra": "12.80",
+      "input_thresh": "-32.87",
+      "output_i": "-17.42",
+      "output_tp": "-3.45",
+      "output_lra": "6.50",
+      "output_thresh": "-27.86",
+      "normalization_type": "dynamic",
+      "target_offset": "3.18"
+    },
+    "filter": "loudnorm=I=-14.239999999999998:TP=-3.45:LRA=11:measured_I=-22.04:measured_TP=-1.32:measured_LRA=12.80:measured_thresh=-32.87:offset=3.18:linear=true"
+  },
+  "speech_clips": [
+    {
+      "key": "92f5c22c2be98fba0e457cdcd3d0775e98a0822c0b74cb51667c41ef85b43e59",
+      "seed": 2465579564,
+      "seconds": 17.666666666666668,
+      "synthesis_text": "Suppose node a has revision two and a live retainer. Its required bytes must stay available. Removing the last retainer and erasing its bytes are different events. We will use that familiar Basin sync distinction to read this cleanroom edition, with a concrete example for each new notation feature.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "af11f4d1d9c0cabe8e2eba3d572dd2acf254cf681945453dc0f6132c81d2aa98",
+      "seed": 2937189585,
+      "seconds": 18.933333333333334,
+      "synthesis_text": "A model is a smaller picture of an operation. Instead of every stored byte and every network packet, we name a few facts that matter to a particular question. Here a position and a short message stand in for an object key and its saved content. The genuine source will say exactly what this edition keeps.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "870e7f1eb2ff99e8faa25670a2b2cff896082639337c6ef4ab377ff172f78595",
+      "seed": 2265874206,
+      "seconds": 16.866666666666667,
+      "synthesis_text": "Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "26c9c4ddefd8841cc37252c4c419adb8bed31fdfc2e8b9870d15b312ccdbdca4",
+      "seed": 650757341,
+      "seconds": 16.533333333333335,
+      "synthesis_text": "Get reads an existing entry. In this table, get with zero in parentheses returns x. Get with one returns y. No entry changes. The dot joins the name of the table to the operation we apply to it. The surrounding real formula must ensure that the key being read exists.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1e953118513da84681fa252871a1eb9ff94d754cfb188812b9dd43686722c8cf",
+      "seed": 513093912,
+      "seconds": 17.666666666666668,
+      "synthesis_text": "Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "234862f89cca2fdf2944fb4e068ef9c13da46d31741e07163dffd1ff7cce632c",
+      "seed": 591946488,
+      "seconds": 16.6,
+      "synthesis_text": "Contains asks a yes-or-no question about a set. Zero is present, so the answer is true. Two is missing, so the answer is false. Those two possible answers are the Boolean type, written bool. The model can use this result to decide whether a position is already occupied.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ba8a30e307f756342fc8cd8fd6d764fcb780179c52613cf931a01a9a10da91f8",
+      "seed": 3129618659,
+      "seconds": 18.733333333333334,
+      "synthesis_text": "This is the r5 cleanroom edition. The complete pinned source follows, with examples before unfamiliar notation. Its own variables, permitted changes, and limits define the question being reviewed. Other editions keep separate walkthroughs because their assumptions and their definitions can differ.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "fe80d54b2562175b1951b0db198254b8e1d8e6aebfd31d8753e4f32ae19a3c25",
+      "seed": 4269856075,
+      "seconds": 18.2,
+      "synthesis_text": "Pure val gives a name to a fixed value. In this small example, ACTORS contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6804db3211404f8c37e42dc031ff16646c731fa19580edbac0136f02bc8bc25f",
+      "seed": 1745148722,
+      "seconds": 17.266666666666666,
+      "synthesis_text": "Map constructs the table shown here. The first arrow pairs writer A with position zero. The second pairs writer B with position one. These arrows describe associations, not network traffic or steps in time. Later get can read either writer\u2019s remembered position from this table.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a5a8a450736272620dbca865ef81e8beee1258699da3b154252ae0b4b7bccdd2",
+      "seed": 2779292752,
+      "seconds": 18.333333333333332,
+      "synthesis_text": "A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c3e594cdc42a0379ba3b5a2807ed14a3f85ccf472f8414a8760876dbcc0f6cf2",
+      "seed": 3286602957,
+      "seconds": 18.533333333333335,
+      "synthesis_text": "A record groups related named facts. This teaching row has revision two and a live flag. The field name rev identifies the integer two; live identifies true. A dot reads one field. Reading row dot rev gives two without changing the record. The genuine model declares the exact fields and their types.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2fb0209b291a8159df0f180f341c6f91352b566bd0acd46ffa60a19a820cafb6",
+      "seed": 800071835,
+      "seconds": 24.866666666666667,
+      "synthesis_text": "The declarations here introduce NODES, HEIGHT, CHILDREN, MAX_HEIGHT, FLOWS, MAX_VP. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "236588c12df3386edb451d0edd31b0560723e30ef3f1cf4dc7859ced906a03ee",
+      "seed": 593856705,
+      "seconds": 33.4,
+      "synthesis_text": "Continue the same source definition. The declarations here introduce NODES, HEIGHT, CHILDREN, MAX_HEIGHT, FLOWS, MAX_VP. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live. This is the continuation of the genuine source, not a simplified replacement.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "45bd3d765a0ce82f18719bc230c2e18a95c8df432a5a6ebc5d12be53ee65de37",
+      "seed": 1170029942,
+      "seconds": 18.2,
+      "synthesis_text": "Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "601d3fd22f629c181e1b398ebbcb25663d2ef8881cbf08c7ee7b62c2eda12d63",
+      "seed": 1612529618,
+      "seconds": 22.133333333333333,
+      "synthesis_text": "The declarations here introduce rows, edges, nextVp, sweeping, marking, roots. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f78dfeb56f9b9795c36d524c0678cf004c32629f4eb36a6b11a4e379b61f99ba",
+      "seed": 4153278133,
+      "seconds": 17.666666666666668,
+      "synthesis_text": "Def names a helper calculation. In this teaching example, occupied takes an integer position p and returns a Boolean. Asking occupied zero checks whether the current key set contains zero. It answers true for this table. The helper itself does not change the table or send a request.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "441d3fa4ae206e5c73c432ee76490b27f26d70c21d506fc611d2d76fb1c467b4",
+      "seed": 1142767524,
+      "seconds": 28.533333333333335,
+      "synthesis_text": "Continue the same source definition. The declarations here introduce rows, edges, nextVp, sweeping, marking, roots. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live. This is the continuation of the genuine source, not a simplified replacement.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "bf3fb620a8c3ad89347f53cfc98c7c3891eb809f46532597e650316ee89a2cbf",
+      "seed": 3208623648,
+      "seconds": 18.466666666666665,
+      "synthesis_text": "This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "23d7e38fc0d4884a3c183e595761740523606439b4dade2e48408d1794bf0ad2",
+      "seed": 601351055,
+      "seconds": 17.733333333333334,
+      "synthesis_text": "Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "13cc11e2569a0848a22a772185b0cbd8d7885e4367d9cb4a77389054949c25e3",
+      "seed": 332141026,
+      "seconds": 16.0,
+      "synthesis_text": "Start with positions zero, one, and two. Filter asks whether each position is smaller than two. Zero passes, one passes, and two fails. The result contains only zero and one. This changes the calculated collection; it does not delete anything from object storage.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4f0da97159d892512703cc9b2b04d9a76d61d5b2051fe453657846ddc96cef30",
+      "seed": 1326295409,
+      "seconds": 18.333333333333332,
+      "synthesis_text": "Map applies a calculation to each member. Here each saved position becomes its following position by adding one. Zero becomes one, and one becomes two. The result is the set one and two. Map does not keep the original members as table keys; map By is the separate operation that builds a lookup table.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "de603ee8a67b32ae3b9fe39ef379af49cf1aaa62dba13afb41ff85312baae92b",
+      "seed": 3730849512,
+      "seconds": 19.866666666666667,
+      "synthesis_text": "This helper finds every retainer that still holds the node. The helper retainers Of supplies part of the heap calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "32021e5d96bf930d7e33b6a264effee54f4f5f6e2b583f4b44654f5b1934f7a4",
+      "seed": 838999645,
+      "seconds": 18.8,
+      "synthesis_text": "Exists asks whether any member supplies a successful example. In the set a and b, the candidate a equals a, so the result is true. The candidate b does not need to pass. By contrast, searching for c in this set fails because neither candidate equals c. This is useful when any one live retainer is enough.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5a7ed0bfc464cde33c369331b66973815c914eb8f1f7d5d704bf1dc2da62cea1",
+      "seed": 1518260415,
+      "seconds": 18.933333333333334,
+      "synthesis_text": "The helper has Retainer supplies part of the heap calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e734c028f97952ed44e0cd89f0d08d04bb8abe868f61e66520cc977ee3ea4b58",
+      "seed": 3878993960,
+      "seconds": 18.8,
+      "synthesis_text": "The helper has Outgoing supplies part of the heap calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "216cbb3881ef68ad6996e8601a60de0c8a8908adffa4a482a712539783aac053",
+      "seed": 560773944,
+      "seconds": 18.933333333333334,
+      "synthesis_text": "This helper computes the current revision-specific object key. The helper key Of supplies part of the heap calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e0f9e017c13e5c3b604e03703ee86292ff02a6deb00617db56588f61a48f2e21",
+      "seed": 3774472215,
+      "seconds": 17.333333333333332,
+      "synthesis_text": "A required revision may exist in young storage or old storage. Or allows either case. If only young is present the combined presence question passes; if only old is present it also passes. Both absent makes it false. This formula does not itself copy bytes between generations.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9c88e478215640034251ec0ae0a3b6647f47ed7d792c439bf707ca4a2900569e",
+      "seed": 2626217080,
+      "seconds": 23.0,
+      "synthesis_text": "This helper tests whether the specified revision exists in storage. The helper present supplies part of the heap calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "421b935d11dead98a2246fd3abf773964ebe0c959095695225652683fd7c68c9",
+      "seed": 1109103453,
+      "seconds": 21.066666666666666,
+      "synthesis_text": "A model often uses a small finite range. Zero dot to three includes both endpoints: zero, one, two, and three. A different expression named range uses an exclusive upper endpoint, so range zero comma four describes the same four integers. Read the actual endpoint expression rather than assuming every range uses the same convention.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "94faeb7c79e3df760782bc0f2983f0b645a9e753733b82dcea1c8b8bdaaa3041",
+      "seed": 2499472252,
+      "seconds": 19.466666666666665,
+      "synthesis_text": "An occupied position and an eligible writer are separate checks. And requires both. True and true permits the combined condition, but true and false does not. Read each side before treating the whole expression as permission for the next step. An and inside a formula does not run its operands as network operations.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6df064d0a53770ed9e1c3ee8097c9948dc357cfc55653852ec78c60bfa18ec0f",
+      "seed": 1844470992,
+      "seconds": 15.933333333333334,
+      "synthesis_text": "Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a7267a1d44478f0f3c9fe098514153efbdb22cf21cb616600bbb349d42edf5b6",
+      "seed": 2804316701,
+      "seconds": 18.533333333333335,
+      "synthesis_text": "If chooses between two results. For an empty collection, the teaching next-position calculation returns zero. Otherwise it returns the latest position plus one. Only the selected branch supplies this result. When an action uses if, each branch can instead describe its own allowed next-state requirements.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7aa838f18bab5d8d130cfb1aa743b1b97d6ac6e1d6f41d8764d14a941f3beef7",
+      "seed": 2057844977,
+      "seconds": 18.866666666666667,
+      "synthesis_text": "To find the greatest saved position, start an answer at zero. Visit zero and keep zero. Visit one and replace the answer with one. Fold passes the running answer m and the next candidate p into the calculation. For this maximum calculation, visiting the set in another order produces the same greatest value.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7667b17c170b3494db3df2b41b72a51289d2702f8918b78f8c00909f68d25732",
+      "seed": 1986507132,
+      "seconds": 17.533333333333335,
+      "synthesis_text": "Suppose one root keeps node a alive and another keeps nodes a and b alive. Union combines those sets. Node a appears in both inputs but only once in the result. This is how a model can combine sources of retention or add an acknowledged writer without counting a duplicate as a new member.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0f1502c1ceb88b693b0b91ee1ad5a37e5fa08a4823bc844e383b20d989f2b5c9",
+      "seed": 253035201,
+      "seconds": 27.533333333333335,
+      "synthesis_text": "This helper checks whether the graph can be validated against available live rows and objects. The helper verifiable supplies part of the heap calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "8726a3d692b037e918c2b9e6da305ea9a0c24ffcffd28e09f5762c42f9d7df30",
+      "seed": 2267456470,
+      "seconds": 21.733333333333334,
+      "synthesis_text": "This helper unites roots held by live reservations and committed markers. The helper staged Or Committed Roots supplies part of the heap calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "32275a9af9dd895e077a53fdcc147c3bbc4dce5ccb92a9a74ff332c8cb55052d",
+      "seed": 841439898,
+      "seconds": 21.066666666666666,
+      "synthesis_text": "This helper selects child nodes represented by the current edge set. The helper edge Children supplies part of the heap calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "030b4fe7c2c0ebfcb66d74654ddf23bacd2142956c5b8a7a22719bab1100c57a",
+      "seed": 51072999,
+      "seconds": 26.266666666666666,
+      "synthesis_text": "This helper computes the transitive graph kept alive by current retainers. The helper retained Closure supplies part of the heap calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. The set operations combine reachable nodes or collected commits without introducing duplicate members. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "80f603f43689e9bfe13c9511aa2e90c1e46525e05fb80a5c85b277ce9a6ca207",
+      "seed": 2163606516,
+      "seconds": 19.6,
+      "synthesis_text": "A row can change its promoted flag while keeping its revision. The dots copy the old row\u2019s fields, then the named promoted field supplies the new value. In this example revision two stays two and promoted changes from false to true. This computes a new record; the enclosing next-state equation decides where it is stored.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5ebd1db17229b21633807b1796dfbbe345fc9d87fed3adbaf08907be8fc3d296",
+      "seed": 1589452209,
+      "seconds": 17.133333333333333,
+      "synthesis_text": "Writer A already has a next-position entry. Set changes that entry from zero to one and leaves writer B alone. Put can also add a previously missing key, for example adding a new saved position. Both expressions compute maps; neither expression by itself sends a storage request.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6addf9ae66999148b8c530128b24d329cfafd3ab8d03514d99097703bc684b8f",
+      "seed": 1792932270,
+      "seconds": 25.266666666666666,
+      "synthesis_text": "This helper updates cached verification state for the selected nodes. The helper set Etags supplies part of the heap calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "edf1f7187f1d8bde40805a8e9e576d8041249fdb0a3577a229f52bab320788b9",
+      "seed": 3992057624,
+      "seconds": 18.733333333333334,
+      "synthesis_text": "A node name alone may be reused, so an object identity needs its revision too. This teaching pair contains node a first and revision two second. Underscore one reads the first component; underscore two reads the second. The pair a comma three is a different identity even though the node name is the same.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "283d3fa0024e1851543545c86c84554e99499e2fbd4e21a5ed21946d72ebea60",
+      "seed": 675102624,
+      "seconds": 20.933333333333334,
+      "synthesis_text": "This helper recognizes a delete that would remove data still needed by a live allocation. The helper deletion Unsafe supplies part of the heap calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding Basin sync state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "41e2c473f53e6c698cf75de044ce77672c59b9c00d0b34e4d69ef854ffe4f3cb",
+      "seed": 1105380467,
+      "seconds": 18.733333333333334,
+      "synthesis_text": "Initialization can give every writer the same next position. Map By visits A and B, keeping each name as a key and computing zero as its value. The underscore says that this calculation does not need the particular writer name. The result is a table with two entries, not a single shared writer variable.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9e4b78abb0434da05f87f527a50699b9219e663bf0ac1c725a5afe8dcb0710e7",
+      "seed": 2655746219,
+      "seconds": 19.666666666666668,
+      "synthesis_text": "An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b648c93e74333b9b2b98cc8bd4b944635d3c510d5f6851c3464e4463c761298f",
+      "seed": 3058223422,
+      "seconds": 20.733333333333334,
+      "synthesis_text": "Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "87763dd9559b77118d218951279729728c735dfe44e356f36d36b57402430575",
+      "seed": 2272673241,
+      "seconds": 18.533333333333335,
+      "synthesis_text": "This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9a809c0f2abd118ffdeb29e761f4c9aa0e4094d9014a9039343cb16ba65aefe6",
+      "seed": 2592119823,
+      "seconds": 17.333333333333332,
+      "synthesis_text": "The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an HTTP PUT request.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b576b88cc38b0ac2fc510d0642b7493cb39e4c3e1f2825be7855d3bc15c20d2d",
+      "seed": 3044456588,
+      "seconds": 17.4,
+      "synthesis_text": "A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f0b1dcf23720d80229ef4d31b58948a7f6f5f51be31b1941ee140743807d7ef3",
+      "seed": 4038188274,
+      "seconds": 20.666666666666668,
+      "synthesis_text": "Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "aae02bae1bdee938adbbf1210a7a4c2569723f5ee166dc6eb6bce663571278fc",
+      "seed": 2866817966,
+      "seconds": 22.266666666666666,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update deleteAcks, nextRev, ghost. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eaeea12354fcb49514a10886abb64afbbd3acf0edec8064b17324b5986a7c606",
+      "seed": 3941507363,
+      "seconds": 18.866666666666667,
+      "synthesis_text": "For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a1a1b5e2557a6e5bd0785b1b77c5b017dbd638adecac208a4f61d629f96f5ec4",
+      "seed": 2711729634,
+      "seconds": 18.266666666666666,
+      "synthesis_text": "An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "594c1225e0ad162c89d52176831ddc4f1415f520244509614efe19a2c45a6f95",
+      "seed": 1498157605,
+      "seconds": 21.6,
+      "synthesis_text": "Allocates a node revision and its staging retainer before granting upload work. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "747776200a17cf68c8801c7878f392b2019568dd3f78f8fe35cba857d6fe8dbc",
+      "seed": 1953986080,
+      "seconds": 23.0,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update edges, nextRev, issued, nextVp, sweeping. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e1eb8b6065f0533e4095a77ff652cc9e5b0dc99edea2a771e9d3e67d05e05fdc",
+      "seed": 3790310240,
+      "seconds": 22.8,
+      "synthesis_text": "Models arrival of young-generation bytes, including the revision attached to the upload. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c75e641ffc605e867873ab85c4d0ff52289725ca794f31576a6586986dd1c97b",
+      "seed": 3344851999,
+      "seconds": 23.333333333333332,
+      "synthesis_text": "Turns a requested operation into a modeled commit; read which writes and replies this version combines. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "85b4c72f40fdf3211705e05b1089a1f0c88395a0faaa3d5e5f732db7c9e4ebcc",
+      "seed": 2243217199,
+      "seconds": 22.466666666666665,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update deletes, deleteAcks, nextRev, ghost. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "fb23e9fac93358000a8175c0e9595873d06d4d83591769073240ff0f0b59371a",
+      "seed": 4213434874,
+      "seconds": 16.6,
+      "synthesis_text": "A cleanup step may stop retaining one node while another must remain live. Removing a from the set a and b leaves b. This is a collection calculation, not confirmation that the bytes were deleted. The genuine action must separately describe any change to stored objects.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5b012b322c3436e33abcbcd95fa0d918c886b689c774ff380bbdfabfe58288fc",
+      "seed": 1526803250,
+      "seconds": 22.333333333333332,
+      "synthesis_text": "Removes obsolete staging retainers and propagates newly unretained nodes toward reclamation. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "44ca8374330d5cad82992e8d583726763a6a26c10a354b69485c105a41e1cf20",
+      "seed": 1154122612,
+      "seconds": 29.866666666666667,
+      "synthesis_text": "Continue the same source definition. Removes obsolete staging retainers and propagates newly unretained nodes toward reclamation. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9f5b9a0101a5f2ea372295a1471b3d4c9693dfb550a1fe653f5da22768736ae6",
+      "seed": 2673580545,
+      "seconds": 22.066666666666666,
+      "synthesis_text": "Releases one obsolete graph edge and recomputes which nodes become unretained. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9ac485f1a1844def63856f58a86a943e7ab84aeab756198c16ebfbd5b73d902b",
+      "seed": 2596570609,
+      "seconds": 22.2,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update deletes, deleteAcks, nextRev. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f2b92cf787690402478500d34eebc6ebfb54fc7b82e58a8221ba8c5d06b939c1",
+      "seed": 4072221943,
+      "seconds": 21.0,
+      "synthesis_text": "Records the exact node revision targeted by an asynchronous delete. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e492f0b3d2311133cf5c93fcd836dce7ff7d63004b38ba0f27d19cd12f3a7349",
+      "seed": 3834835123,
+      "seconds": 21.4,
+      "synthesis_text": "Delivers the storage delete independently of later process bookkeeping. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c43ae50b41a8a34304af0a4eae5a01de35cd926f8fdf949126ce065dd1b86565",
+      "seed": 3292194059,
+      "seconds": 21.466666666666665,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update issued, nextRev. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2b5966fd0bc5c92dfbe9ecebd357677283e0a6e0d40dea9a3379314c8108a8e0",
+      "seed": 727279357,
+      "seconds": 22.0,
+      "synthesis_text": "Checks the completion identity so stale work cannot reclaim a newly reused row. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4c8acace62727324fdee3ede3c0e2d09b44841bb440f7d296e7095f722f77e04",
+      "seed": 1284164302,
+      "seconds": 29.733333333333334,
+      "synthesis_text": "Continue the same source definition. Checks the completion identity so stale work cannot reclaim a newly reused row. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b55b36d2dbf918f7a372963c64c1e4e333a817d6c12499c354c8cfe0cb6d12d5",
+      "seed": 3042653906,
+      "seconds": 20.4,
+      "synthesis_text": "Marks a retained graph in child-before-parent order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "600c4a1705f230356118d57352ad3b67782a4ae0fee8e27f54e7d630875c3dc4",
+      "seed": 1611418135,
+      "seconds": 20.266666666666666,
+      "synthesis_text": "Performs the old-generation copy phase of promotion. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ea4a79c14c5c3f64c3bac0b99f32d87cb70c50193d79ce2a039e7fbd2d470853",
+      "seed": 3930749377,
+      "seconds": 20.6,
+      "synthesis_text": "Finishes a promotion and records the completed state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "3ea6c4a532de1bd17f5802d6e76a9b3eeb943ff52352ca47dc44bca24d264911",
+      "seed": 1051116709,
+      "seconds": 27.8,
+      "synthesis_text": "Continue the same source definition. Finishes a promotion and records the completed state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c9afcdc484cabab2473458ad02fa09ce4ffc5237c8afcc94680678c5e0dfca14",
+      "seed": 3383741892,
+      "seconds": 21.733333333333334,
+      "synthesis_text": "Publishes a PromotionSign only after the committed graph is fully promoted. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eadd34d487d1e81d08ee0f48ffc44455077c1315fea1542edd2820e34ee3e91e",
+      "seed": 3940365524,
+      "seconds": 20.266666666666666,
+      "synthesis_text": "Removes completed marking work after the sign exists. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5b34728e62843aa9e3212af6719864e50fc6d0692f9dc098b9fd9a53b7b9a555",
+      "seed": 1530163854,
+      "seconds": 21.6,
+      "synthesis_text": "The declarations here introduce TASKS, KEYS. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0230100b974f29e9d4cdc9f87aa8a52125f43ea0e1370f178dabd39c91810836",
+      "seed": 36704267,
+      "seconds": 17.6,
+      "synthesis_text": "Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "594c1225e0ad162c89d52176831ddc4f1415f520244509614efe19a2c45a6f95",
+      "seed": 1498157605,
+      "seconds": 21.6,
+      "synthesis_text": "Allocates a node revision and its staging retainer before granting upload work. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e1eb8b6065f0533e4095a77ff652cc9e5b0dc99edea2a771e9d3e67d05e05fdc",
+      "seed": 3790310240,
+      "seconds": 22.8,
+      "synthesis_text": "Models arrival of young-generation bytes, including the revision attached to the upload. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7523134ad53cddd5a9b6b8f05433b26f1d613f87489222e6175466bd0b70e551",
+      "seed": 1965232970,
+      "seconds": 19.466666666666665,
+      "synthesis_text": "A request might select no roots, one root, or both roots. Powerset describes all those subsets. For the two-node set a and b, it contains the empty set, a alone, b alone, and a with b. Choosing among those cases lets the model explore different selections without assuming that every request uses every node.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c75e641ffc605e867873ab85c4d0ff52289725ca794f31576a6586986dd1c97b",
+      "seed": 3344851999,
+      "seconds": 23.333333333333332,
+      "synthesis_text": "Turns a requested operation into a modeled commit; read which writes and replies this version combines. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5b012b322c3436e33abcbcd95fa0d918c886b689c774ff380bbdfabfe58288fc",
+      "seed": 1526803250,
+      "seconds": 22.333333333333332,
+      "synthesis_text": "Removes obsolete staging retainers and propagates newly unretained nodes toward reclamation. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9f5b9a0101a5f2ea372295a1471b3d4c9693dfb550a1fe653f5da22768736ae6",
+      "seed": 2673580545,
+      "seconds": 22.066666666666666,
+      "synthesis_text": "Releases one obsolete graph edge and recomputes which nodes become unretained. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f2b92cf787690402478500d34eebc6ebfb54fc7b82e58a8221ba8c5d06b939c1",
+      "seed": 4072221943,
+      "seconds": 21.0,
+      "synthesis_text": "Records the exact node revision targeted by an asynchronous delete. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e492f0b3d2311133cf5c93fcd836dce7ff7d63004b38ba0f27d19cd12f3a7349",
+      "seed": 3834835123,
+      "seconds": 21.4,
+      "synthesis_text": "Delivers the storage delete independently of later process bookkeeping. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2b5966fd0bc5c92dfbe9ecebd357677283e0a6e0d40dea9a3379314c8108a8e0",
+      "seed": 727279357,
+      "seconds": 22.0,
+      "synthesis_text": "Checks the completion identity so stale work cannot reclaim a newly reused row. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b55b36d2dbf918f7a372963c64c1e4e333a817d6c12499c354c8cfe0cb6d12d5",
+      "seed": 3042653906,
+      "seconds": 20.4,
+      "synthesis_text": "Marks a retained graph in child-before-parent order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "600c4a1705f230356118d57352ad3b67782a4ae0fee8e27f54e7d630875c3dc4",
+      "seed": 1611418135,
+      "seconds": 20.266666666666666,
+      "synthesis_text": "Performs the old-generation copy phase of promotion. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ea4a79c14c5c3f64c3bac0b99f32d87cb70c50193d79ce2a039e7fbd2d470853",
+      "seed": 3930749377,
+      "seconds": 20.6,
+      "synthesis_text": "Finishes a promotion and records the completed state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c9afcdc484cabab2473458ad02fa09ce4ffc5237c8afcc94680678c5e0dfca14",
+      "seed": 3383741892,
+      "seconds": 21.733333333333334,
+      "synthesis_text": "Publishes a PromotionSign only after the committed graph is fully promoted. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eadd34d487d1e81d08ee0f48ffc44455077c1315fea1542edd2820e34ee3e91e",
+      "seed": 3940365524,
+      "seconds": 20.266666666666666,
+      "synthesis_text": "Removes completed marking work after the sign exists. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ebe99004f8d8cc0c81459656e44321fb192526c438ee9731da9b0e7868b27db2",
+      "seed": 3957952516,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e2da5340dfc128c4a6f335b48b1462d3767d52d4b4f62177d68afaff442203a5",
+      "seed": 3805958976,
+      "seconds": 22.733333333333334,
+      "synthesis_text": "Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4bae6f4b25a77cf929ee9cdd385561924f30ae840d0e16730f970e87e33bdca0",
+      "seed": 1269722955,
+      "seconds": 18.6,
+      "synthesis_text": "An invariant is a promise about the states the model can reach. For a retained node, the required object should still exist. Keeping a reference while removing the only copy would break that promise. A checker searches for a sequence of allowed changes that reaches such a bad state, under its stated limits.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9b5dbcbcb08dbe90917a7056d1e0b00b5999bceeec654652bbe267e4f3509d11",
+      "seed": 2606611644,
+      "seconds": 21.666666666666668,
+      "synthesis_text": "The safety property here is no Delete While Retained. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2d31d1d4050120005b73c57c64526d17455e459a7461ad0735bc2b25869c96c1",
+      "seed": 758239700,
+      "seconds": 17.333333333333332,
+      "synthesis_text": "Read this as: if a node is retained, its required data must be present. A retained node with missing data fails. A retained node with present data passes. When retained is false, this implication alone imposes no presence requirement. Other properties can still restrict that state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "8d8f6600b74487e4cf1c15d90f6c0835c0393e73a38ec0b4ac16554e5dc5f5cf",
+      "seed": 2374985216,
+      "seconds": 21.733333333333334,
+      "synthesis_text": "The safety property here is retained Objects Present. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "02b65766bb7a3743600d6c4c5b0701c791111ab39f810ee2f79cfcb872212e9a",
+      "seed": 45504358,
+      "seconds": 21.533333333333335,
+      "synthesis_text": "The safety property here is freed Iff Unretained. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6642fc54d300513527ffadad3a8d1a7211f0d817950a1aa6fe01823fd98975d0",
+      "seed": 1715666004,
+      "seconds": 21.533333333333335,
+      "synthesis_text": "The safety property here is retained Closure Live. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "592f8a698f4cd4fe53e8ec44f8f95e89cb1a8fd887ffd52f6a4cb69ab7c4a6a8",
+      "seed": 1496287849,
+      "seconds": 21.866666666666667,
+      "synthesis_text": "The safety property here is live Parents Retain Children. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2fb48e4c23b5a1156b2c42d6b970c6f431674878f1f9fd6e9b8399714488e64d",
+      "seed": 800362060,
+      "seconds": 12.0,
+      "synthesis_text": "The safety property here is edges Well Formed. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ad035fcc265331bd348f91deb10cd0d1a0e43f22814b40b3e78dc7c2b681d25c",
+      "seed": 2902679500,
+      "seconds": 19.133333333333333,
+      "synthesis_text": "The safety property here is marked Children Marked. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "192a1c9d5e76120292bcb5b0dc6137e858256d578d7f8bd05e18cf5ac562596d",
+      "seed": 422190237,
+      "seconds": 19.733333333333334,
+      "synthesis_text": "The safety property here is promoted Children Promoted. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ac15cfff897d94421d6e8a2a8ce208abfb0dada8760aec6543e52a36cf65bdf6",
+      "seed": 2887110655,
+      "seconds": 19.0,
+      "synthesis_text": "The safety property here is promoted In Old. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5f2fc75ae3542ae91f31e3af6c5915be3b7a8a1190272daf7ebee47ab4359536",
+      "seed": 1596966746,
+      "seconds": 19.2,
+      "synthesis_text": "The safety property here is sign Implies Promoted. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "fa2a2d30220661139117116dfab4b23e29f2b10fed660447c2d8c15117eb6d73",
+      "seed": 4197068080,
+      "seconds": 20.0,
+      "synthesis_text": "The safety property here is marking Removed Only After Sign. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1d3e4df29a336b96c3fc4bf35b86aec6332fdf42bd679bc68ca445d9467c6572",
+      "seed": 490622450,
+      "seconds": 21.4,
+      "synthesis_text": "The safety property here is stale Never Removes Live. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c31bd62537cda9a58db665ad609a67efdd633ef5e0f132ebda5ce17c102d2106",
+      "seed": 3273381413,
+      "seconds": 21.533333333333335,
+      "synthesis_text": "The safety property here is committed Roots Live. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cc57f1c0260c225a684914c228eea9fdaf2d020b8326cf89da07f7fbf5a293ff",
+      "seed": 3428315584,
+      "seconds": 22.466666666666665,
+      "synthesis_text": "The safety property here is erased Only After Own Delete. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1a02f5b8c5d031a69fdddcd49df53f2f64f409ed9c6d02826cc2584fb096a8eb",
+      "seed": 436401592,
+      "seconds": 15.466666666666667,
+      "synthesis_text": "This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "de1ede51e722a851a8cf80c6703e3dc25d27b282cd7cf8c927bf740ef7002f0e",
+      "seed": 3726564945,
+      "seconds": 17.8,
+      "synthesis_text": "The set zero and one has two members, so size returns two. Its greatest member is only one. The empty set has size zero. Keep that distinction visible when reading recovery formulas: a count can determine the next position only when the model also establishes the required gaplessness.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "998c722765c6fec31e31921e3d8964a17af3153b11694ad33a5ebb46535623dd",
+      "seed": 2576118311,
+      "seconds": 18.4,
+      "synthesis_text": "To show that promotion is possible, a model can claim that promotion has never happened. Once a path performs a promotion, that claim becomes false. Its expected failure is a witness that the scenario is reachable. This is different from a safety promise whose failure would identify a bad modeled state.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ff42ae98b6b85e6ce8598bde06654453f8f53f6e779b29b52fcd68572f67b202",
+      "seed": 4282560152,
+      "seconds": 19.733333333333334,
+      "synthesis_text": "This witness forbids the interesting state named witness Erased. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c3a0ebeb96d134954e6a67ed77746327eb678743a8f0652a879942f70342648e",
+      "seed": 3282103275,
+      "seconds": 20.066666666666666,
+      "synthesis_text": "This witness forbids the interesting state named witness Id Reused. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b06b2483e8b59b818cf74a7570c47b892c488dd951a61119ff75a40ff0b06d72",
+      "seed": 2959811715,
+      "seconds": 20.666666666666668,
+      "synthesis_text": "This witness forbids the interesting state named witness Stale Delete After Reuse. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "89c97c57c5d48324b94bd748d1105a8ea0ce465011b8aaf0fadb0bc62f2ea4f7",
+      "seed": 2311683159,
+      "seconds": 20.2,
+      "synthesis_text": "This witness forbids the interesting state named witness Recursive Free. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7f8e304c045aeb44e1fe5bec4ee0d76fce5f44867f8171f356c83d387131ebf8",
+      "seed": 2140024908,
+      "seconds": 20.2,
+      "synthesis_text": "This witness forbids the interesting state named witness Deep Promoted. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5e7e9165b111abc608398b7540da0bdd7a95b4953185a9d8faffdda00ad1cba5",
+      "seed": 1585353061,
+      "seconds": 20.133333333333333,
+      "synthesis_text": "This witness forbids the interesting state named witness Deep Sign. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "517bee97403f84c2934c7ce6c388a2a1ee4851a5bb48bb090186df242198ffe8",
+      "seed": 1367076503,
+      "seconds": 21.066666666666666,
+      "synthesis_text": "This witness forbids the interesting state named witness Empty Graph Sign. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6399426d16e1eda5a81d06c1b31616f6343806f735759ed696fb675ee4ec9c3d",
+      "seed": 1670988397,
+      "seconds": 20.4,
+      "synthesis_text": "This witness forbids the interesting state named witness Marking Done. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "fe664682724252e2f097cb2b8e3fcae947fa3434dd8ec91263accbd89f36b1f8",
+      "seed": 4268115586,
+      "seconds": 20.0,
+      "synthesis_text": "This witness forbids the interesting state named witness Orphan Recreated. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "73142f64d9f53c0a842760f1ad29aee3300002d7449294c7506c3946211beea4",
+      "seed": 1930702692,
+      "seconds": 28.933333333333334,
+      "synthesis_text": "The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire PUT outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    }
+  ],
+  "pronunciation_hints": []
+}

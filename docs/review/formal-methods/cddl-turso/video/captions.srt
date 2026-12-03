@@ -1,373 +1,373 @@
 1
-00:00:00,800 --> 00:00:04,857
+00:00:01,435 --> 00:00:04,782
 This lesson connects basinsync messages to their allowed shapes.
 
 2
-00:00:05,037 --> 00:00:11,820
+00:00:04,782 --> 00:00:11,221
 We will begin with one field and one concrete value, then introduce notation only where the
 actual rules
 
 3
-00:00:12,000 --> 00:00:12,795
+00:00:11,221 --> 00:00:11,842
 need it.
 
 4
-00:00:12,975 --> 00:00:16,150
+00:00:11,842 --> 00:00:14,603
 Each genuine rule keeps its source label.
 
 5
-00:00:16,330 --> 00:00:22,918
+00:00:14,603 --> 00:00:20,533
 A shape check describes decoded values; it does not replace the real request or stored byte
 format.
 
 6
-00:00:24,600 --> 00:00:27,287
+00:00:22,691 --> 00:00:24,890
 A saved message needs an agreed shape.
 
 7
-00:00:27,467 --> 00:00:31,349
+00:00:24,890 --> 00:00:27,952
 A schema states which fields and value types are allowed.
 
 8
-00:00:31,529 --> 00:00:35,353
+00:00:27,952 --> 00:00:31,904
 CDDL is the notation used for that agreement here.
 
 9
-00:00:35,533 --> 00:00:40,821
+00:00:31,904 --> 00:00:37,080
 In this small teaching shape, t string means text, so label may contain DATA.
 
 10
-00:00:41,001 --> 00:00:46,689
+00:00:37,080 --> 00:00:42,200
 The rule describes a value after decoding; it is not another message for the client to
 upload.
 
 11
-00:00:48,300 --> 00:00:52,078
+00:00:44,292 --> 00:00:47,691
 Encoding turns values into bytes according to a format.
 
 12
-00:00:52,258 --> 00:00:55,607
+00:00:47,691 --> 00:00:50,520
 Decoding reads those bytes back into values.
 
 13
-00:00:55,787 --> 00:00:58,705
+00:00:50,520 --> 00:00:53,466
 The schema checks the resulting fields and types.
 
 14
-00:00:58,885 --> 00:01:03,220
+00:00:53,466 --> 00:00:57,653
 It does not replace the actual stored format with its own notation.
 
 15
-00:01:03,400 --> 00:01:10,184
+00:00:57,653 --> 00:01:03,600
 A readable teaching map on screen is therefore not an instruction to upload that map as new
 wire text.
 
 16
-00:01:11,800 --> 00:01:13,813
+00:01:05,857 --> 00:01:07,463
 Read the field from left to right.
 
 17
-00:01:13,993 --> 00:01:15,380
+00:01:07,463 --> 00:01:08,949
 Label is its name.
 
 18
-00:01:15,560 --> 00:01:18,605
+00:01:08,949 --> 00:01:11,636
 The colon says what kind of value may appear there.
 
 19
-00:01:18,785 --> 00:01:23,322
+00:01:11,636 --> 00:01:15,730
 T string means text, so the example value DATA is allowed.
 
 20
-00:01:23,502 --> 00:01:26,303
+00:01:15,730 --> 00:01:18,464
 Braces enclose the map of named fields.
 
 21
-00:01:26,483 --> 00:01:30,353
+00:01:18,464 --> 00:01:21,700
 The schema name note lets another rule refer to this shape.
 
 22
-00:01:32,000 --> 00:01:36,032
+00:01:23,783 --> 00:01:27,011
 The star permits any number of matching entries, including none.
 
 23
-00:01:36,212 --> 00:01:42,235
+00:01:27,011 --> 00:01:32,155
 T string before the arrow describes each key; t string after it describes each value.
 
 24
-00:01:42,415 --> 00:01:45,119
+00:01:32,155 --> 00:01:34,760
 The label owner with value Ada passes.
 
 25
-00:01:45,299 --> 00:01:47,344
+00:01:34,760 --> 00:01:36,437
 A numeric value does not.
 
 26
-00:01:47,524 --> 00:01:52,742
+00:01:36,437 --> 00:01:40,481
 This is a map of text labels, not permission for arbitrary nested objects.
 
 27
-00:01:54,400 --> 00:01:58,015
+00:01:42,727 --> 00:01:46,066
 Ingestturso maps database names to Turso deltas.
 
 28
-00:01:58,195 --> 00:02:01,948
+00:01:46,066 --> 00:01:49,486
 A missing database entry means no delta for that database.
 
 29
-00:02:02,128 --> 00:02:06,940
+00:01:49,486 --> 00:01:54,010
 It is different from an explicit null logical base inside an included delta.
 
 30
-00:02:07,120 --> 00:02:12,034
+00:01:54,010 --> 00:01:58,500
 The command wrapper preserves the fixed host and path used by event dispatch.
 
 31
-00:02:13,700 --> 00:02:15,713
+00:02:00,549 --> 00:02:02,165
 A byte string holds bytes.
 
 32
-00:02:15,893 --> 00:02:19,357
+00:02:02,165 --> 00:02:05,499
 The four values shown spell DATA in this example.
 
 33
-00:02:19,537 --> 00:02:26,255
+00:02:05,499 --> 00:02:11,377
 Text containing those hexadecimal pairs is different: it contains printable characters
 describing the bytes.
 
 34
-00:02:26,435 --> 00:02:30,560
+00:02:11,377 --> 00:02:15,356
 The schema uses b string when it requires the bytes themselves.
 
 35
-00:02:30,740 --> 00:02:35,203
+00:02:15,356 --> 00:02:19,269
 A JSON transport may need a typed spelling to preserve this distinction.
 
 36
-00:02:36,900 --> 00:02:41,491
+00:02:21,664 --> 00:02:25,512
 This small closed map requires the label field and allows no others.
 
 37
-00:02:41,671 --> 00:02:43,507
+00:02:25,512 --> 00:02:27,296
 The first value passes.
 
 38
-00:02:43,687 --> 00:02:46,899
+00:02:27,296 --> 00:02:30,286
 The empty map fails because label is missing.
 
 39
-00:02:47,079 --> 00:02:50,136
+00:02:30,286 --> 00:02:33,715
 Adding an unnamed extra field also fails.
 
 40
-00:02:50,316 --> 00:02:56,682
+00:02:33,715 --> 00:02:39,267
 This prevents a decoder from silently accepting a message shape that the agreed contract
 does not describe.
 
 41
-00:02:58,300 --> 00:03:02,490
+00:02:41,397 --> 00:02:45,204
 Null is a value that explicitly says no value is available.
 
 42
-00:03:02,670 --> 00:03:05,507
+00:02:45,204 --> 00:02:47,551
 Here parent is still a required field.
 
 43
-00:03:05,687 --> 00:03:08,907
+00:02:47,551 --> 00:02:50,903
 A map with parent null contains that field and passes.
 
 44
-00:03:09,087 --> 00:03:11,573
+00:02:50,903 --> 00:02:53,247
 An empty map omits it and fails.
 
 45
-00:03:11,753 --> 00:03:16,449
+00:02:53,247 --> 00:02:57,367
 This differs from a question mark, which permits the key itself to be absent.
 
 46
-00:03:18,100 --> 00:03:19,845
+00:02:59,523 --> 00:03:01,074
 The slash makes a choice.
 
 47
-00:03:20,025 --> 00:03:22,027
+00:03:01,074 --> 00:03:02,860
 Parent can be text or null.
 
 48
-00:03:22,207 --> 00:03:27,695
+00:03:02,860 --> 00:03:08,123
 The examples with a digest label and with null both pass; the integer seven does not.
 
 49
-00:03:27,875 --> 00:03:29,841
+00:03:08,123 --> 00:03:09,952
 The field is still required.
 
 50
-00:03:30,021 --> 00:03:35,052
+00:03:09,952 --> 00:03:14,533
 A type choice does not make it optional and does not permit arbitrary other values.
 
 51
-00:03:36,700 --> 00:03:38,957
+00:03:16,614 --> 00:03:18,782
 An array can have fixed positions.
 
 52
-00:03:39,137 --> 00:03:43,427
+00:03:18,782 --> 00:03:22,744
 This teaching command has a text route first and a byte body second.
 
 53
-00:03:43,607 --> 00:03:47,395
+00:03:22,744 --> 00:03:26,157
 Swapping the items changes their roles and fails the rule.
 
 54
-00:03:47,575 --> 00:03:49,878
+00:03:26,157 --> 00:03:28,426
 Omitting the body also fails.
 
 55
-00:03:50,058 --> 00:03:56,739
+00:03:28,426 --> 00:03:34,111
 Read the actual command tuple in order; the notation does not label its values with map
 field names.
 
 56
-00:03:58,400 --> 00:04:02,353
+00:03:36,238 --> 00:03:39,532
 A list of edge names may be empty or contain several names.
 
 57
-00:04:02,533 --> 00:04:06,775
+00:03:39,532 --> 00:03:43,739
 Star allows zero or more entries, each of the declared type.
 
 58
-00:04:06,955 --> 00:04:10,609
+00:03:43,739 --> 00:03:47,247
 The empty array passes, and the two-name array passes.
 
 59
-00:04:10,789 --> 00:04:14,204
+00:03:47,247 --> 00:03:50,139
 A numeric item fails this text-only example.
 
 60
-00:04:14,384 --> 00:04:18,994
+00:03:50,139 --> 00:03:54,000
 The shape rule does not verify whether those node names actually exist.
 
 61
-00:04:20,600 --> 00:04:23,584
+00:03:56,037 --> 00:03:58,155
 Dot size constrains the length of a value.
 
 62
-00:04:23,764 --> 00:04:26,562
+00:03:58,155 --> 00:04:00,681
 This teaching header must contain four bytes.
 
 63
-00:04:26,742 --> 00:04:29,405
+00:04:00,681 --> 00:04:03,109
 DATA supplies four bytes and passes.
 
 64
-00:04:29,585 --> 00:04:30,968
+00:04:03,109 --> 00:04:04,443
 Three bytes fail.
 
 65
-00:04:31,148 --> 00:04:36,413
+00:04:04,443 --> 00:04:09,820
 The real schema may specify a different length, such as fifty-six for a Turso header.
 
 66
-00:04:36,593 --> 00:04:41,161
+00:04:09,820 --> 00:04:14,158
 A length check does not inspect a checksum or prove the contents are meaningful.
 
 67
-00:04:42,800 --> 00:04:46,904
+00:04:16,694 --> 00:04:20,409
 A Turso delta has logical and physical views of the same change.
 
 68
-00:04:47,084 --> 00:04:54,530
+00:04:20,409 --> 00:04:27,108
 Logical base may be bytes or null, the header must be fifty-six bytes, and frames contains
 exactly one byte
 
 69
-00:04:54,710 --> 00:04:55,481
+00:04:27,108 --> 00:04:27,681
 string.
 
 70
-00:04:55,661 --> 00:05:03,501
+00:04:27,681 --> 00:04:34,373
 The physical record fixes the WAL format, base and Milestone, nullable parent and base
 digest, and a list of
 
 71
-00:05:03,681 --> 00:05:04,638
+00:04:34,373 --> 00:04:35,045
 segments.
 
 72
-00:05:04,818 --> 00:05:11,148
+00:04:35,045 --> 00:04:40,694
 These lists have different cardinality rules; do not infer that every starred list contains
 an element.
 
 73
-00:05:12,800 --> 00:05:18,876
+00:04:42,897 --> 00:04:48,681
 Square brackets around a single byte-string type mean an array containing exactly one byte
 string.
 
 74
-00:05:19,056 --> 00:05:21,279
+00:04:48,681 --> 00:04:50,617
 It is not an arbitrary list.
 
 75
-00:05:21,459 --> 00:05:25,829
+00:04:50,617 --> 00:04:54,401
 No frame fails; one frame passes; two frames fail.
 
 76
-00:05:26,009 --> 00:05:32,713
+00:04:54,401 --> 00:05:00,078
 This exact count matters for Turso’s logical frame schema and for the checker workaround
 that must enforce
 
 77
-00:05:32,893 --> 00:05:34,058
+00:05:00,078 --> 00:05:00,851
 the same count.
 
 78
-00:05:35,700 --> 00:05:39,804
+00:05:03,094 --> 00:05:06,808
 A Turso delta has logical and physical views of the same change.
 
 79
-00:05:39,984 --> 00:05:47,430
+00:05:06,808 --> 00:05:13,508
 Logical base may be bytes or null, the header must be fifty-six bytes, and frames contains
 exactly one byte
 
 80
-00:05:47,610 --> 00:05:48,381
+00:05:13,508 --> 00:05:14,081
 string.
 
 81
-00:05:48,561 --> 00:05:56,401
+00:05:14,081 --> 00:05:20,773
 The physical record fixes the WAL format, base and Milestone, nullable parent and base
 digest, and a list of
 
 82
-00:05:56,581 --> 00:05:57,538
+00:05:20,773 --> 00:05:21,445
 segments.
 
 83
-00:05:57,718 --> 00:06:04,048
+00:05:21,445 --> 00:05:27,094
 These lists have different cardinality rules; do not infer that every starred list contains
 an element.
 
 84
-00:06:05,700 --> 00:06:11,812
+00:05:29,257 --> 00:05:35,025
 The coverage index links each schema occurrence and variant to its slides, including the
 authored teaching
 
 85
-00:06:11,992 --> 00:06:13,109
+00:05:35,025 --> 00:05:35,887
 projections.
 
 86
-00:06:13,289 --> 00:06:20,295
+00:05:35,887 --> 00:05:42,301
 Use the complete upstream rules for stored messages and keep validator rewrites local to
 their adapters.
 
 87
-00:06:20,475 --> 00:06:28,886
+00:05:42,301 --> 00:05:49,489
 Then review the semantic checks: digest identity, canonical keys, ordered ends, event
 boundaries, database
 
 88
-00:06:29,066 --> 00:06:31,921
+00:05:49,489 --> 00:05:51,926
 consistency, and durable publication.
 
 89
-00:06:32,101 --> 00:06:35,623
+00:05:51,926 --> 00:05:54,960
 A schema alone does not establish those relationships.

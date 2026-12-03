@@ -109,3 +109,11 @@ Review the first couple of minutes especially carefully. A complete source map,
 valid schema, passing layout check, or fluent narration does not establish clear
 teaching. Inspect the real encoded output and verify that captions and examples
 remain readable while that concept is spoken.
+
+The approved basinsync voice is local Zonos3 Mini with the bundled Savannah
+speaker embedding. Keep complete slide passages together during synthesis and
+create caption timings afterward by word alignment. The earlier caption-sized
+macOS synthesis sounded rough even when its timings passed. When comparing a new
+voice, use identical script/slides, approximately matched loudness, and a player
+that switches at the same slide. After approval, replace the primary media and
+retime captions, chapter metadata, players, and library durations throughout.

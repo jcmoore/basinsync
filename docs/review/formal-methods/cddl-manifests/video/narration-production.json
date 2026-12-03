@@ -1,0 +1,294 @@
+{
+  "voice": "Zonos3 Mini \u00b7 Savannah",
+  "settings": {
+    "model": "Zyphra/ZONOS3-Mini",
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+    "voice": "Savannah_en-American_F_1",
+    "decoder": "full_mr",
+    "condition_values": {
+      "speaking_rate": 16.0
+    }
+  },
+  "alignment": {
+    "repository": "Zyphra/fusealign",
+    "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+    "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+  },
+  "model_files": {
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "files": [
+      {
+        "path": "gguf/backbone-ptq.gguf",
+        "bytes": 663150624,
+        "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec"
+      },
+      {
+        "path": "gguf/zac.gguf",
+        "bytes": 2199903264,
+        "sha256": "9dc8e29cb681dae320bd77329c0f7a39806ad5de6c231ad111adab1a1f6774d8"
+      },
+      {
+        "path": "gguf/steer.gguf",
+        "bytes": 204960,
+        "sha256": "6e8e3f86e89a09801ce083b9286f43263ec696acfaff72e25aca537aa9efa90c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "bytes": 896,
+        "sha256": "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.codes.npy",
+        "bytes": 6968,
+        "sha256": "f6e450fea8fa521c6be32b64fc61f48d6f9fd8301fe5759abd2315ce6ac946fb"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.mp3",
+        "bytes": 183527,
+        "sha256": "f8d5eaf8f6c18a0a3b452652da62d821f819d4e95f6347aa29986a503e219d14"
+      },
+      {
+        "path": "gguf/voices/README.md",
+        "bytes": 2446,
+        "sha256": "f2b98215ff373d71d6bac9928d78ad89e74ca4bcf0d9c036e00eafaad13c7992"
+      }
+    ]
+  },
+  "scenes": 15,
+  "scene_content_sha256": "b83267466dbbf85d71a64ccf35757d1c1c5cbb4d16d3f328b8d24b7673327a89",
+  "original_scene_content_preserved": true,
+  "recorded_visual_states_reused": true,
+  "media": {
+    "id": "cddl-manifests",
+    "scenes": 15,
+    "duration": 316.0,
+    "frames": 3160,
+    "chapters": 2,
+    "min_scene_ssim": 0.998878,
+    "audio": {
+      "input_i": "-16.33",
+      "input_tp": "-1.00",
+      "input_lra": "6.50",
+      "input_thresh": "-26.79",
+      "output_i": "-16.28",
+      "output_tp": "-1.50",
+      "output_lra": "6.20",
+      "output_thresh": "-26.72",
+      "normalization_type": "dynamic",
+      "target_offset": "0.28"
+    },
+    "bytes": 6828006
+  },
+  "slide_numbers_checked": 15,
+  "captions": {
+    "position": "top 110px",
+    "cue_images": [
+      {
+        "expected": "This lesson connects basinsync messages to their allowed shapes.",
+        "recognized": "This lesson connects basinsync messages to their allowed shapes.",
+        "similarity": 1.0
+      },
+      {
+        "expected": "We will begin with one field and one concrete value, then introduce notation only where the actual rules",
+        "recognized": "We will begin with one field and one concrete value, then introduce notation only where the actual rules",
+        "similarity": 1.0
+      }
+    ],
+    "changes_during_first_slide": true
+  },
+  "speech_cache_keys": [
+    "509a76218f315296977aa759a23f871ee02e34b115fcf9d1c8e636f2e2067df7",
+    "0f5cf4a36aab69c0966ff327b9e159a0534463e18f3b6fb41019ad73ab6b9d32",
+    "c2f6d2b2b2caa3cd70a7a49a160c58f9296c07be5c25155967fea40d7d77fe01",
+    "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c",
+    "4b898ad23627221de6e4518bbdebec07d8d10f2a161d0f5b9e3dedfe3e6941d3",
+    "825681ce14b209103282ac7cb678e7771dbfecfedb1609d5f921a320268ede6f",
+    "7567e8e8d002b5651228ffbce63a148fe077a1f9ecd900d32bc29d757de7383a",
+    "fbc3cb9bf5ab51c40ab2f6e565ada69cfe0d9380012ac88f757b88634ce86e55",
+    "5a7eec518d41cd61d2c95c92bcbcabdab3c7c851482e1b462c86d650f3a64b57",
+    "6d03bfd1ea91f75a6f69e8920ca3343f7a08e0841fa635102ac9166a46072a76",
+    "f1212fbe8ce9ade2310cc4e8124c239c2814cb05da595c55f4da27f010fea77c",
+    "d05ca79844bf31c473f0edf836e7996d2dc6062bc20c80c688a2fd28c1a2ede7",
+    "1baaa15ffb0ad6438a61e05bd8d4d60b5c6e39eadb1e2d11e42bb2094fd27442",
+    "2dbb3f6661f4eeb568abffd16d102829271dde20d85fe23fae006b5924dba6c0",
+    "98b23b05328ac4ffbdcaafca82afc958627a16d63d118c424e1c4c6ac0823126"
+  ],
+  "alignment_reviews": [
+    {
+      "key": "0f5cf4a36aab69c0966ff327b9e159a0534463e18f3b6fb41019ad73ab6b9d32",
+      "review": {
+        "decision": "accept",
+        "reason": "All words are placed. The one low-confidence D belongs to the repeated spelled initialism C D D L, recognized in full as CDDL by independent Whisper transcription.",
+        "evidence": "0f5cf4a36aab69c0966ff327b9e159a0534463e18f3b6fb41019ad73ab6b9d32.asr.json"
+      },
+      "independent_transcription": {
+        "expected": "A saved message needs an agreed shape. A schema states which fields and value types are allowed. C D D L is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload.",
+        "transcription": " A safe message needs an agreed shape. A schema states which fields and value types are allowed. CDDL is the notation used for that agreement here. In this small teaching shape, TString means text, so label may contain data. The rule describes a value after decoding. It is not another message for the client to upload.",
+        "model": "openai/whisper-base.en",
+        "revision": "911407f4214e0e1d82085af863093ec0b66f9cd6"
+      }
+    },
+    {
+      "key": "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c",
+      "review": {
+        "decision": "accept",
+        "reason": "The repeated initialism C D D L is recognized in full as CDDL by independent transcription. All tokens are placed; a repeated D has lower alignment confidence.",
+        "evidence": "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c.asr.json"
+      },
+      "independent_transcription": {
+        "expected": "A Viewpoint can be an arbitrary-size integer. The schema\u2019s bigint alias names that typed value, rather than ordinary text containing decimal digits. In this teaching display, bigint zero means the integer zero with that type. The wire format and validator mapping supply its actual representation; the C D D L rule describes the decoded value.",
+        "transcription": " A viewpoint can be an arbitrary size integer. The schema's big and alias names that typed value rather than ordinary text containing decimal digits. In this teaching display, big and zero means the integer zero with that type. The wire format and validator mapping supply its actual representation, the CDDL rule describes the decoded value.",
+        "model": "openai/whisper-base.en",
+        "revision": "911407f4214e0e1d82085af863093ec0b66f9cd6"
+      }
+    }
+  ],
+  "video_sha256": "628f8389f9ca0d198bb0f193273752934d17fce3ea2287020c52a5aa7a9f224f",
+  "audio_normalization": {
+    "input": {
+      "input_i": "-21.67",
+      "input_tp": "-1.47",
+      "input_lra": "10.60",
+      "input_thresh": "-32.37",
+      "output_i": "-16.48",
+      "output_tp": "-2.00",
+      "output_lra": "6.80",
+      "output_thresh": "-26.93",
+      "normalization_type": "dynamic",
+      "target_offset": "0.48"
+    },
+    "filter": "loudnorm=I=-16:TP=-2:LRA=11:measured_I=-21.67:measured_TP=-1.47:measured_LRA=10.60:measured_thresh=-32.37:offset=0.48:linear=true"
+  },
+  "speech_clips": [
+    {
+      "key": "509a76218f315296977aa759a23f871ee02e34b115fcf9d1c8e636f2e2067df7",
+      "seed": 1352300065,
+      "seconds": 19.733333333333334,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "This lesson connects Basin sync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format."
+    },
+    {
+      "key": "0f5cf4a36aab69c0966ff327b9e159a0534463e18f3b6fb41019ad73ab6b9d32",
+      "seed": 257750179,
+      "seconds": 20.0,
+      "reviewed_alignment": {
+        "decision": "accept",
+        "reason": "All words are placed. The one low-confidence D belongs to the repeated spelled initialism C D D L, recognized in full as CDDL by independent Whisper transcription.",
+        "evidence": "0f5cf4a36aab69c0966ff327b9e159a0534463e18f3b6fb41019ad73ab6b9d32.asr.json"
+      },
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "A saved message needs an agreed shape. A schema states which fields and value types are allowed. C D D L is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload."
+    },
+    {
+      "key": "c2f6d2b2b2caa3cd70a7a49a160c58f9296c07be5c25155967fea40d7d77fe01",
+      "seed": 3270955698,
+      "seconds": 19.8,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text."
+    },
+    {
+      "key": "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c",
+      "seed": 1206754236,
+      "seconds": 21.8,
+      "reviewed_alignment": {
+        "decision": "accept",
+        "reason": "The repeated initialism C D D L is recognized in full as CDDL by independent transcription. All tokens are placed; a repeated D has lower alignment confidence.",
+        "evidence": "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c.asr.json"
+      },
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "A Viewpoint can be an arbitrary-size integer. The schema\u2019s bigint alias names that typed value, rather than ordinary text containing decimal digits. In this teaching display, bigint zero means the integer zero with that type. The wire format and validator mapping supply its actual representation; the C D D L rule describes the decoded value."
+    },
+    {
+      "key": "4b898ad23627221de6e4518bbdebec07d8d10f2a161d0f5b9e3dedfe3e6941d3",
+      "seed": 1267305170,
+      "seconds": 16.4,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value DATA is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape."
+    },
+    {
+      "key": "825681ce14b209103282ac7cb678e7771dbfecfedb1609d5f921a320268ede6f",
+      "seed": 2186707406,
+      "seconds": 19.933333333333334,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Uint permits ordinary nonnegative integer values. Zero is allowed and four is allowed. Negative one is not. This type rule says nothing by itself about an upper protocol limit or whether a count agrees with a message length. Basin sync uses a separate tagged representation when an arbitrary-size integer is required."
+    },
+    {
+      "key": "7567e8e8d002b5651228ffbce63a148fe077a1f9ecd900d32bc29d757de7383a",
+      "seed": 1969744104,
+      "seconds": 18.0,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names."
+    },
+    {
+      "key": "fbc3cb9bf5ab51c40ab2f6e565ada69cfe0d9380012ac88f757b88634ce86e55",
+      "seed": 4223912859,
+      "seconds": 18.133333333333333,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "A bulk manifest needs at least one end offset. Plus permits one or more entries. The array containing twenty-four passes, while the empty array fails. The values must still have the declared type. Strictly increasing offsets and agreement with actual event boundaries are separate semantic requirements."
+    },
+    {
+      "key": "5a7eec518d41cd61d2c95c92bcbcabdab3c7c851482e1b462c86d650f3a64b57",
+      "seed": 1518267473,
+      "seconds": 17.533333333333335,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The bulk manifest names the lowest covered Milestone, the starting coordinate, and one or more cumulative event ends. Unsigned integer type rejects negative ends, but strict increasing order, byte boundaries, and agreement with the actual feed need semantic checks beyond this shape rule."
+    },
+    {
+      "key": "6d03bfd1ea91f75a6f69e8920ca3343f7a08e0841fa635102ac9166a46072a76",
+      "seed": 1828962257,
+      "seconds": 18.066666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe."
+    },
+    {
+      "key": "f1212fbe8ce9ade2310cc4e8124c239c2814cb05da595c55f4da27f010fea77c",
+      "seed": 4045483966,
+      "seconds": 16.466666666666665,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent."
+    },
+    {
+      "key": "d05ca79844bf31c473f0edf836e7996d2dc6062bc20c80c688a2fd28c1a2ede7",
+      "seed": 3495733144,
+      "seconds": 15.533333333333333,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values."
+    },
+    {
+      "key": "1baaa15ffb0ad6438a61e05bd8d4d60b5c6e39eadb1e2d11e42bb2094fd27442",
+      "seed": 464167263,
+      "seconds": 17.4,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The star permits any number of matching entries, including none. T string before the arrow describes each key; t string after it describes each value. The label owner with value Ada passes. A numeric value does not. This is a map of text labels, not permission for arbitrary nested objects."
+    },
+    {
+      "key": "2dbb3f6661f4eeb568abffd16d102829271dde20d85fe23fae006b5924dba6c0",
+      "seed": 767246182,
+      "seconds": 26.266666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The range manifest records the feed coordinate and a map from encoded envelope end positions to command prefixes or null. Null identifies a margin run, not a missing map entry. The positive lexi decimal pattern constrains characters but the full key grammar and ordering are additional requirements. A prefix has only the first three tuple elements because the manifest indexes the command rather than copying its query."
+    },
+    {
+      "key": "98b23b05328ac4ffbdcaafca82afc958627a16d63d118c424e1c4c6ac0823126",
+      "seed": 2561817349,
+      "seconds": 26.266666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships."
+    }
+  ],
+  "pronunciation_hints": []
+}

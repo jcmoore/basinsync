@@ -1,0 +1,596 @@
+{
+  "voice": "Zonos3 Mini \u00b7 Savannah",
+  "settings": {
+    "model": "Zyphra/ZONOS3-Mini",
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+    "voice": "Savannah_en-American_F_1",
+    "decoder": "full_mr",
+    "condition_values": {
+      "speaking_rate": 16.0
+    }
+  },
+  "alignment": {
+    "repository": "Zyphra/fusealign",
+    "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+    "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+  },
+  "model_files": {
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "files": [
+      {
+        "path": "gguf/backbone-ptq.gguf",
+        "bytes": 663150624,
+        "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec"
+      },
+      {
+        "path": "gguf/zac.gguf",
+        "bytes": 2199903264,
+        "sha256": "9dc8e29cb681dae320bd77329c0f7a39806ad5de6c231ad111adab1a1f6774d8"
+      },
+      {
+        "path": "gguf/steer.gguf",
+        "bytes": 204960,
+        "sha256": "6e8e3f86e89a09801ce083b9286f43263ec696acfaff72e25aca537aa9efa90c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "bytes": 896,
+        "sha256": "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.codes.npy",
+        "bytes": 6968,
+        "sha256": "f6e450fea8fa521c6be32b64fc61f48d6f9fd8301fe5759abd2315ce6ac946fb"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.mp3",
+        "bytes": 183527,
+        "sha256": "f8d5eaf8f6c18a0a3b452652da62d821f819d4e95f6347aa29986a503e219d14"
+      },
+      {
+        "path": "gguf/voices/README.md",
+        "bytes": 2446,
+        "sha256": "f2b98215ff373d71d6bac9928d78ad89e74ca4bcf0d9c036e00eafaad13c7992"
+      }
+    ]
+  },
+  "scenes": 54,
+  "scene_content_sha256": "aa5ef918d2f2e822c32039cf94fc3b4489a7abd2fab2d501bcd37d9c7c8c0d6d",
+  "original_scene_content_preserved": true,
+  "recorded_visual_states_reused": true,
+  "media": {
+    "id": "quint-epilogue-core",
+    "scenes": 54,
+    "duration": 1138.4,
+    "frames": 11384,
+    "chapters": 9,
+    "min_scene_ssim": 0.998937,
+    "audio": {
+      "input_i": "-16.81",
+      "input_tp": "-1.18",
+      "input_lra": "6.70",
+      "input_thresh": "-27.23",
+      "output_i": "-16.20",
+      "output_tp": "-1.50",
+      "output_lra": "6.70",
+      "output_thresh": "-26.61",
+      "normalization_type": "dynamic",
+      "target_offset": "0.20"
+    },
+    "bytes": 24232025
+  },
+  "slide_numbers_checked": 54,
+  "captions": {
+    "position": "top 110px",
+    "cue_images": [
+      {
+        "expected": "Start with one familiar basinsync question.",
+        "recognized": "Start with one familiar basinsync question.",
+        "similarity": 1.0
+      },
+      {
+        "expected": "Writer one saves message x at epilogue position zero.",
+        "recognized": "Writer one saves message x at epilogue position zero.",
+        "similarity": 1.0
+      }
+    ],
+    "changes_during_first_slide": true
+  },
+  "speech_cache_keys": [
+    "b41ebde185152ef09ba1d2164eeb8ee649d2e2238ad29de4f738b583d79368d6",
+    "e28f3695ba2f6c33383d233dd7ea441731a45a10506ac4f8db0453611e631ae1",
+    "6101a128746030ec9310b402a60823f29469c658dc0bf1d31f01e67a8680432f",
+    "29cd1d60cf1876a855b3815f79e9d54055a13d7fdc14717253d4dd864ce97eee",
+    "6aaa1c40a906943415f664429b703c5d8acc9653a112dfa55a45f519f024978c",
+    "5fc0719636bfa2ad54c89ff13278fac7ba937bfc6699d84c3ae9a2c57d5102cc",
+    "6c3bb0ea97b8c19a570149a92d059032404a97c9b032539b122799bf1d82128d",
+    "662b28d71f888097d2ba51e5fa6405e2268a6ddb253176a50cff882a97fef0f7",
+    "6cb4a88006061644a7d5bda1423a7c3e3caa0065796e56f61338df79f4f1c3f2",
+    "89fa4f86c0e9c93f49ef513d787c02d0ad19b8746185c5faef7490e212d4c157",
+    "1b3da977cda31dec9c056e3fc1f0491d007231ac57643f031bf8eec7311aba61",
+    "50b58f751284eee27db02f045089f29ab04eb6924ddc1a9d9e5029b2a53e83f9",
+    "369c77de1dbac4b0f25ce969daf977aaf9876a641176edd685267587d0071f48",
+    "86f1e185d2a32eec9c9623346de2442e4421db581813e4908b75593a376d5066",
+    "77b2da9443231ef3bbbc44b85df25cde0336e7a0bc86543e344be94c5a13b1da",
+    "d2825457756627efda585819c65a2580f2980db3be68754751c3908fae6721af",
+    "6d0c10a2e2a55db64810a568c36d74ce1e1f76bba17415db21b089be1d9cb1c8",
+    "787c94c67e035432bf07a24f9b0b6a4d40847adaa020176a2f58d38f1fc278ed",
+    "42deb635bf6e8be5924efa8bdf78b36ae2c3efb5b2a0e030ab2d6590e764ade4",
+    "be3fd76967ea0b798e667a1322beeddf9ad39f3f1212e7bb303375dd840baae9",
+    "7b2840911a00a46e575c9ac95957858791574ab3389db62bc97b01e5117d6e9b",
+    "d8ece34095a5f5bb143d0fc2a72781246a6b77fdaa1015b3c43b48db6ad62577",
+    "3a4ee9c091f3ec36cfdbcb9bc1645c6133b2c0aeaf6e61d68e7e1d4f21eef874",
+    "8d6684663e77d02dfaa89a39d8cd0d6f7a846208b31a8cfea15ab1f3871b0900",
+    "bc33d7a7f30077bf6ba0b858d0099d7191a17694cdd52ef9e638c957c817b1c1",
+    "b42c2a00909accad5a86157fc57ba6956649a3b0af63505a94ac5bad15f93493",
+    "cf8c41536441772d9c14aaeb746537285ef7aa8af30a5a586d8aa97eabd7e428",
+    "0bd694d0eb6cae0d9aa6bef424ab4a8080f25c65289478e778fa853b4d537ea5",
+    "5dc292dc45c0593483030fa2c6ffc97f819462b91d3e4ad263c86704904a8794",
+    "26deada9960499ed8a9bd36e598b48deb9e0dd62466d21cea0d84b75a0bd2d90",
+    "242633bbcb504238ab03fea6a382055b9276c9a46c9de74499bb667c22712790",
+    "d60240dae044d338ca01626f4d3051305ccf0b749d70ef2b95f73a29f5314e26",
+    "decbcea2015a27e15f5e3d13345c04658190d05126b0beb98207968f255f6173",
+    "952896c0f1df3dd6de69dfa7a39c198b0e2a311e9a02a0601587b8b108102b34",
+    "f77c32453770d957b494b3022e98efafec21709d599eeffdb687677524f004dd",
+    "cbf16cdaf27e79507bb69b54b748a3a90d6352b9aed82a32bb790727f24bca58",
+    "af718431bdc96ea580a94c41459c9f03dc91ff906aa586eff1bcb03b276dd3fb",
+    "dbff6c6a9638ab83076e314f2a9473b636ebc9deafdb86c241f5addfc24571b3",
+    "b527ccb0b22d542c51c79287246a720dead97f36d0e1cecca43ca826af7deabb",
+    "c69a38f8a2b291c58f8d934df70e6e229e3c57209b3f8dcfa5a1c93779ac1f84",
+    "65befcca7dbcf1eb9637412aabe897a0f985aec6f43309afa55ff73260c93290",
+    "ca5dd809c810db32eb9b1ef8725947e32a9802503c4824ce8bb3c2a35596f1f1",
+    "d1179f5b673d2d20d9bf8c3b258fa7818595c00193512ad47a84dc18193f5bb8",
+    "23f1e4b0bf916e4df5584c32eae721d52d628a9353c00146bd099c0a48da53d0",
+    "a51a6dd932d3e6407d1acf4e831669575bf548756e41a79f5cc1f4d73cfd88bf",
+    "d56db3eeb9bed6df79c3eb999341c39f2f177036f0064879cc4ee7adcc3f20f4",
+    "3bb0a0af664ad8a822407e0e0fad874ffec258e0e2b2fbee6a4277709ce19fca",
+    "da323cd9f48cf88ff82498f159372e350e0f0b60d83d720bf9af180ff5535159",
+    "50187acf8ce46018e97e83d44f3331ec4ec73650c4c448113805d48a15ed25f1",
+    "24b354869c8979c7419a51957d634f1900dc1a6ece4c56e475a5afc7b8983f65",
+    "942c7943ae507b8018346f875709b4d5abdb38b06630f0a974dc8ef97245d996",
+    "0cab0cc83b7da21cd41d9c8e53ab1ffa524cc74cfcc0e0c2f5897f16c1162368",
+    "1ca9b47bb328b52dcc8993bd84a5e4017c2c6a17431594c71e43a46d169db844",
+    "b3c371730e1a7ab194ad9a457756e781f626c0f5fe1b6ee70c3ca119c1a06051"
+  ],
+  "alignment_reviews": [],
+  "video_sha256": "b3feae4263b0de8882f64f6623f03f9a892472334fe7655a34a892696dad313b",
+  "audio_normalization": {
+    "approved_trial_reused": true
+  },
+  "speech_clips": [
+    {
+      "key": "b41ebde185152ef09ba1d2164eeb8ee649d2e2238ad29de4f738b583d79368d6",
+      "seed": 7300,
+      "seconds": 17.6,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Start with one familiar Basin sync question. Writer one saves message x at epilogue position zero. Writer two then tries to save message y at that same position. The first message must survive. Keep this one position in mind: we will use it to give the notation something concrete to describe."
+    },
+    {
+      "key": "e28f3695ba2f6c33383d233dd7ea441731a45a10506ac4f8db0453611e631ae1",
+      "seed": 7301,
+      "seconds": 18.8,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The real operation uses an object key and stored bytes. A model keeps a smaller picture. Here, the number zero stands for the object key at position zero, and the letter x stands for its saved message. The model leaves out the key encoding and byte layout. Those details are not being checked by this picture."
+    },
+    {
+      "key": "6101a128746030ec9310b402a60823f29469c658dc0bf1d31f01e67a8680432f",
+      "seed": 7302,
+      "seconds": 15.0,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "This table is called a map. The left column contains keys, and the right column contains their values. At key zero, the value is x. At key one, the value is y. In our example the keys are epilogue positions. The name store refers to this whole table."
+    },
+    {
+      "key": "29cd1d60cf1876a855b3815f79e9d54055a13d7fdc14717253d4dd864ce97eee",
+      "seed": 7303,
+      "seconds": 17.333333333333332,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Now read one entry. The expression store dot get, with zero in parentheses, asks for the value stored at key zero. The result is x. Nothing is written or removed. The dot connects the table name, store, to the lookup operation, get. We only use this lookup where the key exists."
+    },
+    {
+      "key": "6aaa1c40a906943415f664429b703c5d8acc9653a112dfa55a45f519f024978c",
+      "seed": 7304,
+      "seconds": 19.4,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Suppose we only need to know which positions exist. Store dot keys gives us zero and one, without their messages. That collection is a set. Set, with zero and one in parentheses, is how Quint writes it. Each member occurs once. The messages x and y are values in the map; they are not members of this set of keys."
+    },
+    {
+      "key": "5fc0719636bfa2ad54c89ff13278fac7ba937bfc6699d84c3ae9a2c57d5102cc",
+      "seed": 7305,
+      "seconds": 18.133333333333333,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Contains asks whether a set includes a particular member. Our set contains zero, so the first answer is true. It does not contain two, so the second answer is false. True and false are Boolean values, abbreviated bool. Soon the model will use answers like these to decide whether a write is allowed."
+    },
+    {
+      "key": "6c3bb0ea97b8c19a570149a92d059032404a97c9b032539b122799bf1d82128d",
+      "seed": 7306,
+      "seconds": 18.266666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "We are reading the core cleanroom edition, dated November twenty-first. Its source is preserved exactly on the coming source slides. We will build up the notation using small examples before reading the real definitions. This edition uses only two writers, two sample messages, and four positions."
+    },
+    {
+      "key": "662b28d71f888097d2ba51e5fa6405e2268a6ddb253176a50cff882a97fef0f7",
+      "seed": 7307,
+      "seconds": 17.333333333333332,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The model gives its two writers short names, w one and w two. WRITERS is a fixed set containing those names. Pure val says that this definition does not depend on the changing storage state. Two writers are enough to describe a race over one position; this is not a production limit."
+    },
+    {
+      "key": "6cb4a88006061644a7d5bda1423a7c3e3caa0065796e56f61338df79f4f1c3f2",
+      "seed": 7308,
+      "seconds": 17.533333333333335,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The same idea gives us two sample message names, x and y. MAX VP is four. Later, the write rule requires a position smaller than four, giving positions zero through three. These small limits keep the question manageable. They do not say that Basin sync can store only four messages."
+    },
+    {
+      "key": "89fa4f86c0e9c93f49ef513d787c02d0ad19b8746185c5faef7490e212d4c157",
+      "seed": 7309,
+      "seconds": 18.133333333333333,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The real model wraps the sample message x in the name Marker. Marker, with x in parentheses, means a saved data marker carrying that message. The abbreviation str means text, so Marker of str can carry x or y. This is the model representation of the marker, not the actual stored byte encoding."
+    },
+    {
+      "key": "1b3da977cda31dec9c056e3fc1f0491d007231ac57643f031bf8eec7311aba61",
+      "seed": 7310,
+      "seconds": 18.933333333333334,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "A position can also contain a Sentinel. In Basin sync, this is a stored zero-byte boundary object. The model uses the word Sentinel for that alternative. Compare it with Marker x: both are stored objects, but only the marker carries a saved message. A missing position is different again: it has no map entry."
+    },
+    {
+      "key": "50b58f751284eee27db02f045089f29ab04eb6924ddc1a9d9e5029b2a53e83f9",
+      "seed": 7311,
+      "seconds": 18.533333333333335,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Here are those genuine declarations together. Obj is the name of the object type. The vertical bar means either a Sentinel or a Marker carrying text. Below it are the fixed sets of writers and messages, followed by the four-position bound. Each line now names something we have already pictured."
+    },
+    {
+      "key": "369c77de1dbac4b0f25ce969daf977aaf9876a641176edd685267587d0071f48",
+      "seed": 7312,
+      "seconds": 20.8,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "A variable remembers part of the current situation. The keyword var declares one. In store, the type arrow connects integer keys to object values. Int means integer. So this line says that store is a map from integer positions to objects such as Marker x or Sentinel. The arrow here describes the map type; it is not a network arrow."
+    },
+    {
+      "key": "86f1e185d2a32eec9c9623346de2442e4421db581813e4908b75593a376d5066",
+      "seed": 7313,
+      "seconds": 18.866666666666667,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The model needs to remember each writer separately. Next VP maps writer names to integer positions. In this example, writer one plans to try position one, while writer two still plans to try zero. These values are writer-local knowledge. They can differ even though both writers use the same durable store."
+    },
+    {
+      "key": "77b2da9443231ef3bbbc44b85df25cde0336e7a0bc86543e344be94c5a13b1da",
+      "seed": 7314,
+      "seconds": 19.333333333333332,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "A successful reply is an acknowledgment. The map called acked records which message was acknowledged at each position. If zero maps to x here, a client has been told that x was saved at zero. Later we will compare this promise with the store map. Acked is model bookkeeping, not another object-storage namespace."
+    },
+    {
+      "key": "d2825457756627efda585819c65a2580f2980db3be68754751c3908fae6721af",
+      "seed": 7315,
+      "seconds": 20.266666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Sometimes we want to find an example where a race was lost. The model remembers that event with lost Race. False means it has not happened yet; true means it has. A second flag remembers whether a sentinel was replaced. These are ghost flags: extra model bookkeeping for checks. They do not ask Basin sync to store extra objects."
+    },
+    {
+      "key": "6d0c10a2e2a55db64810a568c36d74ce1e1f76bba17415db21b089be1d9cb1c8",
+      "seed": 7316,
+      "seconds": 17.333333333333332,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "These are all five changing parts of this model. Store describes saved objects. Next VP describes writer knowledge. Acked describes successful replies. The last two Boolean variables remember the events we just discussed. Keep those roles separate as the operations update them."
+    },
+    {
+      "key": "787c94c67e035432bf07a24f9b0b6a4d40847adaa020176a2f58d38f1fc278ed",
+      "seed": 7317,
+      "seconds": 17.466666666666665,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The keyword def introduces a helper calculation. Is Marker asks whether a position contains a data marker. The parameter v is the position we are asking about. The result type is bool, so the answer is true or false. In the example, zero is a marker, one is a sentinel, and two is missing."
+    },
+    {
+      "key": "42deb635bf6e8be5924efa8bdf78b36ae2c3efb5b2a0e030ab2d6590e764ade4",
+      "seed": 7318,
+      "seconds": 19.133333333333333,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Read the two conditions joined by and. First, the set of stored keys must contain v. Second, the stored object must not equal Sentinel. The symbol exclamation mark equals means not equal. For position zero containing Marker x, both conditions are true. For a sentinel or missing entry, the helper answers false."
+    },
+    {
+      "key": "be3fd76967ea0b798e667a1322beeddf9ad39f3f1212e7bb303375dd840baae9",
+      "seed": 7319,
+      "seconds": 19.333333333333332,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Is Sentinel uses the same existence check, but now the double equals sign asks for equality with Sentinel. At position one in our example, the entry exists and equals Sentinel, so the result is true. At missing position two, the result is false. This helper keeps empty stored objects distinct from absent objects."
+    },
+    {
+      "key": "7b2840911a00a46e575c9ac95957858791574ab3389db62bc97b01e5117d6e9b",
+      "seed": 7320,
+      "seconds": 20.0,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Start with the stored keys zero, one, and two. Suppose zero and one contain markers, while two contains a sentinel. Filter visits the keys and keeps only those for which Is Marker answers true. The arrow equals greater-than names a candidate v on the left and the question about v on the right. The result is the set zero and one."
+    },
+    {
+      "key": "d8ece34095a5f5bb143d0fc2a72781246a6b77fdaa1015b3c43b48db6ad62577",
+      "seed": 7321,
+      "seconds": 17.066666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Published is the name given to that filtered set. Set with int in square brackets describes its type: a set of integers. In the example, published contains zero and one. The sentinel at two is excluded. This is a helper calculation over store, not a separate write or object."
+    },
+    {
+      "key": "3a4ee9c091f3ec36cfdbcb9bc1645c6133b2c0aeaf6e61d68e7e1d4f21eef874",
+      "seed": 7322,
+      "seconds": 15.666666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Size counts the distinct members of a set. Our published set contains zero and one, so published Count is two. If no markers have been stored, published is the empty set and its size is zero. This helper counts markers, not sentinel objects and not bytes."
+    },
+    {
+      "key": "8d6684663e77d02dfaa89a39d8cd0d6f7a846208b31a8cfea15ab1f3871b0900",
+      "seed": 7323,
+      "seconds": 18.133333333333333,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Recovery needs the greatest published position. Fold carries a running answer named m, starting at zero. For each position v, it keeps v if v is greater than m; otherwise it keeps m. On the example set zero and one, the final greatest position is one. Adding one gives the next position, two."
+    },
+    {
+      "key": "bc33d7a7f30077bf6ba0b858d0099d7191a17694cdd52ef9e638c957c817b1c1",
+      "seed": 7324,
+      "seconds": 21.666666666666668,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Here is the real recovered helper. If the marker count is zero, it returns position zero. Otherwise, it finds the greatest marker position and adds one. With markers at zero and one and a sentinel at two, the answer is two. This represents the result of storage recovery. It does not spell out the real LIST requests or complemented object-key ordering."
+    },
+    {
+      "key": "b42c2a00909accad5a86157fc57ba6956649a3b0af63505a94ac5bad15f93493",
+      "seed": 7325,
+      "seconds": 19.733333333333334,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "So far, helpers have only answered questions. An action describes a change. Picture the store before a successful commit: position zero is absent. After the commit it contains Marker x. The action states which before-and-after pairs are allowed. In this core model, one step bundles storage and reply bookkeeping together."
+    },
+    {
+      "key": "cf8c41536441772d9c14aaeb746537285ef7aa8af30a5a586d8aa97eabd7e428",
+      "seed": 7326,
+      "seconds": 20.866666666666667,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The small mark after store is called a prime. Store without the prime names the table before the step. Store prime names the table after the step. The put expression computes a table with zero paired to Marker x. The equality says that the next store must be that table. This Quint put is a table operation, not itself an HTTP request."
+    },
+    {
+      "key": "0bd694d0eb6cae0d9aa6bef424ab4a8080f25c65289478e778fa853b4d537ea5",
+      "seed": 7327,
+      "seconds": 21.8,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "One step often changes several things. All groups requirements that must hold together. In this teaching excerpt, the next store contains Marker x at zero, and the next acknowledgment map records x at zero. A step satisfying only one of those equations is not allowed by this group. The genuine action also accounts for the remaining state variables."
+    },
+    {
+      "key": "5dc292dc45c0593483030fa2c6ffc97f819462b91d3e4ad263c86704904a8794",
+      "seed": 7328,
+      "seconds": 20.266666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Init describes the starting situation. Map with empty parentheses creates an empty map. Both store and acked begin empty. Map By builds the writer map: the underscore means we ignore which writer is being visited, and give each the value zero. Both event flags begin false. All five equations must hold together in this initial state."
+    },
+    {
+      "key": "26deada9960499ed8a9bd36e598b48deb9e0dd62466d21cea0d84b75a0bd2d90",
+      "seed": 7329,
+      "seconds": 18.6,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Before writing, this model checks that the chosen position is smaller than four. That condition is a guard. At position zero it is true, so the bound permits the step. At position four it is false, so this action is disabled. Disabled means there is no allowed next state from this action at that position."
+    },
+    {
+      "key": "242633bbcb504238ab03fea6a382055b9276c9a46c9de74499bb667c22712790",
+      "seed": 7330,
+      "seconds": 20.8,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Return to our opening example. Writer one has saved x at zero, but writer two still remembers zero as its next position. Its conditional PUT must conflict with the existing marker. In the model, store stays unchanged and lost Race becomes true. A self-equation such as store prime equals store explicitly preserves that part of the state."
+    },
+    {
+      "key": "d60240dae044d338ca01626f4d3051305ccf0b749d70ef2b95f73a29f5314e26",
+      "seed": 7331,
+      "seconds": 21.666666666666668,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Read commit with writer w two and message y. The local value v comes from that writer\u2019s remembered position. If Is Marker of v is true, the first branch keeps storage, writer positions, and acknowledgments unchanged, while marking a lost race. Otherwise the second branch puts a Marker carrying b into store. The next slide continues that successful branch."
+    },
+    {
+      "key": "decbcea2015a27e15f5e3d13345c04658190d05126b0beb98207968f255f6173",
+      "seed": 7332,
+      "seconds": 18.533333333333335,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "After a successful write at zero, the writer should next try one. Next VP already has an entry for each writer, so set updates the existing w one entry from zero to one. By contrast, put can add the new position-zero entry to acked. These are operations on Quint maps. They are not extra network requests."
+    },
+    {
+      "key": "952896c0f1df3dd6de69dfa7a39c198b0e2a311e9a02a0601587b8b108102b34",
+      "seed": 7333,
+      "seconds": 21.6,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Continue the success branch. The writer\u2019s next position becomes v plus one, and acked records message b at v. Lost Race is preserved. Replaced Sentinel becomes true if it was already true or if this write replaced a sentinel. The word or means either condition is sufficient. These assignments complete the same action shown on the preceding source slide."
+    },
+    {
+      "key": "f77c32453770d957b494b3022e98efafec21709d599eeffdb687677524f004dd",
+      "seed": 7334,
+      "seconds": 21.4,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Suppose writer two still remembers zero while markers exist at zero and one. The recovered helper gives two. Recover updates writer two\u2019s existing next VP entry to two. Every other variable is explicitly preserved. In the real protocol, recovery reads storage; this action models the resulting knowledge without separate request and response phases."
+    },
+    {
+      "key": "cbf16cdaf27e79507bb69b54b748a3a90d6352b9aed82a32bb790727f24bca58",
+      "seed": 7335,
+      "seconds": 19.8,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Suppose zero and one contain markers, so recovered is two. Placing a sentinel at two is allowed if two is absent and below four. Not reverses a Boolean answer: not contains means the key must be missing. The action stores Sentinel and preserves the other variables. Placing it behind the recovered position is disallowed."
+    },
+    {
+      "key": "af718431bdc96ea580a94c41459c9f03dc91ff906aa586eff1bcb03b276dd3fb",
+      "seed": 7336,
+      "seconds": 21.666666666666668,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "A model must consider more than one attempt. Nondet, short for nondeterministic, chooses an allowed member. Here w can be w one or w two. One Of picks a member from the set. During exploration, different paths can use different choices. This describes possible behavior; it does not assign probabilities or promise that every writer eventually gets a turn."
+    },
+    {
+      "key": "dbff6c6a9638ab83076e314f2a9473b636ebc9deafdb86c241f5addfc24571b3",
+      "seed": 7337,
+      "seconds": 19.266666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "After choosing the inputs, any offers three alternative actions: commit, recover, or place Sentinel. Think of a fork in the path. One next step can be a commit, another a recovery. An alternative whose guard is false cannot supply a next step. This is different from all, where every listed requirement must hold together."
+    },
+    {
+      "key": "b527ccb0b22d542c51c79287246a720dead97f36d0e1cecca43ca826af7deabb",
+      "seed": 7338,
+      "seconds": 18.933333333333334,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Now read the complete step definition. Choose a writer and message from the fixed sets. Choose a position from zero through MAX VP minus one; to includes both endpoints here. Then allow one of the three actions. These choices generate different orders of attempts and recoveries, within the four-position model."
+    },
+    {
+      "key": "c69a38f8a2b291c58f8d934df70e6e229e3c57209b3f8dcfa5a1c93779ac1f84",
+      "seed": 7339,
+      "seconds": 19.333333333333332,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "We now know how states can change. An invariant is a promise that should hold at the start and after every explored step. For example, published markers should start at zero with no gaps. Zero and one is acceptable. Zero and two has a gap at one. Those two concrete sets show the difference before we read the formula."
+    },
+    {
+      "key": "65befcca7dbcf1eb9637412aabe897a0f985aec6f43309afa55ff73260c93290",
+      "seed": 7340,
+      "seconds": 18.133333333333333,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "For All applies a test to every member of a set. In this two-marker example, published Count is two. Position zero must be at least zero and smaller than two. It passes. Position one passes too, so the result is true. Replace one with two and the second test fails. The whole answer then becomes false."
+    },
+    {
+      "key": "ca5dd809c810db32eb9b1ef8725947e32a9802503c4824ce8bb3c2a35596f1f1",
+      "seed": 7341,
+      "seconds": 20.733333333333334,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The genuine gapless formula uses published Count instead of our literal two. A set of N distinct integer positions, all at least zero and smaller than N, must contain exactly zero through N minus one. That is why this compact test rules out gaps. With no published markers, the empty set also passes: there is no member that fails."
+    },
+    {
+      "key": "d1179f5b673d2d20d9bf8c3b258fa7818595c00193512ad47a84dc18193f5bb8",
+      "seed": 7342,
+      "seconds": 19.066666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Acked Durable checks every position in the acknowledgment map. For each v, the stored object must equal a Marker carrying the acknowledged message. If acked says x at zero, store must contain Marker x at zero. Marker y would fail. This compares model state; it does not model a crash or network reply arriving late."
+    },
+    {
+      "key": "23f1e4b0bf916e4df5584c32eae721d52d628a9353c00146bd099c0a48da53d0",
+      "seed": 7343,
+      "seconds": 21.2,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Published Acked compares two sets of positions. Published contains marker positions. Acked dot keys contains the positions for which success was recorded. Equality requires that neither side has an extra position. This model records storage and success in the same action, so it does not represent a marker waiting for a reply in flight."
+    },
+    {
+      "key": "a51a6dd932d3e6407d1acf4e831669575bf548756e41a79f5cc1f4d73cfd88bf",
+      "seed": 7344,
+      "seconds": 18.8,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Next Bounded checks each writer in the fixed writer set. That writer\u2019s next position must be no greater than the published marker count. With two published markers, zero, one, or two are permitted; three is too far ahead. A stale writer can be behind. The less-than-or-equal sign intentionally permits that."
+    },
+    {
+      "key": "d56db3eeb9bed6df79c3eb999341c39f2f177036f0064879cc4ee7adcc3f20f4",
+      "seed": 7345,
+      "seconds": 20.333333333333332,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "The sentinel property only needs a boundary rule for sentinel objects. Implies expresses that condition. If a position contains a sentinel, require it to be at or beyond the published count. For a marker, the left side is false, so this particular implication places no requirement on that marker. Other invariants still apply to it."
+    },
+    {
+      "key": "3bb0a0af664ad8a822407e0e0fad874ffec258e0e2b2fbee6a4277709ce19fca",
+      "seed": 7346,
+      "seconds": 20.933333333333334,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Sentinels Trail visits every stored key. At a key containing Sentinel, the implication requires that position to be at least published Count. With markers at zero and one, a sentinel at two passes. A hypothetical sentinel inside the published prefix would fail. At marker keys, the implication itself imposes no extra restriction."
+    },
+    {
+      "key": "da323cd9f48cf88ff82498f159372e350e0f0b60d83d720bf9af180ff5535159",
+      "seed": 7347,
+      "seconds": 19.066666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Safety joins the five properties we have just read with and. All five must be true. The name safety is a convenient name for that group of promises, not an additional proof result. A checker run has to identify this exact property, model edition, and exploration settings before we can say what was checked."
+    },
+    {
+      "key": "50187acf8ce46018e97e83d44f3331ec4ec73650c4c448113805d48a15ed25f1",
+      "seed": 7348,
+      "seconds": 20.933333333333334,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Safety asks whether a bad state can occur. A witness asks whether an interesting scenario can occur at all. To find a lost race, this model claims that no race has been lost, then asks the checker to make that claim false. If it finds such a path, we have an example of a lost race. That expected failure is not a broken safety promise."
+    },
+    {
+      "key": "24b354869c8979c7419a51957d634f1900dc1a6ece4c56e475a5afc7b8983f65",
+      "seed": 7349,
+      "seconds": 20.266666666666666,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Lost Race begins false. Writer one commits x at zero. Writer two, still targeting zero, loses its attempt, so the flag becomes true. The witness says not lost Race. At that point it becomes false. A counterexample is the sequence of states explaining that failure; here, that sequence is exactly the race example we wanted."
+    },
+    {
+      "key": "942c7943ae507b8018346f875709b4d5abdb38b06630f0a974dc8ef97245d996",
+      "seed": 7350,
+      "seconds": 20.866666666666667,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "For the next witness, place a Sentinel at zero in the empty store, then let a writer commit there. The successful branch replaces the sentinel with a marker and sets Replaced Sentinel true. Not of that flag becomes false. The resulting path demonstrates sentinel replacement; it is not a claim about replacing an existing nonempty marker."
+    },
+    {
+      "key": "0cab0cc83b7da21cd41d9c8e53ab1ffa524cc74cfcc0e0c2f5897f16c1162368",
+      "seed": 7351,
+      "seconds": 17.2,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Witness Full claims that the published count is smaller than four. A path that successfully fills positions zero, one, two, and three makes the count four. The comparison then becomes false. This demonstrates reaching the model\u2019s capacity bound, not exhausting a production basin."
+    },
+    {
+      "key": "1ca9b47bb328b52dcc8993bd84a5e4017c2c6a17431594c71e43a46d169db844",
+      "seed": 7352,
+      "seconds": 21.6,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "Read the final witness more carefully than its name. It becomes false when every writer\u2019s remembered next position is at least two. That can happen when writer one saves two messages and writer two only recovers to position two. Therefore the formula does not actually require both writers to have won a commit. This is why the exact source matters."
+    },
+    {
+      "key": "b3c371730e1a7ab194ad9a457756e781f626c0f5fe1b6ee70c3ca119c1a06051",
+      "seed": 7353,
+      "seconds": 25.6,
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0,
+      "synthesis_text": "We have followed positions, objects, writer knowledge, allowed changes, safety promises, and example paths through one complete core model. The source index links each real definition to its slide. When reviewing archived checker reports, keep this edition and its limits attached: two writers, two message names, four positions, and combined write-and-reply steps. This video revision does not rerun the protocol checker."
+    }
+  ],
+  "pronunciation_hints": []
+}

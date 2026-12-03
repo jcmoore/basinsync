@@ -1,1898 +1,1898 @@
 1
-00:00:00,800 --> 00:00:04,124
+00:00:01,291 --> 00:00:04,992
 Suppose node a has revision two and a live retainer.
 
 2
-00:00:04,304 --> 00:00:07,117
+00:00:04,992 --> 00:00:07,466
 Its required bytes must stay available.
 
 3
-00:00:07,297 --> 00:00:11,572
+00:00:07,466 --> 00:00:11,085
 Removing the last retainer and erasing its bytes are different events.
 
 4
-00:00:11,752 --> 00:00:18,717
+00:00:11,085 --> 00:00:16,612
 We will use that familiar basinsync distinction to read this cleanroom edition, with a
 concrete example for
 
 5
-00:00:18,897 --> 00:00:20,957
+00:00:16,612 --> 00:00:18,097
 each new notation feature.
 
 6
-00:00:22,600 --> 00:00:25,578
+00:00:20,557 --> 00:00:23,189
 A model is a smaller picture of an operation.
 
 7
-00:00:25,758 --> 00:00:31,834
+00:00:23,189 --> 00:00:29,032
 Instead of every stored byte and every network packet, we name a few facts that matter to a
 particular
 
 8
-00:00:32,014 --> 00:00:32,783
+00:00:29,032 --> 00:00:29,775
 question.
 
 9
-00:00:32,963 --> 00:00:38,312
+00:00:29,775 --> 00:00:35,513
 Here a position and a short message stand in for an object key and its saved content.
 
 10
-00:00:38,492 --> 00:00:42,499
+00:00:35,513 --> 00:00:38,922
 The genuine source will say exactly what this edition keeps.
 
 11
-00:00:44,100 --> 00:00:45,690
+00:00:41,205 --> 00:00:42,335
 Read this as a table.
 
 12
-00:00:45,870 --> 00:00:50,693
+00:00:42,335 --> 00:00:46,591
 The left column identifies a position; the right column gives its message.
 
 13
-00:00:50,873 --> 00:00:55,081
+00:00:46,591 --> 00:00:50,963
 At position zero the message is x, and at position one it is y.
 
 14
-00:00:55,261 --> 00:00:58,076
+00:00:50,963 --> 00:00:53,706
 A map associates each key with one value.
 
 15
-00:00:58,256 --> 00:01:02,799
+00:00:53,706 --> 00:00:57,554
 The name table refers to the whole collection, not one stored message.
 
 16
-00:01:04,400 --> 00:01:06,393
+00:00:59,653 --> 00:01:01,370
 Get reads an existing entry.
 
 17
-00:01:06,573 --> 00:01:10,514
+00:01:01,370 --> 00:01:05,216
 In this table, get with zero in parentheses returns x.
 
 18
-00:01:10,694 --> 00:01:12,664
+00:01:05,216 --> 00:01:07,105
 Get with one returns y.
 
 19
-00:01:12,844 --> 00:01:14,544
+00:01:07,105 --> 00:01:08,525
 No entry changes.
 
 20
-00:01:14,724 --> 00:01:18,872
+00:01:08,525 --> 00:01:11,930
 The dot joins the name of the table to the operation we apply to it.
 
 21
-00:01:19,052 --> 00:01:23,433
+00:01:11,930 --> 00:01:15,584
 The surrounding real formula must ensure that the key being read exists.
 
 22
-00:01:25,100 --> 00:01:29,006
+00:01:17,893 --> 00:01:21,203
 Sometimes we need only the positions, without their messages.
 
 23
-00:01:29,186 --> 00:01:31,540
+00:01:21,203 --> 00:01:23,350
 Keys gives the set zero and one.
 
 24
-00:01:31,720 --> 00:01:34,580
+00:01:23,350 --> 00:01:26,103
 Set is the Quint constructor for this collection.
 
 25
-00:01:34,760 --> 00:01:40,094
+00:01:26,103 --> 00:01:31,462
 Its members are distinct, so adding zero again would not create a second zero.
 
 26
-00:01:40,274 --> 00:01:43,652
+00:01:31,462 --> 00:01:35,067
 Compare the map on the left with the keys alone on the right.
 
 27
-00:01:45,300 --> 00:01:48,541
+00:01:37,194 --> 00:01:40,243
 Contains asks a yes-or-no question about a set.
 
 28
-00:01:48,721 --> 00:01:51,779
+00:01:40,243 --> 00:01:42,523
 Zero is present, so the answer is true.
 
 29
-00:01:51,959 --> 00:01:54,592
+00:01:42,523 --> 00:01:45,203
 Two is missing, so the answer is false.
 
 30
-00:01:54,772 --> 00:01:58,910
+00:01:45,203 --> 00:01:49,389
 Those two possible answers are the Boolean type, written bool.
 
 31
-00:01:59,090 --> 00:02:03,839
+00:01:49,389 --> 00:01:53,300
 The model can use this result to decide whether a position is already occupied.
 
 32
-00:02:05,500 --> 00:02:07,641
+00:01:55,469 --> 00:01:57,573
 This is the core cleanroom edition.
 
 33
-00:02:07,821 --> 00:02:12,805
+00:01:57,573 --> 00:02:02,352
 The complete pinned source follows, with examples before unfamiliar notation.
 
 34
-00:02:12,985 --> 00:02:18,180
+00:02:02,352 --> 00:02:07,838
 Its own variables, permitted changes, and limits define the question being reviewed.
 
 35
-00:02:18,360 --> 00:02:23,694
+00:02:07,838 --> 00:02:13,059
 Other editions keep separate walkthroughs because their assumptions and their definitions
 can differ.
 
 36
-00:02:25,300 --> 00:02:28,018
+00:02:15,294 --> 00:02:17,613
 Pure val gives a name to a fixed value.
 
 37
-00:02:28,198 --> 00:02:32,742
+00:02:17,613 --> 00:02:21,752
 In this small example, ACTORS contains two names, A and B.
 
 38
-00:02:32,922 --> 00:02:37,303
+00:02:21,752 --> 00:02:25,664
 The set does not change when a message is saved or a server restarts.
 
 39
-00:02:37,483 --> 00:02:44,345
+00:02:25,664 --> 00:02:31,694
 The real model chooses its own actor names and limits; a small actor set is a modeling
 choice, not a limit
 
 40
-00:02:44,525 --> 00:02:46,283
+00:02:31,694 --> 00:02:32,870
 on the production service.
 
 41
-00:02:47,900 --> 00:02:50,493
+00:02:35,037 --> 00:02:37,086
 Map constructs the table shown here.
 
 42
-00:02:50,673 --> 00:02:53,982
+00:02:37,086 --> 00:02:40,342
 The first arrow pairs writer A with position zero.
 
 43
-00:02:54,162 --> 00:02:57,011
+00:02:40,342 --> 00:02:43,080
 The second pairs writer B with position one.
 
 44
-00:02:57,191 --> 00:03:02,475
+00:02:43,080 --> 00:02:47,915
 These arrows describe associations, not network traffic or steps in time.
 
 45
-00:03:02,655 --> 00:03:06,770
+00:02:47,915 --> 00:02:51,867
 Later get can read either writer’s remembered position from this table.
 
 46
-00:03:08,400 --> 00:03:12,062
+00:02:53,938 --> 00:02:56,905
 A type describes which kind of value belongs in a place.
 
 47
-00:03:12,242 --> 00:03:14,707
+00:02:56,905 --> 00:02:59,233
 Int permits integers such as zero.
 
 48
-00:03:14,887 --> 00:03:17,609
+00:02:59,233 --> 00:03:01,459
 Str permits text such as x.
 
 49
-00:03:17,789 --> 00:03:19,905
+00:03:01,459 --> 00:03:03,389
 Bool permits true or false.
 
 50
-00:03:20,085 --> 00:03:24,451
+00:03:03,389 --> 00:03:07,142
 These names describe shapes of values; they do not write anything.
 
 51
-00:03:24,631 --> 00:03:30,634
+00:03:07,142 --> 00:03:11,680
 The real declarations combine those pieces into object, server, and collection types.
 
 52
-00:03:32,300 --> 00:03:35,091
+00:03:13,969 --> 00:03:16,131
 A record groups related named facts.
 
 53
-00:03:35,271 --> 00:03:38,672
+00:03:16,131 --> 00:03:19,661
 This teaching row has revision two and a live flag.
 
 54
-00:03:38,853 --> 00:03:43,918
+00:03:19,661 --> 00:03:24,212
 The field name rev identifies the integer two; live identifies true.
 
 55
-00:03:44,098 --> 00:03:45,937
+00:03:24,212 --> 00:03:25,978
 A dot reads one field.
 
 56
-00:03:46,117 --> 00:03:49,824
+00:03:25,978 --> 00:03:29,019
 Reading row dot rev gives two without changing the record.
 
 57
-00:03:50,004 --> 00:03:53,698
+00:03:29,019 --> 00:03:31,916
 The genuine model declares the exact fields and their types.
 
 58
-00:03:55,300 --> 00:03:59,543
+00:03:34,163 --> 00:03:37,522
 A stored position can be represented by different kinds of value.
 
 59
-00:03:59,723 --> 00:04:02,142
+00:03:37,522 --> 00:03:39,567
 Sentinel names an empty boundary.
 
 60
-00:04:02,322 --> 00:04:05,913
+00:03:39,567 --> 00:03:43,371
 Marker x names a data marker carrying message x.
 
 61
-00:04:06,093 --> 00:04:10,309
+00:03:43,371 --> 00:03:47,298
 The vertical bar in the type declaration means either alternative.
 
 62
-00:04:10,489 --> 00:04:16,065
+00:03:47,298 --> 00:03:52,367
 The tag tells the model which case it has, before it tries to read any carried message.
 
 63
-00:04:17,700 --> 00:04:24,845
+00:03:54,494 --> 00:04:02,570
 The declarations here introduce Ret, Row, HEIGHT, NODES, MAX_VP, MAX_REV.
 
 64
-00:04:25,025 --> 00:04:28,734
+00:04:02,570 --> 00:04:05,832
 A pure value is fixed independently of the current state.
 
 65
-00:04:28,914 --> 00:04:31,984
+00:04:05,832 --> 00:04:08,095
 Small domains keep exploration finite.
 
 66
-00:04:32,164 --> 00:04:37,543
+00:04:08,095 --> 00:04:12,161
 The maximum values are exploration bounds, not production capacity limits.
 
 67
-00:04:37,723 --> 00:04:44,724
+00:04:12,161 --> 00:04:17,591
 Keep row identity and revision separate from object availability in young and old storage;
 retainers explain
 
 68
-00:04:44,904 --> 00:04:46,718
+00:04:17,591 --> 00:04:18,867
 why a node stays live.
 
 69
-00:04:48,400 --> 00:04:50,994
+00:04:21,165 --> 00:04:23,225
 Var declares changing model state.
 
 70
-00:04:51,174 --> 00:04:54,789
+00:04:23,225 --> 00:04:27,149
 Here table is a map from integer keys to text values.
 
 71
-00:04:54,969 --> 00:04:58,943
+00:04:27,149 --> 00:04:30,543
 Int names the integer type, and str names text.
 
 72
-00:04:59,123 --> 00:05:02,931
+00:04:30,543 --> 00:04:33,974
 This type arrow describes the allowed key and value shapes.
 
 73
-00:05:03,111 --> 00:05:09,118
+00:04:33,974 --> 00:04:38,700
 After a modeled write, table can contain a different set of entries while keeping that same
 type.
 
 74
-00:05:10,800 --> 00:05:16,355
+00:04:40,881 --> 00:04:45,971
 A node name alone may be reused, so an object identity needs its revision too.
 
 75
-00:05:16,535 --> 00:05:20,690
+00:04:45,971 --> 00:04:50,250
 This teaching pair contains node a first and revision two second.
 
 76
-00:05:20,870 --> 00:05:26,054
+00:04:50,250 --> 00:04:54,573
 Underscore one reads the first component; underscore two reads the second.
 
 77
-00:05:26,234 --> 00:05:31,082
+00:04:54,573 --> 00:04:59,033
 The pair a comma three is a different identity even though the node name is the same.
 
 78
-00:05:32,700 --> 00:05:39,172
+00:05:01,169 --> 00:05:05,979
 The declarations here introduce expected, rows, edges, young, old, sweeping.
 
 79
-00:05:39,352 --> 00:05:41,515
+00:05:05,979 --> 00:05:07,866
 A var is mutable model state.
 
 80
-00:05:41,695 --> 00:05:44,521
+00:05:07,866 --> 00:05:10,271
 A type describes the shape of its values.
 
 81
-00:05:44,701 --> 00:05:49,095
+00:05:10,271 --> 00:05:14,536
 Maps associate keys with values; sets contain distinct members.
 
 82
-00:05:49,275 --> 00:05:56,276
+00:05:14,536 --> 00:05:20,889
 Keep row identity and revision separate from object availability in young and old storage;
 retainers explain
 
 83
-00:05:56,456 --> 00:05:58,269
+00:05:20,889 --> 00:05:22,247
 why a node stays live.
 
 84
-00:05:59,900 --> 00:06:02,238
+00:05:24,392 --> 00:05:26,257
 Continue the same source definition.
 
 85
-00:06:02,418 --> 00:06:08,890
+00:05:26,257 --> 00:05:31,561
 The declarations here introduce expected, rows, edges, young, old, sweeping.
 
 86
-00:06:09,070 --> 00:06:11,234
+00:05:31,561 --> 00:05:33,574
 A var is mutable model state.
 
 87
-00:06:11,414 --> 00:06:14,239
+00:05:33,574 --> 00:05:36,144
 A type describes the shape of its values.
 
 88
-00:06:14,419 --> 00:06:18,813
+00:05:36,144 --> 00:05:40,396
 Maps associate keys with values; sets contain distinct members.
 
 89
-00:06:18,993 --> 00:06:25,994
+00:05:40,396 --> 00:05:46,409
 Keep row identity and revision separate from object availability in young and old storage;
 retainers explain
 
 90
-00:06:26,174 --> 00:06:27,987
+00:05:46,409 --> 00:05:48,115
 why a node stays live.
 
 91
-00:06:28,167 --> 00:06:33,233
+00:05:48,115 --> 00:05:52,400
 This is the continuation of the genuine source, not a simplified replacement.
 
 92
-00:06:34,900 --> 00:06:37,361
+00:05:54,453 --> 00:05:56,670
 Def names a helper calculation.
 
 93
-00:06:37,541 --> 00:06:43,013
+00:05:56,670 --> 00:06:01,821
 In this teaching example, occupied takes an integer position p and returns a Boolean.
 
 94
-00:06:43,193 --> 00:06:47,761
+00:06:01,821 --> 00:06:06,260
 Asking occupied zero checks whether the current key set contains zero.
 
 95
-00:06:47,941 --> 00:06:50,048
+00:06:06,260 --> 00:06:08,196
 It answers true for this table.
 
 96
-00:06:50,228 --> 00:06:54,273
+00:06:08,196 --> 00:06:11,568
 The helper itself does not change the table or send a request.
 
 97
-00:06:55,900 --> 00:06:59,492
+00:06:13,783 --> 00:06:16,382
 This arrow connects one candidate to a calculation.
 
 98
-00:06:59,672 --> 00:07:07,188
+00:06:16,382 --> 00:06:23,435
 Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is
 smaller than
 
 99
-00:07:07,368 --> 00:07:07,972
+00:06:23,435 --> 00:06:23,865
 two.
 
 100
-00:07:08,152 --> 00:07:10,531
+00:06:23,865 --> 00:06:25,902
 Try zero and the result is true.
 
 101
-00:07:10,711 --> 00:07:12,915
+00:06:25,902 --> 00:06:27,936
 Try two and the result is false.
 
 102
-00:07:13,095 --> 00:07:17,749
+00:06:27,936 --> 00:06:31,713
 Collection operations use that same small calculation for each member.
 
 103
-00:07:19,400 --> 00:07:21,808
+00:06:33,810 --> 00:06:35,785
 Double equals tests equality.
 
 104
-00:07:21,988 --> 00:07:26,056
+00:06:35,785 --> 00:06:39,517
 Message x equals message x, but does not equal message y.
 
 105
-00:07:26,236 --> 00:07:30,032
+00:06:39,517 --> 00:06:42,897
 Exclamation-mark equals tests the opposite relationship.
 
 106
-00:07:30,212 --> 00:07:32,910
+00:06:42,897 --> 00:06:45,571
 These operators return Boolean answers.
 
 107
-00:07:33,090 --> 00:07:40,154
+00:06:45,571 --> 00:06:51,133
 They do not assign a new value; next-state equations using a prime describe the state
 relation separately.
 
 108
-00:07:41,800 --> 00:07:45,160
+00:06:53,302 --> 00:06:55,720
 Start with positions zero, one, and two.
 
 109
-00:07:45,340 --> 00:07:48,897
+00:06:55,720 --> 00:06:58,807
 Filter asks whether each position is smaller than two.
 
 110
-00:07:49,077 --> 00:07:52,817
+00:06:58,807 --> 00:07:01,672
 Zero passes, one passes, and two fails.
 
 111
-00:07:52,997 --> 00:07:55,768
+00:07:01,672 --> 00:07:04,323
 The result contains only zero and one.
 
 112
-00:07:55,948 --> 00:08:01,618
+00:07:04,323 --> 00:07:08,762
 This changes the calculated collection; it does not delete anything from object storage.
 
 113
-00:08:03,300 --> 00:08:06,376
+00:07:10,845 --> 00:07:13,025
 Map applies a calculation to each member.
 
 114
-00:08:06,556 --> 00:08:11,081
+00:07:13,025 --> 00:07:17,051
 Here each saved position becomes its following position by adding one.
 
 115
-00:08:11,261 --> 00:08:14,331
+00:07:17,051 --> 00:07:19,909
 Zero becomes one, and one becomes two.
 
 116
-00:08:14,511 --> 00:08:16,713
+00:07:19,909 --> 00:07:22,238
 The result is the set one and two.
 
 117
-00:08:16,893 --> 00:08:23,862
+00:07:22,238 --> 00:07:28,251
 Map does not keep the original members as table keys; map By is the separate operation that
 builds a lookup
 
 118
-00:08:24,042 --> 00:08:24,728
+00:07:28,251 --> 00:07:28,702
 table.
 
 119
-00:08:26,400 --> 00:08:29,499
+00:07:30,864 --> 00:07:33,618
 This helper finds the node's modeled child set.
 
 120
-00:08:29,679 --> 00:08:33,400
+00:07:33,618 --> 00:07:36,984
 The helper children supplies part of the heap calculation.
 
 121
-00:08:33,580 --> 00:08:40,168
+00:07:36,984 --> 00:07:42,815
 Filter keeps only members satisfying the condition; inspect whether it selects durable
 entries, live
 
 122
-00:08:40,348 --> 00:08:42,535
+00:07:42,815 --> 00:07:44,361
 retainers, or pending work.
 
 123
-00:08:42,715 --> 00:08:47,399
+00:07:44,361 --> 00:07:49,200
 This keeps the model expression connected to the corresponding basinsync state.
 
 124
-00:08:49,000 --> 00:08:53,393
+00:07:51,285 --> 00:07:55,174
 Exists asks whether any member supplies a successful example.
 
 125
-00:08:53,573 --> 00:08:58,129
+00:07:55,174 --> 00:07:59,665
 In the set a and b, the candidate a equals a, so the result is true.
 
 126
-00:08:58,309 --> 00:09:00,553
+00:07:59,665 --> 00:08:02,016
 The candidate b does not need to pass.
 
 127
-00:09:00,733 --> 00:09:06,311
+00:08:02,016 --> 00:08:06,879
 By contrast, searching for c in this set fails because neither candidate equals c.
 
 128
-00:09:06,491 --> 00:09:09,663
+00:08:06,879 --> 00:08:09,690
 This is useful when any one live retainer is enough.
 
 129
-00:09:11,300 --> 00:09:15,549
+00:08:11,894 --> 00:08:16,222
 This helper tests whether any live edge still keeps the node allocated.
 
 130
-00:09:15,729 --> 00:09:19,321
+00:08:16,222 --> 00:08:20,123
 The helper retained supplies part of the heap calculation.
 
 131
-00:09:19,501 --> 00:09:25,471
+00:08:20,123 --> 00:08:25,511
 This names a reusable formula over the model state, rather than performing a storage
 request.
 
 132
-00:09:25,651 --> 00:09:29,859
+00:08:25,511 --> 00:08:29,844
 Follow its inputs into the callers that use it as a guard or invariant.
 
 133
-00:09:30,039 --> 00:09:34,723
+00:08:29,844 --> 00:08:34,400
 This keeps the model expression connected to the corresponding basinsync state.
 
 134
-00:09:36,400 --> 00:09:40,492
+00:08:36,457 --> 00:08:40,203
 An occupied position and an eligible writer are separate checks.
 
 135
-00:09:40,672 --> 00:09:42,221
+00:08:40,203 --> 00:08:41,581
 And requires both.
 
 136
-00:09:42,401 --> 00:09:47,161
+00:08:41,581 --> 00:08:46,318
 True and true permits the combined condition, but true and false does not.
 
 137
-00:09:47,341 --> 00:09:52,035
+00:08:46,318 --> 00:08:50,784
 Read each side before treating the whole expression as permission for the next step.
 
 138
-00:09:52,215 --> 00:09:57,304
+00:08:50,784 --> 00:08:55,421
 An and inside a formula does not run its operands as network operations.
 
 139
-00:09:59,000 --> 00:10:03,265
+00:08:57,522 --> 00:09:01,013
 A required revision may exist in young storage or old storage.
 
 140
-00:10:03,445 --> 00:10:05,133
+00:09:01,013 --> 00:09:02,887
 Or allows either case.
 
 141
-00:10:05,313 --> 00:10:12,029
+00:09:02,887 --> 00:09:09,253
 If only young is present the combined presence question passes; if only old is present it
 also passes.
 
 142
-00:10:12,209 --> 00:10:14,211
+00:09:09,253 --> 00:09:11,031
 Both absent makes it false.
 
 143
-00:10:14,391 --> 00:10:18,616
+00:09:11,031 --> 00:09:14,353
 This formula does not itself copy bytes between generations.
 
 144
-00:10:20,300 --> 00:10:25,791
+00:09:16,564 --> 00:09:21,739
 This helper tests whether the required revision exists in either young or old storage.
 
 145
-00:10:25,971 --> 00:10:29,652
+00:09:21,739 --> 00:09:25,095
 The helper stored supplies part of the heap calculation.
 
 146
-00:10:29,832 --> 00:10:36,711
+00:09:25,095 --> 00:09:31,687
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
 147
-00:10:36,891 --> 00:10:41,575
+00:09:31,687 --> 00:09:36,209
 This keeps the model expression connected to the corresponding basinsync state.
 
 148
-00:10:43,200 --> 00:10:45,736
+00:09:38,395 --> 00:09:40,389
 Not reverses a yes-or-no answer.
 
 149
-00:10:45,916 --> 00:10:48,986
+00:09:40,389 --> 00:09:43,024
 If the key is present, not present is false.
 
 150
-00:10:49,166 --> 00:10:52,259
+00:09:43,024 --> 00:09:45,615
 If the key is missing, not present is true.
 
 151
-00:10:52,439 --> 00:10:56,589
+00:09:45,615 --> 00:09:49,355
 A create-only condition can use this to demand an unused key.
 
 152
-00:10:56,769 --> 00:11:01,717
+00:09:49,355 --> 00:09:53,833
 The actual action still needs to express how the modeled write changes the store.
 
 153
-00:11:03,400 --> 00:11:09,088
+00:09:55,944 --> 00:10:00,911
 This helper checks whether the graph can be validated against available live rows and
 objects.
 
 154
-00:11:09,268 --> 00:11:13,267
+00:10:00,911 --> 00:10:05,030
 The helper verifiable supplies part of the heap calculation.
 
 155
-00:11:13,447 --> 00:11:20,327
+00:10:05,030 --> 00:10:11,551
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
 156
-00:11:20,507 --> 00:11:25,191
+00:10:11,551 --> 00:10:16,433
 This keeps the model expression connected to the corresponding basinsync state.
 
 157
-00:11:26,800 --> 00:11:30,770
+00:10:18,556 --> 00:10:22,053
 This helper selects graph roots held by the relevant retainers.
 
 158
-00:11:30,950 --> 00:11:34,530
+00:10:22,053 --> 00:10:25,347
 The helper roots supplies part of the heap calculation.
 
 159
-00:11:34,710 --> 00:11:41,298
+00:10:25,347 --> 00:10:31,683
 Filter keeps only members satisfying the condition; inspect whether it selects durable
 entries, live
 
 160
-00:11:41,478 --> 00:11:43,666
+00:10:31,683 --> 00:10:33,394
 retainers, or pending work.
 
 161
-00:11:43,846 --> 00:11:48,530
+00:10:33,394 --> 00:10:38,167
 This keeps the model expression connected to the corresponding basinsync state.
 
 162
-00:11:50,200 --> 00:11:54,996
+00:10:40,294 --> 00:10:45,532
 Suppose one root keeps node a alive and another keeps nodes a and b alive.
 
 163
-00:11:55,176 --> 00:11:57,275
+00:10:45,532 --> 00:10:47,187
 Union combines those sets.
 
 164
-00:11:57,455 --> 00:12:01,188
+00:10:47,187 --> 00:10:50,585
 Node a appears in both inputs but only once in the result.
 
 165
-00:12:01,368 --> 00:12:08,002
+00:10:50,585 --> 00:10:55,823
 This is how a model can combine sources of retention or add an acknowledged writer without
 counting a
 
 166
-00:12:08,182 --> 00:12:09,905
+00:10:55,823 --> 00:10:57,333
 duplicate as a new member.
 
 167
-00:12:11,600 --> 00:12:15,460
+00:10:59,494 --> 00:11:02,618
 The helper expand supplies part of the heap calculation.
 
 168
-00:12:15,640 --> 00:12:22,228
+00:11:02,618 --> 00:11:09,060
 Filter keeps only members satisfying the condition; inspect whether it selects durable
 entries, live
 
 169
-00:12:22,408 --> 00:12:24,595
+00:11:09,060 --> 00:11:10,784
 retainers, or pending work.
 
 170
-00:12:24,775 --> 00:12:31,096
+00:11:10,784 --> 00:11:17,160
 The set operations combine reachable nodes or collected commits without introducing
 duplicate members.
 
 171
-00:12:31,276 --> 00:12:35,960
+00:11:17,160 --> 00:11:21,600
 This keeps the model expression connected to the corresponding basinsync state.
 
 172
-00:12:37,600 --> 00:12:41,570
+00:11:23,794 --> 00:11:27,892
 This helper computes all nodes reachable from the supplied root set.
 
 173
-00:12:41,750 --> 00:12:45,272
+00:11:27,892 --> 00:11:31,598
 The helper reach supplies part of the heap calculation.
 
 174
-00:12:45,452 --> 00:12:51,423
+00:11:31,598 --> 00:11:37,257
 This names a reusable formula over the model state, rather than performing a storage
 request.
 
 175
-00:12:51,603 --> 00:12:55,810
+00:11:37,257 --> 00:11:41,493
 Follow its inputs into the callers that use it as a guard or invariant.
 
 176
-00:12:55,990 --> 00:13:00,674
+00:11:41,493 --> 00:11:46,033
 This keeps the model expression connected to the corresponding basinsync state.
 
 177
-00:13:02,300 --> 00:13:04,592
+00:11:48,122 --> 00:11:49,772
 If chooses between two results.
 
 178
-00:13:04,772 --> 00:13:09,943
+00:11:49,772 --> 00:11:54,429
 For an empty collection, the teaching next-position calculation returns zero.
 
 179
-00:13:10,123 --> 00:13:13,902
+00:11:54,429 --> 00:11:57,372
 Otherwise it returns the latest position plus one.
 
 180
-00:13:14,082 --> 00:13:17,256
+00:11:57,372 --> 00:12:00,267
 Only the selected branch supplies this result.
 
 181
-00:13:17,436 --> 00:13:24,010
+00:12:00,267 --> 00:12:06,164
 When an action uses if, each branch can instead describe its own allowed next-state
 requirements.
 
 182
-00:13:25,700 --> 00:13:29,837
+00:12:08,341 --> 00:12:11,774
 Initialization can give every writer the same next position.
 
 183
-00:13:30,017 --> 00:13:35,686
+00:12:11,774 --> 00:12:17,616
 Map By visits A and B, keeping each name as a key and computing zero as its value.
 
 184
-00:13:35,866 --> 00:13:40,567
+00:12:17,616 --> 00:12:22,069
 The underscore says that this calculation does not need the particular writer name.
 
 185
-00:13:40,747 --> 00:13:45,736
+00:12:22,069 --> 00:12:26,633
 The result is a table with two entries, not a single shared writer variable.
 
 186
-00:13:47,400 --> 00:13:51,666
+00:12:28,808 --> 00:12:32,319
 A row can change its promoted flag while keeping its revision.
 
 187
-00:13:51,846 --> 00:13:57,761
+00:12:32,319 --> 00:12:37,847
 The dots copy the old row’s fields, then the named promoted field supplies the new value.
 
 188
-00:13:57,941 --> 00:14:03,298
+00:12:37,847 --> 00:12:42,531
 In this example revision two stays two and promoted changes from false to true.
 
 189
-00:14:03,478 --> 00:14:09,007
+00:12:42,531 --> 00:12:47,700
 This computes a new record; the enclosing next-state equation decides where it is stored.
 
 190
-00:14:10,700 --> 00:14:15,262
+00:12:50,092 --> 00:12:54,312
 This helper updates the per-row verification flags for checked nodes.
 
 191
-00:14:15,442 --> 00:14:19,673
+00:12:54,312 --> 00:12:57,904
 The helper set Verified supplies part of the heap calculation.
 
 192
-00:14:19,853 --> 00:14:25,011
+00:12:57,904 --> 00:13:02,671
 MapBy makes a map from every member of a finite set to its computed value.
 
 193
-00:14:25,191 --> 00:14:32,071
+00:13:02,671 --> 00:13:09,029
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
 194
-00:14:32,251 --> 00:14:36,935
+00:13:09,029 --> 00:13:13,533
 This keeps the model expression connected to the corresponding basinsync state.
 
 195
-00:14:38,600 --> 00:14:42,047
+00:13:15,630 --> 00:13:18,601
 This helper marks newly unretained rows as freed.
 
 196
-00:14:42,227 --> 00:14:46,401
+00:13:18,601 --> 00:13:22,477
 The helper free Unretained supplies part of the heap calculation.
 
 197
-00:14:46,581 --> 00:14:51,738
+00:13:22,477 --> 00:13:26,885
 MapBy makes a map from every member of a finite set to its computed value.
 
 198
-00:14:51,918 --> 00:14:58,798
+00:13:26,885 --> 00:13:33,495
 Get looks up the value associated with a map key; the surrounding conditions explain when
 that key exists.
 
 199
-00:14:58,978 --> 00:15:03,662
+00:13:33,495 --> 00:13:37,771
 This keeps the model expression connected to the corresponding basinsync state.
 
 200
-00:15:05,300 --> 00:15:09,125
+00:13:39,994 --> 00:13:43,473
 An action relates the current situation to a next situation.
 
 201
-00:15:09,305 --> 00:15:14,943
+00:13:43,473 --> 00:13:49,154
 Picture an absent position zero before a write, and message x at that position afterward.
 
 202
-00:15:15,123 --> 00:15:18,098
+00:13:49,154 --> 00:13:51,987
 The action defines which such pairs are allowed.
 
 203
-00:15:18,278 --> 00:15:24,738
+00:13:51,987 --> 00:13:57,869
 It does not automatically expand into real request and response phases; the actual source
 chooses where
 
 204
-00:15:24,918 --> 00:15:26,547
+00:13:57,869 --> 00:13:59,113
 those boundaries occur.
 
 205
-00:15:28,200 --> 00:15:32,130
+00:14:01,301 --> 00:14:04,825
 Atomic means treated as one indivisible step in this model.
 
 206
-00:15:32,310 --> 00:15:38,159
+00:14:04,825 --> 00:14:09,969
 A combined write-and-reply action has no intermediate state for another writer to interrupt.
 
 207
-00:15:38,339 --> 00:15:42,814
+00:14:09,969 --> 00:14:14,098
 A model with separate write and reply actions can explore that interval.
 
 208
-00:15:42,994 --> 00:15:49,373
+00:14:14,098 --> 00:14:20,438
 This difference limits which races the model can express; compare the genuine action
 boundaries with real
 
 209
-00:15:49,553 --> 00:15:50,568
+00:14:20,438 --> 00:14:21,145
 requests.
 
 210
-00:15:52,200 --> 00:15:55,572
+00:14:23,643 --> 00:14:26,419
 This teaching guard requires a position below four.
 
 211
-00:15:55,752 --> 00:15:59,192
+00:14:26,419 --> 00:14:29,961
 At zero it is true, so the bound permits the step.
 
 212
-00:15:59,372 --> 00:16:03,812
+00:14:29,961 --> 00:14:34,223
 At four it is false, so this action cannot produce a next state.
 
 213
-00:16:03,992 --> 00:16:09,334
+00:14:34,223 --> 00:14:39,158
 The real model can add other guards, such as a running server or an unchanged revision.
 
 214
-00:16:09,514 --> 00:16:12,897
+00:14:39,158 --> 00:14:41,733
 Every required guard must permit the operation.
 
 215
-00:16:14,500 --> 00:16:17,189
+00:14:43,906 --> 00:14:46,049
 The small mark after table is a prime.
 
 216
-00:16:17,369 --> 00:16:19,669
+00:14:46,049 --> 00:14:47,959
 Table without it is the current map.
 
 217
-00:16:19,849 --> 00:16:22,104
+00:14:47,959 --> 00:14:50,355
 Table prime is the map after the step.
 
 218
-00:16:22,284 --> 00:16:29,059
+00:14:50,355 --> 00:14:56,577
 Put computes a table containing x at zero, and the equality requires the next table to have
 that value.
 
 219
-00:16:29,239 --> 00:16:33,547
+00:14:56,577 --> 00:15:00,733
 This map operation is not itself an HTTP PUT request.
 
 220
-00:16:35,200 --> 00:16:39,954
+00:15:02,814 --> 00:15:06,868
 A modeled step can require a storage change and a reply record together.
 
 221
-00:16:40,134 --> 00:16:42,179
+00:15:06,868 --> 00:15:08,647
 All joins the requirements.
 
 222
-00:16:42,359 --> 00:16:48,609
+00:15:08,647 --> 00:15:14,027
 In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes
 true.
 
 223
-00:16:48,789 --> 00:16:51,740
+00:15:14,027 --> 00:15:16,764
 Satisfying only one line is insufficient.
 
 224
-00:16:51,920 --> 00:16:55,443
+00:15:16,764 --> 00:15:19,775
 All is not a sequence of separate requests in time.
 
 225
-00:16:57,100 --> 00:17:01,029
+00:15:21,820 --> 00:15:25,887
 An action must say what stays unchanged as well as what changes.
 
 226
-00:17:01,209 --> 00:17:05,878
+00:15:25,887 --> 00:15:30,434
 Table prime equals table requires the next map to equal the current map.
 
 227
-00:17:06,058 --> 00:17:09,384
+00:15:30,434 --> 00:15:33,457
 A separate flag may change during the same action.
 
 228
-00:17:09,564 --> 00:17:15,943
+00:15:33,457 --> 00:15:39,525
 A failed attempt can therefore record that a race was lost while preserving all saved
 message entries.
 
 229
-00:17:17,600 --> 00:17:23,277
+00:15:41,755 --> 00:15:47,556
 This helper preserves observer-only bookkeeping in steps that do not change those
 observations.
 
 230
-00:17:23,457 --> 00:17:27,833
+00:15:47,556 --> 00:15:51,737
 The helper unchanged Ghosts supplies part of the heap calculation.
 
 231
-00:17:28,013 --> 00:17:33,984
+00:15:51,737 --> 00:15:57,581
 This names a reusable formula over the model state, rather than performing a storage
 request.
 
 232
-00:17:34,164 --> 00:17:38,371
+00:15:57,581 --> 00:16:02,099
 Follow its inputs into the callers that use it as a guard or invariant.
 
 233
-00:17:38,551 --> 00:17:43,235
+00:16:02,099 --> 00:16:06,778
 This keeps the model expression connected to the corresponding basinsync state.
 
 234
-00:17:44,900 --> 00:17:48,899
+00:16:08,994 --> 00:16:12,554
 Sets every state variable to the initial empty-system state.
 
 235
-00:17:49,079 --> 00:17:52,079
+00:16:12,554 --> 00:16:15,380
 The guard must hold before the action is enabled.
 
 236
-00:17:52,259 --> 00:17:58,763
+00:16:15,380 --> 00:16:21,022
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 237
-00:17:58,943 --> 00:18:02,210
+00:16:21,022 --> 00:16:24,034
 Explicit self-assignments preserve components.
 
 238
-00:18:02,390 --> 00:18:08,024
+00:16:24,034 --> 00:16:29,060
 Check whether this branch combines several real requests into one atomic model step.
 
 239
-00:18:09,700 --> 00:18:12,038
+00:16:31,247 --> 00:16:33,543
 Continue the same source definition.
 
 240
-00:18:12,218 --> 00:18:16,217
+00:16:33,543 --> 00:16:37,008
 Sets every state variable to the initial empty-system state.
 
 241
-00:18:16,397 --> 00:18:19,398
+00:16:37,008 --> 00:16:40,005
 The guard must hold before the action is enabled.
 
 242
-00:18:19,578 --> 00:18:26,081
+00:16:40,005 --> 00:16:45,799
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 243
-00:18:26,261 --> 00:18:29,528
+00:16:45,799 --> 00:16:49,156
 Explicit self-assignments preserve components.
 
 244
-00:18:29,708 --> 00:18:35,342
+00:16:49,156 --> 00:16:55,111
 Check whether this branch combines several real requests into one atomic model step.
 
 245
-00:18:35,522 --> 00:18:40,588
+00:16:55,111 --> 00:16:59,400
 This is the continuation of the genuine source, not a simplified replacement.
 
 246
-00:18:42,200 --> 00:18:45,153
+00:17:01,494 --> 00:17:04,237
 For All asks the same question of every member.
 
 247
-00:18:45,333 --> 00:18:49,546
+00:17:04,237 --> 00:17:07,659
 For the set zero and one, ask whether each is smaller than two.
 
 248
-00:18:49,726 --> 00:18:52,387
+00:17:07,659 --> 00:17:10,067
 Both pass, so the result is true.
 
 249
-00:18:52,567 --> 00:18:57,587
+00:17:10,067 --> 00:17:14,338
 Replacing one with two introduces a failing member and makes the result false.
 
 250
-00:18:57,767 --> 00:19:03,328
+00:17:14,338 --> 00:17:19,796
 We will use this pattern to read a promise about all acknowledged messages or all live
 nodes.
 
 251
-00:19:05,000 --> 00:19:10,299
+00:17:21,994 --> 00:17:26,214
 Allocates a node revision and its staging retainer before granting upload work.
 
 252
-00:19:10,479 --> 00:19:13,479
+00:17:26,214 --> 00:17:29,167
 The guard must hold before the action is enabled.
 
 253
-00:19:13,659 --> 00:19:20,163
+00:17:29,167 --> 00:17:34,802
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 254
-00:19:20,343 --> 00:19:23,610
+00:17:34,802 --> 00:17:38,005
 Explicit self-assignments preserve components.
 
 255
-00:19:23,790 --> 00:19:29,423
+00:17:38,005 --> 00:17:43,100
 Check whether this branch combines several real requests into one atomic model step.
 
 256
-00:19:31,100 --> 00:19:33,160
+00:17:45,233 --> 00:17:47,202
 Continue the same definition.
 
 257
-00:19:33,340 --> 00:19:40,227
+00:17:47,202 --> 00:17:53,121
 The next-state assignments here update rows, edges, nextRev, allocations, expected.
 
 258
-00:19:40,407 --> 00:19:46,891
+00:17:53,121 --> 00:17:58,486
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
 259
-00:19:47,071 --> 00:19:47,923
+00:17:58,486 --> 00:17:59,160
 state.
 
 260
-00:19:48,103 --> 00:19:52,149
+00:17:59,160 --> 00:18:03,059
 Follow these assignments together with the guard on the preceding slide.
 
 261
-00:19:52,329 --> 00:19:57,962
+00:18:03,059 --> 00:18:07,733
 Check whether this branch combines several real requests into one atomic model step.
 
 262
-00:19:59,600 --> 00:20:01,660
+00:18:09,906 --> 00:18:11,555
 Continue the same definition.
 
 263
-00:20:01,840 --> 00:20:07,160
+00:18:11,555 --> 00:18:16,169
 The next-state assignments here update young, old, sweeping, marking.
 
 264
-00:20:07,340 --> 00:20:13,824
+00:18:16,169 --> 00:18:22,198
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
 265
-00:20:14,004 --> 00:20:14,856
+00:18:22,198 --> 00:18:22,846
 state.
 
 266
-00:20:15,036 --> 00:20:19,081
+00:18:22,846 --> 00:18:26,550
 Follow these assignments together with the guard on the preceding slide.
 
 267
-00:20:19,261 --> 00:20:24,895
+00:18:26,550 --> 00:18:31,613
 Check whether this branch combines several real requests into one atomic model step.
 
 268
-00:20:26,500 --> 00:20:32,075
+00:18:33,897 --> 00:18:38,484
 Models arrival of young-generation bytes, including the revision attached to the upload.
 
 269
-00:20:32,255 --> 00:20:35,256
+00:18:38,484 --> 00:18:41,363
 The guard must hold before the action is enabled.
 
 270
-00:20:35,436 --> 00:20:41,939
+00:18:41,363 --> 00:18:47,495
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 271
-00:20:42,119 --> 00:20:45,386
+00:18:47,495 --> 00:18:50,747
 Explicit self-assignments preserve components.
 
 272
-00:20:45,566 --> 00:20:51,200
+00:18:50,747 --> 00:18:55,854
 Check whether this branch combines several real requests into one atomic model step.
 
 273
-00:20:52,800 --> 00:20:58,354
+00:18:58,392 --> 00:19:03,402
 Allows an old upload permission to create an orphan object after local state has moved on.
 
 274
-00:20:58,534 --> 00:21:01,534
+00:19:03,402 --> 00:19:06,207
 The guard must hold before the action is enabled.
 
 275
-00:21:01,714 --> 00:21:08,218
+00:19:06,207 --> 00:19:12,269
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 276
-00:21:08,398 --> 00:21:11,665
+00:19:12,269 --> 00:19:15,562
 Explicit self-assignments preserve components.
 
 277
-00:21:11,845 --> 00:21:17,479
+00:19:15,562 --> 00:19:20,900
 Check whether this branch combines several real requests into one atomic model step.
 
 278
-00:21:19,100 --> 00:21:25,562
+00:19:22,908 --> 00:19:29,235
 Turns a requested operation into a modeled commit; read which writes and replies this
 version combines.
 
 279
-00:21:25,742 --> 00:21:28,743
+00:19:29,235 --> 00:19:32,093
 The guard must hold before the action is enabled.
 
 280
-00:21:28,923 --> 00:21:35,427
+00:19:32,093 --> 00:19:37,670
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 281
-00:21:35,607 --> 00:21:38,874
+00:19:37,670 --> 00:19:40,777
 Explicit self-assignments preserve components.
 
 282
-00:21:39,054 --> 00:21:44,687
+00:19:40,777 --> 00:19:45,833
 Check whether this branch combines several real requests into one atomic model step.
 
 283
-00:21:46,300 --> 00:21:50,664
+00:19:47,906 --> 00:19:51,152
 To find the greatest saved position, start an answer at zero.
 
 284
-00:21:50,844 --> 00:21:52,986
+00:19:51,152 --> 00:19:53,246
 Visit zero and keep zero.
 
 285
-00:21:53,166 --> 00:21:55,691
+00:19:53,246 --> 00:19:55,688
 Visit one and replace the answer with one.
 
 286
-00:21:55,871 --> 00:22:00,809
+00:19:55,688 --> 00:20:00,488
 Fold passes the running answer m and the next candidate p into the calculation.
 
 287
-00:22:00,989 --> 00:22:07,182
+00:20:00,488 --> 00:20:06,289
 For this maximum calculation, visiting the set in another order produces the same greatest
 value.
 
 288
-00:22:08,800 --> 00:22:13,205
+00:20:08,494 --> 00:20:12,109
 The set zero and one has two members, so size returns two.
 
 289
-00:22:13,385 --> 00:22:15,745
+00:20:12,109 --> 00:20:14,237
 Its greatest member is only one.
 
 290
-00:22:15,925 --> 00:22:18,157
+00:20:14,237 --> 00:20:16,524
 The empty set has size zero.
 
 291
-00:22:18,337 --> 00:22:24,697
+00:20:16,524 --> 00:20:22,711
 Keep that distinction visible when reading recovery formulas: a count can determine the next
 position only
 
 292
-00:22:24,877 --> 00:22:28,709
+00:20:22,711 --> 00:20:25,760
 when the model also establishes the required gaplessness.
 
 293
-00:22:30,400 --> 00:22:35,152
+00:20:27,914 --> 00:20:32,351
 A cleanup step may stop retaining one node while another must remain live.
 
 294
-00:22:35,332 --> 00:22:38,085
+00:20:32,351 --> 00:20:35,360
 Removing a from the set a and b leaves b.
 
 295
-00:22:38,265 --> 00:22:43,066
+00:20:35,360 --> 00:20:39,542
 This is a collection calculation, not confirmation that the bytes were deleted.
 
 296
-00:22:43,246 --> 00:22:48,147
+00:20:39,542 --> 00:20:43,666
 The genuine action must separately describe any change to stored objects.
 
 297
-00:22:49,800 --> 00:22:56,222
+00:20:46,236 --> 00:20:51,526
 Removes obsolete staging retainers and propagates newly unretained nodes toward reclamation.
 
 298
-00:22:56,402 --> 00:22:59,403
+00:20:51,526 --> 00:20:54,446
 The guard must hold before the action is enabled.
 
 299
-00:22:59,583 --> 00:23:06,086
+00:20:54,446 --> 00:21:00,103
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 300
-00:23:06,266 --> 00:23:09,533
+00:21:00,103 --> 00:21:03,003
 Explicit self-assignments preserve components.
 
 301
-00:23:09,713 --> 00:23:15,347
+00:21:03,003 --> 00:21:08,126
 Check whether this branch combines several real requests into one atomic model step.
 
 302
-00:23:17,000 --> 00:23:19,060
+00:21:10,208 --> 00:21:12,031
 Continue the same definition.
 
 303
-00:23:19,240 --> 00:23:25,616
+00:21:12,031 --> 00:21:17,855
 The next-state assignments here update sweeping, expected, young, old, marking.
 
 304
-00:23:25,796 --> 00:23:32,280
+00:21:17,855 --> 00:21:23,629
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
 305
-00:23:32,460 --> 00:23:33,312
+00:21:23,629 --> 00:21:24,390
 state.
 
 306
-00:23:33,492 --> 00:23:37,538
+00:21:24,390 --> 00:21:28,231
 Follow these assignments together with the guard on the preceding slide.
 
 307
-00:23:37,718 --> 00:23:43,351
+00:21:28,231 --> 00:21:32,867
 Check whether this branch combines several real requests into one atomic model step.
 
 308
-00:23:45,000 --> 00:23:49,205
+00:21:34,917 --> 00:21:39,241
 Removes eligible young-generation bytes and their completed row state.
 
 309
-00:23:49,385 --> 00:23:52,385
+00:21:39,241 --> 00:21:42,181
 The guard must hold before the action is enabled.
 
 310
-00:23:52,565 --> 00:23:59,069
+00:21:42,181 --> 00:21:48,103
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 311
-00:23:59,249 --> 00:24:02,516
+00:21:48,103 --> 00:21:51,075
 Explicit self-assignments preserve components.
 
 312
-00:24:02,696 --> 00:24:08,329
+00:21:51,075 --> 00:21:55,833
 Check whether this branch combines several real requests into one atomic model step.
 
 313
-00:24:10,000 --> 00:24:12,338
+00:21:57,915 --> 00:21:59,671
 Continue the same source definition.
 
 314
-00:24:12,518 --> 00:24:16,723
+00:21:59,671 --> 00:22:03,752
 Removes eligible young-generation bytes and their completed row state.
 
 315
-00:24:16,903 --> 00:24:19,903
+00:22:03,752 --> 00:22:06,499
 The guard must hold before the action is enabled.
 
 316
-00:24:20,083 --> 00:24:26,587
+00:22:06,499 --> 00:22:11,933
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 317
-00:24:26,767 --> 00:24:30,034
+00:22:11,933 --> 00:22:14,936
 Explicit self-assignments preserve components.
 
 318
-00:24:30,214 --> 00:24:35,848
+00:22:14,936 --> 00:22:20,270
 Check whether this branch combines several real requests into one atomic model step.
 
 319
-00:24:36,028 --> 00:24:41,093
+00:22:20,270 --> 00:22:25,319
 This is the continuation of the genuine source, not a simplified replacement.
 
 320
-00:24:42,700 --> 00:24:46,374
+00:22:27,594 --> 00:22:30,424
 Marks a retained graph in child-before-parent order.
 
 321
-00:24:46,554 --> 00:24:49,554
+00:22:30,424 --> 00:22:33,300
 The guard must hold before the action is enabled.
 
 322
-00:24:49,734 --> 00:24:56,238
+00:22:33,300 --> 00:22:38,893
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 323
-00:24:56,418 --> 00:24:59,685
+00:22:38,893 --> 00:22:42,043
 Explicit self-assignments preserve components.
 
 324
-00:24:59,865 --> 00:25:05,499
+00:22:42,043 --> 00:22:47,168
 Check whether this branch combines several real requests into one atomic model step.
 
 325
-00:25:07,100 --> 00:25:11,912
+00:22:49,565 --> 00:22:54,029
 Moves an eligible marked node toward old storage in child-before-parent order.
 
 326
-00:25:12,092 --> 00:25:15,092
+00:22:54,029 --> 00:22:56,974
 The guard must hold before the action is enabled.
 
 327
-00:25:15,272 --> 00:25:21,776
+00:22:56,974 --> 00:23:02,892
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 328
-00:25:21,956 --> 00:25:25,223
+00:23:02,892 --> 00:23:06,025
 Explicit self-assignments preserve components.
 
 329
-00:25:25,403 --> 00:25:31,036
+00:23:06,025 --> 00:23:10,989
 Check whether this branch combines several real requests into one atomic model step.
 
 330
-00:25:32,700 --> 00:25:34,760
+00:23:13,409 --> 00:23:15,107
 Continue the same definition.
 
 331
-00:25:34,940 --> 00:25:41,607
+00:23:15,107 --> 00:23:21,221
 The next-state assignments here update promotedAny, expected, edges, sweeping, marking.
 
 332
-00:25:41,787 --> 00:25:48,270
+00:23:21,221 --> 00:23:27,302
 A prime means the value after this step; an assignment back to the unprimed name preserves
 that part of
 
 333
-00:25:48,450 --> 00:25:49,303
+00:23:27,302 --> 00:23:28,066
 state.
 
 334
-00:25:49,483 --> 00:25:53,528
+00:23:28,066 --> 00:23:31,835
 Follow these assignments together with the guard on the preceding slide.
 
 335
-00:25:53,708 --> 00:25:59,342
+00:23:31,835 --> 00:23:36,455
 Check whether this branch combines several real requests into one atomic model step.
 
 336
-00:26:01,000 --> 00:26:04,963
+00:23:38,601 --> 00:23:41,800
 Certifies that the graph promotion requirement has been met.
 
 337
-00:26:05,143 --> 00:26:08,144
+00:23:41,800 --> 00:23:44,641
 The guard must hold before the action is enabled.
 
 338
-00:26:08,324 --> 00:26:14,827
+00:23:44,641 --> 00:23:50,551
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 339
-00:26:15,007 --> 00:26:18,274
+00:23:50,551 --> 00:23:53,895
 Explicit self-assignments preserve components.
 
 340
-00:26:18,454 --> 00:26:24,088
+00:23:53,895 --> 00:23:58,725
 Check whether this branch combines several real requests into one atomic model step.
 
 341
-00:26:25,700 --> 00:26:28,654
+00:24:01,106 --> 00:24:03,728
 A model often uses a small finite range.
 
 342
-00:26:28,834 --> 00:26:35,190
+00:24:03,728 --> 00:24:08,750
 Zero dot to three includes both endpoints: zero, one, two, and three.
 
 343
-00:26:35,370 --> 00:26:42,410
+00:24:08,750 --> 00:24:15,152
 A different expression named range uses an exclusive upper endpoint, so range zero comma
 four describes the
 
 344
-00:26:42,590 --> 00:26:44,267
+00:24:15,152 --> 00:24:16,562
 same four integers.
 
 345
-00:26:44,447 --> 00:26:50,048
+00:24:16,562 --> 00:24:21,767
 Read the actual endpoint expression rather than assuming every range uses the same
 convention.
 
 346
-00:26:51,700 --> 00:26:56,233
+00:24:23,843 --> 00:24:27,402
 A request might select no roots, one root, or both roots.
 
 347
-00:26:56,413 --> 00:26:59,124
+00:24:27,402 --> 00:24:29,975
 Powerset describes all those subsets.
 
 348
-00:26:59,304 --> 00:27:05,792
+00:24:29,975 --> 00:24:36,699
 For the two-node set a and b, it contains the empty set, a alone, b alone, and a with b.
 
 349
-00:27:05,972 --> 00:27:12,416
+00:24:36,699 --> 00:24:41,888
 Choosing among those cases lets the model explore different selections without assuming that
 every request
 
 350
-00:27:12,596 --> 00:27:14,051
+00:24:41,888 --> 00:24:42,867
 uses every node.
 
 351
-00:27:15,700 --> 00:27:18,433
+00:24:44,994 --> 00:24:47,659
 Nondet means nondeterministic choice.
 
 352
-00:27:18,613 --> 00:27:21,186
+00:24:47,659 --> 00:24:50,761
 One Of selects an allowed member of a set.
 
 353
-00:27:21,366 --> 00:27:24,626
+00:24:50,761 --> 00:24:53,890
 Here a path may choose writer A or writer B.
 
 354
-00:27:24,806 --> 00:27:27,821
+00:24:53,890 --> 00:24:56,459
 Other explored paths can make the other choice.
 
 355
-00:27:28,001 --> 00:27:33,727
+00:24:56,459 --> 00:25:01,567
 The expression does not give probabilities and does not guarantee that each writer will
 eventually get a
 
 356
-00:27:33,907 --> 00:27:34,561
+00:25:01,567 --> 00:25:02,100
 turn.
 
 357
-00:27:36,200 --> 00:27:38,445
+00:25:04,297 --> 00:25:06,305
 Any offers alternative actions.
 
 358
-00:27:38,625 --> 00:27:42,761
+00:25:06,305 --> 00:25:10,211
 One step can be a commit, and a later step can be a recovery.
 
 359
-00:27:42,941 --> 00:27:46,314
+00:25:10,211 --> 00:25:13,203
 A disabled action cannot supply a next state.
 
 360
-00:27:46,494 --> 00:27:53,250
+00:25:13,203 --> 00:25:19,075
 Compare this with all: all requires the entire group together, whereas any leaves
 alternatives open.
 
 361
-00:27:53,430 --> 00:27:57,999
+00:25:19,075 --> 00:25:22,745
 The real step definition supplies the actual action names and inputs.
 
 362
-00:27:59,600 --> 00:28:05,650
+00:25:24,940 --> 00:25:30,141
 Chooses one enabled action and its bounded parameters, exploring alternative interleavings.
 
 363
-00:28:05,830 --> 00:28:08,830
+00:25:30,141 --> 00:25:33,263
 The guard must hold before the action is enabled.
 
 364
-00:28:09,010 --> 00:28:15,514
+00:25:33,263 --> 00:25:38,841
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 365
-00:28:15,694 --> 00:28:18,961
+00:25:38,841 --> 00:25:41,937
 Explicit self-assignments preserve components.
 
 366
-00:28:19,141 --> 00:28:24,774
+00:25:41,937 --> 00:25:47,233
 Check whether this branch combines several real requests into one atomic model step.
 
 367
-00:28:26,400 --> 00:28:28,738
+00:25:49,305 --> 00:25:51,458
 Continue the same source definition.
 
 368
-00:28:28,918 --> 00:28:34,968
+00:25:51,458 --> 00:25:56,492
 Chooses one enabled action and its bounded parameters, exploring alternative interleavings.
 
 369
-00:28:35,148 --> 00:28:38,148
+00:25:56,492 --> 00:25:59,586
 The guard must hold before the action is enabled.
 
 370
-00:28:38,328 --> 00:28:44,832
+00:25:59,586 --> 00:26:05,572
 Primed assignments specify next-state components; a caller may supply the remaining
 assignments.
 
 371
-00:28:45,012 --> 00:28:48,279
+00:26:05,572 --> 00:26:08,345
 Explicit self-assignments preserve components.
 
 372
-00:28:48,459 --> 00:28:54,093
+00:26:08,345 --> 00:26:14,290
 Check whether this branch combines several real requests into one atomic model step.
 
 373
-00:28:54,273 --> 00:28:59,338
+00:26:14,290 --> 00:26:18,967
 This is the continuation of the genuine source, not a simplified replacement.
 
 374
-00:29:01,000 --> 00:29:04,778
+00:26:21,167 --> 00:26:24,608
 An invariant is a promise about the states the model can reach.
 
 375
-00:29:04,958 --> 00:29:08,840
+00:26:24,608 --> 00:26:28,702
 For a retained node, the required object should still exist.
 
 376
-00:29:09,020 --> 00:29:13,092
+00:26:28,702 --> 00:26:32,792
 Keeping a reference while removing the only copy would break that promise.
 
 377
-00:29:13,272 --> 00:29:19,895
+00:26:32,792 --> 00:26:39,068
 A checker searches for a sequence of allowed changes that reaches such a bad state, under
 its stated limits.
 
 378
-00:29:21,500 --> 00:29:24,381
+00:26:41,353 --> 00:26:43,649
 The safety property here is retained Live.
 
 379
-00:29:24,561 --> 00:29:28,756
+00:26:43,649 --> 00:26:47,270
 It must hold in the initial state and after every explored step.
 
 380
-00:29:28,936 --> 00:29:34,474
+00:26:47,270 --> 00:26:52,391
 The property connects graph liveness, row identity, and physical object availability.
 
 381
-00:29:34,654 --> 00:29:38,479
+00:26:52,391 --> 00:26:56,649
 A stale delete must never remove a newer retained revision.
 
 382
-00:29:38,659 --> 00:29:44,237
+00:26:56,649 --> 00:27:01,713
 A false property produces a trace to inspect, within the model and exploration bounds.
 
 383
-00:29:45,900 --> 00:29:50,851
+00:27:04,029 --> 00:27:08,421
 Read this as: if a node is retained, its required data must be present.
 
 384
-00:29:51,031 --> 00:29:53,799
+00:27:08,421 --> 00:27:10,803
 A retained node with missing data fails.
 
 385
-00:29:53,979 --> 00:29:56,943
+00:27:10,803 --> 00:27:13,370
 A retained node with present data passes.
 
 386
-00:29:57,123 --> 00:30:02,548
+00:27:13,370 --> 00:27:18,337
 When retained is false, this implication alone imposes no presence requirement.
 
 387
-00:30:02,728 --> 00:30:05,682
+00:27:18,337 --> 00:27:20,833
 Other properties can still restrict that state.
 
 388
-00:30:07,300 --> 00:30:10,193
+00:27:22,937 --> 00:27:25,386
 The safety property here is retained Stored.
 
 389
-00:30:10,373 --> 00:30:14,567
+00:27:25,386 --> 00:27:29,200
 It must hold in the initial state and after every explored step.
 
 390
-00:30:14,747 --> 00:30:20,286
+00:27:29,200 --> 00:27:34,260
 The property connects graph liveness, row identity, and physical object availability.
 
 391
-00:30:20,466 --> 00:30:24,291
+00:27:34,260 --> 00:27:37,897
 A stale delete must never remove a newer retained revision.
 
 392
-00:30:24,471 --> 00:30:30,049
+00:27:37,897 --> 00:27:43,187
 A false property produces a trace to inspect, within the model and exploration bounds.
 
 393
-00:30:31,700 --> 00:30:34,700
+00:27:45,540 --> 00:27:48,106
 Match inspects which kind of object we have.
 
 394
-00:30:34,880 --> 00:30:39,563
+00:27:48,106 --> 00:27:53,269
 Marker x follows the Marker case and carries x into the local name b.
 
 395
-00:30:39,743 --> 00:30:42,007
+00:27:53,269 --> 00:27:55,322
 Sentinel follows the other case.
 
 396
-00:30:42,187 --> 00:30:46,846
+00:27:55,322 --> 00:27:59,382
 The underscore matches a value whose details the calculation does not need.
 
 397
-00:30:47,026 --> 00:30:52,625
+00:27:59,382 --> 00:28:04,181
 This is selection between existing values, not a write that changes the object kind.
 
 398
-00:30:54,300 --> 00:30:56,902
+00:28:06,484 --> 00:28:08,664
 The safety property here is edges Valid.
 
 399
-00:30:57,082 --> 00:31:01,277
+00:28:08,664 --> 00:28:12,492
 It must hold in the initial state and after every explored step.
 
 400
-00:31:01,457 --> 00:31:07,035
+00:28:12,492 --> 00:28:17,394
 A false property produces a trace to inspect, within the model and exploration bounds.
 
 401
-00:31:08,700 --> 00:31:11,743
+00:28:19,527 --> 00:28:22,383
 The safety property here is freed Unretained.
 
 402
-00:31:11,923 --> 00:31:16,118
+00:28:22,383 --> 00:28:25,968
 It must hold in the initial state and after every explored step.
 
 403
-00:31:16,298 --> 00:31:21,837
+00:28:25,968 --> 00:28:31,198
 The property connects graph liveness, row identity, and physical object availability.
 
 404
-00:31:22,017 --> 00:31:25,842
+00:28:31,198 --> 00:28:34,786
 A stale delete must never remove a newer retained revision.
 
 405
-00:31:26,022 --> 00:31:31,600
+00:28:34,786 --> 00:28:39,833
 A false property produces a trace to inspect, within the model and exploration bounds.
 
 406
-00:31:33,200 --> 00:31:36,192
+00:28:42,183 --> 00:28:44,767
 The safety property here is promoted In Old.
 
 407
-00:31:36,372 --> 00:31:40,566
+00:28:44,767 --> 00:28:48,746
 It must hold in the initial state and after every explored step.
 
 408
-00:31:40,746 --> 00:31:47,237
+00:28:48,746 --> 00:28:54,425
 The property ties child-before-parent progress to object availability and the sign that
 certifies
 
 409
-00:31:47,417 --> 00:31:48,461
+00:28:54,425 --> 00:28:55,451
 completion.
 
 410
-00:31:48,641 --> 00:31:54,220
+00:28:55,451 --> 00:29:00,610
 A false property produces a trace to inspect, within the model and exploration bounds.
 
 411
-00:31:55,900 --> 00:31:58,723
+00:29:02,792 --> 00:29:05,427
 The safety property here is children First.
 
 412
-00:31:58,903 --> 00:32:03,098
+00:29:05,427 --> 00:29:09,174
 It must hold in the initial state and after every explored step.
 
 413
-00:32:03,278 --> 00:32:08,856
+00:29:09,174 --> 00:29:14,209
 A false property produces a trace to inspect, within the model and exploration bounds.
 
 414
-00:32:10,500 --> 00:32:13,376
+00:29:16,303 --> 00:29:19,013
 The safety property here is committed Retained.
 
 415
-00:32:13,556 --> 00:32:17,750
+00:29:19,013 --> 00:29:22,922
 It must hold in the initial state and after every explored step.
 
 416
-00:32:17,930 --> 00:32:23,469
+00:29:22,922 --> 00:29:28,266
 The property connects graph liveness, row identity, and physical object availability.
 
 417
-00:32:23,649 --> 00:32:27,474
+00:29:28,266 --> 00:29:32,196
 A stale delete must never remove a newer retained revision.
 
 418
-00:32:27,654 --> 00:32:33,232
+00:29:32,196 --> 00:29:37,029
 A false property produces a trace to inspect, within the model and exploration bounds.
 
 419
-00:32:34,900 --> 00:32:39,532
+00:29:39,405 --> 00:29:43,631
 This conjunction requires all of its listed safety properties together.
 
 420
-00:32:39,712 --> 00:32:43,246
+00:29:43,631 --> 00:29:47,550
 Each comma inside and is another required obligation.
 
 421
-00:32:43,426 --> 00:32:50,322
+00:29:47,550 --> 00:29:53,586
 Compare the actual list when moving between editions; a successful run of one component is
 not a result for
 
 422
-00:32:50,502 --> 00:32:51,795
+00:29:53,586 --> 00:29:54,367
 the entire group.
 
 423
-00:32:53,400 --> 00:32:58,906
+00:29:56,422 --> 00:30:01,094
 To show that promotion is possible, a model can claim that promotion has never happened.
 
 424
-00:32:59,086 --> 00:33:03,037
+00:30:01,094 --> 00:30:05,198
 Once a path performs a promotion, that claim becomes false.
 
 425
-00:33:03,217 --> 00:33:07,166
+00:30:05,198 --> 00:30:09,318
 Its expected failure is a witness that the scenario is reachable.
 
 426
-00:33:07,346 --> 00:33:12,516
+00:30:09,318 --> 00:30:14,400
 This is different from a safety promise whose failure would identify a bad modeled state.
 
 427
-00:33:14,200 --> 00:33:18,116
+00:30:16,506 --> 00:30:20,184
 This witness forbids the interesting state named witness Erased.
 
 428
-00:33:18,296 --> 00:33:23,990
+00:30:20,184 --> 00:30:25,821
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
 429
-00:33:24,170 --> 00:33:31,094
+00:30:25,821 --> 00:30:31,834
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
 430
-00:33:31,274 --> 00:33:35,726
+00:30:31,834 --> 00:30:35,540
 Read the Boolean expression to see exactly what state it recognizes.
 
 431
-00:33:37,400 --> 00:33:41,258
+00:30:37,907 --> 00:30:41,474
 This witness forbids the interesting state named witness Promoted.
 
 432
-00:33:41,438 --> 00:33:47,132
+00:30:41,474 --> 00:30:46,882
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
 433
-00:33:47,312 --> 00:33:54,236
+00:30:46,882 --> 00:30:53,218
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
 434
-00:33:54,416 --> 00:33:58,868
+00:30:53,218 --> 00:30:57,339
 Read the Boolean expression to see exactly what state it recognizes.
 
 435
-00:34:00,500 --> 00:34:04,172
+00:30:59,423 --> 00:31:02,947
 This witness forbids the interesting state named witness Signed.
 
 436
-00:34:04,352 --> 00:34:10,046
+00:31:02,947 --> 00:31:08,567
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
 437
-00:34:10,226 --> 00:34:17,150
+00:31:08,567 --> 00:31:14,464
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
 438
-00:34:17,330 --> 00:34:21,782
+00:31:14,464 --> 00:31:18,478
 Read the Boolean expression to see exactly what state it recognizes.
 
 439
-00:34:23,400 --> 00:34:27,757
+00:31:20,986 --> 00:31:25,402
 This witness forbids the interesting state named witness Rejected Freed.
 
 440
-00:34:27,937 --> 00:34:33,631
+00:31:25,402 --> 00:31:30,562
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
 441
-00:34:33,811 --> 00:34:40,735
+00:31:30,562 --> 00:31:36,523
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
 442
-00:34:40,915 --> 00:34:45,367
+00:31:36,523 --> 00:31:40,412
 Read the Boolean expression to see exactly what state it recognizes.
 
 443
-00:34:47,000 --> 00:34:50,672
+00:31:43,015 --> 00:31:46,544
 This witness forbids the interesting state named witness Orphan.
 
 444
-00:34:50,852 --> 00:34:56,546
+00:31:46,544 --> 00:31:52,080
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
 445
-00:34:56,726 --> 00:35:03,650
+00:31:52,080 --> 00:31:58,320
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
 446
-00:35:03,830 --> 00:35:08,282
+00:31:58,320 --> 00:32:02,233
 Read the Boolean expression to see exactly what state it recognizes.
 
 447
-00:35:09,900 --> 00:35:14,037
+00:32:04,583 --> 00:32:09,118
 This witness forbids the interesting state named witness Deep Promotion.
 
 448
-00:35:14,217 --> 00:35:19,911
+00:32:09,118 --> 00:32:14,292
 We intentionally search for a violation: a counterexample shows that state can be reached.
 
 449
-00:35:20,091 --> 00:35:27,015
+00:32:14,292 --> 00:32:20,725
 Such a violation is a useful exercise of the model, not a failure of the protocol safety
 invariant.
 
 450
-00:35:27,195 --> 00:35:31,646
+00:32:20,725 --> 00:32:24,633
 Read the Boolean expression to see exactly what state it recognizes.
 
 451
-00:35:33,300 --> 00:35:38,017
+00:32:26,730 --> 00:32:30,603
 The source coverage index maps every edition and definition to these slides.
 
 452
-00:35:38,197 --> 00:35:45,192
+00:32:30,603 --> 00:32:36,857
 Review state abstraction, atomicity, bounds, and property strength before reading archived
 results.
 
 453
-00:35:45,372 --> 00:35:53,214
+00:32:36,857 --> 00:32:44,836
 For example, a model may choose one entire PUT outcome atomically, omit a network failure,
 or bound a retry
 
 454
-00:35:53,394 --> 00:35:54,247
+00:32:44,836 --> 00:32:45,667
 counter.
 
 455
-00:35:54,427 --> 00:35:56,731
+00:32:45,667 --> 00:32:47,847
 Those choices limit its evidence.
 
 456
-00:35:56,911 --> 00:36:04,068
+00:32:47,847 --> 00:32:53,889
 This update adds explanatory media and source coverage; it does not rerun Apalache or assert
 that every
 
 457
-00:36:04,248 --> 00:36:06,525
+00:32:53,889 --> 00:32:55,233
 historical invariant passed.

@@ -1,5 +1,6 @@
 [coverage]: <../coverage.md>
 [narration]: <video/narration.json>
+[narration-production]: <video/narration-production.json>
 [slides]: <video/slides.html>
 [watch]: <video/watch.html>
 
@@ -16,8 +17,9 @@ The first six slides are the initial pacing-review checkpoint. Each genuine
 definition retains its branch and source-line links. The complete executable
 source remains mapped in the *coverage index*[~][coverage].
 
-The *editable narration*[~][narration] records this single-video iteration.
-Other videos and shared production guidance retain their previous versions.
-Narration is locally synthesized. Captions occupy a reserved top lane; every
+The *editable narration*[~][narration] retains the approved teaching sequence.
+The collection now uses the same concept-by-concept pacing and local Zonos3 Mini
+Savannah voice. The *narration production record*[~][narration-production] pins
+the voice settings and verification. Captions occupy a reserved top lane; every
 slide shows its number and total. Kani and Apalache evidence remains archived;
 this media revision claims no new protocol-checker result.

@@ -1,11 +1,12 @@
 # Local production path
 
-The bundled engine requires Python 3, macOS `say` and `afconvert`, a voice installed
-on this machine, a browser recorder, and FFmpeg with libx264, AAC, libass, and
-loudnorm. Inspect available tools first. This engine is a local macOS option;
-on another platform, substitute a permitted speech backend while retaining
-measured clip timings and the scene/caption contract. Do not silently change a
-user-selected voice or external provider.
+The basinsync series uses the approved Zonos3 Mini profile in `zonos3.md`: local
+Apple Silicon synthesis, whole slide utterances, and separate word alignment.
+The included renderer also retains the older macOS `say` / `afconvert` path for
+projects that explicitly select it. Do not fall back to that voice when Zonos3
+is unavailable. Both paths require Python, recorded slide states, and FFmpeg with
+libx264, AAC, libass, and loudnorm. Inspect available tools first and preserve the
+user-selected voice/provider.
 
 Copy the script and assets into a shared project tools directory when the output
 must remain reproducible without this installed skill. The script finds templates
@@ -17,9 +18,15 @@ the requested documentation bundle.
 python3 <skill>/scripts/build_video.py prepare --spec <lesson>/narration.json --work <ignored-work>
 ```
 
+For Zonos3, synthesize and align the cache first and set `EXPLAINER_SPEECH_CACHE`;
+`narration_backend: "zonos3"` selects it. Run preparation with the Zonos3 runtime's
+Python so its NumPy, SoundFile, and SciPy dependencies are available.
+
 `prepare` writes timed audio, an ASS rendering track, cue timings, `timeline.json`,
 and `capture.html` into the work directory. It writes transcript, SRT, VTT, and
-`watch.html` beside the source. Voice clips are cached by text, voice, and speed.
+`watch.html` beside the source. Zonos3 clips are shared by exact spoken text and
+the pinned narrator settings; records retain the actual seed and request.
+Legacy voice clips are cached by text, voice, and speed.
 Do not modify audio/timing files while an encoder is consuming them.
 
 Load the self-contained capture page with browser file access or `setContent`.
@@ -49,8 +56,9 @@ against its source screenshot, excluding the subtitle area. Confirm that caption
 images change during a held slide. A useful audio target is around −16 LUFS with
 true peak below −1 dBTP; inspect the encoded audio rather than assuming the filter
 settings guarantee the result. AAC encoding can overshoot a normalization ceiling;
-the bundled encoder leaves additional peak headroom and applies a limiter after
-resampling. If the encoded measurement
+the Zonos3 encoder measures the complete uncompressed narration and uses two-pass
+loudness normalization with peak headroom. The legacy path uses its older limiter.
+If the encoded measurement
 fails, correct the audio and verify that final encoded track again. Check the actual local player's video decoder and
 seek behavior. These checks are production verification, not benchmarks of the
 software described by the tutorial.
@@ -58,7 +66,8 @@ software described by the tutorial.
 Captions use a reserved top lane above all slide content. The ASS track is
 aligned top-center; VTT cues request a top line position. Source-image checks
 exclude that lane. Verify encoded caption pixels and slide numbers after moving
-layout. The optional `EXPLAINER_VOICE_CACHE` variable shares cached voice clips;
+layout. `EXPLAINER_SPEECH_CACHE` shares aligned Zonos3 passages. The legacy
+`EXPLAINER_VOICE_CACHE` variable shares cached macOS voice clips;
 per-clip locks protect concurrent preparation. Static code scenes have no active
 animations, so one validated captured state can fill their ten identical samples.
 

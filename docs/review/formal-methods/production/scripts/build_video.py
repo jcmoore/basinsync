@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a narrated explainer from a self-contained narration.json.
 
-prepare --spec PATH --work DIR: local macOS synthesis, exact measured captions,
+prepare --spec PATH --work DIR: local speech-cache preparation or legacy macOS synthesis, measured captions,
 transcript, local player, and deterministic capture.html. Capture frames as
 DIR/frames/SS-FF.png (10 samples, 0..900ms, for each scene).
 assemble --work DIR --ffmpeg PATH: H.264/AAC MP4 with captions and chapters.
@@ -43,6 +43,14 @@ def clock(seconds, vtt=False):
     return f"{h:02}:{m:02}:{s:02}{'.' if vtt else ','}{ms:03}"
 
 
+def zonos_provider():
+    import importlib.util
+    module = importlib.util.spec_from_file_location("zonos3_provider", HERE / "zonos3_prepare.py")
+    provider = importlib.util.module_from_spec(module)
+    module.loader.exec_module(provider)
+    return provider
+
+
 def spoken(text):
     for source, replacement in {"Basinsync": "Basin sync", "basinsync": "Basin sync", "SHA-384": "S H A three eighty four",
                                 "ETag": "E tag", "EnvBuf": "envy buff", "JSON0": "jay son zero",
@@ -54,6 +62,15 @@ def spoken(text):
 
 def prepare(spec_path, work, voice, speed):
     spec = json.loads(spec_path.read_text())
+    if spec.get("narration_backend") == "zonos3":
+        if voice and voice != spec["voice"]:
+            raise ValueError("Change narrator.settings and regenerate the speech cache to select another Zonos3 voice.")
+        if speed and speed != spec.get("words_per_minute"):
+            raise ValueError("Set narrator.settings.condition_values to change Zonos3 pace; --speed is a legacy voice control.")
+        cache = os.environ.get("EXPLAINER_SPEECH_CACHE")
+        if not cache:
+            raise ValueError("Zonos3 preparation requires EXPLAINER_SPEECH_CACHE with complete aligned passages; see the Zonos3 production reference.")
+        return zonos_provider().prepare(spec_path, work, Path(cache))
     out = spec_path.parent
     assert spec["scenes"] and all(len(s["items"]) in (1,2,3) for s in spec["scenes"])
     work.mkdir(parents=True, exist_ok=True)
@@ -217,14 +234,18 @@ def assemble(work, ffmpeg):
     (work/"timeline.json").write_text(json.dumps(plan,indent=2))
     assert output_fps in (10,30)
     filter_text = f"fps={output_fps},tpad=stop_mode=clone:stop_duration=1,ass=filename='{ffquote(work / 'captions.ass')}'"
+    audio_filter = (zonos_provider().normalization_filter(ffmpeg, work) if plan.get("narration_backend") == "zonos3"
+                    else "loudnorm=I=-16:TP=-3:LRA=11,aresample=48000,alimiter=limit=0.5:level=false,volume=1dB")
     run([ffmpeg, "-hide_banner", "-y", "-f", "concat", "-safe", "0", "-i", concat,
          "-i", work / "narration.wav", "-i", metadata,
          "-map", "0:v:0", "-map", "1:a:0", "-map_metadata", "2", "-map_chapters", "2",
-         "-vf", filter_text, "-r", str(output_fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
-         "-c:a", "aac", "-b:a", "128k", "-af", "loudnorm=I=-16:TP=-3:LRA=11,aresample=48000,alimiter=limit=0.5:level=false,volume=1dB", "-ar", "48000",
+         "-vf", filter_text, "-r", str(output_fps), "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+         "-c:a", "aac", "-b:a", "128k", "-af", audio_filter, "-ar", "48000",
          "-metadata:s:a:0", "language=eng", "-metadata", "title=" + plan["title"],
          "-metadata", "comment=Synthetic narration; scripted tutorial visualization", "-movflags", "+faststart",
          "-t", str(plan["duration"]), temporary])
+    if plan.get("narration_backend") == "zonos3":
+        zonos_provider().check_encoded_audio(ffmpeg, work, temporary)
     import shutil
     shutil.move(str(temporary), output)
     print(output)

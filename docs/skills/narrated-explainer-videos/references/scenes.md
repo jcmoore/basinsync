@@ -27,10 +27,14 @@ destination, and conditional COPY explanations across scenes when necessary.
 Plain text is assigned with `textContent`, so angle-bracketed placeholders remain
 visible rather than becoming markup.
 
-The engine synthesizes caption-sized pieces and uses their measured WAV lengths
-for cue boundaries. `say` pronunciation replacements are a small local dictionary;
-check new project names and acronyms. Make substantial narration edits in the JSON,
-then regenerate audio, cue timings, and the MP4 together.
+Zonos3 synthesizes complete slide passages, then maps separately aligned spoken
+words back to the original caption text. Set `narration_backend: "zonos3"` and
+the pinned `narrator.settings` described in `zonos3.md`. Its speaking-rate
+condition controls pace; `words_per_minute` is the legacy voice's control.
+The legacy macOS path still measures separately synthesized caption pieces and
+is not the approved basinsync voice. Pronunciation replacements are a small local
+dictionary; check new project names and acronyms. Make substantial narration
+edits in the JSON, then regenerate audio, cue timings, and the MP4 together.
 
 Schema scenes use `code`, an array of one or two blocks with `label`, `language`,
 and either `text` or `schema_ref`. A top-level `schema_catalog` is a path relative
