@@ -13,20 +13,20 @@
 A format `101` *EnvBuf*[~][envbuf] indexing complete, trimmed
 *DifferentialEvents*[~][differential-event] in a *BulkOrder*[~][bulk-order]:
 
-```cddl
-bulkmanifest-command = command<domain, "sts/0/databasin/bulkmanifest", {
-  lowest: big, coordinate: big, ends: [+ uint],
-}>
-```
-
 ```ts
-type BulkManifestCommand = Command<Domain, "sts/0/databasin/bulkmanifest", {
+type BulkManifestCommand = Command<"sync.memoremix.com", "sts/0/databasin/bulkmanifest", {
   lowest: Big; coordinate: Big; ends: [number, ...number[]];
 }>;
 const example: BulkManifestCommand = [
   Symbol.species, "sync.memoremix.com", "sts/0/databasin/bulkmanifest",
   { lowest: 42n, coordinate: 65536n, ends: [488, 1360, 1976] },
 ];
+```
+
+```cddl
+bulkmanifest-command = command<"sync.memoremix.com", "sts/0/databasin/bulkmanifest", {
+  lowest: big, coordinate: big, ends: [+ uint],
+}>
 ```
 
 Shared definitions such as `command` and `decimal`, and TypeScript ones such as

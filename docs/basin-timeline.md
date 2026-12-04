@@ -77,17 +77,17 @@ byte for byte as its *Basin*[~][basin] *marker*[~][commit-marker] wraps it, and
 never re-encode a decoded root, since *FlexBuffers*[~][flexbuffers] allows more
 than one layout of the same map. Reservations use only ingestion frames.
 
-```cddl
-commitkernel-command = command<domain, "sts/0/databasin/commitkernel", {
-  viewpoint: decimal, sha384: hex384, blob: bstr,  ; blob: a basin-root message
-}>
-```
-
 ```ts
-type CommitkernelCommand = Command<Domain, "sts/0/databasin/commitkernel", {
+type CommitkernelCommand = Command<"sync.memoremix.com", "sts/0/databasin/commitkernel", {
   viewpoint: Decimal; sha384: Hex384;
   blob: Uint8Array;  // a BasinRoot message
 }>;
+```
+
+```cddl
+commitkernel-command = command<"sync.memoremix.com", "sts/0/databasin/commitkernel", {
+  viewpoint: decimal, sha384: hex384, blob: bstr,  ; blob: a basin-root message
+}>
 ```
 
 Shared definitions such as `command` and `decimal`, and TypeScript ones such as

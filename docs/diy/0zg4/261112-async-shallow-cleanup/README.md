@@ -28,15 +28,18 @@ edges exist yet, so every staged *node*[~][node] eventually becomes unretained.
 Give every `userspace_nodes` row a random UUIDv4 *revision*[~][revision]: new rows
 draw a fresh one, and this migration assigns each existing row its own in the same
 transaction. `ADD COLUMN` accepts only a constant default, so `''` stands in until
-then; no row keeps it, and the unique index rejects a reused revision. Include it in both generations'
+then, and triggers reject writing `''` afterward. Include it in both generations'
 *object-key patterns*[~][object-keys]. Reusing a reclaimed id creates a fresh
 revision: delayed DELETEs and acknowledgments must target the old *revision*[~][revision] only.
 These keys disclose neither *Flow*[~][flow], *Viewpoint*[~][viewpoint], nor *Timeline*[~][timeline] position.
 
 ```sql
 ALTER TABLE userspace_nodes ADD COLUMN revision TEXT NOT NULL DEFAULT '';
--- Assign each existing row a fresh UUIDv4 revision before indexing.
-CREATE UNIQUE INDEX userspace_nodes_revision ON userspace_nodes(revision);
+-- Assign each existing row a fresh UUIDv4 revision.
+CREATE TRIGGER userspace_nodes_revision_inserted BEFORE INSERT ON userspace_nodes
+  WHEN NEW.revision = '' BEGIN SELECT RAISE(ABORT, 'revision required'); END;
+CREATE TRIGGER userspace_nodes_revision_updated BEFORE UPDATE OF revision ON userspace_nodes
+  WHEN NEW.revision = '' BEGIN SELECT RAISE(ABORT, 'revision required'); END;
 ALTER TABLE userspace_nodes ADD COLUMN freed DATETIME NOT NULL DEFAULT '';
 CREATE INDEX userspace_nodes_freed ON userspace_nodes(freed, id);
 CREATE TABLE sweeping_tasks (

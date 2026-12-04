@@ -34,17 +34,6 @@ in each database's `basin` row. Every delta must:
 
 Deltas carry these bindings in `physical`:
 
-```cddl
-turso-delta = {
-  version: tstr,
-  logical: { base: bstr / null, header: bstr .size 56, frames: [bstr] },
-  physical: {
-    format: "sqlite-wal/1", base: decimal, milestone: decimal,
-    parent: hex384 / null, base_sha384: hex384 / null, segments: [+ bstr],
-  },
-}
-```
-
 ```ts
 type TursoDelta = {
   version: string;
@@ -59,6 +48,17 @@ type TursoDelta = {
     segments: [Uint8Array, ...Uint8Array[]];
   };
 };
+```
+
+```cddl
+turso-delta = {
+  version: tstr,
+  logical: { base: bstr / null, header: bstr .size 56, frames: [bstr] },
+  physical: {
+    format: "sqlite-wal/1", base: decimal, milestone: decimal,
+    parent: hex384 / null, base_sha384: hex384 / null, segments: [+ bstr],
+  },
+}
 ```
 
 Shared definitions such as `command` and `decimal`, and TypeScript ones such as
