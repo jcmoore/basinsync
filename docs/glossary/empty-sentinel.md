@@ -36,13 +36,17 @@ writer that read an earlier sentinel there, or that also collided, can still
 replace it; a writer whose `If-Match` did so unknowingly has won if its own
 *ETag*[~][etag] is distinct. Never materialize one as it stands. A running server's probes
 and status treat its position as unpublished, and a running server whose create
-finds one there, after 412, has lost the race; a writer whose own PUT collided
+finds one there, after 412, has lost the race, unless it spent its retry limit
+republishing that entry, as below; a writer whose own PUT collided
 keeps retrying its margin, within the *margin's*[~][margin] retry limit. A recovering server that finds one past the entries it
 has recovered, whether by LIST or after a 304 probe, republishes it first: PUT the
 same bytes and user metadata it read, with the trailing margin incremented, and
 `If-Match` on that validator, reading again after each collision, until the
 *ETag*[~][etag] is distinct or the *margin's*[~][margin] retry limit is spent; then
-it treats the position as unpublished, as a running server does. Bytes that another collided writer stored after that read are
+it treats the position as unpublished, as a running server does, but its own next
+publication there, after 412, may replace the entry with `If-Match` on that
+validator, as for a sentinel. If that *ETag*[~][etag] is distinct, it has won; if it
+collides, it retries its own margin within the limit. Bytes that another collided writer stored after that read are
 simply overwritten; that writer's retry is refused. An entry should end in a
 margin; if it does not, append a *counter margin*[~][margin] rather than change one
 elsewhere in the object. If that PUT fails its

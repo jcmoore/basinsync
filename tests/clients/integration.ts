@@ -438,8 +438,8 @@ try {
     await stop(app.process);
   });
   // Serves chosen keys with the empty ETag, as if their writers died before their margin retries, until a republication lands.
-  // With collide, every republication stores its bytes but answers with the empty ETag again.
-  function orphanProxy(b:string,orphans:Set<string>,race?:(Key:string)=>Promise<void>,collide=false){
+  // A conditional PUT that collide accepts stores its bytes but answers with the empty ETag again.
+  function orphanProxy(b:string,orphans:Set<string>,race?:(Key:string)=>Promise<void>,collide:(body:Uint8Array)=>boolean=()=>false){
     const republished:string[]=[];let attempts=0;
     const keyOf=(request:Request)=>decodeURIComponent(new URL(request.url).pathname.slice(b.length+2));
     const proxy=relay((request,response)=>{
@@ -465,7 +465,7 @@ try {
       if(race){await race(Key);orphans.delete(Key);return new Response(null,{status:412});}
       const Metadata=Object.fromEntries([...request.headers].filter(([name])=>name.startsWith("x-amz-meta-")).map(([name,value])=>[name.slice(11),value]));
       const put=await s3.send(new PutObjectCommand({Bucket:b,Key,Body:body,Metadata}));attempts++;
-      if(collide)return new Response(null,{status:200,headers:{etag:emptyETag}});
+      if(collide(body))return new Response(null,{status:200,headers:{etag:emptyETag}});
       orphans.delete(Key);republished.push(Key);
       return new Response(null,{status:200,headers:{etag:put.ETag!}});
     });
@@ -491,14 +491,17 @@ try {
       const restored=await server(b);assert.deepEqual(await latestBlob((await fullStatus(restored.url,"orphan")).latest!),bytes("third"));await stop(restored.process);
     });
   }
-  await scenario("0zg1 timeline race", "recovery that spends its margin retry limit republishing leaves the entry in progress and starts below it", async () => {
+  await scenario("0zg1 timeline race", "recovery that spends its margin retry limit republishing starts below the entry in progress, and its next batch replaces it", async () => {
     const b=await bucket(),first=await server(b);await status(await commit(first.url,"orphan",a,0n),201);
-    await status(await commit(first.url,"orphan",bytes("second"),1n),201);await stop(first.process);
-    const tail=await timelineTail(b),proxy=orphanProxy(b,new Set([tail]),undefined,true);
+    const stuck=bytes("second"),holds=(body:Uint8Array)=>Buffer.from(body).includes(Buffer.from(stuck));
+    await status(await commit(first.url,"orphan",stuck,1n),201);await stop(first.process);
+    const tail=await timelineTail(b),proxy=orphanProxy(b,new Set([tail]),undefined,holds);
     const app=await server(b,proxy.url,{BASINSYNC_MARGIN_RETRY_LIMIT:"2"});
     assert.equal(proxy.attempts(),2,"republication stops at the limit");assert.deepEqual(proxy.republished,[]);
     assert.equal((await fullStatus(app.url,"orphan")).latest?.viewpoint,0n,"the entry in progress is not recovered");
-    await stop(app.process);
+    await status(await commit(app.url,"orphan",bytes("third"),1n),201);assert.deepEqual(proxy.republished,[tail]);
+    assert(!holds((await object(b,tail)).body),"the new batch replaced the stuck entry");await stop(app.process);
+    const restored=await server(b);assert.deepEqual(await latestBlob((await fullStatus(restored.url,"orphan")).latest!),bytes("third"));await stop(restored.process);
   });
   await scenario("0zg1 timeline race", "recovery that loses its republication takes what won", async () => {
     const b=await bucket(),rival=await bucket(),first=await server(b);await status(await commit(first.url,"orphan",a,0n),201);
