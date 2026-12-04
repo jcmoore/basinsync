@@ -1,0 +1,485 @@
+WEBVTT
+
+00:00:01.435 --> 00:00:04.782 line:2% position:50% align:center
+This lesson connects basinsync messages to their allowed shapes.
+
+00:00:04.782 --> 00:00:11.221 line:2% position:50% align:center
+We will begin with one field and one concrete value, then introduce notation only where the
+actual rules
+
+00:00:11.221 --> 00:00:11.842 line:2% position:50% align:center
+need it.
+
+00:00:11.842 --> 00:00:14.603 line:2% position:50% align:center
+Each genuine rule keeps its source label.
+
+00:00:14.603 --> 00:00:20.533 line:2% position:50% align:center
+A shape check describes decoded values; it does not replace the real request or stored byte
+format.
+
+00:00:22.606 --> 00:00:24.638 line:2% position:50% align:center
+A saved message needs an agreed shape.
+
+00:00:24.638 --> 00:00:27.575 line:2% position:50% align:center
+A schema states which fields and value types are allowed.
+
+00:00:27.575 --> 00:00:31.306 line:2% position:50% align:center
+CDDL is the notation used for that agreement here.
+
+00:00:31.306 --> 00:00:36.254 line:2% position:50% align:center
+In this small teaching shape, t string means text, so label may contain DATA.
+
+00:00:36.254 --> 00:00:41.592 line:2% position:50% align:center
+The rule describes a value after decoding; it is not another message for the client to
+upload.
+
+00:00:43.992 --> 00:00:47.391 line:2% position:50% align:center
+Encoding turns values into bytes according to a format.
+
+00:00:47.391 --> 00:00:50.221 line:2% position:50% align:center
+Decoding reads those bytes back into values.
+
+00:00:50.221 --> 00:00:53.166 line:2% position:50% align:center
+The schema checks the resulting fields and types.
+
+00:00:53.166 --> 00:00:57.353 line:2% position:50% align:center
+It does not replace the actual stored format with its own notation.
+
+00:00:57.353 --> 00:01:03.300 line:2% position:50% align:center
+A readable teaching map on screen is therefore not an instruction to upload that map as new
+wire text.
+
+00:01:05.570 --> 00:01:07.252 line:2% position:50% align:center
+Read the field from left to right.
+
+00:01:07.252 --> 00:01:08.811 line:2% position:50% align:center
+Label is its name.
+
+00:01:08.811 --> 00:01:11.582 line:2% position:50% align:center
+The colon says what kind of value may appear there.
+
+00:01:11.582 --> 00:01:15.498 line:2% position:50% align:center
+T string means text, so the example value DATA is allowed.
+
+00:01:15.498 --> 00:01:18.204 line:2% position:50% align:center
+Braces enclose the map of named fields.
+
+00:01:18.204 --> 00:01:21.200 line:2% position:50% align:center
+The schema name note lets another rule refer to this shape.
+
+00:01:23.306 --> 00:01:25.138 line:2% position:50% align:center
+A byte string holds bytes.
+
+00:01:25.138 --> 00:01:28.169 line:2% position:50% align:center
+The four values shown spell DATA in this example.
+
+00:01:28.169 --> 00:01:34.567 line:2% position:50% align:center
+Text containing those hexadecimal pairs is different: it contains printable characters
+describing the bytes.
+
+00:01:34.567 --> 00:01:38.175 line:2% position:50% align:center
+The schema uses b string when it requires the bytes themselves.
+
+00:01:38.175 --> 00:01:42.543 line:2% position:50% align:center
+A JSON transport may need a typed spelling to preserve this distinction.
+
+00:01:44.806 --> 00:01:50.347 line:2% position:50% align:center
+The checker needs to distinguish an arbitrary-size positive integer from an ordinary byte
+string.
+
+00:01:50.347 --> 00:01:53.953 line:2% position:50% align:center
+Tag two gives those magnitude bytes their integer meaning.
+
+00:01:53.953 --> 00:01:57.588 line:2% position:50% align:center
+The example magnitude zero one represents positive one.
+
+00:01:57.588 --> 00:02:04.017 line:2% position:50% align:center
+A tag is part of the checker’s decoded value model here; it does not mean adding this
+notation to an HTTP
+
+00:02:04.017 --> 00:02:04.732 line:2% position:50% align:center
+request.
+
+00:02:06.817 --> 00:02:11.639 line:2% position:50% align:center
+Tag three carries negative arbitrary-size integers using a complement convention.
+
+00:02:11.639 --> 00:02:14.325 line:2% position:50% align:center
+A magnitude of zero means negative one.
+
+00:02:14.325 --> 00:02:17.101 line:2% position:50% align:center
+A magnitude of one means negative two.
+
+00:02:17.101 --> 00:02:21.478 line:2% position:50% align:center
+This keeps the stored payload unsigned while distinguishing the negative type.
+
+00:02:21.478 --> 00:02:26.825 line:2% position:50% align:center
+The canonical payload spelling is an additional obligation beyond a generic byte-string
+type.
+
+00:02:29.353 --> 00:02:31.527 line:2% position:50% align:center
+A symbol is a named typed value.
+
+00:02:31.527 --> 00:02:37.886 line:2% position:50% align:center
+The checker maps a well-known symbol to tag sixty thousand, and a global symbol to sixty
+thousand one.
+
+00:02:37.886 --> 00:02:40.474 line:2% position:50% align:center
+The name remains text inside that annotation.
+
+00:02:40.474 --> 00:02:46.004 line:2% position:50% align:center
+These are checker representations of the decoded value, not extra characters to put into the
+stored object
+
+00:02:46.004 --> 00:02:47.751 line:2% position:50% align:center
+or an HTTP request.
+
+00:02:49.995 --> 00:02:55.851 line:2% position:50% align:center
+The r five adapter uses private tags sixty-two and sixty-three for the two bigint kinds.
+
+00:02:55.851 --> 00:02:59.032 line:2% position:50% align:center
+It changes the schema and converted value consistently.
+
+00:02:59.032 --> 00:03:04.818 line:2% position:50% align:center
+A schema using sixty-two cannot validate a value still tagged two as that same private form.
+
+00:03:04.818 --> 00:03:09.538 line:2% position:50% align:center
+This is a validator-compatibility choice, not a change to basinsync’s stored wire bytes.
+
+00:03:11.769 --> 00:03:16.843 line:2% position:50% align:center
+This conversion maps the decoded FlexBuffers value into the validator’s representation.
+
+00:03:16.843 --> 00:03:23.151 line:2% position:50% align:center
+Positive and negative bigint extensions become the private r5 tags sixty-two and sixty-
+three.
+
+00:03:23.151 --> 00:03:27.433 line:2% position:50% align:center
+Symbol extensions keep their separate well-known or global symbol tags.
+
+00:03:27.433 --> 00:03:30.554 line:2% position:50% align:center
+The map case recursively converts its entries.
+
+00:03:30.554 --> 00:03:36.125 line:2% position:50% align:center
+This is the data side of the adapter; the next source page shows the corresponding schema
+rewrites.
+
+00:03:38.264 --> 00:03:42.112 line:2% position:50% align:center
+This small closed map requires the label field and allows no others.
+
+00:03:42.112 --> 00:03:43.896 line:2% position:50% align:center
+The first value passes.
+
+00:03:43.896 --> 00:03:46.886 line:2% position:50% align:center
+The empty map fails because label is missing.
+
+00:03:46.886 --> 00:03:50.315 line:2% position:50% align:center
+Adding an unnamed extra field also fails.
+
+00:03:50.315 --> 00:03:55.867 line:2% position:50% align:center
+This prevents a decoder from silently accepting a message shape that the agreed contract
+does not describe.
+
+00:03:57.997 --> 00:04:01.804 line:2% position:50% align:center
+Null is a value that explicitly says no value is available.
+
+00:04:01.804 --> 00:04:04.151 line:2% position:50% align:center
+Here parent is still a required field.
+
+00:04:04.151 --> 00:04:07.503 line:2% position:50% align:center
+A map with parent null contains that field and passes.
+
+00:04:07.503 --> 00:04:09.847 line:2% position:50% align:center
+An empty map omits it and fails.
+
+00:04:09.847 --> 00:04:13.967 line:2% position:50% align:center
+This differs from a question mark, which permits the key itself to be absent.
+
+00:04:16.123 --> 00:04:17.674 line:2% position:50% align:center
+The slash makes a choice.
+
+00:04:17.674 --> 00:04:19.460 line:2% position:50% align:center
+Parent can be text or null.
+
+00:04:19.460 --> 00:04:24.722 line:2% position:50% align:center
+The examples with a digest label and with null both pass; the integer seven does not.
+
+00:04:24.722 --> 00:04:26.553 line:2% position:50% align:center
+The field is still required.
+
+00:04:26.553 --> 00:04:31.133 line:2% position:50% align:center
+A type choice does not make it optional and does not permit arbitrary other values.
+
+00:04:33.214 --> 00:04:35.382 line:2% position:50% align:center
+An array can have fixed positions.
+
+00:04:35.382 --> 00:04:39.345 line:2% position:50% align:center
+This teaching command has a text route first and a byte body second.
+
+00:04:39.345 --> 00:04:42.757 line:2% position:50% align:center
+Swapping the items changes their roles and fails the rule.
+
+00:04:42.757 --> 00:04:45.026 line:2% position:50% align:center
+Omitting the body also fails.
+
+00:04:45.026 --> 00:04:50.711 line:2% position:50% align:center
+Read the actual command tuple in order; the notation does not label its values with map
+field names.
+
+00:04:52.873 --> 00:04:55.879 line:2% position:50% align:center
+A generic rule is a reusable shape with parameters.
+
+00:04:55.879 --> 00:04:59.429 line:2% position:50% align:center
+This teaching pair accepts a left shape and a right shape.
+
+00:04:59.429 --> 00:05:04.695 line:2% position:50% align:center
+Supplying text and bytes produces an ordered array with text first and bytes second.
+
+00:05:04.695 --> 00:05:08.951 line:2% position:50% align:center
+Substitution does not send a request or execute a server operation.
+
+00:05:08.951 --> 00:05:12.552 line:2% position:50% align:center
+The actual command rule supplies its own route and payload shapes.
+
+00:05:15.053 --> 00:05:18.596 line:2% position:50% align:center
+The schema normally defines species through a named parameter.
+
+00:05:18.596 --> 00:05:22.045 line:2% position:50% align:center
+This validator cannot resolve that parameter inside the tag.
+
+00:05:22.045 --> 00:05:27.915 line:2% position:50% align:center
+The adapter replaces the instance with the concrete tag sixty thousand containing species.
+
+00:05:27.915 --> 00:05:34.141 line:2% position:50% align:center
+The intended shape is the same; the rewrite avoids a library limitation rather than changing
+the value to
+
+00:05:34.141 --> 00:05:34.923 line:2% position:50% align:center
+plain text.
+
+00:05:37.295 --> 00:05:41.547 line:2% position:50% align:center
+The r five library misreads a parenthesized choice in this map value.
+
+00:05:41.547 --> 00:05:45.430 line:2% position:50% align:center
+The adapter gives that choice a separate name, prefix or null.
+
+00:05:45.430 --> 00:05:47.677 line:2% position:50% align:center
+Both alternatives remain present.
+
+00:05:47.677 --> 00:05:53.762 line:2% position:50% align:center
+A command prefix and an explicit null for a margin run are still allowed, unlike narrowing
+the tested input
+
+00:05:53.762 --> 00:05:54.867 line:2% position:50% align:center
+to prefixes only.
+
+00:05:56.899 --> 00:06:00.841 line:2% position:50% align:center
+Here are the actual r5 schema adaptations together.
+
+00:06:00.841 --> 00:06:05.525 line:2% position:50% align:center
+The first replacement agrees with the private bigint tags in the converted data.
+
+00:06:05.525 --> 00:06:08.461 line:2% position:50% align:center
+The next makes the species instance concrete.
+
+00:06:08.461 --> 00:06:13.249 line:2% position:50% align:center
+The final replacement names the prefix-or-null choice without removing null.
+
+00:06:13.249 --> 00:06:18.844 line:2% position:50% align:center
+These are the three compatibility changes we just examined separately, followed by
+construction of the
+
+00:06:18.844 --> 00:06:19.995 line:2% position:50% align:center
+selected root rule.
+
+00:06:22.185 --> 00:06:27.734 line:2% position:50% align:center
+The r six adapter makes a similar compatibility choice using private tags sixty-five
+thousand two and
+
+00:06:27.734 --> 00:06:29.427 line:2% position:50% align:center
+sixty-five thousand three.
+
+00:06:29.427 --> 00:06:33.512 line:2% position:50% align:center
+Schema rewrites and converted values must agree on those numbers.
+
+00:06:33.512 --> 00:06:40.266 line:2% position:50% align:center
+Do not carry r five’s private tag pair into r six or interpret either pair as new stored
+protocol bytes.
+
+00:06:42.469 --> 00:06:46.123 line:2% position:50% align:center
+The r six generated feeds contain no inner margin runs.
+
+00:06:46.123 --> 00:06:52.897 line:2% position:50% align:center
+Its adapter therefore replaces command prefix or null with command prefix alone to work
+around the parser.
+
+00:06:52.897 --> 00:06:56.329 line:2% position:50% align:center
+That excludes valid null cases from this particular test.
+
+00:06:56.329 --> 00:07:02.389 line:2% position:50% align:center
+It must be reviewed as a narrower tested subset, not complete validation of every permitted
+range manifest.
+
+00:07:04.594 --> 00:07:06.963 line:2% position:50% align:center
+Read the r6 schema replacements.
+
+00:07:06.963 --> 00:07:13.117 line:2% position:50% align:center
+Bigints use the r6 private tag pair, and species is inlined as a concrete tagged value.
+
+00:07:13.117 --> 00:07:18.261 line:2% position:50% align:center
+The last replacement drops the null alternative for the generated feeds used by this test.
+
+00:07:18.261 --> 00:07:24.220 line:2% position:50% align:center
+That narrows coverage as the preceding example showed; it does not alter the upstream range-
+manifest
+
+00:07:24.220 --> 00:07:24.861 line:2% position:50% align:center
+contract.
+
+00:07:27.094 --> 00:07:29.589 line:2% position:50% align:center
+This is the matching r6 data conversion.
+
+00:07:29.589 --> 00:07:34.260 line:2% position:50% align:center
+A negative bigint uses tag sixty-five thousand three and the complement magnitude.
+
+00:07:34.260 --> 00:07:37.534 line:2% position:50% align:center
+A nonnegative bigint uses sixty-five thousand two.
+
+00:07:37.534 --> 00:07:41.284 line:2% position:50% align:center
+The two symbol alternatives retain their separate tags and names.
+
+00:07:41.284 --> 00:07:45.763 line:2% position:50% align:center
+These choices must match the adapted schema on the previous source page.
+
+00:07:48.194 --> 00:07:51.239 line:2% position:50% align:center
+Uint permits ordinary nonnegative integer values.
+
+00:07:51.239 --> 00:07:53.695 line:2% position:50% align:center
+Zero is allowed and four is allowed.
+
+00:07:53.695 --> 00:07:55.338 line:2% position:50% align:center
+Negative one is not.
+
+00:07:55.338 --> 00:08:01.051 line:2% position:50% align:center
+This type rule says nothing by itself about an upper protocol limit or whether a count
+agrees with a message
+
+00:08:01.051 --> 00:08:01.546 line:2% position:50% align:center
+length.
+
+00:08:01.546 --> 00:08:07.633 line:2% position:50% align:center
+Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
+
+00:08:09.722 --> 00:08:12.745 line:2% position:50% align:center
+A bulk manifest needs at least one end offset.
+
+00:08:12.745 --> 00:08:14.817 line:2% position:50% align:center
+Plus permits one or more entries.
+
+00:08:14.817 --> 00:08:18.824 line:2% position:50% align:center
+The array containing twenty-four passes, while the empty array fails.
+
+00:08:18.824 --> 00:08:21.613 line:2% position:50% align:center
+The values must still have the declared type.
+
+00:08:21.613 --> 00:08:27.137 line:2% position:50% align:center
+Strictly increasing offsets and agreement with actual event boundaries are separate semantic
+requirements.
+
+00:08:29.597 --> 00:08:35.382 line:2% position:50% align:center
+Square brackets around a single byte-string type mean an array containing exactly one byte
+string.
+
+00:08:35.382 --> 00:08:37.318 line:2% position:50% align:center
+It is not an arbitrary list.
+
+00:08:37.318 --> 00:08:41.101 line:2% position:50% align:center
+No frame fails; one frame passes; two frames fail.
+
+00:08:41.101 --> 00:08:46.778 line:2% position:50% align:center
+This exact count matters for Turso’s logical frame schema and for the checker workaround
+that must enforce
+
+00:08:46.778 --> 00:08:47.551 line:2% position:50% align:center
+the same count.
+
+00:08:49.977 --> 00:08:54.537 line:2% position:50% align:center
+The PR’s library cannot handle the exact one-frame rule directly.
+
+00:08:54.537 --> 00:09:00.677 line:2% position:50% align:center
+It first checks one or more frames through the schema, then explicitly requires the count to
+equal one.
+
+00:09:00.677 --> 00:09:02.563 line:2% position:50% align:center
+One frame passes both.
+
+00:09:02.563 --> 00:09:06.289 line:2% position:50% align:center
+Two frames pass the substitute schema but fail the count check.
+
+00:09:06.289 --> 00:09:09.167 line:2% position:50% align:center
+Neither piece alone supplies the intended validation.
+
+00:09:11.300 --> 00:09:17.599 line:2% position:50% align:center
+The PR checker finds the exact one-frame spelling and substitutes the one-or-more spelling
+for the library.
+
+00:09:17.599 --> 00:09:23.727 line:2% position:50% align:center
+The ensure call first checks that the expected source rule was actually present, so a
+changed upstream rule
+
+00:09:23.727 --> 00:09:25.569 line:2% position:50% align:center
+is not silently ignored.
+
+00:09:25.569 --> 00:09:28.514 line:2% position:50% align:center
+This source page supplies the broader shape check.
+
+00:09:28.514 --> 00:09:31.747 line:2% position:50% align:center
+The next page supplies the required exact-count check.
+
+00:09:34.297 --> 00:09:37.691 line:2% position:50% align:center
+This explicit check requires the frame count to equal one.
+
+00:09:37.691 --> 00:09:41.414 line:2% position:50% align:center
+If two frames passed the substitute schema, they fail here.
+
+00:09:41.414 --> 00:09:45.215 line:2% position:50% align:center
+The error message reports the database name and observed count.
+
+00:09:45.215 --> 00:09:51.109 line:2% position:50% align:center
+Read this check together with the library-schema substitution: their combination preserves
+the genuine
+
+00:09:51.109 --> 00:09:52.749 line:2% position:50% align:center
+exact-one-frame contract.
+
+00:09:55.097 --> 00:10:01.592 line:2% position:50% align:center
+The PR conversion uses the documented bigint tags two and three rather than either
+cleanroom’s private pair.
+
+00:10:01.592 --> 00:10:05.760 line:2% position:50% align:center
+It selects the tag from the integer sign and preserves magnitude bytes.
+
+00:10:05.760 --> 00:10:10.210 line:2% position:50% align:center
+Well-known and global symbols use sixty thousand and sixty thousand one.
+
+00:10:10.210 --> 00:10:15.265 line:2% position:50% align:center
+These are converted checker values, not a re-encoding of the object’s wire format.
+
+00:10:17.557 --> 00:10:23.326 line:2% position:50% align:center
+The coverage index links each schema occurrence and variant to its slides, including the
+authored teaching
+
+00:10:23.326 --> 00:10:24.187 line:2% position:50% align:center
+projections.
+
+00:10:24.187 --> 00:10:30.601 line:2% position:50% align:center
+Use the complete upstream rules for stored messages and keep validator rewrites local to
+their adapters.
+
+00:10:30.601 --> 00:10:37.789 line:2% position:50% align:center
+Then review the semantic checks: digest identity, canonical keys, ordered ends, event
+boundaries, database
+
+00:10:37.789 --> 00:10:40.226 line:2% position:50% align:center
+consistency, and durable publication.
+
+00:10:40.226 --> 00:10:43.260 line:2% position:50% align:center
+A schema alone does not establish those relationships.

@@ -1,0 +1,1030 @@
+WEBVTT
+
+00:00:01.435 --> 00:00:04.782 line:2% position:50% align:center
+This lesson connects basinsync messages to their allowed shapes.
+
+00:00:04.782 --> 00:00:11.221 line:2% position:50% align:center
+We will begin with one field and one concrete value, then introduce notation only where the
+actual rules
+
+00:00:11.221 --> 00:00:11.842 line:2% position:50% align:center
+need it.
+
+00:00:11.842 --> 00:00:14.603 line:2% position:50% align:center
+Each genuine rule keeps its source label.
+
+00:00:14.603 --> 00:00:20.533 line:2% position:50% align:center
+A shape check describes decoded values; it does not replace the real request or stored byte
+format.
+
+00:00:22.606 --> 00:00:24.638 line:2% position:50% align:center
+A saved message needs an agreed shape.
+
+00:00:24.638 --> 00:00:27.575 line:2% position:50% align:center
+A schema states which fields and value types are allowed.
+
+00:00:27.575 --> 00:00:31.306 line:2% position:50% align:center
+CDDL is the notation used for that agreement here.
+
+00:00:31.306 --> 00:00:36.254 line:2% position:50% align:center
+In this small teaching shape, t string means text, so label may contain DATA.
+
+00:00:36.254 --> 00:00:41.592 line:2% position:50% align:center
+The rule describes a value after decoding; it is not another message for the client to
+upload.
+
+00:00:43.992 --> 00:00:47.391 line:2% position:50% align:center
+Encoding turns values into bytes according to a format.
+
+00:00:47.391 --> 00:00:50.221 line:2% position:50% align:center
+Decoding reads those bytes back into values.
+
+00:00:50.221 --> 00:00:53.166 line:2% position:50% align:center
+The schema checks the resulting fields and types.
+
+00:00:53.166 --> 00:00:57.353 line:2% position:50% align:center
+It does not replace the actual stored format with its own notation.
+
+00:00:57.353 --> 00:01:03.300 line:2% position:50% align:center
+A readable teaching map on screen is therefore not an instruction to upload that map as new
+wire text.
+
+00:01:05.493 --> 00:01:08.338 line:2% position:50% align:center
+A Viewpoint can be an arbitrary-size integer.
+
+00:01:08.338 --> 00:01:14.448 line:2% position:50% align:center
+The schema’s bigint alias names that typed value, rather than ordinary text containing
+decimal digits.
+
+00:01:14.448 --> 00:01:18.980 line:2% position:50% align:center
+In this teaching display, bigint zero means the integer zero with that type.
+
+00:01:18.980 --> 00:01:26.233 line:2% position:50% align:center
+The wire format and validator mapping supply its actual representation; the CDDL rule
+describes the decoded
+
+00:01:26.233 --> 00:01:26.800 line:2% position:50% align:center
+value.
+
+00:01:29.476 --> 00:01:33.435 line:2% position:50% align:center
+These comments identify the projection source and its historical stage boundary.
+
+00:01:33.435 --> 00:01:37.260 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:01:39.670 --> 00:01:41.352 line:2% position:50% align:center
+Read the field from left to right.
+
+00:01:41.352 --> 00:01:42.911 line:2% position:50% align:center
+Label is its name.
+
+00:01:42.911 --> 00:01:45.681 line:2% position:50% align:center
+The colon says what kind of value may appear there.
+
+00:01:45.681 --> 00:01:49.597 line:2% position:50% align:center
+T string means text, so the example value DATA is allowed.
+
+00:01:49.597 --> 00:01:52.304 line:2% position:50% align:center
+Braces enclose the map of named fields.
+
+00:01:52.304 --> 00:01:55.300 line:2% position:50% align:center
+The schema name note lets another rule refer to this shape.
+
+00:01:57.364 --> 00:02:01.212 line:2% position:50% align:center
+This small closed map requires the label field and allows no others.
+
+00:02:01.212 --> 00:02:02.996 line:2% position:50% align:center
+The first value passes.
+
+00:02:02.996 --> 00:02:05.986 line:2% position:50% align:center
+The empty map fails because label is missing.
+
+00:02:05.986 --> 00:02:09.415 line:2% position:50% align:center
+Adding an unnamed extra field also fails.
+
+00:02:09.415 --> 00:02:14.967 line:2% position:50% align:center
+This prevents a decoder from silently accepting a message shape that the agreed contract
+does not describe.
+
+00:02:17.083 --> 00:02:20.311 line:2% position:50% align:center
+The star permits any number of matching entries, including none.
+
+00:02:20.311 --> 00:02:25.456 line:2% position:50% align:center
+T string before the arrow describes each key; t string after it describes each value.
+
+00:02:25.456 --> 00:02:28.060 line:2% position:50% align:center
+The label owner with value Ada passes.
+
+00:02:28.060 --> 00:02:29.737 line:2% position:50% align:center
+A numeric value does not.
+
+00:02:29.737 --> 00:02:33.781 line:2% position:50% align:center
+This is a map of text labels, not permission for arbitrary nested objects.
+
+00:02:36.054 --> 00:02:38.686 line:2% position:50% align:center
+Both keys and both values are text.
+
+00:02:38.686 --> 00:02:40.527 line:2% position:50% align:center
+The map can also be empty.
+
+00:02:40.527 --> 00:02:44.933 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:02:47.020 --> 00:02:50.921 line:2% position:50% align:center
+Context is a possibly empty map from text keys to text values.
+
+00:02:50.921 --> 00:02:54.764 line:2% position:50% align:center
+It carries application metadata, not arbitrary nested JSON.
+
+00:02:54.764 --> 00:02:58.467 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:03:00.520 --> 00:03:05.263 line:2% position:50% align:center
+The response was materialized against the Basin prefix at Milestone two.
+
+00:03:05.263 --> 00:03:07.085 line:2% position:50% align:center
+This is not the Flow Viewpoint.
+
+00:03:07.085 --> 00:03:12.433 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:03:14.586 --> 00:03:18.149 line:2% position:50% align:center
+The response prefix names a Basin Milestone as a bigint.
+
+00:03:18.149 --> 00:03:22.442 line:2% position:50% align:center
+It tells the client the durable Timeline prefix associated with the answer.
+
+00:03:22.442 --> 00:03:26.300 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:03:28.334 --> 00:03:31.145 line:2% position:50% align:center
+Dot regexp restricts how text is spelled.
+
+00:03:31.145 --> 00:03:36.817 line:2% position:50% align:center
+This teaching pattern allows zero, or a nonzero decimal digit followed by more decimal
+digits.
+
+00:03:36.817 --> 00:03:38.877 line:2% position:50% align:center
+Zero and twelve pass.
+
+00:03:38.877 --> 00:03:41.623 line:2% position:50% align:center
+Zero twelve fails because of its leading zero.
+
+00:03:41.623 --> 00:03:46.833 line:2% position:50% align:center
+The field remains text; matching a numeric spelling does not itself check a relation with
+another field.
+
+00:03:49.029 --> 00:03:52.528 line:2% position:50% align:center
+The key is the item’s decimal index in the request.
+
+00:03:52.528 --> 00:03:54.346 line:2% position:50% align:center
+It is not the node identifier.
+
+00:03:54.346 --> 00:03:58.124 line:2% position:50% align:center
+A leading-zero spelling such as zero-one is not canonical.
+
+00:03:58.124 --> 00:04:03.100 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:04:05.201 --> 00:04:11.111 line:2% position:50% align:center
+Per-item response keys use canonical nonnegative decimal input indices, such as zero or one.
+
+00:04:11.111 --> 00:04:14.772 line:2% position:50% align:center
+They identify the original request item, rather than a node id.
+
+00:04:14.772 --> 00:04:18.367 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:04:20.469 --> 00:04:24.339 line:2% position:50% align:center
+A schema can require an exact constant rather than a broad type.
+
+00:04:24.339 --> 00:04:27.000 line:2% position:50% align:center
+Here version must be the integer zero.
+
+00:04:27.000 --> 00:04:30.214 line:2% position:50% align:center
+One fails, and text zero fails too.
+
+00:04:30.214 --> 00:04:35.193 line:2% position:50% align:center
+This is how a tuple can pin a protocol version without permitting every nonnegative integer
+in that
+
+00:04:35.193 --> 00:04:35.667 line:2% position:50% align:center
+position.
+
+00:04:37.806 --> 00:04:39.637 line:2% position:50% align:center
+A byte string holds bytes.
+
+00:04:39.637 --> 00:04:42.670 line:2% position:50% align:center
+The four values shown spell DATA in this example.
+
+00:04:42.670 --> 00:04:49.067 line:2% position:50% align:center
+Text containing those hexadecimal pairs is different: it contains printable characters
+describing the bytes.
+
+00:04:49.067 --> 00:04:52.675 line:2% position:50% align:center
+The schema uses b string when it requires the bytes themselves.
+
+00:04:52.675 --> 00:04:57.043 line:2% position:50% align:center
+A JSON transport may need a typed spelling to preserve this distinction.
+
+00:04:59.294 --> 00:05:02.339 line:2% position:50% align:center
+Uint permits ordinary nonnegative integer values.
+
+00:05:02.339 --> 00:05:04.795 line:2% position:50% align:center
+Zero is allowed and four is allowed.
+
+00:05:04.795 --> 00:05:06.438 line:2% position:50% align:center
+Negative one is not.
+
+00:05:06.438 --> 00:05:12.151 line:2% position:50% align:center
+This type rule says nothing by itself about an upper protocol limit or whether a count
+agrees with a message
+
+00:05:12.151 --> 00:05:12.646 line:2% position:50% align:center
+length.
+
+00:05:12.646 --> 00:05:18.733 line:2% position:50% align:center
+Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
+
+00:05:20.814 --> 00:05:22.983 line:2% position:50% align:center
+An array can have fixed positions.
+
+00:05:22.983 --> 00:05:26.945 line:2% position:50% align:center
+This teaching command has a text route first and a byte body second.
+
+00:05:26.945 --> 00:05:30.358 line:2% position:50% align:center
+Swapping the items changes their roles and fails the rule.
+
+00:05:30.358 --> 00:05:32.626 line:2% position:50% align:center
+Omitting the body also fails.
+
+00:05:32.626 --> 00:05:38.311 line:2% position:50% align:center
+Read the actual command tuple in order; the notation does not label its values with map
+field names.
+
+00:05:40.582 --> 00:05:46.362 line:2% position:50% align:center
+The first position is the height, the second is version zero, and the third contains secret
+token bytes.
+
+00:05:46.362 --> 00:05:50.595 line:2% position:50% align:center
+This tuple is request authentication, not the stored public node id.
+
+00:05:50.595 --> 00:05:56.400 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:05:58.408 --> 00:06:03.362 line:2% position:50% align:center
+The authentication tuple contains height, version zero, and token bytes.
+
+00:06:03.362 --> 00:06:07.945 line:2% position:50% align:center
+A leaf fixes height at zero; a general node can name a higher height.
+
+00:06:07.945 --> 00:06:11.200 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:06:13.226 --> 00:06:15.657 line:2% position:50% align:center
+Height zero identifies the leaf case.
+
+00:06:15.657 --> 00:06:18.663 line:2% position:50% align:center
+Version zero selects the supported representation.
+
+00:06:18.663 --> 00:06:20.775 line:2% position:50% align:center
+The token remains a byte string.
+
+00:06:20.775 --> 00:06:25.933 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:06:28.078 --> 00:06:33.396 line:2% position:50% align:center
+A leaf authentication tuple fixes height and version at zero and preserves token bytes.
+
+00:06:33.396 --> 00:06:36.951 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:06:39.130 --> 00:06:42.773 line:2% position:50% align:center
+The request proves access to a child with its authentication tuple.
+
+00:06:42.773 --> 00:06:49.838 line:2% position:50% align:center
+Later stored edges use derived identities; do not replace this request field with an
+invented stored secret.
+
+00:06:49.838 --> 00:06:55.029 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:06:57.154 --> 00:07:01.258 line:2% position:50% align:center
+An edge carries an authentication tuple identifying the child capability.
+
+00:07:01.258 --> 00:07:03.777 line:2% position:50% align:center
+It is not a stored object-key string.
+
+00:07:03.777 --> 00:07:07.700 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:07:10.049 --> 00:07:12.148 line:2% position:50% align:center
+The question mark makes label optional.
+
+00:07:12.148 --> 00:07:16.894 line:2% position:50% align:center
+A map containing text at label passes, and a map omitting label also passes.
+
+00:07:16.894 --> 00:07:21.870 line:2% position:50% align:center
+Supplying null does not pass this rule because the declared value type is still text.
+
+00:07:21.870 --> 00:07:24.286 line:2% position:50% align:center
+Presence and value type are separate choices.
+
+00:07:26.421 --> 00:07:28.716 line:2% position:50% align:center
+Dot size constrains the length of a value.
+
+00:07:28.716 --> 00:07:31.356 line:2% position:50% align:center
+This teaching header must contain four bytes.
+
+00:07:31.356 --> 00:07:33.824 line:2% position:50% align:center
+DATA supplies four bytes and passes.
+
+00:07:33.824 --> 00:07:35.024 line:2% position:50% align:center
+Three bytes fail.
+
+00:07:35.024 --> 00:07:40.288 line:2% position:50% align:center
+The real schema may specify a different length, such as fifty-six for a Turso header.
+
+00:07:40.288 --> 00:07:44.847 line:2% position:50% align:center
+A length check does not inspect a checksum or prove the contents are meaningful.
+
+00:07:47.094 --> 00:07:50.616 line:2% position:50% align:center
+The details identify position zero and a forty-eight-byte digest.
+
+00:07:50.616 --> 00:07:52.224 line:2% position:50% align:center
+Context is optional.
+
+00:07:52.224 --> 00:07:57.758 line:2% position:50% align:center
+The DATA message is a separate raw multipart part, not another ordinary JSON string field.
+
+00:07:57.758 --> 00:08:03.121 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:08:05.269 --> 00:08:09.909 line:2% position:50% align:center
+The first tutorial sends a bigint Viewpoint and exactly forty-eight digest bytes.
+
+00:08:09.909 --> 00:08:11.762 line:2% position:50% align:center
+Context may be omitted.
+
+00:08:11.762 --> 00:08:16.441 line:2% position:50% align:center
+The raw blob is a separate multipart part, so it is absent from this details map.
+
+00:08:16.441 --> 00:08:20.400 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:08:22.549 --> 00:08:24.724 line:2% position:50% align:center
+The Flow name chooses the client record.
+
+00:08:24.724 --> 00:08:30.306 line:2% position:50% align:center
+Its position is still zero even when the shared Timeline already contains other Flows’
+changes.
+
+00:08:30.306 --> 00:08:33.604 line:2% position:50% align:center
+The blob travels separately in the raw multipart part.
+
+00:08:33.604 --> 00:08:39.169 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:08:41.419 --> 00:08:45.346 line:2% position:50% align:center
+The multi-Flow tutorial adds the Flow name to the earlier details map.
+
+00:08:45.346 --> 00:08:50.763 line:2% position:50% align:center
+Viewpoint and digest remain typed bigint and bytes; optional context remains metadata.
+
+00:08:50.763 --> 00:08:54.467 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:08:56.538 --> 00:08:59.832 line:2% position:50% align:center
+A list of edge names may be empty or contain several names.
+
+00:08:59.832 --> 00:09:04.039 line:2% position:50% align:center
+Star allows zero or more entries, each of the declared type.
+
+00:09:04.039 --> 00:09:07.548 line:2% position:50% align:center
+The empty array passes, and the two-name array passes.
+
+00:09:07.548 --> 00:09:10.439 line:2% position:50% align:center
+A numeric item fails this text-only example.
+
+00:09:10.439 --> 00:09:14.300 line:2% position:50% align:center
+The shape rule does not verify whether those node names actually exist.
+
+00:09:16.379 --> 00:09:18.813 line:2% position:50% align:center
+This later projection requires an edge array.
+
+00:09:18.813 --> 00:09:20.794 line:2% position:50% align:center
+Each edge authenticates a child.
+
+00:09:20.794 --> 00:09:25.427 line:2% position:50% align:center
+An empty edge array is allowed, but omitting the required edges field is different.
+
+00:09:25.427 --> 00:09:29.031 line:2% position:50% align:center
+Earlier milestone projections do not assume this extension.
+
+00:09:29.031 --> 00:09:34.728 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:09:37.114 --> 00:09:41.933 line:2% position:50% align:center
+The later commit request adds a possibly empty array of authenticated child edges.
+
+00:09:41.933 --> 00:09:47.052 line:2% position:50% align:center
+This is the richer stage contract, not a requirement for the initial shallow tutorial.
+
+00:09:47.052 --> 00:09:50.967 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:09:53.086 --> 00:09:55.449 line:2% position:50% align:center
+The reply identifies the entry that was committed.
+
+00:09:55.449 --> 00:10:00.687 line:2% position:50% align:center
+Preparing this value before storage confirmation would not make the save durable.
+
+00:10:00.687 --> 00:10:06.000 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:10:08.184 --> 00:10:10.933 line:2% position:50% align:center
+A successful shallow commit reports its Viewpoint.
+
+00:10:10.933 --> 00:10:16.313 line:2% position:50% align:center
+This historical teaching response predates the Timeline prefix added by later milestones.
+
+00:10:16.313 --> 00:10:20.433 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:10:22.513 --> 00:10:26.124 line:2% position:50% align:center
+The requested position did not match the next expected position.
+
+00:10:26.124 --> 00:10:30.654 line:2% position:50% align:center
+This is an expectation report, not a successful save at position one.
+
+00:10:30.654 --> 00:10:36.005 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:10:38.174 --> 00:10:42.445 line:2% position:50% align:center
+A Viewpoint conflict returns the expected next Viewpoint inside next.
+
+00:10:42.445 --> 00:10:44.543 line:2% position:50% align:center
+A rejection does not advance it.
+
+00:10:44.543 --> 00:10:47.967 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:10:50.058 --> 00:10:52.038 line:2% position:50% align:center
+The Flow commit is position zero.
+
+00:10:52.038 --> 00:10:54.727 line:2% position:50% align:center
+The shared durable prefix is Milestone two.
+
+00:10:54.727 --> 00:10:58.899 line:2% position:50% align:center
+These counters name different scopes and should not be substituted for each other.
+
+00:10:58.899 --> 00:11:05.000 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:11:07.030 --> 00:11:12.907 line:2% position:50% align:center
+A later successful commit reports its Viewpoint together with the durable Basin Timeline
+prefix.
+
+00:11:12.907 --> 00:11:16.533 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:11:18.621 --> 00:11:24.014 line:2% position:50% align:center
+The server expected Flow position one and reports the Basin prefix it used for the answer.
+
+00:11:24.014 --> 00:11:29.051 line:2% position:50% align:center
+That prefix must be established before a reply depending on its prepared state is sent.
+
+00:11:29.051 --> 00:11:34.495 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:11:36.986 --> 00:11:41.567 line:2% position:50% align:center
+The conflict response reports the expected next Viewpoint and the durable prefix.
+
+00:11:41.567 --> 00:11:44.597 line:2% position:50% align:center
+The client can use both to resynchronize its view.
+
+00:11:44.597 --> 00:11:48.019 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:11:50.620 --> 00:11:55.408 line:2% position:50% align:center
+These code and message strings are illustrative, not a new protocol error catalog.
+
+00:11:55.408 --> 00:12:00.367 line:2% position:50% align:center
+The schema additionally requires the prefix describing the state used for this response.
+
+00:12:00.367 --> 00:12:05.431 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:12:07.894 --> 00:12:13.563 line:2% position:50% align:center
+This projected error body has an error identifier, a message, and the reported durable
+prefix.
+
+00:12:13.563 --> 00:12:19.631 line:2% position:50% align:center
+Status codes still distinguish structural errors, content errors, conflicts, and stopped
+servers.
+
+00:12:19.631 --> 00:12:23.133 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:12:25.213 --> 00:12:29.361 line:2% position:50% align:center
+This example requests the four DATA message bytes after the envelope header.
+
+00:12:29.361 --> 00:12:31.718 line:2% position:50% align:center
+If Match star requires presence.
+
+00:12:31.718 --> 00:12:36.564 line:2% position:50% align:center
+A signed response can supply additional headers that the client must preserve.
+
+00:12:36.564 --> 00:12:41.614 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:12:44.070 --> 00:12:47.144 line:2% position:50% align:center
+The returned headers are part of the signed read instructions.
+
+00:12:47.144 --> 00:12:51.762 line:2% position:50% align:center
+Range selects only message bytes; If-Match requires the signed condition.
+
+00:12:51.762 --> 00:12:54.435 line:2% position:50% align:center
+Preserve additional required headers too.
+
+00:12:54.435 --> 00:12:58.333 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:13:00.427 --> 00:13:02.481 line:2% position:50% align:center
+Dot G T means greater than.
+
+00:13:02.481 --> 00:13:07.713 line:2% position:50% align:center
+A length declared uint dot G T zero must be a nonnegative integer greater than zero.
+
+00:13:07.713 --> 00:13:09.718 line:2% position:50% align:center
+Four passes; zero fails.
+
+00:13:09.718 --> 00:13:15.235 line:2% position:50% align:center
+This constrains the numeric value of length, unlike dot size, which constrains the length of
+the byte string
+
+00:13:15.235 --> 00:13:15.702 line:2% position:50% align:center
+itself.
+
+00:13:17.938 --> 00:13:19.911 line:2% position:50% align:center
+The length is the message’s four bytes.
+
+00:13:19.911 --> 00:13:26.022 line:2% position:50% align:center
+The URL and headers are supplied reading instructions; the example address is only a
+placeholder.
+
+00:13:26.022 --> 00:13:29.578 line:2% position:50% align:center
+The envelope bytes outside that interval are not part of DATA.
+
+00:13:29.578 --> 00:13:35.493 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:13:37.636 --> 00:13:43.478 line:2% position:50% align:center
+A nonempty latest result has a positive message length, a URL, and required read headers.
+
+00:13:43.478 --> 00:13:47.125 line:2% position:50% align:center
+This is the readable message length, not the framed object length.
+
+00:13:47.125 --> 00:13:50.867 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:13:52.938 --> 00:13:55.458 line:2% position:50% align:center
+This is a committed entry with an empty message.
+
+00:13:55.458 --> 00:13:58.429 line:2% position:50% align:center
+It omits the data-reading URL and headers.
+
+00:13:58.429 --> 00:14:02.233 line:2% position:50% align:center
+It differs from latest null, which reports no committed entry.
+
+00:14:02.233 --> 00:14:07.343 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:14:09.642 --> 00:14:12.683 line:2% position:50% align:center
+A committed empty message has a Viewpoint and length zero.
+
+00:14:12.683 --> 00:14:16.345 line:2% position:50% align:center
+It omits URL and headers; the entry still exists.
+
+00:14:16.345 --> 00:14:19.900 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:14:22.097 --> 00:14:25.904 line:2% position:50% align:center
+Null is a value that explicitly says no value is available.
+
+00:14:25.904 --> 00:14:28.251 line:2% position:50% align:center
+Here parent is still a required field.
+
+00:14:28.251 --> 00:14:31.603 line:2% position:50% align:center
+A map with parent null contains that field and passes.
+
+00:14:31.603 --> 00:14:33.947 line:2% position:50% align:center
+An empty map omits it and fails.
+
+00:14:33.947 --> 00:14:38.067 line:2% position:50% align:center
+This differs from a question mark, which permits the key itself to be absent.
+
+00:14:40.223 --> 00:14:41.774 line:2% position:50% align:center
+The slash makes a choice.
+
+00:14:41.774 --> 00:14:43.560 line:2% position:50% align:center
+Parent can be text or null.
+
+00:14:43.560 --> 00:14:48.822 line:2% position:50% align:center
+The examples with a digest label and with null both pass; the integer seven does not.
+
+00:14:48.822 --> 00:14:50.652 line:2% position:50% align:center
+The field is still required.
+
+00:14:50.652 --> 00:14:55.233 line:2% position:50% align:center
+A type choice does not make it optional and does not permit arbitrary other values.
+
+00:14:57.487 --> 00:15:00.332 line:2% position:50% align:center
+The first value says there is no committed entry.
+
+00:15:00.332 --> 00:15:04.247 line:2% position:50% align:center
+The second says position zero was committed with an empty message.
+
+00:15:04.247 --> 00:15:07.870 line:2% position:50% align:center
+The data alternative adds nonempty reading instructions.
+
+00:15:07.870 --> 00:15:12.919 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:15:15.220 --> 00:15:21.121 line:2% position:50% align:center
+Latest has three alternatives: readable nonempty data, a committed empty message, or null
+when no entry
+
+00:15:21.121 --> 00:15:21.848 line:2% position:50% align:center
+exists.
+
+00:15:21.848 --> 00:15:24.846 line:2% position:50% align:center
+A missing entry is not an empty saved message.
+
+00:15:24.846 --> 00:15:28.733 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:15:30.830 --> 00:15:36.144 line:2% position:50% align:center
+This Flow can have no committed entry even though the shared Basin history has reached
+Milestone two.
+
+00:15:36.144 --> 00:15:40.296 line:2% position:50% align:center
+A prefix and a latest Flow entry answer different questions.
+
+00:15:40.296 --> 00:15:45.445 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:15:47.692 --> 00:15:52.986 line:2% position:50% align:center
+The later status reply adds the durable Timeline prefix to the same three-way latest choice.
+
+00:15:52.986 --> 00:15:57.000 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:15:59.229 --> 00:16:02.827 line:2% position:50% align:center
+The requested leaf has four message bytes and no child edges.
+
+00:16:02.827 --> 00:16:09.326 line:2% position:50% align:center
+The empty edge array is required by this projection; it is not a request to erase existing
+children.
+
+00:16:09.326 --> 00:16:14.367 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:16:16.467 --> 00:16:22.674 line:2% position:50% align:center
+A leaf reservation declares its capability and byte length, optional context, and an exactly
+empty edge
+
+00:16:22.674 --> 00:16:23.329 line:2% position:50% align:center
+list.
+
+00:16:23.329 --> 00:16:25.317 line:2% position:50% align:center
+It cannot introduce children.
+
+00:16:25.317 --> 00:16:28.800 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:16:30.973 --> 00:16:34.315 line:2% position:50% align:center
+The parent height is one and its child is at height zero.
+
+00:16:34.315 --> 00:16:41.043 line:2% position:50% align:center
+The shape describes the supplied data; verifying access, heights, live allocation identity,
+and object
+
+00:16:41.043 --> 00:16:43.984 line:2% position:50% align:center
+availability requires the protocol checks too.
+
+00:16:43.984 --> 00:16:48.900 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:16:50.994 --> 00:16:57.425 line:2% position:50% align:center
+A general node reservation declares capability, byte length, optional context, and zero or
+more child
+
+00:16:57.425 --> 00:16:58.443 line:2% position:50% align:center
+capabilities.
+
+00:16:58.443 --> 00:17:01.578 line:2% position:50% align:center
+Height and child validity still need semantic checks.
+
+00:17:01.578 --> 00:17:05.100 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:17:07.206 --> 00:17:10.745 line:2% position:50% align:center
+The two names here stand for complete leaf-reservation values.
+
+00:17:10.745 --> 00:17:14.066 line:2% position:50% align:center
+Their order determines the input-index keys in the response.
+
+00:17:14.066 --> 00:17:20.038 line:2% position:50% align:center
+The actual JSON0 request carries those full values, not these teaching aliases.
+
+00:17:20.038 --> 00:17:25.314 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:17:27.464 --> 00:17:31.645 line:2% position:50% align:center
+The leaf batch names a Flow and Viewpoint and lists leaf reservations.
+
+00:17:31.645 --> 00:17:35.382 line:2% position:50% align:center
+Preserve each input index for interpreting per-item results.
+
+00:17:35.382 --> 00:17:38.933 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:17:41.069 --> 00:17:46.422 line:2% position:50% align:center
+The named inputs stand for complete higher-node reservation values, each with its own
+children.
+
+00:17:46.422 --> 00:17:52.528 line:2% position:50% align:center
+The response’s index zero refers to the first supplied parent, not a derived node
+identifier.
+
+00:17:52.528 --> 00:17:58.200 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:18:00.388 --> 00:18:04.985 line:2% position:50% align:center
+The general reservation batch lists node reservations for a Flow and Viewpoint.
+
+00:18:04.985 --> 00:18:10.937 line:2% position:50% align:center
+Some items may succeed while others fail; the response maps use original input indices.
+
+00:18:10.937 --> 00:18:14.500 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:18:16.629 --> 00:18:20.754 line:2% position:50% align:center
+This placeholder address illustrates the shape of an authorized storage action.
+
+00:18:20.754 --> 00:18:24.475 line:2% position:50% align:center
+The client must use the provided URL and required headers.
+
+00:18:24.475 --> 00:18:28.972 line:2% position:50% align:center
+A schema match alone does not grant permission or supply a valid signature.
+
+00:18:28.972 --> 00:18:34.409 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:18:36.770 --> 00:18:40.730 line:2% position:50% align:center
+A presigned action supplies a URL and required headers.
+
+00:18:40.730 --> 00:18:45.032 line:2% position:50% align:center
+Method and body expectations come from the endpoint contract and action role.
+
+00:18:45.032 --> 00:18:48.700 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:18:50.814 --> 00:18:53.275 line:2% position:50% align:center
+Write and preview may explicitly be null.
+
+00:18:53.275 --> 00:18:54.632 line:2% position:50% align:center
+Read is still required.
+
+00:18:54.632 --> 00:19:01.022 line:2% position:50% align:center
+The teaching alias on the last line means a complete URL-and-headers action value, not a
+string that
+
+00:19:01.022 --> 00:19:02.489 line:2% position:50% align:center
+replaces that object.
+
+00:19:02.489 --> 00:19:07.645 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:19:09.818 --> 00:19:13.913 line:2% position:50% align:center
+Write and preview may be explicitly null, while read is present.
+
+00:19:13.913 --> 00:19:18.684 line:2% position:50% align:center
+Null means the action is unavailable, not that the client should fabricate an address.
+
+00:19:18.684 --> 00:19:22.800 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:19:25.247 --> 00:19:29.203 line:2% position:50% align:center
+The actions value must satisfy the node-actions rule just explained.
+
+00:19:29.203 --> 00:19:35.092 line:2% position:50% align:center
+The wrapper does not add a new upload confirmation: the supplied permission is separate from
+the object
+
+00:19:35.092 --> 00:19:36.860 line:2% position:50% align:center
+later arriving in storage.
+
+00:19:36.860 --> 00:19:42.633 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:19:44.724 --> 00:19:47.632 line:2% position:50% align:center
+Each successful item contains its action set.
+
+00:19:47.632 --> 00:19:51.807 line:2% position:50% align:center
+Match its surrounding response-map key to the corresponding request index.
+
+00:19:51.807 --> 00:19:55.633 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:19:57.806 --> 00:19:59.705 line:2% position:50% align:center
+An item error describes one input.
+
+00:19:59.705 --> 00:20:03.745 line:2% position:50% align:center
+These strings illustrate the shape, not the valid error-code catalog.
+
+00:20:03.745 --> 00:20:06.997 line:2% position:50% align:center
+A neighboring input can still have a valid result.
+
+00:20:06.997 --> 00:20:12.367 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:20:14.486 --> 00:20:17.479 line:2% position:50% align:center
+An item error gives a code and explanatory message.
+
+00:20:17.479 --> 00:20:22.316 line:2% position:50% align:center
+It belongs to one request index rather than necessarily failing the whole batch.
+
+00:20:22.316 --> 00:20:26.067 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:20:28.169 --> 00:20:31.356 line:2% position:50% align:center
+Input zero has a result and input one has an error.
+
+00:20:31.356 --> 00:20:34.172 line:2% position:50% align:center
+The aliases mean complete values of those rules.
+
+00:20:34.172 --> 00:20:36.091 line:2% position:50% align:center
+Either map can instead be null.
+
+00:20:36.091 --> 00:20:41.286 line:2% position:50% align:center
+The schema does not itself prove cross-map consistency or durable publication.
+
+00:20:41.286 --> 00:20:46.500 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:20:48.645 --> 00:20:52.861 line:2% position:50% align:center
+Errors and results are separately nullable maps from original input indices.
+
+00:20:52.861 --> 00:20:55.862 line:2% position:50% align:center
+A mixed response can contain successes and failures.
+
+00:20:55.862 --> 00:20:59.728 line:2% position:50% align:center
+The Timeline prefix describes the state on which that answer is based.
+
+00:20:59.728 --> 00:21:04.304 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:21:06.422 --> 00:21:11.930 line:2% position:50% align:center
+Here Viewpoint is decimal text, the digest is hexadecimal text, and blob is raw bytes.
+
+00:21:11.930 --> 00:21:16.672 line:2% position:50% align:center
+This differs from the client details projection that uses a typed bigint and digest bytes.
+
+00:21:16.672 --> 00:21:21.303 line:2% position:50% align:center
+The placeholders identify lengths and types, not literal upload strings.
+
+00:21:21.303 --> 00:21:26.777 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:21:29.143 --> 00:21:36.015 line:2% position:50% align:center
+This earlier stored marker projection has Viewpoint text, hexadecimal digest text, raw blob
+bytes, and
+
+00:21:36.015 --> 00:21:36.886 line:2% position:50% align:center
+context.
+
+00:21:36.886 --> 00:21:41.929 line:2% position:50% align:center
+Marker-to-node edges are introduced later, so this projection deliberately omits them.
+
+00:21:41.929 --> 00:21:45.433 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:21:47.588 --> 00:21:53.439 line:2% position:50% align:center
+The route selects commitflow, and the query maps the normalized Flow name alpha to the full
+stored marker.
+
+00:21:53.439 --> 00:22:00.288 line:2% position:50% align:center
+The aliases stand for the genuine fixed symbol, host, route, and marker values shown in the
+schema, not
+
+00:22:00.288 --> 00:22:02.329 line:2% position:50% align:center
+arbitrary replacement strings.
+
+00:22:02.329 --> 00:22:07.895 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:22:10.046 --> 00:22:15.345 line:2% position:50% align:center
+This earlier command wraps the projected marker map without introducing later graph edges.
+
+00:22:15.345 --> 00:22:18.923 line:2% position:50% align:center
+The fixed tuple prefix and path identify the command.
+
+00:22:18.923 --> 00:22:22.600 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:22:24.663 --> 00:22:28.988 line:2% position:50% align:center
+This historical milestone stores one database image as its raw message.
+
+00:22:28.988 --> 00:22:31.231 line:2% position:50% align:center
+It is not the later paired-root map.
+
+00:22:31.231 --> 00:22:34.427 line:2% position:50% align:center
+Keep the tutorial boundary while comparing the two formats.
+
+00:22:34.427 --> 00:22:39.733 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:22:41.894 --> 00:22:45.732 line:2% position:50% align:center
+The earlier backup stores a raw database image as bytes.
+
+00:22:45.732 --> 00:22:51.222 line:2% position:50% align:center
+It predates the paired default-and-kernel root object, so do not reinterpret it as that
+later map.
+
+00:22:51.222 --> 00:22:54.867 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:22:56.999 --> 00:23:03.097 line:2% position:50% align:center
+This is a compact field-value illustration; the schema uses the complete metadata header
+names.
+
+00:23:03.097 --> 00:23:05.373 line:2% position:50% align:center
+Milestone and coordinate are decimal text.
+
+00:23:05.373 --> 00:23:09.753 line:2% position:50% align:center
+Checksums and digests use their specified hexadecimal text lengths.
+
+00:23:09.753 --> 00:23:13.197 line:2% position:50% align:center
+Relations among them require verification beyond shape.
+
+00:23:13.197 --> 00:23:18.357 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:23:20.430 --> 00:23:26.969 line:2% position:50% align:center
+These application metadata headers identify the Milestone, coordinate, cumulative checksum,
+event digest,
+
+00:23:26.969 --> 00:23:29.106 line:2% position:50% align:center
+image digest, and Turso version.
+
+00:23:29.106 --> 00:23:32.327 line:2% position:50% align:center
+Provider transport headers are outside this projection.
+
+00:23:32.327 --> 00:23:36.267 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:23:38.448 --> 00:23:42.351 line:2% position:50% align:center
+The upstream value eight is decimal text naming the committing event.
+
+00:23:42.351 --> 00:23:45.017 line:2% position:50% align:center
+It is not the worker’s current progress position.
+
+00:23:45.017 --> 00:23:50.647 line:2% position:50% align:center
+The schema models this application metadata separately from the sign envelope and provider
+headers.
+
+00:23:50.647 --> 00:23:56.637 line:2% position:50% align:center
+Now read the genuine projection to see its exact field names, types, and required structure.
+
+00:23:58.886 --> 00:24:04.208 line:2% position:50% align:center
+The upstream metadata value is decimal text linking promotion to its documented upstream
+position.
+
+00:24:04.208 --> 00:24:07.460 line:2% position:50% align:center
+This is metadata on an object, not an extra stored node.
+
+00:24:07.460 --> 00:24:11.367 line:2% position:50% align:center
+This is an authored teaching projection, not a new upstream schema.
+
+00:24:13.957 --> 00:24:19.725 line:2% position:50% align:center
+The coverage index links each schema occurrence and variant to its slides, including the
+authored teaching
+
+00:24:19.725 --> 00:24:20.587 line:2% position:50% align:center
+projections.
+
+00:24:20.587 --> 00:24:27.001 line:2% position:50% align:center
+Use the complete upstream rules for stored messages and keep validator rewrites local to
+their adapters.
+
+00:24:27.001 --> 00:24:34.189 line:2% position:50% align:center
+Then review the semantic checks: digest identity, canonical keys, ordered ends, event
+boundaries, database
+
+00:24:34.189 --> 00:24:36.626 line:2% position:50% align:center
+consistency, and durable publication.
+
+00:24:36.626 --> 00:24:39.660 line:2% position:50% align:center
+A schema alone does not establish those relationships.

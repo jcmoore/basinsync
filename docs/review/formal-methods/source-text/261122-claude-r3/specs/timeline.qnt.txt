@@ -1,0 +1,418 @@
+// -*- mode: Bluespec; -*-
+// The Basin Timeline: racing writers, ordering, and recovery.
+//
+// Sources: docs/basin-timeline.md, docs/diy/0zg1/261023-basin-timeline-race/README.md,
+// docs/epilogue-protocol.md (timelines.basin.milestone), docs/glossary/
+// {milestone,differential-event,conditional-write,causal-consistency}.md.
+//
+// Several server processes share one bucket Timeline.  Each server keeps a
+// materialized state (applied Milestone, Flow -> next Viewpoint map, digest of
+// the event at its applied Milestone), an inbox of accepted-but-unprepared
+// commit requests, and a pipeline of prepared batches (at most PIPELINE).
+// A DifferentialEvent carries one or more commitflow tuples, possibly for
+// several Flows, plus a parent link (the predecessor event's digest).
+// Digests are abstracted as unique event ids `eid` (assigned at preparation).
+//
+// Every action in `step` is named and its nondeterministic choices are named,
+// so `quint run --mbt` traces replay with `quint-connect`.
+module timeline {
+  // ---------------------------------------------------------------- constants
+  pure val SERVERS: Set[str] = Set("s1", "s2")
+  pure val FLOWS: Set[str] = Set("f1", "f2")
+  // Viewpoints offered by clients: 0 .. MAX_VP-1.
+  pure val MAX_VP: int = 3
+  // Milestones 1 .. MAX_MS can be written.
+  pure val MAX_MS: int = 4
+  pure val MAX_REQ: int = 8
+  // Maximum unprepared requests per server.
+  pure val MAX_INBOX: int = 2
+  // Prepared, not yet acknowledged batches per server (two-batch pipeline).
+  pure val PIPELINE: int = 2
+  pure val MAX_EPOCH: int = 2
+
+  pure val VPS: Set[int] = 0.to(MAX_VP - 1)
+
+  // ------------------------------------------------------------------- types
+  type Request = { req: int, flow: str, vp: int }
+  // One DifferentialEvent at a Milestone: its digest `eid`, its predecessor's
+  // digest `parent` (0 for Milestone one) and its commitflow tuples in order.
+  type Event = { eid: int, parent: int, commits: List[Request] }
+  type Batch = { ms: int, eid: int, parent: int, commits: List[Request] }
+  type Server = {
+    up: bool, epoch: int,
+    applied: int,            // materialized Milestone (0 = nothing applied)
+    head: int,               // eid of the event at `applied` (0 when applied = 0)
+    flows: str -> int,       // Flow -> next expected Viewpoint
+    inbox: List[Request],    // accepted requests awaiting preparation
+    pipeline: List[Batch],   // prepared batches, publication order
+  }
+  type Ack = { req: int, server: str, epoch: int, flow: str, vp: int, ms: int }
+  type Reject = { req: int, server: str, flow: str, vp: int, expected: int }
+  type Failure = { req: int, server: str, reason: str }
+  type Report = { server: str, flow: str, milestone: int, nextVp: int }
+
+  // ----------------------------------------------------------------- state
+  var timeline: int -> Event
+  var servers: str -> Server
+  var nextReq: int
+  var nextEid: int
+  var acks: Set[Ack]
+  var rejects: Set[Reject]
+  var failures: Set[Failure]
+  // Last status report (timelines.basin.milestone) per server, and the
+  // highest milestone any client has observed; `reverseSeen` records that a
+  // client saw a lower milestone than one already observed (causal reverse
+  // across servers, which clients can detect).
+  var lastReport: str -> Report
+  var maxReported: int
+  var reverseSeen: bool
+
+  // --------------------------------------------------------------- helpers
+  pure val ZERO_FLOWS: str -> int = FLOWS.mapBy(_ => 0)
+
+  pure def tip(t: int -> Event): int = t.keys().size()
+
+  pure def eidAt(t: int -> Event, ms: int): int = if (ms == 0) 0 else t.get(ms).eid
+
+  pure def applyCommits(flows: str -> int, cs: List[Request]): str -> int =
+    cs.foldl(flows, (f, c) => f.set(c.flow, c.vp + 1))
+
+  // Replay Milestones 1..upTo from scratch.
+  pure def replay(t: int -> Event, upTo: int): str -> int =
+    range(1, MAX_MS + 1).foldl(ZERO_FLOWS, (f, m) => if (m <= upTo) applyCommits(f, t.get(m).commits) else f)
+
+  // Projected Flow state after the server's own prepared batches.
+  pure def projected(s: Server): str -> int =
+    s.pipeline.foldl(s.flows, (f, b) => applyCommits(f, b.commits))
+
+  // Refresh: ingest every newer event.
+  pure def refreshed(s: Server, t: int -> Event): Server =
+    { ...s, applied: tip(t), head: eidAt(t, tip(t)), flows: replay(t, tip(t)) }
+
+  pure def recovered(s: Server, t: int -> Event): Server =
+    { up: true, epoch: s.epoch + 1, applied: tip(t), head: eidAt(t, tip(t)),
+      flows: replay(t, tip(t)), inbox: [], pipeline: [] }
+
+  pure def allReqs(s: Server): List[Request] =
+    s.pipeline.foldl(s.inbox, (acc, b) => acc.concat(b.commits))
+
+  // --------------------------------------------------------------- init
+  action init = all {
+    timeline' = Map(),
+    servers' = SERVERS.mapBy(_ => { up: true, epoch: 0, applied: 0, head: 0, flows: ZERO_FLOWS, inbox: [], pipeline: [] }),
+    nextReq' = 1,
+    nextEid' = 1,
+    acks' = Set(),
+    rejects' = Set(),
+    failures' = Set(),
+    lastReport' = SERVERS.mapBy(s => { server: s, flow: "", milestone: 0, nextVp: 0 }),
+    maxReported' = 0,
+    reverseSeen' = false,
+  }
+
+  // ---------------------------------------------------------- parameterised
+
+  // A client sends PUT /api/v0/epilogue {flow, viewpoint} to `server`; the
+  // request is queued for the serialized writer.
+  action commit_with(server: str, flow: str, vp: int): bool = {
+    val s = servers.get(server)
+    all {
+      s.up, nextReq <= MAX_REQ, s.inbox.length() < MAX_INBOX,
+      servers' = servers.set(server, { ...s, inbox: s.inbox.append({ req: nextReq, flow: flow, vp: vp }) }),
+      nextReq' = nextReq + 1,
+      timeline' = timeline, nextEid' = nextEid, acks' = acks, rejects' = rejects,
+      failures' = failures, lastReport' = lastReport, maxReported' = maxReported, reverseSeen' = reverseSeen,
+    }
+  }
+
+  // The writer prepares one batch from all queued requests.  From a drained
+  // pipeline it first ingests every newer event.  Requests are validated in
+  // arrival order against the projected state; mismatches answer 409 with the
+  // expected Viewpoint and change nothing.  Accepted requests (any Flows) form
+  // one DifferentialEvent at the next Milestone, chained to its predecessor.
+  action prepare_with(server: str): bool = {
+    val s0 = servers.get(server)
+    val s = if (s0.pipeline.length() == 0) refreshed(s0, timeline) else s0
+    val start = projected(s)
+    // (projected flows, accepted, rejected)
+    val res = s.inbox.foldl((start, List(), Set()), (acc, r) =>
+      if (acc._1.get(r.flow) == r.vp)
+        (acc._1.set(r.flow, r.vp + 1), acc._2.append(r), acc._3)
+      else
+        (acc._1, acc._2, acc._3.union(Set({ req: r.req, server: server, flow: r.flow, vp: r.vp, expected: acc._1.get(r.flow) }))))
+    val ms = s.applied + s.pipeline.length() + 1
+    val parent = if (s.pipeline.length() == 0) s.head else s.pipeline[s.pipeline.length() - 1].eid
+    all {
+      s0.up, s0.inbox.length() > 0, s0.pipeline.length() < PIPELINE,
+      res._2.length() == 0 or ms <= MAX_MS,
+      rejects' = rejects.union(res._3),
+      if (res._2.length() == 0) all {
+        servers' = servers.set(server, { ...s, inbox: [] }),
+        nextEid' = nextEid,
+      } else all {
+        servers' = servers.set(server, { ...s, inbox: [],
+          pipeline: s.pipeline.append({ ms: ms, eid: nextEid, parent: parent, commits: res._2 }) }),
+        nextEid' = nextEid + 1,
+      },
+      timeline' = timeline, nextReq' = nextReq, acks' = acks, failures' = failures,
+      lastReport' = lastReport, maxReported' = maxReported, reverseSeen' = reverseSeen,
+    }
+  }
+
+  // Conditional creation (If-None-Match: *) of the oldest prepared batch's
+  // event.  Only the head of the pipeline is written: one conditional PUT
+  // completes before the next starts.  On success the batch (whose
+  // predecessors are all durable) is acknowledged and applied.  Losing the
+  // race fails every in-flight request and the server exits.
+  action publish_with(server: str): bool = {
+    val s = servers.get(server)
+    val b = s.pipeline[0]
+    all {
+      s.up, s.pipeline.length() > 0,
+      nextReq' = nextReq, nextEid' = nextEid, rejects' = rejects,
+      lastReport' = lastReport, maxReported' = maxReported, reverseSeen' = reverseSeen,
+      if (not(timeline.keys().contains(b.ms))) all {
+        timeline' = timeline.put(b.ms, { eid: b.eid, parent: b.parent, commits: b.commits }),
+        servers' = servers.set(server, { ...s,
+          applied: b.ms, head: b.eid, flows: applyCommits(s.flows, b.commits),
+          pipeline: s.pipeline.slice(1, s.pipeline.length()) }),
+        acks' = acks.union(b.commits.foldl(Set(), (acc, c) =>
+          acc.union(Set({ req: c.req, server: server, epoch: s.epoch, flow: c.flow, vp: c.vp, ms: b.ms })))),
+        failures' = failures,
+      } else all {
+        timeline' = timeline,
+        servers' = servers.set(server, { ...s, up: false, inbox: [], pipeline: [] }),
+        acks' = acks,
+        failures' = failures.union(allReqs(s).foldl(Set(), (acc, c) =>
+          acc.union(Set({ req: c.req, server: server, reason: "race" })))),
+      },
+    }
+  }
+
+  // GET /api/v0/epilogue/status?flow=: waits for local publications (drained
+  // pipeline); `probe` = the freshness window expired, so probe the next
+  // Milestone and ingest newer events; otherwise answer from the cache.
+  action status_with(server: str, flow: str, probe: bool): bool = {
+    val s0 = servers.get(server)
+    val s = if (probe) refreshed(s0, timeline) else s0
+    all {
+      s0.up, s0.pipeline.length() == 0,
+      servers' = servers.set(server, s),
+      lastReport' = lastReport.set(server, { server: server, flow: flow, milestone: s.applied, nextVp: s.flows.get(flow) }),
+      maxReported' = if (s.applied > maxReported) s.applied else maxReported,
+      reverseSeen' = (reverseSeen or s.applied < maxReported),
+      timeline' = timeline, nextReq' = nextReq, nextEid' = nextEid, acks' = acks,
+      rejects' = rejects, failures' = failures,
+    }
+  }
+
+  // Process death: queued and in-flight requests have unknown outcomes.
+  action crash_with(server: str): bool = {
+    val s = servers.get(server)
+    all {
+      s.up, s.epoch < MAX_EPOCH,
+      servers' = servers.set(server, { ...s, up: false, inbox: [], pipeline: [] }),
+      failures' = failures.union(allReqs(s).foldl(Set(), (acc, c) =>
+        acc.union(Set({ req: c.req, server: server, reason: "crash" })))),
+      timeline' = timeline, nextReq' = nextReq, nextEid' = nextEid, acks' = acks, rejects' = rejects,
+      lastReport' = lastReport, maxReported' = maxReported, reverseSeen' = reverseSeen,
+    }
+  }
+
+  // Restart: LIST the lowest published key (the tip) and replay every event.
+  action restart_with(server: str): bool = {
+    val s = servers.get(server)
+    all {
+      not(s.up), s.epoch < MAX_EPOCH,
+      servers' = servers.set(server, recovered(s, timeline)),
+      timeline' = timeline, nextReq' = nextReq, nextEid' = nextEid, acks' = acks, rejects' = rejects,
+      failures' = failures, lastReport' = lastReport, maxReported' = maxReported, reverseSeen' = reverseSeen,
+    }
+  }
+
+  // ------------------------------------------------------------ step actions
+  action commit = {
+    nondet server = SERVERS.oneOf()
+    nondet flow = FLOWS.oneOf()
+    nondet vp = VPS.oneOf()
+    commit_with(server, flow, vp)
+  }
+  action prepare = {
+    nondet server = SERVERS.oneOf()
+    prepare_with(server)
+  }
+  action publish = {
+    nondet server = SERVERS.oneOf()
+    publish_with(server)
+  }
+  action status = {
+    nondet server = SERVERS.oneOf()
+    nondet flow = FLOWS.oneOf()
+    nondet probe = Set(true, false).oneOf()
+    status_with(server, flow, probe)
+  }
+  action crash = {
+    nondet server = SERVERS.oneOf()
+    crash_with(server)
+  }
+  action restart = {
+    nondet server = SERVERS.oneOf()
+    restart_with(server)
+  }
+  action stutter = all {
+    timeline' = timeline, servers' = servers, nextReq' = nextReq, nextEid' = nextEid,
+    acks' = acks, rejects' = rejects, failures' = failures,
+    lastReport' = lastReport, maxReported' = maxReported, reverseSeen' = reverseSeen,
+  }
+
+  action step = any { commit, prepare, publish, status, crash, restart, stutter }
+
+  // ------------------------------------------------------------- invariants
+
+  // Milestones start at one and increase without gaps.
+  val milestonesGapless = timeline.keys() == 1.to(MAX_MS).filter(m => m <= tip(timeline))
+
+  // Each event's parent is its predecessor's digest.
+  val parentChain = timeline.keys().forall(m => timeline.get(m).parent == eidAt(timeline, m - 1))
+
+  // Event digests are unique.
+  val digestsUnique = timeline.keys().forall(m => timeline.keys().forall(n =>
+    timeline.get(m).eid == timeline.get(n).eid implies m == n))
+
+  // Per Flow, Viewpoints in Timeline order are 0, 1, 2, ... (gapless, increasing).
+  val flowsGapless = range(1, MAX_MS + 1).foldl((ZERO_FLOWS, true), (acc, m) =>
+    if (m <= tip(timeline))
+      timeline.get(m).commits.foldl(acc, (a, c) => (a._1.set(c.flow, c.vp + 1), a._2 and a._1.get(c.flow) == c.vp))
+    else acc)._2
+
+  // Every acknowledged commit is in the durable Timeline at its Milestone.
+  val ackedDurable = acks.forall(a =>
+    timeline.keys().contains(a.ms) and timeline.get(a.ms).commits.indices().exists(i =>
+      timeline.get(a.ms).commits[i] == { req: a.req, flow: a.flow, vp: a.vp }))
+
+  // At most one acknowledgement per (Flow, Viewpoint) and per request.
+  val noDoubleAck = acks.forall(a => acks.forall(b =>
+    ((a.flow == b.flow and a.vp == b.vp) or a.req == b.req) implies a == b))
+
+  // Rejected requests never reach the Timeline.
+  val rejectedNotPublished = rejects.forall(r => timeline.keys().forall(m =>
+    timeline.get(m).commits.indices().forall(i => timeline.get(m).commits[i].req != r.req)))
+
+  // A running server's materialized state is the replay of the prefix it claims.
+  val materializedIsReplay = SERVERS.forall(sv => {
+    val s = servers.get(sv)
+    s.up implies (s.applied <= tip(timeline) and s.head == eidAt(timeline, s.applied)
+                  and s.flows == replay(timeline, s.applied))
+  })
+
+  // A running server's pipeline continues its materialized prefix in order.
+  val pipelineChained = SERVERS.forall(sv => {
+    val s = servers.get(sv)
+    s.up implies s.pipeline.indices().forall(i =>
+      s.pipeline[i].ms == s.applied + i + 1 and
+      s.pipeline[i].parent == (if (i == 0) s.head else s.pipeline[i - 1].eid))
+  })
+
+  // Status reports a durable prefix, and a server's milestone never decreases.
+  val statusDurableMonotonic = SERVERS.forall(sv =>
+    lastReport.get(sv).milestone <= tip(timeline) and
+    (servers.get(sv).up implies lastReport.get(sv).milestone <= servers.get(sv).applied))
+
+  val inv = and {
+    milestonesGapless, parentChain, digestsUnique, flowsGapless, ackedDurable,
+    noDoubleAck, rejectedNotPublished, materializedIsReplay, pipelineChained,
+    statusDurableMonotonic,
+  }
+
+  // -------------------------------------------- witnesses (expected violated)
+  val witnessRaceLost = failures.forall(f => f.reason != "race")
+  val witnessRecovery = acks.forall(a => not(a.epoch > 0 and a.ms > 1))
+  val witnessMultiFlowEvent = timeline.keys().forall(m =>
+    timeline.get(m).commits.foldl(Set(), (acc, c) => acc.union(Set(c.flow))).size() < 2)
+  val witnessSameFlowEvent = timeline.keys().forall(m => {
+    val cs = timeline.get(m).commits
+    cs.indices().forall(i => cs.indices().forall(j => i < j implies cs[i].flow != cs[j].flow))
+  })
+  val witnessPipelineFull = SERVERS.forall(sv => servers.get(sv).pipeline.length() < 2)
+  val witnessTwoServersPublish = not(acks.exists(a => a.server == "s1") and acks.exists(a => a.server == "s2"))
+  val witnessCausalReverse = not(reverseSeen)
+  val witnessRejected = rejects.size() == 0
+  val witnessFullTimeline = tip(timeline) < MAX_MS
+
+  // ------------------------------------------------------------------ tests
+
+  // One batch carrying commits for two Flows.
+  run multiFlowTest =
+    init
+      .then(commit_with("s1", "f1", 0))
+      .then(commit_with("s1", "f2", 0))
+      .then(prepare_with("s1"))
+      .then(publish_with("s1"))
+      .then(all {
+        assert(tip(timeline) == 1), assert(acks.size() == 2),
+        assert(servers.get("s1").flows == Map("f1" -> 1, "f2" -> 1)), assert(inv), stutter })
+
+  // Two servers race for Milestone one; the loser fails its batch, exits and
+  // recovers by replay, then commits at Milestone two.
+  run raceRecoveryTest =
+    init
+      .then(commit_with("s1", "f1", 0))
+      .then(commit_with("s2", "f2", 0))
+      .then(prepare_with("s1"))
+      .then(prepare_with("s2"))
+      .then(publish_with("s2"))
+      .then(publish_with("s1"))
+      .then(all {
+        assert(not(servers.get("s1").up)),
+        assert(failures == Set({ req: 1, server: "s1", reason: "race" })), stutter })
+      .then(restart_with("s1"))
+      .then(all { assert(servers.get("s1").flows == Map("f1" -> 0, "f2" -> 1)), stutter })
+      .then(commit_with("s1", "f1", 0))
+      .then(prepare_with("s1"))
+      .then(publish_with("s1"))
+      .then(all { assert(tip(timeline) == 2), assert(timeline.get(2).parent == timeline.get(1).eid), assert(inv), stutter })
+
+  // A drained pipeline refreshes before preparing: no race is lost.
+  run refreshTest =
+    init
+      .then(commit_with("s1", "f1", 0))
+      .then(prepare_with("s1"))
+      .then(publish_with("s1"))
+      .then(commit_with("s2", "f1", 1))
+      .then(prepare_with("s2"))
+      .then(publish_with("s2"))
+      .then(all { assert(tip(timeline) == 2), assert(failures == Set()), assert(inv), stutter })
+
+  // Two-batch pipeline: the second batch chains to the first, both published in order.
+  run pipelineTest =
+    init
+      .then(commit_with("s1", "f1", 0))
+      .then(prepare_with("s1"))
+      .then(commit_with("s1", "f1", 1))
+      .then(prepare_with("s1"))
+      .then(all { assert(servers.get("s1").pipeline.length() == 2), assert(inv), stutter })
+      .then(publish_with("s1"))
+      .then(publish_with("s1"))
+      .then(all { assert(tip(timeline) == 2), assert(acks.size() == 2), assert(inv), stutter })
+
+  // Wrong Viewpoint answers 409 with the expected one and changes nothing.
+  run rejectTest =
+    init
+      .then(commit_with("s1", "f1", 1))
+      .then(prepare_with("s1"))
+      .then(all {
+        assert(rejects == Set({ req: 1, server: "s1", flow: "f1", vp: 1, expected: 0 })),
+        assert(timeline == Map()), assert(servers.get("s1").pipeline == []), stutter })
+
+  // A cached status on a lagging server reveals a causal reverse to the client.
+  run causalReverseTest =
+    init
+      .then(commit_with("s1", "f1", 0))
+      .then(prepare_with("s1"))
+      .then(publish_with("s1"))
+      .then(status_with("s1", "f1", false))
+      .then(status_with("s2", "f1", false))
+      .then(all { assert(reverseSeen), stutter })
+      .then(status_with("s2", "f1", true))
+      .then(all { assert(lastReport.get("s2").milestone == 1), assert(inv), stutter })
+}

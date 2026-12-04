@@ -1,0 +1,210 @@
+// The UserSpace Heap: reservations, staging, sweeping the young generation
+// after CommitMarkers publish, marking, promotion, PromotionSigns, and
+// reclamation safety.
+//
+// Source: docs/heap-protocol.md, docs/diy/0zg3/261111-shallow-heap-management,
+//         docs/diy/0zg4/261112-async-shallow-cleanup,
+//         docs/diy/0zg5/261112-deep-heap-support,
+//         docs/diy/0zg6/261112-commit-marker-edges-with-node-promotion,
+//         docs/glossary/{retainer,node-promotion,promotion-sign,dusting}.md
+//
+// One Flow. Node ids are fixed with immutable child sets (an id is derived
+// from height and token; the first reservation fixes children). Retainers
+// are staging areas "a<v>", CommitMarkers "m<v>", or parent node ids.
+module heap {
+  pure val NODES = Set("c1", "c2", "p")
+  pure val HEIGHT = Map("c1" -> 0, "c2" -> 0, "p" -> 1)
+  pure val CHILDREN = Map("c1" -> Set(), "c2" -> Set(), "p" -> Set("c1", "c2"))
+  pure val MAX_VP = 2
+  pure val MAX_REV = 5
+
+  type Row = { rev: int, freed: bool, verified: bool, marked: bool, promoted: bool }
+  type Retainer = Staging(int) | Marker(int) | Parent(str)
+
+  type H = {
+    rows: str -> Row,                // userspace_nodes
+    edges: Set[(str, Retainer)],     // userspace_edges (node, retainer)
+    nextVp: int,                     // Flow's expected next Viewpoint
+    sweeping: Set[int],              // sweeping_tasks
+    marking: Set[int],               // marking_tasks
+    young: Set[(str, int)],          // young-generation objects (id, revision)
+    old: Set[(str, int)],            // old-generation objects
+    issued: Set[(str, int)],         // write capabilities handed out
+    signs: Set[int],                 // PromotionSigns
+    revs: int,                       // revision allocator (UUIDv4 stand-in)
+    erased: Set[(str, int)],         // ghost: allocations fully reclaimed
+  }
+  var h: H
+
+  def has(n: str): bool = h.rows.keys().contains(n)
+  def live(n: str): bool = has(n) and not(h.rows.get(n).freed)
+  def stored(n: str): bool = has(n) and (h.young.contains((n, h.rows.get(n).rev)) or h.old.contains((n, h.rows.get(n).rev)))
+  def retainers(n: str): Set[Retainer] = h.edges.filter(((x, _)) => x == n).map(((_, r)) => r)
+  def outgoing(p: str): Set[(str, Retainer)] = h.edges.filter(((_, r)) => r == Parent(p))
+
+  // Nodes reachable from a CommitMarker (depth <= 2 here).
+  def roots(v: int): Set[str] = h.edges.filter(((_, r)) => r == Marker(v)).map(((n, _)) => n)
+  def reach(v: int): Set[str] = roots(v).union(roots(v).fold(Set(), (acc, n) => acc.union(CHILDREN.get(n))))
+
+  action init = h' = {
+    rows: Map(), edges: Set(), nextVp: 0, sweeping: Set(), marking: Set(),
+    young: Set(), old: Set(), issued: Set(), signs: Set(), revs: 0, erased: Set(),
+  }
+
+  // POST /api/v0/userspace/heap/reserve for one node at the next Viewpoint.
+  action reserve(n: str): bool = all {
+    h.nextVp <= MAX_VP,
+    if (has(n)) all {
+      // Existing allocation: freed nodes are rejected until reclaimed.
+      not(h.rows.get(n).freed),
+      h' = { ...h, edges: h.edges.union(Set((n, Staging(h.nextVp)))) },
+    } else all {
+      h.revs < MAX_REV,
+      // New parent: every child is live and verified present (HEAD).
+      CHILDREN.get(n).forall(c => live(c) and stored(c)),
+      h' = { ...h,
+        // Verified children get their ETags cached in the same transaction.
+        rows: CHILDREN.get(n).fold(h.rows, (acc, c) => acc.set(c, { ...acc.get(c), verified: true }))
+          .put(n, { rev: h.revs, freed: false, verified: false, marked: false, promoted: false }),
+        edges: h.edges.union(Set((n, Staging(h.nextVp)))).union(CHILDREN.get(n).map(c => (c, Parent(n)))),
+        issued: h.issued.union(Set((n, h.revs))),
+        revs: h.revs + 1,
+      },
+    },
+  }
+
+  // A client uses a write capability (conditional PUT, If-None-Match: *).
+  // Old capabilities may recreate objects after reclamation (dusting later).
+  action upload(n: str, rev: int): bool = all {
+    h.issued.contains((n, rev)),
+    not(h.young.contains((n, rev))),
+    not(h.old.contains((n, rev))),
+    h' = { ...h, young: h.young.union(Set((n, rev))) },
+  }
+
+  // PUT /api/v0/epilogue with edges to `rs` (empty set = empty graph).
+  action commit(rs: Set[str]): bool = all {
+    h.nextVp <= MAX_VP,
+    rs.forall(r => live(r) and stored(r)),
+    h' = { ...h,
+      rows: rs.fold(h.rows, (acc, r) => acc.set(r, { ...acc.get(r), verified: true })),
+      edges: h.edges.union(rs.map(r => (r, Marker(h.nextVp)))),
+      sweeping: h.sweeping.union(Set(h.nextVp)),
+      marking: h.marking.union(Set(h.nextVp)),
+      nextVp: h.nextVp + 1,
+    },
+  }
+
+  pure def freeIfUnretained(rs: str -> Row, es: Set[(str, Retainer)], n: str): str -> Row =
+    if (es.exists(((x, _)) => x == n)) rs else rs.set(n, { ...rs.get(n), freed: true })
+
+  // Sweeping task: release one staging edge of Viewpoint v (bounded batch).
+  action sweepEdge(v: int, n: str): bool = all {
+    h.sweeping.contains(v),
+    h.edges.contains((n, Staging(v))),
+    val es = h.edges.exclude(Set((n, Staging(v))))
+    h' = { ...h, edges: es, rows: freeIfUnretained(h.rows, es, n) },
+  }
+
+  action finishSweep(v: int): bool = all {
+    h.sweeping.contains(v),
+    not(h.edges.exists(((_, r)) => r == Staging(v))),
+    h' = { ...h, sweeping: h.sweeping.exclude(Set(v)) },
+  }
+
+  // A freed parent releases one outgoing edge.
+  action releaseChild(p: str, c: str): bool = all {
+    has(p), h.rows.get(p).freed,
+    h.edges.contains((c, Parent(p))),
+    val es = h.edges.exclude(Set((c, Parent(p))))
+    h' = { ...h, edges: es, rows: freeIfUnretained(h.rows, es, c) },
+  }
+
+  // Erase a freed node with no edges in either direction: DELETE its exact
+  // young revision, then drop the row on confirmed deletion.
+  action erase(n: str): bool = all {
+    has(n), h.rows.get(n).freed,
+    outgoing(n) == Set(),
+    retainers(n) == Set(),
+    val rev = h.rows.get(n).rev
+    h' = { ...h,
+      young: h.young.exclude(Set((n, rev))),
+      rows: h.rows.keys().exclude(Set(n)).mapBy(k => h.rows.get(k)),
+      erased: h.erased.union(Set((n, rev))),
+    },
+  }
+
+  // Marking: a reachable node is marked only after all its children.
+  action mark(v: int, n: str): bool = all {
+    h.marking.contains(v),
+    reach(v).contains(n),
+    has(n), not(h.rows.get(n).marked),
+    CHILDREN.get(n).forall(c => has(c) and h.rows.get(c).marked),
+    h' = { ...h, rows: h.rows.set(n, { ...h.rows.get(n), marked: true }) },
+  }
+
+  // Promotion: children first; COPY young -> old (If-None-Match: *, source
+  // ETag), verify destination, DELETE young, record `promoted`.
+  action promote(n: str): bool = all {
+    has(n),
+    val r = h.rows.get(n)
+    all {
+      r.marked, not(r.promoted),
+      CHILDREN.get(n).forall(c => has(c) and h.rows.get(c).promoted),
+      h.young.contains((n, r.rev)) or h.old.contains((n, r.rev)),
+      h' = { ...h,
+        old: h.old.union(Set((n, r.rev))),
+        young: h.young.exclude(Set((n, r.rev))),
+        rows: h.rows.set(n, { ...r, promoted: true }),
+      },
+    },
+  }
+
+  // Once the whole graph is promoted, publish and confirm the PromotionSign,
+  // then remove the marking task.
+  action sign(v: int): bool = all {
+    h.marking.contains(v),
+    reach(v).forall(n => has(n) and h.rows.get(n).promoted),
+    h' = { ...h, signs: h.signs.union(Set(v)), marking: h.marking.exclude(Set(v)) },
+  }
+
+  action step = {
+    nondet n = NODES.oneOf()
+    nondet c = NODES.oneOf()
+    nondet v = 0.to(MAX_VP).oneOf()
+    nondet rev = 0.to(MAX_REV).oneOf()
+    nondet rs = NODES.powerset().oneOf()
+    any {
+      reserve(n), upload(n, rev), commit(rs), sweepEdge(v, n), finishSweep(v),
+      releaseChild(n, c), erase(n), mark(v, n), promote(n), sign(v),
+    }
+  }
+
+  // ---------------------------------------------------------------- safety
+  // Reclamation safety: nothing retained by a CommitMarker loses its bytes.
+  val committedStored = 0.to(MAX_VP).forall(v => v < h.nextVp implies reach(v).forall(n => stored(n)))
+  // Every live node that was verified present and is still retained keeps
+  // its object in some generation.
+  val retainedStored = NODES.forall(n => (has(n) and h.rows.get(n).verified and retainers(n) != Set()) implies stored(n))
+  // Freed nodes have no retainers; nothing live is h.erased.
+  val freedUnretained = NODES.forall(n => (has(n) and h.rows.get(n).freed) implies retainers(n) == Set())
+  val committedNeverFreed = 0.to(MAX_VP).forall(v => v < h.nextVp implies reach(v).forall(n => live(n)))
+  // Edges point to existing rows, and retainers sort before nodes (heights).
+  val edgesWellFormed = h.edges.forall(((n, r)) => has(n) and match r {
+    | Parent(p) => has(p) and HEIGHT.get(p) > HEIGHT.get(n)
+    | _ => true
+  })
+  // A PromotionSign certifies that the entire committed graph is in old.
+  val signsCertify = h.signs.forall(v => reach(v).forall(n => has(n) and h.rows.get(n).promoted and h.old.contains((n, h.rows.get(n).rev))))
+  // Promotion order: promoted parents have promoted children.
+  val childrenFirst = NODES.forall(n => (has(n) and h.rows.get(n).promoted) implies CHILDREN.get(n).forall(c => has(c) and h.rows.get(c).promoted))
+  val safety = committedStored and retainedStored and freedUnretained and committedNeverFreed and edgesWellFormed and signsCertify and childrenFirst
+
+  // ------------------------------------------------------------- witnesses
+  val noErase = h.erased == Set()
+  val noSign = h.signs == Set()
+  val noDeepSign = not(h.signs.exists(v => reach(v).contains("p")))
+  val noIdReuse = not(h.erased.exists(((n, r)) => has(n) and h.rows.get(n).rev != r))
+  val noOrphanUpload = not(h.erased.exists(((n, r)) => h.young.contains((n, r))))
+  val noRecursiveFree = not(NODES.exists(c => HEIGHT.get(c) == 0 and h.erased.exists(((x, _)) => x == c)) and h.erased.exists(((x, _)) => x == "p"))
+}

@@ -1,0 +1,515 @@
+{
+  "voice": "Zonos3 Mini \u00b7 Savannah",
+  "settings": {
+    "model": "Zyphra/ZONOS3-Mini",
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+    "voice": "Savannah_en-American_F_1",
+    "decoder": "full_mr",
+    "condition_values": {
+      "speaking_rate": 16.0
+    }
+  },
+  "alignment": {
+    "repository": "Zyphra/fusealign",
+    "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+    "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+  },
+  "model_files": {
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "files": [
+      {
+        "path": "gguf/backbone-ptq.gguf",
+        "bytes": 663150624,
+        "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec"
+      },
+      {
+        "path": "gguf/zac.gguf",
+        "bytes": 2199903264,
+        "sha256": "9dc8e29cb681dae320bd77329c0f7a39806ad5de6c231ad111adab1a1f6774d8"
+      },
+      {
+        "path": "gguf/steer.gguf",
+        "bytes": 204960,
+        "sha256": "6e8e3f86e89a09801ce083b9286f43263ec696acfaff72e25aca537aa9efa90c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "bytes": 896,
+        "sha256": "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.codes.npy",
+        "bytes": 6968,
+        "sha256": "f6e450fea8fa521c6be32b64fc61f48d6f9fd8301fe5759abd2315ce6ac946fb"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.mp3",
+        "bytes": 183527,
+        "sha256": "f8d5eaf8f6c18a0a3b452652da62d821f819d4e95f6347aa29986a503e219d14"
+      },
+      {
+        "path": "gguf/voices/README.md",
+        "bytes": 2446,
+        "sha256": "f2b98215ff373d71d6bac9928d78ad89e74ca4bcf0d9c036e00eafaad13c7992"
+      }
+    ]
+  },
+  "scenes": 36,
+  "scene_content_sha256": "e0001532c3c15dd74a381cbc6a2397ccd0b1f2c6d34b2b807cf1f431ec75665a",
+  "original_scene_content_preserved": true,
+  "recorded_visual_states_reused": true,
+  "media": {
+    "id": "kani",
+    "scenes": 36,
+    "duration": 809.1,
+    "frames": 8091,
+    "chapters": 3,
+    "min_scene_ssim": 0.998623,
+    "audio": {
+      "input_i": "-16.05",
+      "input_tp": "-2.10",
+      "input_lra": "5.20",
+      "input_thresh": "-26.58",
+      "output_i": "-16.04",
+      "output_tp": "-1.50",
+      "output_lra": "4.90",
+      "output_thresh": "-26.56",
+      "normalization_type": "dynamic",
+      "target_offset": "0.04"
+    },
+    "bytes": 17518228
+  },
+  "slide_numbers_checked": 36,
+  "captions": {
+    "position": "top 110px",
+    "cue_images": [
+      {
+        "expected": "Take one value, encode it, then decode the result.",
+        "recognized": "Take one value, encode it, then decode the result.",
+        "similarity": 1.0
+      },
+      {
+        "expected": "We want the recovered value to match the input.",
+        "recognized": "We want the recovered value to match the input.",
+        "similarity": 1.0
+      }
+    ],
+    "changes_during_first_slide": true
+  },
+  "speech_cache_keys": [
+    "cd74dcb9730044e16e9bbda7146eff6299ea1e099bfb82e223b2e952e4c16102",
+    "342fece390ae34f04c37f79d24b43358a9c5f496fd9a7cda6c018dcd9249b735",
+    "ef46d818f1cfd9d172a85a4d5f7d2ba1e65d2603c6b6f02986088d7d1226719c",
+    "60ac22d8cb46899c655eb3226f6752012fd66f1ec05047efff0ba4c52ac66663",
+    "704d1c254012190b269de7f165bdca1480c4f064d7e3f063a6ad01d673ff67f8",
+    "47d5e1476982e65fd02f84323c30a82cdb3ebfbec58fe00d1bd51695353159e3",
+    "e71efef13d55c2ddcd40beb980e0cc48241b31b3a010baff2e4126504bb0265c",
+    "3d1d7bf894b78819c8b52635aa9b7be27c6eb7ece34a4cf0d4c756fa0555efb8",
+    "eb383e11350980a77da7dc778d98743a8e46e5a6c7fe1d648b32886349c19e4a",
+    "1e0d1a6b459625e4aa7f837e06ef6c87b70ddebebd53a80682eec3cbc39bb2f7",
+    "f0252bbbfdf81ffb0e89e8408fb83827b73bbfc7639cd213ff743c771919d106",
+    "82f72070e0c2227a595110bc559c2c998bfc8d35da22a28e8ea216e0dbc14791",
+    "abbe48eb6b520ed81447cf9485ce82ddc46f5849cb39941f738886870ae1a329",
+    "54e19ac2171cdac6f1d174684412b3c5eb56633faa2fc899ff70b18f95602cbc",
+    "33a96456747e28813e41f22a5df96660c07efa5b19f0428e05efb11c84b60738",
+    "0cec79e3f169b1546a269b6b9732bb12c1489f9f7d5f7859cb1a1cc425b5ca98",
+    "7359111983ff22177db0b016a028032904a6522305ca513b90888f7d633d9815",
+    "82e635e72eb1cf252a9e11b6af53da878d124686d960261413823ab270600012",
+    "5f9e246c01876fa80190cb6669369d6c9d00efee1b1e38adf6141129d2be44ea",
+    "0e8915daa337cd5c016f4e58366a9b5c9b15e65d7d70359e3ee3c62bb8f9432e",
+    "219c9bf6ce3201f7c1e41771c5775e920db952095fb690fbaf3ddb9dfcaec9f6",
+    "2112d40f4d6d23c906418c00088713329215be5fbe9272355d1a98dcc6cf8637",
+    "af9cc31f069a299560782431cf1511d34cc6b04127507302e885337af09f54b8",
+    "3d4a42caecc0bd02950516f754d1dcf7c4203a4836ba336416debfe9a7d52a17",
+    "a9648aefd0cc7ce0f8a3373a10f7592f64d654a0cb0b8f9f0a433757a2f8bfa6",
+    "65b3f50c1ef84b7cf22fb0e69143958157867ec7c0c3db2c4811892fef39b83c",
+    "c47f992b9754b55ed7b9376bcf338ab2fc4ccd618b3efd25de995c5a04879e47",
+    "0e455dc911113808e787ec26b59e4d37a57f3b3fdb9b33d1e13786ee57aa4965",
+    "5b95f638c212d890664d2ead6bafd102628624ddd83870d66c0ab3f79da66ca5",
+    "3cf252223be4fbef8a10a4a11f5542f2d86ded7d14d04e3811d0f693a05e5477",
+    "8091429dc0cf2533e7c4733c40be4f3a53940f89c9cbb2c08fecd768f01863ae",
+    "822430f23d2703efec39d52ddc718e64fc53595dea1236ecdc26e4a915714a9b",
+    "45494fb463b2aa3deab044a20a2d7e9b23ba540b6eb50430346e484fbda72510",
+    "d5d801c72e88e21e5a0a783d423f87576dafb771b9af2311f5532f5f384032d9",
+    "cb7d7c7a9cb649aa17b92a9799f275d845694007d1c2f92e11d01b72a2984700",
+    "f4a7e0d402dd8de735faa71b16920cf6c37944d3a8724a86912cf19a676e14c8"
+  ],
+  "alignment_reviews": [
+    {
+      "key": "3cf252223be4fbef8a10a4a11f5542f2d86ded7d14d04e3811d0f693a05e5477",
+      "review": {
+        "decision": "accept",
+        "reason": "All words are placed. Lower-confidence letters are within spelled S H A. Independent transcription recognizes SHA 384 at the start and SHA in the collision-resistance clause, retaining both initialisms and the complete digest-representation explanation.",
+        "evidence": "3cf252223be4fbef8a10a4a11f5542f2d86ded7d14d04e3811d0f693a05e5477.asr.json",
+        "reviewer": "Alignment and independent-transcription review"
+      },
+      "independent_transcription": {
+        "expected": "S H A three eighty-four produces a forty-eight-byte digest. A representation harness may turn those bytes into ninety-six hexadecimal characters and back. That checks the spelling and recovery of an already supplied digest. It does not prove collision resistance of S H A, and one known input-output vector remains a concrete test rather than every possible message.",
+        "transcription": " SHA 384 produces a 48-byte digest. A representation harness may turn those bytes into 96 hexadecimal characters and back. That checks the spelling and recovery of an already supplied digest. It does not prove collision resistance of SHA, and one known input output vector remains a concrete test rather than every possible message.",
+        "model": "openai/whisper-base.en",
+        "revision": "911407f4214e0e1d82085af863093ec0b66f9cd6"
+      }
+    }
+  ],
+  "video_sha256": "6f550f7dd62cc0c1fce0c9ac28d3a03a79c193e4f8f78f441a62c938510f025c",
+  "audio_normalization": {
+    "input": {
+      "input_i": "-16.34",
+      "input_tp": "-3.00",
+      "input_lra": "5.10",
+      "input_thresh": "-26.87",
+      "output_i": "-16.04",
+      "output_tp": "-2.00",
+      "output_lra": "4.90",
+      "output_thresh": "-26.56",
+      "normalization_type": "dynamic",
+      "target_offset": "0.04"
+    },
+    "filter": "loudnorm=I=-16:TP=-2:LRA=11:measured_I=-16.34:measured_TP=-3.00:measured_LRA=5.10:measured_thresh=-26.87:offset=0.04:linear=true"
+  },
+  "speech_clips": [
+    {
+      "key": "cd74dcb9730044e16e9bbda7146eff6299ea1e099bfb82e223b2e952e4c16102",
+      "seed": 3446987961,
+      "seconds": 16.4,
+      "synthesis_text": "Take one value, encode it, then decode the result. We want the recovered value to match the input. That familiar round trip will anchor this lesson. We will introduce Kani and Rust notation beside small examples before reading the genuine harnesses and their limits.",
+      "mastering_sha256": "166e8024ae3fe732602f526fb79425289d589d074c1f339432efd22fefb291b8",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "342fece390ae34f04c37f79d24b43358a9c5f496fd9a7cda6c018dcd9249b735",
+      "seed": 875556067,
+      "seconds": 18.6,
+      "synthesis_text": "A proof harness is a small Rust program written to ask one checkable question. This example encodes a value, decodes the result, and requires the original value back. Kani analyzes the admitted cases rather than running only a hand-picked test. The input choices and limits still define the exact scope.",
+      "mastering_sha256": "c88fbe6a1cfa20a55b64ee408c3e6e8f7590baa839fc7ed4f9e5a9e9cbd7a29d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ef46d818f1cfd9d172a85a4d5f7d2ba1e65d2603c6b6f02986088d7d1226719c",
+      "seed": 4014397464,
+      "seconds": 19.6,
+      "synthesis_text": "The u in u eight means unsigned, and eight is its bit width. A byte ranges from zero to two hundred fifty-five. A signed eight-bit integer instead ranges from negative one hundred twenty-eight through one hundred twenty-seven. Wider types keep more bits. The actual harness\u2019s chosen type is part of its input domain.",
+      "mastering_sha256": "68a35672c22fc6b0f6e0c5b17308fd60b3bbe904a22bc24b189725c4d7545f09",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "60ac22d8cb46899c655eb3226f6752012fd66f1ec05047efff0ba4c52ac66663",
+      "seed": 1621893848,
+      "seconds": 18.866666666666667,
+      "synthesis_text": "Kani Any supplies a symbolic value. For a byte, that means the analysis represents every possible byte value from zero through two hundred fifty-five. It is not one random sample. A later assumption can narrow which values count, but without such a restriction the property must handle all values of this type.",
+      "mastering_sha256": "62a370e21dbb5d6a6ad5439be67a487820937298cb4b419cd3ddfff5693a058b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "704d1c254012190b269de7f165bdca1480c4f064d7e3f063a6ad01d673ff67f8",
+      "seed": 1884101669,
+      "seconds": 17.466666666666665,
+      "synthesis_text": "An assumption restricts the symbolic cases being checked. If length is at most four, then lengths zero through four count. Length five does not. This is not a runtime validation added to the real application. A proof with this assumption makes a claim only about the inputs that remain.",
+      "mastering_sha256": "52f21f723f775a004ad536a87357b4890a4fc3c76299fda10029792efe89fcf4",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "47d5e1476982e65fd02f84323c30a82cdb3ebfbec58fe00d1bd51695353159e3",
+      "seed": 1205199175,
+      "seconds": 19.4,
+      "synthesis_text": "An assertion is the obligation the harness asks Kani to establish. Here decoded must equal input after the codec round trip. A single admitted case with a different value would violate it. An assumption removes cases; an assertion checks the cases that remain. Keep those two roles separate when reading the source.",
+      "mastering_sha256": "71d8e0b27a1bbb69ab410d942d5c0b3661d3ccf3370ba848c2eb68579cb3433f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e71efef13d55c2ddcd40beb980e0cc48241b31b3a010baff2e4126504bb0265c",
+      "seed": 3877568241,
+      "seconds": 19.8,
+      "synthesis_text": "You know why lexi decimal order and envy buff framing matter to Basin sync. A few examples help, but they do not cover every input in a chosen domain. Kani asks precise questions about actual Rust code. We will read one codec harness, learn what its result means, and then connect it to the cleanroom's archived proof evidence.",
+      "mastering_sha256": "c6c80dcfb2a05c4dc7ad70d86e1c6c0896795dfb258479bffa4fb0ef5a0818f5",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "3d1d7bf894b78819c8b52635aa9b7be27c6eb7ece34a4cf0d4c756fa0555efb8",
+      "seed": 1025342456,
+      "seconds": 18.866666666666667,
+      "synthesis_text": "A unit test might choose zero, sixteen, and minus one. Kani's any call describes every value of the requested type within the verification model. It is not asking a random-number generator for one example. The verifier looks for an assignment to those symbolic bits that would make a checked condition fail.",
+      "mastering_sha256": "d026b411dd29063d38e1cac53c835e76a193a92392ea440d516ab60bfaad5aa2",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eb383e11350980a77da7dc778d98743a8e46e5a6c7fe1d648b32886349c19e4a",
+      "seed": 3946331665,
+      "seconds": 17.533333333333335,
+      "synthesis_text": "Square brackets with a semicolon declare an array type. U eight semicolon four means four byte slots. The symbolic array can contain any byte in every slot, subject to later assumptions. Its capacity is fixed, even when a separate length says that only part of it will be used as input.",
+      "mastering_sha256": "658aa9e16eb636016c89168836a8ef4de21691057f091862887ac17fdcc29be1",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1e0d1a6b459625e4aa7f837e06ef6c87b70ddebebd53a80682eec3cbc39bb2f7",
+      "seed": 504175211,
+      "seconds": 18.0,
+      "synthesis_text": "A slice borrows a portion of an existing array. With length two, this expression selects the first two bytes and excludes the byte at index two. The original four-slot array still exists. The harness must ensure that the chosen length fits the buffer, otherwise creating the slice itself can fail.",
+      "mastering_sha256": "8d383d938f692657257e395683d1e95723459dce6bec311df2c67404b2b3c20d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f0252bbbfdf81ffb0e89e8408fb83827b73bbfc7639cd213ff743c771919d106",
+      "seed": 4028967867,
+      "seconds": 17.2,
+      "synthesis_text": "A decoder need not accept every byte sequence. A Result distinguishes a successful value, wrapped in Ok, from an error. If Let Ok runs the assertion only for successful decodings. That makes the claim conditional: it does not say that every admitted input must decode successfully.",
+      "mastering_sha256": "8e136fc6b7e892ce60fcff55598aa3b9fe511c0759d63260fd72758771db4fe2",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "82f72070e0c2227a595110bc559c2c998bfc8d35da22a28e8ea216e0dbc14791",
+      "seed": 2197233776,
+      "seconds": 18.8,
+      "synthesis_text": "Kani expands loops only within a configured bound. A four-byte input might require several loop visits plus a final condition check. The annotation names an expansion limit, not a new input value. If the loop could need more expansion than allowed, that incomplete analysis does not establish the property.",
+      "mastering_sha256": "e042782032d7fba4f64b57673a49342e273e1a112388ed5cf3467769b2b6deaf",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "abbe48eb6b520ed81447cf9485ce82ddc46f5849cb39941f738886870ae1a329",
+      "seed": 2881374443,
+      "seconds": 23.533333333333335,
+      "synthesis_text": "The proof attribute marks a function for Kani to analyze. This harness creates a symbolic integer, encodes it using the codec core, then decodes the resulting bytes. The assertion says the answer must equal the original value. The allocating public A P I wraps this allocation-free core, so review that connection rather than assuming a harness covers a different implementation.",
+      "mastering_sha256": "563b5845d309cfd3332660ae6d504b47b4e5ea3b4e219b51d349c02d5ffbe7c1",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "54e19ac2171cdac6f1d174684412b3c5eb56633faa2fc899ff70b18f95602cbc",
+      "seed": 1424071362,
+      "seconds": 20.6,
+      "synthesis_text": "The equality is not just a sample expectation attached to one chosen number. Kani checks whether some admitted input makes it false. This is a round-trip property: the decoder recovers what the encoder started with. It does not by itself establish that two encoded numbers sort correctly. Ordering needs its own assertion and harness.",
+      "mastering_sha256": "9c56d4e3ca23640d34b85805991097f65eed6bec99b9af9a670e332fab3f1e2f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "33a96456747e28813e41f22a5df96660c07efa5b19f0428e05efb11c84b60738",
+      "seed": 866739286,
+      "seconds": 18.666666666666668,
+      "synthesis_text": "A constant generic lets one helper be instantiated with different fixed sizes. Here N determines the number of array slots. Calling the helper with four chooses a four-slot version. That is not a single proof over buffers of every possible length; inspect which sizes the actual harness instantiates.",
+      "mastering_sha256": "6b63fb3ee92fea8d89428c1e91d5f3a3be13a71c87fbd37a13733477024964d5",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0cec79e3f169b1546a269b6b9732bb12c1489f9f7d5f7859cb1a1cc425b5ca98",
+      "seed": 216824291,
+      "seconds": 20.933333333333334,
+      "synthesis_text": "The byte-array helper chooses every possible array and a symbolic length. The assumption limits the length to the array's capacity, making the slice valid. This is an input precondition, not something the tool proved about callers. If an assumption excludes the troublesome case you care about, a passing result can be irrelevant to that case.",
+      "mastering_sha256": "4a7337c01a73bd49078dabc693c4db0520d5df9ec4d5ef2ae8908fad75bebba0",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7359111983ff22177db0b016a028032904a6522305ca513b90888f7d633d9815",
+      "seed": 1935216921,
+      "seconds": 22.866666666666667,
+      "synthesis_text": "Kani translates the relevant Rust execution into a form its model checker and solver can analyze. The solver asks whether the checked failure is possible. If it finds one, the resulting values explain how the assertion can fail. This avoids describing the method as literally running a separate test for every integer, which would be a misleading picture of the machinery.",
+      "mastering_sha256": "e471a5fba9546e69f924ca876701d9dacefcc88f22ebc18e2de300cc208b155f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "82e635e72eb1cf252a9e11b6af53da878d124686d960261413823ab270600012",
+      "seed": 2196125159,
+      "seconds": 20.666666666666668,
+      "synthesis_text": "Bytes up to ten describes the input space. Unwind twelve describes how the verifier expands loops or recursion while checking that space. These numbers are not interchangeable. A short input can contain a length field that drives more work. The harness and the code determine how much loop expansion is needed to cover all the admitted paths.",
+      "mastering_sha256": "b3b1450b43cd3563b36250f430265eab9e5d74fdf9d260068543f98f1dd89184",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5f9e246c01876fa80190cb6669369d6c9d00efee1b1e38adf6141129d2be44ea",
+      "seed": 1604199532,
+      "seconds": 22.8,
+      "synthesis_text": "A verifier must not silently stop just before the interesting iteration. With unwinding assertions enabled, Kani reports when the supplied bound is insufficient. Increase the bound or justify a tighter input domain, then check again. A timeout or memory limit is also not a successful proof, and neither is automatically a counterexample to the intended property.",
+      "mastering_sha256": "5b0d122cf35cdd862f0d32871040bd30a3d4f283793bcacc3f0c5e36589275ec",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0e8915daa337cd5c016f4e58366a9b5c9b15e65d7d70359e3ee3c62bb8f9432e",
+      "seed": 243865050,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "A bigint is an integer that is not limited to a chosen machine width such as sixty-four bits. Its magnitude is the unsigned size of that value. Canonical encoding avoids redundant leading zero bytes. The harness still uses a finite input bound, so read the permitted magnitude length in the actual code.",
+      "mastering_sha256": "4f07f2589f181f62800806fbded55d75f2987d685c743af09e8524bf95daf8a3",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "219c9bf6ce3201f7c1e41771c5775e920db952095fb690fbaf3ddb9dfcaec9f6",
+      "seed": 563911670,
+      "seconds": 23.333333333333332,
+      "synthesis_text": "The report includes a round-trip harness over all signed one-hundred-twenty-eight-bit integers. That is a strong claim for that domain, including negative values and boundaries. Basin sync also supports arbitrary-size integers. The fixed-width harness alone does not cover every larger magnitude; separate structural harnesses and other tests cover different parts of that broader interface.",
+      "mastering_sha256": "f6b7983fbbb3baf512d7cad44349c9d82a94032322a8d7a2fbbcb2a88eb61379",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2112d40f4d6d23c906418c00088713329215be5fbe9272355d1a98dcc6cf8637",
+      "seed": 554882063,
+      "seconds": 19.733333333333334,
+      "synthesis_text": "A round-trip property starts with a value, produces an encoding, and decodes that encoding. The recovered value must equal the original. This seven-to-bytes-to-seven example shows the question. It does not by itself reject every alternate spelling that a decoder might also accept; canonicality is a separate question.",
+      "mastering_sha256": "148204539f0f35a011ca8dfe5959f9d3037702f3d1f7832963743088a5632ae3",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "af9cc31f069a299560782431cf1511d34cc6b04127507302e885337af09f54b8",
+      "seed": 2946286367,
+      "seconds": 20.4,
+      "synthesis_text": "Canonicality starts with an accepted spelling, rather than a number we encoded ourselves. Decode it, then encode its value again. The bytes must be identical to the input. If both seven and a redundant zero-seven spelling decode to seven, but only seven is produced by the writer, accepting the other spelling breaks this property.",
+      "mastering_sha256": "1c122c587cdef8f845ade7fb6f3fbe5694d535ac3c4cc2534207a3374a007b75",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "3d4a42caecc0bd02950516f754d1dcf7c4203a4836ba336416debfe9a7d52a17",
+      "seed": 1028276938,
+      "seconds": 25.2,
+      "synthesis_text": "A decoder could recover the right number from several different spellings. Basin sync often requires the canonical spelling so key ordering and identity stay predictable. The acceptance harness asks whether every accepted input re-encodes to those exact original bytes. Its eight-byte input bound is explicit. A separate structural harness extends a related check without depending on a fixed integer width.",
+      "mastering_sha256": "f33c85bb1e2f481c5edaca174e264456c9ec78bace70c80711ee45f96d48d616",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a9648aefd0cc7ce0f8a3373a10f7592f64d654a0cb0b8f9f0a433757a2f8bfa6",
+      "seed": 2841938671,
+      "seconds": 23.2,
+      "synthesis_text": "The ordering harness chooses two signed sixteen-bit integers. It compares their encoded byte order with their numeric order. That relates two computations rather than checking just one round trip. The result supports the encoding's ordering property in this domain. Reversing a saved-position sequence with complement is an additional use of that order, not the same assertion.",
+      "mastering_sha256": "7cf781a5cbe4bf117ad84e1253ea053430a394084fdd2f2d6ab9e2a5e588c340",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "65b3f50c1ef84b7cf22fb0e69143958157867ec7c0c3db2c4811892fef39b83c",
+      "seed": 1706292492,
+      "seconds": 19.866666666666667,
+      "synthesis_text": "A no-panic harness asks the parser to handle admitted byte sequences without crashing through a panic. Valid input can return a value. Malformed input can return an error. Both outcomes satisfy the no-panic question. This does not establish that every returned value is correct or that every malformed sequence is rejected.",
+      "mastering_sha256": "eccd0dffc0cbfa31e75a0dbb8dc269d0c6fcd028575cbc673978ba82dbcf5a29",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c47f992b9754b55ed7b9376bcf338ab2fc4ccd618b3efd25de995c5a04879e47",
+      "seed": 3296696619,
+      "seconds": 21.8,
+      "synthesis_text": "The no-panic parser harness feeds arbitrary short byte strings to the parser. Many should be invalid. Returning an error is allowed; panicking is the event being ruled out. A parser that rejects every input could satisfy that property while being useless. Functional round trips and interoperability tests therefore answer essential additional questions.",
+      "mastering_sha256": "b7997d66de8347a37f8afe2352bb080232670a56e12a7cdc552bb32f27fb4411",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0e455dc911113808e787ec26b59e4d37a57f3b3fdb9b33d1e13786ee57aa4965",
+      "seed": 239427017,
+      "seconds": 27.466666666666665,
+      "synthesis_text": "The archived report records memory and timeout failures while verifying nested feeds and symbolic arithmetic. Those were not discovered property violations. Some fixes made equivalent codec operations easier to analyze: iterative nesting, mask-based alignment, and allocation-free cores. The distinction matters when reviewing production changes driven by verification: ask whether semantics stayed the same and whether the final scope is stated.",
+      "mastering_sha256": "0820ab7aab0182b2ab06b6478a872215ff61ce084c1a9b005e2db3ab38e8de3b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5b95f638c212d890664d2ead6bafd102628624ddd83870d66c0ab3f79da66ca5",
+      "seed": 1536554552,
+      "seconds": 22.0,
+      "synthesis_text": "The codec-only branch records Kani zero point sixty-eight, its backend and Rust version, and each harness's input domain. It also explains the failures that were resource limits. These are archived results, not proof runs performed while making this video. Follow the pinned report and harness links together before carrying a result forward to changed code.",
+      "mastering_sha256": "603e1aef7396420c7877a9a51cd593924f8b73233a47f115df74725082ed62c6",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "3cf252223be4fbef8a10a4a11f5542f2d86ded7d14d04e3811d0f693a05e5477",
+      "seed": 1022513698,
+      "seconds": 22.666666666666668,
+      "synthesis_text": "S H A three eighty-four produces a forty-eight-byte digest. A representation harness may turn those bytes into ninety-six hexadecimal characters and back. That checks the spelling and recovery of an already supplied digest. It does not prove collision resistance of S H A, and one known input-output vector remains a concrete test rather than every possible message.",
+      "mastering_sha256": "d3a6c92069d80b10e1243ad59876b30ab5dc74fc326adaa3199628483e979b79",
+      "reviewed_alignment": {
+        "decision": "accept",
+        "reason": "All words are placed. Lower-confidence letters are within spelled S H A. Independent transcription recognizes SHA 384 at the start and SHA in the collision-resistance clause, retaining both initialisms and the complete digest-representation explanation.",
+        "evidence": "3cf252223be4fbef8a10a4a11f5542f2d86ded7d14d04e3811d0f693a05e5477.asr.json",
+        "reviewer": "Alignment and independent-transcription review"
+      },
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "8091429dc0cf2533e7c4733c40be4f3a53940f89c9cbb2c08fecd768f01863ae",
+      "seed": 2157003421,
+      "seconds": 22.333333333333332,
+      "synthesis_text": "P R five imports the codec work and records follow-up checks. The jay son zero literal rule gains a new proof, some FlexBuffers harnesses are rerun after parser patches, and S H A three eighty four switches to a library implementation. Read that import section rather than treating the original table as an unchanged certificate for every file now in the kit.",
+      "mastering_sha256": "5eb0fc0430b19e09d26daa8386edd85b1045ca12bbd9fb440b4008f48fc9dcf1",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "822430f23d2703efec39d52ddc718e64fc53595dea1236ecdc26e4a915714a9b",
+      "seed": 2183409906,
+      "seconds": 20.866666666666667,
+      "synthesis_text": "The imported jay son zero proof checks the leading-zero core for byte strings up to four bytes. A literal zero becomes double zero on the wire, then decodes back to the literal zero. The harness adds the escape when needed and asserts that reading the result returns the original bytes. The later rule also rejects an unescaped lone zero.",
+      "mastering_sha256": "28efe36d1d4fd1d67e20db18f82c15447e541df99f9ede2ac534da4b13891f0e",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "45494fb463b2aa3deab044a20a2d7e9b23ba540b6eb50430346e484fbda72510",
+      "seed": 1162432436,
+      "seconds": 21.866666666666667,
+      "synthesis_text": "A proof about a helper matters only if real encoding and decoding use that helper under the stated preconditions. Review the allocation-free core and its public wrapper. Then consider what the harness leaves outside its boundary: allocation behavior, callers, filesystem access, network requests, and server scheduling can require other forms of evidence.",
+      "mastering_sha256": "5557b08ff85c8f22a80f54010486f7abf9b6c518cdbf2bfad1fbed2e0f964a16",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "d5d801c72e88e21e5a0a783d423f87576dafb771b9af2311f5532f5f384032d9",
+      "seed": 3587703239,
+      "seconds": 24.266666666666666,
+      "synthesis_text": "A concrete counterexample asks you to inspect its input and execution. An unwinding failure asks whether the execution bound was sufficient. An out-of-memory or timeout result asks whether the problem finished at all. The archive's script explicitly distinguishes memory exhaustion from the backend's failure banner. This prevents a status word from being mistaken for a mathematical conclusion.",
+      "mastering_sha256": "41abce63bd82234875c8761d095082c09f7078349913dd57f5df7d059fd279de",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cb7d7c7a9cb649aa17b92a9799f275d845694007d1c2f92e11d01b72a2984700",
+      "seed": 3413998714,
+      "seconds": 20.933333333333334,
+      "synthesis_text": "The linked excerpt is not a standalone crate. Run the command inside the codec project with its documented Kani toolchain. Start with the round-trip harness and compare its body with the recorded report. This video supplies the review trail; it does not install a verifier or claim that an archived command was rerun as part of the recording.",
+      "mastering_sha256": "0ac15b6fc6ebd481301fbb3fec104d653041db378806d5ebd06644486d13b5b0",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f4a7e0d402dd8de735faa71b16920cf6c37944d3a8724a86912cf19a676e14c8",
+      "seed": 4104642772,
+      "seconds": 24.266666666666666,
+      "synthesis_text": "A useful review statement names what was checked instead of saying the codecs are formally proven. For example, the archived i64 harness checks round-trip recovery for every signed sixty-four-bit value through the selected core. Keep assumptions and bounds beside that statement. Next, Quint will describe the choices between protocol steps, which is a different level of abstraction.",
+      "mastering_sha256": "88e5917e4cc7895d82fc131057409565d8869789633e4aeff38a8b027c9026ef",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    }
+  ],
+  "pronunciation_hints": [],
+  "audio_level_profile": {
+    "version": 1,
+    "target_lufs": -16.0,
+    "ceiling_dbfs": -3.0,
+    "slide_tolerance_lu": 0.5,
+    "local_spread_lu": 3.0,
+    "max_tail_drop_lu": 2.0,
+    "window_seconds": 3.0,
+    "meter": "pyloudnorm 0.2.0 / BS.1770-4"
+  },
+  "encoded_slide_audio": "audio-levels.json",
+  "review_revision": null
+}

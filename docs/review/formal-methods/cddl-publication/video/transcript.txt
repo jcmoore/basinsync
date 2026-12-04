@@ -1,0 +1,113 @@
+CDDL: commands, commit markers, and backup roots
+Local Zonos3 Mini narration; whole slide passages with separately aligned top captions and per-passage loudness mastering.
+
+2 · Complete source rules
+This lesson connects basinsync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format.
+
+2 · Complete source rules
+A saved message needs an agreed shape. A schema states which fields and value types are allowed. CDDL is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload.
+
+2 · Complete source rules
+Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text.
+
+2 · Complete source rules
+Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value DATA is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape.
+
+2 · Complete source rules
+Uint permits ordinary nonnegative integer values. Zero is allowed and four is allowed. Negative one is not. This type rule says nothing by itself about an upper protocol limit or whether a count agrees with a message length. Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
+
+2 · Complete source rules
+This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe.
+
+2 · Complete source rules
+A rule name can stand for another shape. Here flow name stands for text, and the request’s flow field reuses that rule. The concrete value alpha therefore passes that text shape. An alias does not execute a request or change the value; it makes the allowed shape reusable under one name.
+
+2 · Complete source rules
+A Basin root identifies the Turso version, covered Milestone, exclusive coordinate, cumulative CRC32C, parent event digest, and the two database backup nodes. Each node records its id, revision, length, and digest. A root schema checks these fields, while consistency between them remains a semantic obligation.
+
+2 · Complete source rules
+Commitkernel is how a backup root is published into the Timeline. Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the exact root blob bytes. Re-encoding a nested map can change bytes even when values are equal; preserving the original blob makes digest identity explicit.
+
+2 · Complete source rules
+A byte string holds bytes. The four values shown spell DATA in this example. Text containing those hexadecimal pairs is different: it contains printable characters describing the bytes. The schema uses b string when it requires the bytes themselves. A JSON transport may need a typed spelling to preserve this distinction.
+
+2 · Complete source rules
+The star permits any number of matching entries, including none. T string before the arrow describes each key; t string after it describes each value. The label owner with value Ada passes. A numeric value does not. This is a map of text labels, not permission for arbitrary nested objects.
+
+2 · Complete source rules
+An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names.
+
+2 · Complete source rules
+A list of edge names may be empty or contain several names. Star allows zero or more entries, each of the declared type. The empty array passes, and the two-name array passes. A numeric item fails this text-only example. The shape rule does not verify whether those node names actually exist.
+
+2 · Complete source rules
+Commitflow maps normalized Flow names to full commit markers. Each marker carries a decimal Viewpoint, hexadecimal digest, raw blob bytes, context map, and edge list. The star on context and edges permits empty collections. These are stored marker fields; the client request can use different typed values and multipart framing.
+
+2 · Complete source rules
+A Viewpoint can be an arbitrary-size integer. The schema’s bigint alias names that typed value, rather than ordinary text containing decimal digits. In this teaching display, bigint zero means the integer zero with that type. The wire format and validator mapping supply its actual representation; the CDDL rule describes the decoded value.
+
+2 · Complete source rules
+Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent.
+
+2 · Complete source rules
+The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values.
+
+2 · Complete source rules
+Dot regexp restricts how text is spelled. This teaching pattern allows zero, or a nonzero decimal digit followed by more decimal digits. Zero and twelve pass. Zero twelve fails because of its leading zero. The field remains text; matching a numeric spelling does not itself check a relation with another field.
+
+2 · Complete source rules
+The checker needs to distinguish an arbitrary-size positive integer from an ordinary byte string. Tag two gives those magnitude bytes their integer meaning. The example magnitude zero one represents positive one. A tag is part of the checker’s decoded value model here; it does not mean adding this notation to an HTTP request.
+
+2 · Complete source rules
+A symbol is a named typed value. The checker maps a well-known symbol to tag sixty thousand, and a global symbol to sixty thousand one. The name remains text inside that annotation. These are checker representations of the decoded value, not extra characters to put into the stored object or an HTTP request.
+
+2 · Complete source rules
+Tag three carries negative arbitrary-size integers using a complement convention. A magnitude of zero means negative one. A magnitude of one means negative two. This keeps the stored payload unsigned while distinguishing the negative type. The canonical payload spelling is an additional obligation beyond a generic byte-string type.
+
+2 · Complete source rules
+A generic rule is a reusable shape with parameters. This teaching pair accepts a left shape and a right shape. Supplying text and bytes produces an ordered array with text first and bytes second. Substitution does not send a request or execute a server operation. The actual command rule supplies its own route and payload shapes.
+
+2 · Complete source rules
+The command tuple starts with a well-known species symbol, the fixed host, a path, and a query. The path chooses the command rule. Tags two and three distinguish bigints; tag three represents negative values using minus one minus the encoded magnitude. Decimal and hexadecimal patterns bound spelling; canonical key and numeric rules still apply separately.
+
+2 · Complete source rules
+Commitkernel is how a backup root is published into the Timeline. Compare the old nested root map with the PR version that carries viewpoint, SHA-384, and the exact root blob bytes. Re-encoding a nested map can change bytes even when values are equal; preserving the original blob makes digest identity explicit.
+
+2 · Complete source rules
+The question mark makes label optional. A map containing text at label passes, and a map omitting label also passes. Supplying null does not pass this rule because the declared value type is still text. Presence and value type are separate choices.
+
+2 · Complete source rules
+This deliberately small teaching schema introduces a saved marker one field at a time. It omits production fields and is not the authoritative stored-message rule. Work up to the complete commit-marker shown in the publication lesson.
+
+2 · Complete source rules
+This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule. Follow the command parameters into the marker map and compare byte strings with hexadecimal digests. It is an excerpt, not the full set of production messages.
+
+2 · Complete source rules
+Continue the same source definition. This packaged excerpt contains the shared aliases and a genuine stored commit-marker rule. Follow the command parameters into the marker map and compare byte strings with hexadecimal digests. It is an excerpt, not the full set of production messages. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · Complete source rules
+This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty.
+
+2 · Complete source rules
+Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · Complete source rules
+Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · Complete source rules
+Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.
+
+2 · Complete source rules
+A bulk manifest needs at least one end offset. Plus permits one or more entries. The array containing twenty-four passes, while the empty array fails. The values must still have the declared type. Strictly increasing offsets and agreement with actual event boundaries are separate semantic requirements.
+
+2 · Complete source rules
+Square brackets around a single byte-string type mean an array containing exactly one byte string. It is not an arbitrary list. No frame fails; one frame passes; two frames fail. This exact count matters for Turso’s logical frame schema and for the checker workaround that must enforce the same count.
+
+2 · Complete source rules
+Dot size constrains the length of a value. This teaching header must contain four bytes. DATA supplies four bytes and passes. Three bytes fail. The real schema may specify a different length, such as fifty-six for a Turso header. A length check does not inspect a checksum or prove the contents are meaningful.
+
+2 · Complete source rules
+Continue the same source definition. This is an authored API projection for teaching data transfer expectations. It describes the request or response values displayed in the tutorial, rather than claiming that PR #5 defines the client API in CDDL. Read which keys are optional, which values are nullable, and which arrays can be empty. This is the continuation of the genuine source, not a simplified replacement.
+
+3 · Review the contract
+The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships.

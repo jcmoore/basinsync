@@ -1,0 +1,382 @@
+// -*- mode: Bluespec; -*-
+// Epilogue commits with conditional, first-writer-wins writes.
+//
+// Sources: docs/diy/0zg0/261022-shallow-epilogue-commits/README.md,
+// docs/epilogue-protocol.md, docs/glossary/{conditional-write,conditional-read,
+// empty-sentinel,tombstone,margin,commit-marker,epilogue}.md.
+//
+// One Epilogue (sequence of positions = Viewpoints) in one bucket, several
+// server processes, and clients submitting commits.  Every commit request gets
+// a unique request id `req`; the stored marker's blob is identified by that id.
+//
+// Every action used in `step` is named and its nondeterministic choices are
+// named `nondet` bindings, so `quint run --mbt` traces can be replayed by the
+// `quint-connect` crate.
+module epilogue {
+  // ---------------------------------------------------------------- constants
+  pure val SERVERS: Set[str] = Set("s1", "s2")
+  // Positions (Viewpoints) 0 .. MAX_VP-1 are modelled.
+  pure val MAX_VP: int = 3
+  // Bound on the number of client requests in one trace.
+  pure val MAX_REQ: int = 6
+  // Bound on the trailing u64 counter margin (the real counter never wraps;
+  // collisions are modelled as impossible at the bound, a fairness assumption).
+  pure val MAX_MARGIN: int = 2
+  // Bound on restarts per trace.
+  pure val MAX_EPOCH: int = 2
+
+  pure val POSITIONS: Set[int] = 0.to(MAX_VP - 1)
+
+  // ------------------------------------------------------------------- types
+  // A stored object at one Epilogue position.
+  //   kind = "sentinel": zero-byte empty sentinel (ETag = empty reference)
+  //   kind = "tombstone": retired position (bucket-proven short object)
+  //   kind = "marker": a CommitMarker carrying request `req` with trailing
+  //     counter margin `margin`; `collides` = its ETag equals the empty
+  //     reference (postcondition failed, not yet published).
+  // `req`, `margin`, `collides` are 0/0/false for sentinels and tombstones.
+  type Slot = { kind: str, req: int, margin: int, collides: bool }
+
+  // Per-server process state.
+  //   up: process running;  epoch: number of restarts so far
+  //   next: the server's expected next Viewpoint
+  //   phase: "idle" | "probe" | "write"
+  //   req/vp: the in-flight commit (meaningful when phase != "idle")
+  //   ifMatch: write uses If-Match on the observed empty ETag (sentinel
+  //     replacement) instead of If-None-Match: *
+  //   margin: trailing counter margin of the in-flight body
+  type Server = {
+    up: bool, epoch: int, next: int,
+    phase: str, req: int, vp: int, ifMatch: bool, margin: int
+  }
+
+  type Ack = { server: str, epoch: int, vp: int, req: int, margin: int, ifMatch: bool }
+  type Reject = { server: str, req: int, vp: int, status: int }
+  type Failure = { server: str, req: int, vp: int, reason: str }
+
+  // ----------------------------------------------------------------- state
+  // The bucket: Epilogue position -> stored object (absent keys are absent).
+  var bucket: int -> Slot
+  var servers: str -> Server
+  // Next request id to hand out.
+  var nextReq: int
+  // Responses: 201 acknowledgements, 409/422 rejections, 500 failures (the
+  // server terminates after a write failure).
+  var acks: Set[Ack]
+  var rejects: Set[Reject]
+  var failures: Set[Failure]
+  // Ghost: position -> request id of the first marker published there.
+  var published: int -> int
+
+  // --------------------------------------------------------------- helpers
+  pure val idleServer: Server = {
+    up: true, epoch: 0, next: 0, phase: "idle", req: 0, vp: 0, ifMatch: false, margin: 0
+  }
+  pure val SENTINEL: Slot = { kind: "sentinel", req: 0, margin: 0, collides: false }
+  pure val TOMBSTONE: Slot = { kind: "tombstone", req: 0, margin: 0, collides: false }
+
+  // An object whose ETag equals the empty reference: a sentinel, or a marker
+  // whose upload failed the ETag postcondition.  Conditional reads with
+  // If-None-Match: <empty ETag> answer 304 for both, and If-Match on the
+  // empty ETag matches both.
+  pure def emptyEtag(s: Slot): bool =
+    s.kind == "sentinel" or (s.kind == "marker" and s.collides)
+
+  // A published (non-sentinel) entry: a marker with a distinct ETag, or a tombstone.
+  pure def isPublished(s: Slot): bool = not(emptyEtag(s))
+
+  // Recovery: the lowest non-sentinel key is the highest published position
+  // (keys are complemented Lexidecimal).  next = that + 1, or 0 when empty.
+  pure def recoverNext(b: int -> Slot): int =
+    b.keys().filter(p => isPublished(b.get(p))).fold(0, (acc, p) => if (p + 1 > acc) p + 1 else acc)
+
+  pure def highestPublished(b: int -> Slot): int = recoverNext(b) - 1
+
+  // ---------------------------------------------------------------- init
+  action init = all {
+    bucket' = Map(),
+    servers' = SERVERS.mapBy(_ => idleServer),
+    nextReq' = 1,
+    acks' = Set(),
+    rejects' = Set(),
+    failures' = Set(),
+    published' = Map(),
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  // A client sends PUT /api/v0/epilogue to `server` with `vp` and a digest that
+  // matches (`digestOk`) or not.  Content validation (422) is checked before
+  // the viewpoint (409); a rejection changes nothing but the response log.
+  action commit = {
+    nondet server = SERVERS.oneOf()
+    nondet vp = POSITIONS.oneOf()
+    nondet digestOk = Set(true, false).oneOf()
+    commit_with(server, vp, digestOk)
+  }
+
+  // The server probes the target key with a conditional HEAD
+  // (If-Match: *, If-None-Match: <empty ETag>): absent -> If-None-Match: *;
+  // 304 (sentinel) -> If-Match <empty ETag>; any published object -> the race is
+  // lost: return 500 and terminate.
+  action probe = {
+    nondet server = SERVERS.oneOf()
+    probe_with(server)
+  }
+
+  // The conditional PUT of the marker.  `collides`: the bucket returns an ETag
+  // equal to the empty reference.  Precondition failure (412) is a write
+  // failure: 500 and terminate.  Success with a distinct ETag publishes and
+  // acknowledges (201) and advances `next`.  A colliding ETag increments the
+  // trailing counter margin and retries with If-Match on the observed ETag.
+  action putMarker = {
+    nondet server = SERVERS.oneOf()
+    nondet collides = Set(true, false).oneOf()
+    putMarker_with(server, collides)
+  }
+
+  // The process dies at an arbitrary point (e.g. shutdown or crash); any
+  // in-flight request has an unknown outcome and is not acknowledged.
+  action crash = {
+    nondet server = SERVERS.oneOf()
+    val s = servers.get(server)
+    all {
+      s.up, s.epoch < MAX_EPOCH,
+      servers' = servers.set(server, { ...s, up: false, phase: "idle", req: 0, vp: 0, ifMatch: false, margin: 0 }),
+      bucket' = bucket, nextReq' = nextReq, acks' = acks, rejects' = rejects,
+      failures' = failures, published' = published,
+    }
+  }
+
+  // Restart a terminated server: recover `next` from the lowest non-sentinel
+  // key (highest published position) + 1, or 0 for an empty Epilogue.
+  action restart = {
+    nondet server = SERVERS.oneOf()
+    restart_with(server)
+  }
+
+  // Environment: some other party leaves a zero-byte empty sentinel at an
+  // absent position at or beyond the unpublished tail.
+  action placeSentinel = {
+    nondet pos = POSITIONS.oneOf()
+    placeSentinel_with(pos)
+  }
+
+  // Environment: compaction retires the oldest live marker as a tombstone,
+  // up to but not through the latest published marker.
+  action retire = {
+    nondet pos = POSITIONS.oneOf()
+    all {
+      bucket.keys().contains(pos),
+      bucket.get(pos).kind == "marker", not(bucket.get(pos).collides),
+      pos < highestPublished(bucket),
+      POSITIONS.filter(q => q < pos).forall(q => bucket.keys().contains(q) and bucket.get(q).kind == "tombstone"),
+      bucket' = bucket.put(pos, TOMBSTONE),
+      servers' = servers, nextReq' = nextReq, acks' = acks, rejects' = rejects,
+      failures' = failures, published' = published,
+    }
+  }
+
+  // Nothing happens (keeps traces deadlock-free once bounds are exhausted).
+  action stutter = all {
+    bucket' = bucket, servers' = servers, nextReq' = nextReq, acks' = acks,
+    rejects' = rejects, failures' = failures, published' = published,
+  }
+
+  action step = any {
+    commit, probe, putMarker, crash, restart, placeSentinel, retire, stutter,
+  }
+
+  // ------------------------------------------------------------- invariants
+
+  // Published entries form a gapless prefix starting at Viewpoint zero.
+  val gapless = bucket.keys().forall(p =>
+    isPublished(bucket.get(p)) implies POSITIONS.filter(q => q < p).forall(q =>
+      bucket.keys().contains(q) and isPublished(bucket.get(q))))
+
+  // Unpublished objects (sentinels, colliding uploads) only trail the published prefix.
+  val sentinelsTrail = bucket.keys().forall(p =>
+    emptyEtag(bucket.get(p)) implies p >= recoverNext(bucket))
+
+  // First writer wins: a published marker never changes (it may only be retired).
+  val firstWriterWins = published.keys().forall(p =>
+    bucket.keys().contains(p) and (
+      bucket.get(p) == TOMBSTONE or
+      (bucket.get(p).kind == "marker" and not(bucket.get(p).collides) and bucket.get(p).req == published.get(p))))
+
+  // Every acknowledged commit is the stored marker at its Viewpoint.
+  val ackedStored = acks.forall(a =>
+    bucket.keys().contains(a.vp) and (
+      bucket.get(a.vp) == TOMBSTONE or
+      (bucket.get(a.vp).kind == "marker" and bucket.get(a.vp).req == a.req and not(bucket.get(a.vp).collides))))
+
+  // No Viewpoint is acknowledged twice (by the same or different servers).
+  val noDoubleAck = acks.forall(a => acks.forall(b => a.vp == b.vp implies a == b))
+
+  // A rejected request never reaches the bucket.
+  val rejectedNotStored = rejects.forall(r =>
+    bucket.keys().forall(p => bucket.get(p).kind != "marker" or bucket.get(p).req != r.req))
+
+  // Running servers never expect a Viewpoint beyond the published prefix, and
+  // every Viewpoint below their `next` is published.
+  val nextSound = SERVERS.forall(s =>
+    servers.get(s).up implies (
+      servers.get(s).next <= recoverNext(bucket) and
+      POSITIONS.filter(q => q < servers.get(s).next).forall(q => bucket.keys().contains(q) and isPublished(bucket.get(q)))))
+
+  // The latest published position is never a tombstone.
+  val latestIsMarker = recoverNext(bucket) > 0 implies bucket.get(highestPublished(bucket)).kind == "marker"
+
+  val inv = and {
+    gapless, sentinelsTrail, firstWriterWins, ackedStored, noDoubleAck,
+    rejectedNotStored, nextSound, latestIsMarker,
+  }
+
+  // -------------------------------------------- witnesses (expected violated)
+  val witnessTwoCommits = acks.size() < 2
+  val witnessRaceLost = failures.forall(f => f.reason != "occupied" and f.reason != "precondition")
+  val witnessPreconditionFailed = failures.forall(f => f.reason != "precondition")
+  val witnessRecovery = acks.forall(a => not(a.epoch > 0 and a.vp > 0))
+  val witnessMarginRetry = acks.forall(a => a.margin == 0)
+  val witnessSentinelReplaced = acks.forall(a => not(a.ifMatch))
+  val witnessRejected409 = rejects.forall(r => r.status != 409)
+  val witnessRejected422 = rejects.forall(r => r.status != 422)
+  val witnessRetired = bucket.keys().forall(p => bucket.get(p).kind != "tombstone")
+  val witnessFullEpilogue = recoverNext(bucket) < MAX_VP
+
+  // ------------------------------------------------------------------ tests
+
+  // Two sequential commits on one server.
+  run twoCommitsTest =
+    init
+      .then(commit_with("s1", 0, true))
+      .then(probe_with("s1"))
+      .then(putMarker_with("s1", false))
+      .then(commit_with("s1", 1, true))
+      .then(probe_with("s1"))
+      .then(putMarker_with("s1", false))
+      .then(all { assert(acks.size() == 2), assert(recoverNext(bucket) == 2), assert(inv), stutter })
+
+  // s1 and s2 race for Viewpoint 0; s2 loses, terminates, restarts at 1.
+  run raceTest =
+    init
+      .then(commit_with("s1", 0, true))
+      .then(commit_with("s2", 0, true))
+      .then(probe_with("s1"))
+      .then(probe_with("s2"))
+      .then(putMarker_with("s1", false))
+      .then(putMarker_with("s2", false))
+      .then(all { assert(not(servers.get("s2").up)), assert(failures.size() == 1), stutter })
+      .then(restart_with("s2"))
+      .then(all { assert(servers.get("s2").next == 1), assert(inv), stutter })
+
+  // ETag collides with the empty reference once, the margin is incremented.
+  run marginRetryTest =
+    init
+      .then(commit_with("s1", 0, true))
+      .then(probe_with("s1"))
+      .then(putMarker_with("s1", true))
+      .then(all { assert(bucket.get(0).collides), assert(recoverNext(bucket) == 0), stutter })
+      .then(putMarker_with("s1", false))
+      .then(all { assert(acks == Set({ server: "s1", epoch: 0, vp: 0, req: 1, margin: 1, ifMatch: true })), stutter })
+
+  // A sentinel at the tail is replaced with If-Match.
+  run sentinelTest =
+    init
+      .then(placeSentinel_with(0))
+      .then(commit_with("s1", 0, true))
+      .then(probe_with("s1"))
+      .then(all { assert(servers.get("s1").ifMatch), stutter })
+      .then(putMarker_with("s1", false))
+      .then(all { assert(recoverNext(bucket) == 1), assert(inv), stutter })
+
+  // Wrong viewpoint and wrong digest leave everything unchanged.
+  run rejectTest =
+    init
+      .then(commit_with("s1", 1, true))
+      .then(commit_with("s1", 0, false))
+      .then(all {
+        assert(rejects.map(r => r.status) == Set(409, 422)),
+        assert(bucket == Map()), assert(servers.get("s1").next == 0), stutter })
+
+  // Parameterised versions of the actions, for tests.
+  action commit_with(server: str, vp: int, digestOk: bool): bool = {
+    val s = servers.get(server)
+    all {
+      s.up, s.phase == "idle", nextReq <= MAX_REQ,
+      nextReq' = nextReq + 1,
+      if (not(digestOk)) all {
+        rejects' = rejects.union(Set({ server: server, req: nextReq, vp: vp, status: 422 })),
+        servers' = servers,
+      } else if (vp != s.next) all {
+        rejects' = rejects.union(Set({ server: server, req: nextReq, vp: vp, status: 409 })),
+        servers' = servers,
+      } else all {
+        rejects' = rejects,
+        servers' = servers.set(server, { ...s, phase: "probe", req: nextReq, vp: vp, ifMatch: false, margin: 0 }),
+      },
+      bucket' = bucket, acks' = acks, failures' = failures, published' = published,
+    }
+  }
+  action probe_with(server: str): bool = {
+    val s = servers.get(server)
+    all {
+      s.up, s.phase == "probe",
+      if (not(bucket.keys().contains(s.vp))) all {
+        servers' = servers.set(server, { ...s, phase: "write", ifMatch: false }),
+        failures' = failures,
+      } else if (emptyEtag(bucket.get(s.vp))) all {
+        servers' = servers.set(server, { ...s, phase: "write", ifMatch: true }),
+        failures' = failures,
+      } else all {
+        servers' = servers.set(server, { ...s, up: false, phase: "idle" }),
+        failures' = failures.union(Set({ server: server, req: s.req, vp: s.vp, reason: "occupied" })),
+      },
+      bucket' = bucket, nextReq' = nextReq, acks' = acks, rejects' = rejects, published' = published,
+    }
+  }
+  action putMarker_with(server: str, collides: bool): bool = {
+    val s = servers.get(server)
+    val present = bucket.keys().contains(s.vp)
+    val precondOk = if (s.ifMatch) present and emptyEtag(bucket.get(s.vp)) else not(present)
+    val coll = collides and s.margin < MAX_MARGIN
+    all {
+      s.up, s.phase == "write",
+      not(collides) or s.margin < MAX_MARGIN,
+      if (not(precondOk)) all {
+        servers' = servers.set(server, { ...s, up: false, phase: "idle" }),
+        failures' = failures.union(Set({ server: server, req: s.req, vp: s.vp, reason: "precondition" })),
+        bucket' = bucket, acks' = acks, published' = published,
+      } else if (coll) all {
+        bucket' = bucket.put(s.vp, { kind: "marker", req: s.req, margin: s.margin, collides: true }),
+        servers' = servers.set(server, { ...s, ifMatch: true, margin: s.margin + 1 }),
+        failures' = failures, acks' = acks, published' = published,
+      } else all {
+        bucket' = bucket.put(s.vp, { kind: "marker", req: s.req, margin: s.margin, collides: false }),
+        servers' = servers.set(server, { ...s, next: s.vp + 1, phase: "idle", req: 0, vp: 0, ifMatch: false, margin: 0 }),
+        acks' = acks.union(Set({ server: server, epoch: s.epoch, vp: s.vp, req: s.req, margin: s.margin, ifMatch: s.ifMatch })),
+        failures' = failures,
+        published' = if (published.keys().contains(s.vp)) published else published.put(s.vp, s.req),
+      },
+      nextReq' = nextReq, rejects' = rejects,
+    }
+  }
+  action restart_with(server: str): bool = {
+    val s = servers.get(server)
+    all {
+      not(s.up), s.epoch < MAX_EPOCH,
+      servers' = servers.set(server, {
+        up: true, epoch: s.epoch + 1, next: recoverNext(bucket),
+        phase: "idle", req: 0, vp: 0, ifMatch: false, margin: 0
+      }),
+      bucket' = bucket, nextReq' = nextReq, acks' = acks, rejects' = rejects,
+      failures' = failures, published' = published,
+    }
+  }
+  action placeSentinel_with(pos: int): bool = all {
+    not(bucket.keys().contains(pos)), pos >= recoverNext(bucket),
+    bucket' = bucket.put(pos, SENTINEL),
+    servers' = servers, nextReq' = nextReq, acks' = acks, rejects' = rejects,
+    failures' = failures, published' = published,
+  }
+}

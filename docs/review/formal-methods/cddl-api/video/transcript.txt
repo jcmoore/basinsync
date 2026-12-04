@@ -1,0 +1,260 @@
+CDDL: the tutorial API projections
+Local Zonos3 Mini narration; whole slide passages with separately aligned top captions and per-passage loudness mastering.
+
+2 · Actual projections
+This lesson connects basinsync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format.
+
+2 · Actual projections
+A saved message needs an agreed shape. A schema states which fields and value types are allowed. CDDL is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload.
+
+2 · Actual projections
+Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text.
+
+2 · Actual projections
+A Viewpoint can be an arbitrary-size integer. The schema’s bigint alias names that typed value, rather than ordinary text containing decimal digits. In this teaching display, bigint zero means the integer zero with that type. The wire format and validator mapping supply its actual representation; the CDDL rule describes the decoded value.
+
+2 · Actual projections
+These comments identify the projection source and its historical stage boundary. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value DATA is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape.
+
+2 · Actual projections
+This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe.
+
+2 · Actual projections
+The star permits any number of matching entries, including none. T string before the arrow describes each key; t string after it describes each value. The label owner with value Ada passes. A numeric value does not. This is a map of text labels, not permission for arbitrary nested objects.
+
+2 · Actual projections
+Both keys and both values are text. The map can also be empty. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+Context is a possibly empty map from text keys to text values. It carries application metadata, not arbitrary nested JSON. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The response was materialized against the Basin prefix at Milestone two. This is not the Flow Viewpoint. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The response prefix names a Basin Milestone as a bigint. It tells the client the durable Timeline prefix associated with the answer. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+Dot regexp restricts how text is spelled. This teaching pattern allows zero, or a nonzero decimal digit followed by more decimal digits. Zero and twelve pass. Zero twelve fails because of its leading zero. The field remains text; matching a numeric spelling does not itself check a relation with another field.
+
+2 · Actual projections
+The key is the item’s decimal index in the request. It is not the node identifier. A leading-zero spelling such as zero-one is not canonical. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+Per-item response keys use canonical nonnegative decimal input indices, such as zero or one. They identify the original request item, rather than a node id. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+A schema can require an exact constant rather than a broad type. Here version must be the integer zero. One fails, and text zero fails too. This is how a tuple can pin a protocol version without permitting every nonnegative integer in that position.
+
+2 · Actual projections
+A byte string holds bytes. The four values shown spell DATA in this example. Text containing those hexadecimal pairs is different: it contains printable characters describing the bytes. The schema uses b string when it requires the bytes themselves. A JSON transport may need a typed spelling to preserve this distinction.
+
+2 · Actual projections
+Uint permits ordinary nonnegative integer values. Zero is allowed and four is allowed. Negative one is not. This type rule says nothing by itself about an upper protocol limit or whether a count agrees with a message length. Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
+
+2 · Actual projections
+An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names.
+
+2 · Actual projections
+The first position is the height, the second is version zero, and the third contains secret token bytes. This tuple is request authentication, not the stored public node id. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The authentication tuple contains height, version zero, and token bytes. A leaf fixes height at zero; a general node can name a higher height. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+Height zero identifies the leaf case. Version zero selects the supported representation. The token remains a byte string. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+A leaf authentication tuple fixes height and version at zero and preserves token bytes. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The request proves access to a child with its authentication tuple. Later stored edges use derived identities; do not replace this request field with an invented stored secret. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+An edge carries an authentication tuple identifying the child capability. It is not a stored object-key string. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The question mark makes label optional. A map containing text at label passes, and a map omitting label also passes. Supplying null does not pass this rule because the declared value type is still text. Presence and value type are separate choices.
+
+2 · Actual projections
+Dot size constrains the length of a value. This teaching header must contain four bytes. DATA supplies four bytes and passes. Three bytes fail. The real schema may specify a different length, such as fifty-six for a Turso header. A length check does not inspect a checksum or prove the contents are meaningful.
+
+2 · Actual projections
+The details identify position zero and a forty-eight-byte digest. Context is optional. The DATA message is a separate raw multipart part, not another ordinary JSON string field. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The first tutorial sends a bigint Viewpoint and exactly forty-eight digest bytes. Context may be omitted. The raw blob is a separate multipart part, so it is absent from this details map. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The Flow name chooses the client record. Its position is still zero even when the shared Timeline already contains other Flows’ changes. The blob travels separately in the raw multipart part. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The multi-Flow tutorial adds the Flow name to the earlier details map. Viewpoint and digest remain typed bigint and bytes; optional context remains metadata. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+A list of edge names may be empty or contain several names. Star allows zero or more entries, each of the declared type. The empty array passes, and the two-name array passes. A numeric item fails this text-only example. The shape rule does not verify whether those node names actually exist.
+
+2 · Actual projections
+This later projection requires an edge array. Each edge authenticates a child. An empty edge array is allowed, but omitting the required edges field is different. Earlier milestone projections do not assume this extension. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The later commit request adds a possibly empty array of authenticated child edges. This is the richer stage contract, not a requirement for the initial shallow tutorial. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The reply identifies the entry that was committed. Preparing this value before storage confirmation would not make the save durable. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+A successful shallow commit reports its Viewpoint. This historical teaching response predates the Timeline prefix added by later milestones. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The requested position did not match the next expected position. This is an expectation report, not a successful save at position one. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+A Viewpoint conflict returns the expected next Viewpoint inside next. A rejection does not advance it. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The Flow commit is position zero. The shared durable prefix is Milestone two. These counters name different scopes and should not be substituted for each other. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+A later successful commit reports its Viewpoint together with the durable Basin Timeline prefix. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The server expected Flow position one and reports the Basin prefix it used for the answer. That prefix must be established before a reply depending on its prepared state is sent. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The conflict response reports the expected next Viewpoint and the durable prefix. The client can use both to resynchronize its view. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+These code and message strings are illustrative, not a new protocol error catalog. The schema additionally requires the prefix describing the state used for this response. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+This projected error body has an error identifier, a message, and the reported durable prefix. Status codes still distinguish structural errors, content errors, conflicts, and stopped servers. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+This example requests the four DATA message bytes after the envelope header. If Match star requires presence. A signed response can supply additional headers that the client must preserve. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The returned headers are part of the signed read instructions. Range selects only message bytes; If-Match requires the signed condition. Preserve additional required headers too. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+Dot G T means greater than. A length declared uint dot G T zero must be a nonnegative integer greater than zero. Four passes; zero fails. This constrains the numeric value of length, unlike dot size, which constrains the length of the byte string itself.
+
+2 · Actual projections
+The length is the message’s four bytes. The URL and headers are supplied reading instructions; the example address is only a placeholder. The envelope bytes outside that interval are not part of DATA. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+A nonempty latest result has a positive message length, a URL, and required read headers. This is the readable message length, not the framed object length. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+This is a committed entry with an empty message. It omits the data-reading URL and headers. It differs from latest null, which reports no committed entry. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+A committed empty message has a Viewpoint and length zero. It omits URL and headers; the entry still exists. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent.
+
+2 · Actual projections
+The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values.
+
+2 · Actual projections
+The first value says there is no committed entry. The second says position zero was committed with an empty message. The data alternative adds nonempty reading instructions. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+Latest has three alternatives: readable nonempty data, a committed empty message, or null when no entry exists. A missing entry is not an empty saved message. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+This Flow can have no committed entry even though the shared Basin history has reached Milestone two. A prefix and a latest Flow entry answer different questions. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The later status reply adds the durable Timeline prefix to the same three-way latest choice. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The requested leaf has four message bytes and no child edges. The empty edge array is required by this projection; it is not a request to erase existing children. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+A leaf reservation declares its capability and byte length, optional context, and an exactly empty edge list. It cannot introduce children. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The parent height is one and its child is at height zero. The shape describes the supplied data; verifying access, heights, live allocation identity, and object availability requires the protocol checks too. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+A general node reservation declares capability, byte length, optional context, and zero or more child capabilities. Height and child validity still need semantic checks. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The two names here stand for complete leaf-reservation values. Their order determines the input-index keys in the response. The actual JSON0 request carries those full values, not these teaching aliases. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The leaf batch names a Flow and Viewpoint and lists leaf reservations. Preserve each input index for interpreting per-item results. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The named inputs stand for complete higher-node reservation values, each with its own children. The response’s index zero refers to the first supplied parent, not a derived node identifier. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The general reservation batch lists node reservations for a Flow and Viewpoint. Some items may succeed while others fail; the response maps use original input indices. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+This placeholder address illustrates the shape of an authorized storage action. The client must use the provided URL and required headers. A schema match alone does not grant permission or supply a valid signature. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+A presigned action supplies a URL and required headers. Method and body expectations come from the endpoint contract and action role. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+Write and preview may explicitly be null. Read is still required. The teaching alias on the last line means a complete URL-and-headers action value, not a string that replaces that object. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+Write and preview may be explicitly null, while read is present. Null means the action is unavailable, not that the client should fabricate an address. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The actions value must satisfy the node-actions rule just explained. The wrapper does not add a new upload confirmation: the supplied permission is separate from the object later arriving in storage. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+Each successful item contains its action set. Match its surrounding response-map key to the corresponding request index. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+An item error describes one input. These strings illustrate the shape, not the valid error-code catalog. A neighboring input can still have a valid result. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+An item error gives a code and explanatory message. It belongs to one request index rather than necessarily failing the whole batch. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+Input zero has a result and input one has an error. The aliases mean complete values of those rules. Either map can instead be null. The schema does not itself prove cross-map consistency or durable publication. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+Errors and results are separately nullable maps from original input indices. A mixed response can contain successes and failures. The Timeline prefix describes the state on which that answer is based. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+Here Viewpoint is decimal text, the digest is hexadecimal text, and blob is raw bytes. This differs from the client details projection that uses a typed bigint and digest bytes. The placeholders identify lengths and types, not literal upload strings. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+This earlier stored marker projection has Viewpoint text, hexadecimal digest text, raw blob bytes, and context. Marker-to-node edges are introduced later, so this projection deliberately omits them. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The route selects commitflow, and the query maps the normalized Flow name alpha to the full stored marker. The aliases stand for the genuine fixed symbol, host, route, and marker values shown in the schema, not arbitrary replacement strings. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+This earlier command wraps the projected marker map without introducing later graph edges. The fixed tuple prefix and path identify the command. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+This historical milestone stores one database image as its raw message. It is not the later paired-root map. Keep the tutorial boundary while comparing the two formats. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The earlier backup stores a raw database image as bytes. It predates the paired default-and-kernel root object, so do not reinterpret it as that later map. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+This is a compact field-value illustration; the schema uses the complete metadata header names. Milestone and coordinate are decimal text. Checksums and digests use their specified hexadecimal text lengths. Relations among them require verification beyond shape. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+These application metadata headers identify the Milestone, coordinate, cumulative checksum, event digest, image digest, and Turso version. Provider transport headers are outside this projection. This is an authored teaching projection, not a new upstream schema.
+
+2 · Actual projections
+The upstream value eight is decimal text naming the committing event. It is not the worker’s current progress position. The schema models this application metadata separately from the sign envelope and provider headers. Now read the genuine projection to see its exact field names, types, and required structure.
+
+2 · Actual projections
+The upstream metadata value is decimal text linking promotion to its documented upstream position. This is metadata on an object, not an extra stored node. This is an authored teaching projection, not a new upstream schema.
+
+3 · Review the contract
+The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships.

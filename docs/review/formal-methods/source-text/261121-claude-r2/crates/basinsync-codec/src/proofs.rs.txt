@@ -1,0 +1,256 @@
+//! Kani proof harnesses for the codecs. Bounds are recorded in README.md.
+//! The harnesses use the allocation-free `*_into` entry points, which the
+//! `Vec`-returning APIs wrap.
+//!
+//! Run one at a time: `timeout 900 cargo kani -p basinsync-codec --harness NAME`.
+
+use crate::{crc32c, diffuse16, envbuf, flexbuffers, hex, lexidecimal};
+
+/// Arbitrary bytes of length <= N, as an array and a length.
+fn any_input<const N: usize>() -> ([u8; N], usize) {
+    let arr: [u8; N] = kani::any();
+    let len: usize = kani::any();
+    kani::assume(len <= N);
+    (arr, len)
+}
+
+/// Arbitrary minimal lowercase hex magnitude with 1..=N digits.
+fn any_minimal_hex<const N: usize>() -> ([u8; N], usize) {
+    let mut arr = [b'0'; N];
+    let len: usize = kani::any();
+    kani::assume(len >= 1 && len <= N);
+    for i in 0..N {
+        let d: u8 = kani::any();
+        kani::assume(d < 16);
+        arr[i] = hex::nibble_char(d);
+    }
+    kani::assume(len == 1 || arr[0] != b'0');
+    (arr, len)
+}
+
+// ----- Lexidecimal ---------------------------------------------------------
+
+#[kani::proof]
+#[kani::unwind(12)]
+fn lexidecimal_decode_no_panic() {
+    let (text, len) = any_input::<10>();
+    let mut out = [0u8; 10];
+    let _ = lexidecimal::decode_into(&text[..len], &mut out);
+}
+
+#[kani::proof]
+#[kani::unwind(20)]
+fn lexidecimal_roundtrip() {
+    let neg: bool = kani::any();
+    let (digits, n) = any_minimal_hex::<4>();
+    let mut enc = [0u8; 32];
+    let m = lexidecimal::encode_into(neg, &digits[..n], &mut enc).unwrap();
+    let mut out = [0u8; 32];
+    let (dneg, dn) = lexidecimal::decode_into(&enc[..m], &mut out).unwrap();
+    assert!(dneg == neg && dn == n);
+    assert!(out[..n] == digits[..n]);
+}
+
+/// Decoding accepts only canonical text: anything accepted re-encodes to
+/// itself, so every noncanonical spelling is rejected.
+#[kani::proof]
+#[kani::unwind(20)]
+fn lexidecimal_canonical() {
+    let (text, len) = any_input::<8>();
+    let mut out = [0u8; 8];
+    if let Ok((neg, n)) = lexidecimal::decode_into(&text[..len], &mut out) {
+        let mut enc = [0u8; 32];
+        let m = lexidecimal::encode_into(neg, &out[..n], &mut enc).unwrap();
+        assert!(enc[..m] == text[..len]);
+    }
+}
+
+/// Canonicality where the size needs two digits (magnitude letter `w`/`Z`):
+/// the smallest such texts are 22 bytes long.
+#[kani::proof]
+#[kani::unwind(26)]
+fn lexidecimal_canonical_wide() {
+    let text: [u8; 22] = kani::any();
+    let mut out = [0u8; 22];
+    if let Ok((neg, n)) = lexidecimal::decode_into(&text, &mut out) {
+        assert!(n == 17);
+        let mut enc = [0u8; 40];
+        let m = lexidecimal::encode_into(neg, &out[..n], &mut enc).unwrap();
+        assert!(enc[..m] == text[..]);
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(20)]
+fn lexidecimal_size_prefix_widths() {
+    let size: u64 = kani::any();
+    let neg: bool = kani::any();
+    let mut out = [0u8; 17];
+    let n = lexidecimal::size_prefix_into(size, neg, &mut out);
+    assert!(matches!(n, 1 | 3 | 5 | 9 | 17));
+}
+
+// ----- Diffuse16 -----------------------------------------------------------
+
+#[kani::proof]
+#[kani::unwind(12)]
+fn diffuse16_decode_no_panic() {
+    let (text, len) = any_input::<10>();
+    let mut out = [0u8; 10];
+    let _ = diffuse16::decode_into(&text[..len], &mut out);
+}
+
+#[kani::proof]
+#[kani::unwind(12)]
+fn diffuse16_roundtrip() {
+    let neg: bool = kani::any();
+    let (digits, n) = any_minimal_hex::<8>();
+    let mut enc = [0u8; 11];
+    let m = diffuse16::encode_into(neg, &digits[..n], &mut enc).unwrap();
+    let mut out = [0u8; 11];
+    let (dneg, dn) = diffuse16::decode_into(&enc[..m], &mut out).unwrap();
+    assert!(dneg == neg && dn == n && out[..n] == digits[..n]);
+}
+
+#[kani::proof]
+#[kani::unwind(12)]
+fn diffuse16_canonical() {
+    let (text, len) = any_input::<10>();
+    let mut out = [0u8; 10];
+    if let Ok((neg, n)) = diffuse16::decode_into(&text[..len], &mut out) {
+        let mut enc = [0u8; 13];
+        let m = diffuse16::encode_into(neg, &out[..n], &mut enc).unwrap();
+        assert!(enc[..m] == text[..len]);
+    }
+}
+
+// ----- EnvBuf --------------------------------------------------------------
+
+#[kani::proof]
+#[kani::unwind(34)]
+fn envbuf_decode_no_panic() {
+    let (wire, len) = any_input::<32>();
+    let _ = envbuf::decode_one(&wire[..len]);
+}
+
+#[kani::proof]
+#[kani::unwind(34)]
+fn envbuf_parse_before_no_panic() {
+    let (wire, len) = any_input::<32>();
+    let end: usize = kani::any();
+    let _ = envbuf::parse_before(&wire[..len], end);
+}
+
+#[kani::proof]
+#[kani::unwind(34)]
+fn envbuf_roundtrip() {
+    let format: u8 = kani::any();
+    let power: u8 = kani::any();
+    kani::assume(power <= 4);
+    let (msg, n) = any_input::<8>();
+    let mut wire = [0u8; 32];
+    match envbuf::encode_into(format, power, &msg[..n], &mut wire) {
+        Ok(m) => {
+            let (f, body) = envbuf::decode_one(&wire[..m]).unwrap();
+            assert!(f == format && body == &msg[..n]);
+            assert!(m % (1usize << power) == 0);
+        }
+        Err(_) => assert!(!envbuf::format_supported(format)),
+    }
+}
+
+/// Every accepted envelope is exactly the encoding of its decoded parts.
+#[kani::proof]
+#[kani::unwind(34)]
+fn envbuf_canonical() {
+    let (wire, len) = any_input::<32>();
+    if let Ok(env) = envbuf::parse_at(&wire[..len], 0) {
+        if env.end == len {
+            let mut again = [0u8; 32];
+            let m = envbuf::encode_into(env.format, env.alignment_power, env.message(&wire[..len]), &mut again).unwrap();
+            assert!(again[..m] == wire[..len]);
+        }
+    }
+}
+
+// ----- FlexBuffers extensions ----------------------------------------------
+// Decoding is split into a structural step (root, offsets, widths, bounds)
+// and element validation (prefix, minimal magnitude, UTF-8, symbol names);
+// together they are `decode_extension_elements_into`. Proving the composite
+// directly exhausted CBMC memory even at 7 bytes.
+
+#[kani::proof]
+#[kani::unwind(10)]
+fn flexbuffers_extension_structure_no_panic() {
+    let (wire, len) = any_input::<8>();
+    let mut out = [0u8; 8];
+    let _ = flexbuffers::extension_elements_raw_into(&wire[..len], &mut out);
+}
+
+#[kani::proof]
+#[kani::unwind(8)]
+fn flexbuffers_extension_validate_no_panic() {
+    let (elems, n) = any_input::<6>();
+    let _ = flexbuffers::validate_extension_elements(&elems[..n]);
+}
+
+/// Noncanonical bigint magnitudes (empty or with leading zero bytes) are
+/// rejected, whatever layout produced the elements.
+#[kani::proof]
+#[kani::unwind(8)]
+fn flexbuffers_extension_rejects_noncanonical() {
+    let (elems, n) = any_input::<6>();
+    if n >= 1 && (elems[0] == b'x' || elems[0] == b'~') && (n == 1 || (n > 2 && elems[1] == 0)) {
+        assert!(flexbuffers::validate_extension_elements(&elems[..n]).is_err());
+    }
+}
+
+/// Structural round trip of the minimal encoding.
+#[kani::proof]
+#[kani::unwind(10)]
+fn flexbuffers_extension_roundtrip() {
+    let (elems, n) = any_input::<4>();
+    let mut wire = [0u8; 8];
+    let m = flexbuffers::encode_extension_elements_into(&elems[..n], &mut wire).unwrap();
+    let mut out = [0u8; 8];
+    let k = flexbuffers::extension_elements_raw_into(&wire[..m], &mut out).unwrap();
+    assert!(k == n && out[..k] == elems[..n]);
+}
+
+/// A structurally valid document as short as the minimal encoding *is* the
+/// minimal encoding, provided its element data does not overlap the root
+/// slot. (Overlapping layouts parse too: Kani found `[0, 1, 0, 0x30, 1]`,
+/// whose single element is the root-offset byte itself; see GAPS.md G-008.)
+#[kani::proof]
+#[kani::unwind(10)]
+fn flexbuffers_extension_canonical() {
+    let (wire, len) = any_input::<7>();
+    let mut out = [0u8; 7];
+    if let Ok(k) = flexbuffers::extension_elements_raw_into(&wire[..len], &mut out) {
+        if wire[len - 1] != 1 {
+            return; // wider roots are never minimal-length
+        }
+        let loc = len - 3;
+        let t = loc - wire[loc] as usize;
+        let cw = 1usize << (wire[len - 2] & 3);
+        if t + k * cw > loc {
+            return; // element data overlaps the root slot
+        }
+        let mut again = [0u8; 11];
+        let m = flexbuffers::encode_extension_elements_into(&out[..k], &mut again).unwrap();
+        if m == len {
+            assert!(again[..m] == wire[..len]);
+        }
+    }
+}
+
+// ----- CRC32C ----------------------------------------------------------------
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn crc32c_incremental() {
+    let a: [u8; 2] = kani::any();
+    let b: [u8; 2] = kani::any();
+    let ab = [a[0], a[1], b[0], b[1]];
+    assert!(crc32c::append(crc32c::checksum(&a), &b) == crc32c::checksum(&ab));
+}

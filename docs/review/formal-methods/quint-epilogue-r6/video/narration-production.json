@@ -1,0 +1,1013 @@
+{
+  "voice": "Zonos3 Mini \u00b7 Savannah",
+  "settings": {
+    "model": "Zyphra/ZONOS3-Mini",
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+    "voice": "Savannah_en-American_F_1",
+    "decoder": "full_mr",
+    "condition_values": {
+      "speaking_rate": 16.0
+    }
+  },
+  "alignment": {
+    "repository": "Zyphra/fusealign",
+    "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+    "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+  },
+  "model_files": {
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "files": [
+      {
+        "path": "gguf/backbone-ptq.gguf",
+        "bytes": 663150624,
+        "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec"
+      },
+      {
+        "path": "gguf/zac.gguf",
+        "bytes": 2199903264,
+        "sha256": "9dc8e29cb681dae320bd77329c0f7a39806ad5de6c231ad111adab1a1f6774d8"
+      },
+      {
+        "path": "gguf/steer.gguf",
+        "bytes": 204960,
+        "sha256": "6e8e3f86e89a09801ce083b9286f43263ec696acfaff72e25aca537aa9efa90c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "bytes": 896,
+        "sha256": "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.codes.npy",
+        "bytes": 6968,
+        "sha256": "f6e450fea8fa521c6be32b64fc61f48d6f9fd8301fe5759abd2315ce6ac946fb"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.mp3",
+        "bytes": 183527,
+        "sha256": "f8d5eaf8f6c18a0a3b452652da62d821f819d4e95f6347aa29986a503e219d14"
+      },
+      {
+        "path": "gguf/voices/README.md",
+        "bytes": 2446,
+        "sha256": "f2b98215ff373d71d6bac9928d78ad89e74ca4bcf0d9c036e00eafaad13c7992"
+      }
+    ]
+  },
+  "scenes": 88,
+  "scene_content_sha256": "2cfe155a5706d4617478e3c154e7a7c4ef14da2cfbc2bde4f4d536557fab71f2",
+  "original_scene_content_preserved": true,
+  "recorded_visual_states_reused": true,
+  "media": {
+    "id": "quint-epilogue-r6",
+    "scenes": 88,
+    "duration": 1854.9,
+    "frames": 18549,
+    "chapters": 9,
+    "min_scene_ssim": 0.998953,
+    "audio": {
+      "input_i": "-16.36",
+      "input_tp": "-2.15",
+      "input_lra": "5.00",
+      "input_thresh": "-26.91",
+      "output_i": "-15.99",
+      "output_tp": "-1.66",
+      "output_lra": "5.00",
+      "output_thresh": "-26.55",
+      "normalization_type": "dynamic",
+      "target_offset": "-0.01"
+    },
+    "bytes": 39631654
+  },
+  "slide_numbers_checked": 88,
+  "captions": {
+    "position": "top 110px",
+    "cue_images": [
+      {
+        "expected": "Writer A saves x at position 0.",
+        "recognized": "Writer A saves x at position 0.",
+        "similarity": 1.0
+      },
+      {
+        "expected": "Writer B then tries y at that same position.",
+        "recognized": "Writer B then tries y at that same position.",
+        "similarity": 1.0
+      }
+    ],
+    "changes_during_first_slide": true
+  },
+  "speech_cache_keys": [
+    "b2b470b39c2d228015a046a7e9e9156a87bccf430b752f1c23a31348ac8889db",
+    "af11f4d1d9c0cabe8e2eba3d572dd2acf254cf681945453dc0f6132c81d2aa98",
+    "870e7f1eb2ff99e8faa25670a2b2cff896082639337c6ef4ab377ff172f78595",
+    "26c9c4ddefd8841cc37252c4c419adb8bed31fdfc2e8b9870d15b312ccdbdca4",
+    "1e953118513da84681fa252871a1eb9ff94d754cfb188812b9dd43686722c8cf",
+    "234862f89cca2fdf2944fb4e068ef9c13da46d31741e07163dffd1ff7cce632c",
+    "ca9305aaccc025ee7edb6edf55beb89430a2ee29fad6ae10ab27d6060e852b69",
+    "83625f9b84cfa4f4187d56ffc3ddc362d074ca93ba8d12f8694e21774c0a4edf",
+    "19d42e01f943c1153805485bf3015697aa0147c96e828b10a2fc24e212a24a30",
+    "421b935d11dead98a2246fd3abf773964ebe0c959095695225652683fd7c68c9",
+    "a5a8a450736272620dbca865ef81e8beee1258699da3b154252ae0b4b7bccdd2",
+    "d5496543ab6a931ed733ab6803be371c2756947df27a7247e9cf404ef4d219a2",
+    "62ddc090fed3e97d9752c7bf1a777061520a3e320341157b82c6b8380a43c990",
+    "0d5ceb9492b130cd520d491cd4f84576b6f1c0e1c8392be619584efd9b09cbf9",
+    "45bd3d765a0ce82f18719bc230c2e18a95c8df432a5a6ebc5d12be53ee65de37",
+    "147b2a41464e7c323f8c6b1a36f5fc6ddc6c00f71c9f8d36b66ee55776e0296e",
+    "774caec810585cb6f8143c34555b75be4a6258bca8269b8e8258b24661763421",
+    "f78dfeb56f9b9795c36d524c0678cf004c32629f4eb36a6b11a4e379b61f99ba",
+    "23d7e38fc0d4884a3c183e595761740523606439b4dade2e48408d1794bf0ad2",
+    "d4992ee6f1332c5bdd0c9f766d55090a464462c2ccc3586e7765eaceba18291a",
+    "67d5fe52cea38fbfa4b022304b72799aa5cd53e11b16e276128796871cc7509c",
+    "bf3fb620a8c3ad89347f53cfc98c7c3891eb809f46532597e650316ee89a2cbf",
+    "a7267a1d44478f0f3c9fe098514153efbdb22cf21cb616600bbb349d42edf5b6",
+    "94faeb7c79e3df760782bc0f2983f0b645a9e753733b82dcea1c8b8bdaaa3041",
+    "7aa838f18bab5d8d130cfb1aa743b1b97d6ac6e1d6f41d8764d14a941f3beef7",
+    "82889b745ac2721cea897c23d4835d7ba25f573f9c54c5ef25c9f06861d8d5bf",
+    "34d2c7a6ec7f138fdf208e0d3abb81d362e796d4f49dc2407923c59545d1b71c",
+    "41e2c473f53e6c698cf75de044ce77672c59b9c00d0b34e4d69ef854ffe4f3cb",
+    "9e4b78abb0434da05f87f527a50699b9219e663bf0ac1c725a5afe8dcb0710e7",
+    "b648c93e74333b9b2b98cc8bd4b944635d3c510d5f6851c3464e4463c761298f",
+    "87763dd9559b77118d218951279729728c735dfe44e356f36d36b57402430575",
+    "d66a5fd30b351c0ba0a4d8432253537bd4f41a14e670b637de396b641c76fc62",
+    "b576b88cc38b0ac2fc510d0642b7493cb39e4c3e1f2825be7855d3bc15c20d2d",
+    "f0b1dcf23720d80229ef4d31b58948a7f6f5f51be31b1941ee140743807d7ef3",
+    "955aa75a243b04f847897b117c8c738d67604d6f7134178a15e7062470cfebd0",
+    "b943150d49f01ffa89daab61420c94b12685652298c8de738e09db1150fc8f71",
+    "5ebd1db17229b21633807b1796dfbbe345fc9d87fed3adbaf08907be8fc3d296",
+    "a1a1b5e2557a6e5bd0785b1b77c5b017dbd638adecac208a4f61d629f96f5ec4",
+    "dc4083eaffba8e438ad7d504c40440d89561a05d227acaa85228efcd5af609dc",
+    "62755e9aa44cfdcdda1c47a47d5cbe379f669cbef58db74f24e075bf11302256",
+    "827f279ffa222cf7f74098f2dd408a39c82cc59107b7c98bac87e7ea305c04a7",
+    "6df064d0a53770ed9e1c3ee8097c9948dc357cfc55653852ec78c60bfa18ec0f",
+    "333bc4185c343d64f54e81d771a9cbd9af1c6e82bb592e6f2767bb97b4a727e0",
+    "0e5e3141a33fb908060cbff1008f949b12e7adcfea8e09ef8153de479c7a87fa",
+    "a480d42c4f18ae1c616acec926d37acd9b0add950820d78a842646f027c416db",
+    "9d44c308955fd757ea040426d19fb7ae6d650a16015b219c6f6c73a2e62263c6",
+    "249a7c0b0ede3d66beba9cf3886528dccf33e2516c1d0597b315e1d30f100af2",
+    "e12711ba4d1ae577668dd9a28c69f10fbda58059d54979870874c765252ade98",
+    "ae4067808c71b9324b4b6c2348a5886d82fb3799bfce8069c6fb2f17f4245a40",
+    "05b7496d9c17f8252ecff62d8d570bf9f784aaaf9dc45bbc9e1911484a2663e9",
+    "dbd608077e9a0a6ff9a876229717bfe15f962b49d4b81619444f693f4817ba03",
+    "aac07ca771acdad2160380d2162fd551914425bcf17a90196ce43fd64900ec4c",
+    "2719fc88b94f20a234e1198bda8c10c6bf91a0e96881f93fba760514f3a4e2ae",
+    "b6e9b2618f19b84017367d7767c133f3b851c1eac51c261bd8202036c4faf387",
+    "eb9c6a3ecec38432926b3bd547d8932937c41d93aa7e7fed696754e25a1984d3",
+    "02de457baa109b23304447e9e9da4af90c968dcac3b2d1ca8bdc1b89fce6f435",
+    "0a9829b9426c8ba63e1d4c80de293df63a55200ed574bd853ddb60d280c177e6",
+    "814c40247e272fe828a10d6daac559828bf75b57d724a7ee2cc1ff0b0d97743c",
+    "0230100b974f29e9d4cdc9f87aa8a52125f43ea0e1370f178dabd39c91810836",
+    "ebe99004f8d8cc0c81459656e44321fb192526c438ee9731da9b0e7868b27db2",
+    "e2da5340dfc128c4a6f335b48b1462d3767d52d4b4f62177d68afaff442203a5",
+    "18366ff4ec7938858cefdbef56f0d07fa1b9a0a5af3edbb9cc96fee5a8684119",
+    "18366ff4ec7938858cefdbef56f0d07fa1b9a0a5af3edbb9cc96fee5a8684119",
+    "eaeea12354fcb49514a10886abb64afbbd3acf0edec8064b17324b5986a7c606",
+    "cadc86bc9a8059aea403040d7b564041ac197d8ae8c9fba0b5847fe80a349cc7",
+    "e3ce6b930648971b99f35ab6f78006010d7b09e93055b2b4ef8fbc935778fb72",
+    "62dd7f079b39e59c73432b0cdec226c4e6ced901f3ef38e0a57d423e7804f666",
+    "cf8166a11d16f87e2f89fc0e38b3382a3d9a7811fe9b3326ef42a6492bb50dc0",
+    "1cb9f784d505362c81cfd7b0107434d42123902de10285ec8d534f9c0005c69e",
+    "98bcb0485195fe4b0676a1871861fc1f1d4aa3bc979954a72890cd673f2a323c",
+    "0a3ace263bca52d7dc21b9d472883d5658aa2eb8f27039a9c8405c53c2d90aca",
+    "94fefa082f7ad1e7dee6e9ad52fcbeba69940090942462b16cb171753fddafe6",
+    "de3e5bee911de65ccfacdb811a6842f0d2e20ed59cbe8d27cad616389f20f045",
+    "74818d596165d67c51aa7a13b7de7e45a1e7654b40a7ba3bdd682aa51d472c50",
+    "b9dd0bcd3436ae03687bb291dc4503f3cbf847a42359c34963e730dabfcf79f2",
+    "1a02f5b8c5d031a69fdddcd49df53f2f64f409ed9c6d02826cc2584fb096a8eb",
+    "4003e6d161a4baedf8da7c6cdcf89ee162c6bf32b2ef104b9cd55129fab8661b",
+    "885bc542b8cace412203bc085ffca5f24531f62abe242680148a761de9ae9350",
+    "539cd02d6f3a73b357da4e63ef0a1766675fcc0fbac1932036b3ca10e2a765a9",
+    "a4bed6bfb9cf2ef3f207d1ca3975df9aae59c35eb75121390b0e3809eca080b1",
+    "8d9f9fed0f20e323a384aa143178f3b12d87e53bcd7aaaaa675684236b552725",
+    "6eb0aa36d2a3be6380b13953e2b585ee253c4c94f0f69563c91a0c6ba35e0b59",
+    "7c568ea44340154e0b97057c2560529869983b0322a854f3d54bf465fe539724",
+    "a96eda2d1c6b5c71e48f164acf56a35ca0bd71affaee22699187fa165d442dcc",
+    "30c349da33c1d6cddce6c42ddd35b433c7aa1408ab021f2355121ef3b8ee6b6a",
+    "c14e877ab88151408073d31cfdd2c0f19855ac4b55230e28e17b684bb5ebdc4a",
+    "59d47664325e52f42416158890a3f7ce7ffe333d4a787f6707609ce59365fe5a",
+    "16b4a4aa7dd32c773cc0e2311020dd2e6cb3a085d0acddaebed24438e333a96a"
+  ],
+  "alignment_reviews": [],
+  "video_sha256": "3389cf752327e57440529cce77dc123582215e5daf69c66d40e4dbc45323644b",
+  "audio_normalization": {
+    "mode": "Preserve per-passage mastering",
+    "profile": {
+      "version": 1,
+      "target_lufs": -16.0,
+      "ceiling_dbfs": -3.0,
+      "slide_tolerance_lu": 0.5,
+      "local_spread_lu": 3.0,
+      "max_tail_drop_lu": 2.0,
+      "window_seconds": 3.0,
+      "meter": "pyloudnorm 0.2.0 / BS.1770-4"
+    },
+    "filter": "anull"
+  },
+  "speech_clips": [
+    {
+      "key": "b2b470b39c2d228015a046a7e9e9156a87bccf430b752f1c23a31348ac8889db",
+      "seed": 2998169779,
+      "seconds": 16.4,
+      "synthesis_text": "Writer A saves x at position 0. Writer B then tries y at that same position. The first saved message must survive. We will follow that familiar Basin sync operation into this particular cleanroom edition, using a visible example for each new piece of notation.",
+      "mastering_sha256": "e4fe3df1527cedb4d193be8480fc0d70042e88e5ef59088a3a57f789921b7c35",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "af11f4d1d9c0cabe8e2eba3d572dd2acf254cf681945453dc0f6132c81d2aa98",
+      "seed": 2937189585,
+      "seconds": 18.933333333333334,
+      "synthesis_text": "A model is a smaller picture of an operation. Instead of every stored byte and every network packet, we name a few facts that matter to a particular question. Here a position and a short message stand in for an object key and its saved content. The genuine source will say exactly what this edition keeps.",
+      "mastering_sha256": "205ce6578298973475aa9d441fe9f8fbd68620bf1d50567fd9bb3fb9722319ba",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "870e7f1eb2ff99e8faa25670a2b2cff896082639337c6ef4ab377ff172f78595",
+      "seed": 2265874206,
+      "seconds": 16.866666666666667,
+      "synthesis_text": "Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.",
+      "mastering_sha256": "7c1a334e43eacabf698ae1babd9b3bbc84e091a9ba86dc0caa6fd75ff5312334",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "26c9c4ddefd8841cc37252c4c419adb8bed31fdfc2e8b9870d15b312ccdbdca4",
+      "seed": 650757341,
+      "seconds": 16.533333333333335,
+      "synthesis_text": "Get reads an existing entry. In this table, get with zero in parentheses returns x. Get with one returns y. No entry changes. The dot joins the name of the table to the operation we apply to it. The surrounding real formula must ensure that the key being read exists.",
+      "mastering_sha256": "5682adb55c3eeec4051adcf75d194f2ec71e00792ef9041027b39f697c07a734",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1e953118513da84681fa252871a1eb9ff94d754cfb188812b9dd43686722c8cf",
+      "seed": 513093912,
+      "seconds": 17.666666666666668,
+      "synthesis_text": "Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.",
+      "mastering_sha256": "5e2c6afccee938069953b1144bb2c9c9f4a6df01c2fd28c3f4d8a14264be778f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "234862f89cca2fdf2944fb4e068ef9c13da46d31741e07163dffd1ff7cce632c",
+      "seed": 591946488,
+      "seconds": 16.6,
+      "synthesis_text": "Contains asks a yes-or-no question about a set. Zero is present, so the answer is true. Two is missing, so the answer is false. Those two possible answers are the Boolean type, written bool. The model can use this result to decide whether a position is already occupied.",
+      "mastering_sha256": "d304870d267a29d5c0675b38ef35879ab9f1b1296940cc0b6348cd7f60ef7374",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ca9305aaccc025ee7edb6edf55beb89430a2ee29fad6ae10ab27d6060e852b69",
+      "seed": 3398632874,
+      "seconds": 18.466666666666665,
+      "synthesis_text": "This is the r6 cleanroom edition. The complete pinned source follows, with examples before unfamiliar notation. Its own variables, permitted changes, and limits define the question being reviewed. Other editions keep separate walkthroughs because their assumptions and their definitions can differ.",
+      "mastering_sha256": "fa6e0610402916a13b5907464fd5e6ed69e43eb632223f18e3d61c41d3b30d25",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "83625f9b84cfa4f4187d56ffc3ddc362d074ca93ba8d12f8694e21774c0a4edf",
+      "seed": 2204262299,
+      "seconds": 13.8,
+      "synthesis_text": "The module groups this version of the specification. Its source branch and immutable commit identify the implementation assumptions being reviewed. These are historical alternatives, not pieces to combine into one larger protocol.",
+      "mastering_sha256": "d0064907678e2b70a039b939684aa008f8bb18d6e13284f9f3a68f01440da4a3",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "19d42e01f943c1153805485bf3015697aa0147c96e828b10a2fc24e212a24a30",
+      "seed": 433335809,
+      "seconds": 18.333333333333332,
+      "synthesis_text": "Pure val gives a name to a fixed value. In this small example, actors contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.",
+      "mastering_sha256": "11636ed89fc3ab9c3ef94467eb73d28ca2f31fc4bb65207580731c61cb965235",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "421b935d11dead98a2246fd3abf773964ebe0c959095695225652683fd7c68c9",
+      "seed": 1109103453,
+      "seconds": 21.066666666666666,
+      "synthesis_text": "A model often uses a small finite range. Zero dot to three includes both endpoints: zero, one, two, and three. A different expression named range uses an exclusive upper endpoint, so range zero comma four describes the same four integers. Read the actual endpoint expression rather than assuming every range uses the same convention.",
+      "mastering_sha256": "39b85631c8c58a03f64b5f9a5011a06592242900896e17d43fc8762654ebb439",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a5a8a450736272620dbca865ef81e8beee1258699da3b154252ae0b4b7bccdd2",
+      "seed": 2779292752,
+      "seconds": 18.333333333333332,
+      "synthesis_text": "A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.",
+      "mastering_sha256": "7bf12dddc1d9965c776a92d805086c44da0a9a7ba754649bb0fb91c27cff4ac7",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "d5496543ab6a931ed733ab6803be371c2756947df27a7247e9cf404ef4d219a2",
+      "seed": 3578357059,
+      "seconds": 16.0,
+      "synthesis_text": "A server has several facts that belong together. This teaching record gives it a next position and an up flag. The field name next identifies the integer one; up identifies true. A dot reads one field. Reading server dot next gives one, without changing the record.",
+      "mastering_sha256": "310d7eb5abdd6e6484e75f60719f1f0a199c2fa233e59432cdac1c71a36d5544",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "62ddc090fed3e97d9752c7bf1a777061520a3e320341157b82c6b8380a43c990",
+      "seed": 1658699920,
+      "seconds": 24.6,
+      "synthesis_text": "The declarations here introduce servers, blobs, max V P, positions, max margin, empty E tag. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises.",
+      "mastering_sha256": "734aee3e20dbb8d391f2892f21389e87343967dd03ab2f846d7c78de3bb02358",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0d5ceb9492b130cd520d491cd4f84576b6f1c0e1c8392be619584efd9b09cbf9",
+      "seed": 224193428,
+      "seconds": 31.133333333333333,
+      "synthesis_text": "Continue the same source definition. The declarations here introduce servers, blobs, max V P, positions, max margin, empty E tag. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "e3bef3af1ed6c6069f00b5de4a5866e36982b66703f706621907fb409ce86dcf",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "45bd3d765a0ce82f18719bc230c2e18a95c8df432a5a6ebc5d12be53ee65de37",
+      "seed": 1170029942,
+      "seconds": 18.2,
+      "synthesis_text": "Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.",
+      "mastering_sha256": "b6ec76d69e7d0fe6f07a7a094416144133d719db2416048b019e9c1b8093d751",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "147b2a41464e7c323f8c6b1a36f5fc6ddc6c00f71c9f8d36b66ee55776e0296e",
+      "seed": 343616065,
+      "seconds": 19.133333333333333,
+      "synthesis_text": "A model may remember that a lost race occurred even if the current stored bytes do not reveal it. That extra observation is ghost state. A false flag changes to true when the event happens. It supports a later witness or safety check. It is not an extra object-storage key that an implementation must create.",
+      "mastering_sha256": "836fff4af11fc9cd793f641aa8e0c2585b1e06826149df55541f72a2b65e546b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "774caec810585cb6f8143c34555b75be4a6258bca8269b8e8258b24661763421",
+      "seed": 2001514184,
+      "seconds": 21.466666666666665,
+      "synthesis_text": "The declarations here introduce store, srv, nextEtag, acks, lastResponse, everTombstoned. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep durable stored objects separate from each server phase and next Viewpoint; acknowledgments record client-visible promises.",
+      "mastering_sha256": "73430420ab18234c5e8828dd2af1420732115176cb673e12ed979b0416c30d3c",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f78dfeb56f9b9795c36d524c0678cf004c32629f4eb36a6b11a4e379b61f99ba",
+      "seed": 4153278133,
+      "seconds": 17.666666666666668,
+      "synthesis_text": "Def names a helper calculation. In this teaching example, occupied takes an integer position p and returns a Boolean. Asking occupied zero checks whether the current key set contains zero. It answers true for this table. The helper itself does not change the table or send a request.",
+      "mastering_sha256": "4e118aca4f4c6510c8f531b6ace5295bbdddedde23b39ee518663d56dcc5429b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "23d7e38fc0d4884a3c183e595761740523606439b4dade2e48408d1794bf0ad2",
+      "seed": 601351055,
+      "seconds": 17.733333333333334,
+      "synthesis_text": "Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.",
+      "mastering_sha256": "13a3a23a14f4513c4f5dfd760cad12fe6b83ea2bc21bb7a98fa868214e7502b6",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "d4992ee6f1332c5bdd0c9f766d55090a464462c2ccc3586e7765eaceba18291a",
+      "seed": 3566808806,
+      "seconds": 16.933333333333334,
+      "synthesis_text": "Or needs at least one true answer. A flag remembering a lost race can stay true if a race was lost earlier or one was lost now. True or false is true; false or true is also true. Both false makes the result false. The actual source supplies the two conditions it combines.",
+      "mastering_sha256": "48aff50278d8de99702c562f136f5b6673630d935f8fa6dd6bfead1de45808a6",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "67d5fe52cea38fbfa4b022304b72799aa5cd53e11b16e276128796871cc7509c",
+      "seed": 1742077522,
+      "seconds": 17.4,
+      "synthesis_text": "Recognizes non-sentinel data and retired positions that bound recovery. This helper computes a value from its displayed inputs; it does not send a storage request or change the modeled state. Follow the collection and the predicate together to see which entries contribute to its answer.",
+      "mastering_sha256": "3dde09e0d749de4f050388e42a85addac8f864b618aabaddf7b22e1783337ca7",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "bf3fb620a8c3ad89347f53cfc98c7c3891eb809f46532597e650316ee89a2cbf",
+      "seed": 3208623648,
+      "seconds": 18.466666666666665,
+      "synthesis_text": "This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.",
+      "mastering_sha256": "bc03edd21b13254ccc3ba2499c80f3728c86f7cc130d526184f5f7cf5a47a002",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a7267a1d44478f0f3c9fe098514153efbdb22cf21cb616600bbb349d42edf5b6",
+      "seed": 2804316701,
+      "seconds": 18.533333333333335,
+      "synthesis_text": "If chooses between two results. For an empty collection, the teaching next-position calculation returns zero. Otherwise it returns the latest position plus one. Only the selected branch supplies this result. When an action uses if, each branch can instead describe its own allowed next-state requirements.",
+      "mastering_sha256": "7b9610bf0873262509fbb92a67ca8da9473cf4c400beab0c01c069aa7cbc36f9",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "94faeb7c79e3df760782bc0f2983f0b645a9e753733b82dcea1c8b8bdaaa3041",
+      "seed": 2499472252,
+      "seconds": 19.466666666666665,
+      "synthesis_text": "An occupied position and an eligible writer are separate checks. And requires both. True and true permits the combined condition, but true and false does not. Read each side before treating the whole expression as permission for the next step. An and inside a formula does not run its operands as network operations.",
+      "mastering_sha256": "6f715c3e1934099d96d1de9160e62778d7657cfc019b7937f940d8ac1a3f57a9",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7aa838f18bab5d8d130cfb1aa743b1b97d6ac6e1d6f41d8764d14a941f3beef7",
+      "seed": 2057844977,
+      "seconds": 18.866666666666667,
+      "synthesis_text": "To find the greatest saved position, start an answer at zero. Visit zero and keep zero. Visit one and replace the answer with one. Fold passes the running answer m and the next candidate p into the calculation. For this maximum calculation, visiting the set in another order produces the same greatest value.",
+      "mastering_sha256": "de62215e5d895cf61a34b2e3c1fde3fec5424344207d4bd9b9be5b5c4f49304e",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "82889b745ac2721cea897c23d4835d7ba25f573f9c54c5ef25c9f06861d8d5bf",
+      "seed": 2189990772,
+      "seconds": 18.066666666666666,
+      "synthesis_text": "Finds one plus the highest published position, treating sentinels as boundaries. This helper computes a value from its displayed inputs; it does not send a storage request or change the modeled state. Follow the collection and the predicate together to see which entries contribute to its answer.",
+      "mastering_sha256": "3bec3547b36f332c98f6a6283953185337b0b2c9cde187e1cb51230235a44fad",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "34d2c7a6ec7f138fdf208e0d3abb81d362e796d4f49dc2407923c59545d1b71c",
+      "seed": 886228902,
+      "seconds": 19.866666666666667,
+      "synthesis_text": "Names the recovered tail in the current state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "93a056a5bfadf4da26357d4b5312944f0a0a447d15d5d00a14b7bb51dfb87d59",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "41e2c473f53e6c698cf75de044ce77672c59b9c00d0b34e4d69ef854ffe4f3cb",
+      "seed": 1105380467,
+      "seconds": 18.733333333333334,
+      "synthesis_text": "Initialization can give every writer the same next position. Map By visits A and B, keeping each name as a key and computing zero as its value. The underscore says that this calculation does not need the particular writer name. The result is a table with two entries, not a single shared writer variable.",
+      "mastering_sha256": "09c6b3173efb68a42913b23eead83a260e885c0e12cf6b89a92ece413f992683",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9e4b78abb0434da05f87f527a50699b9219e663bf0ac1c725a5afe8dcb0710e7",
+      "seed": 2655746219,
+      "seconds": 19.666666666666668,
+      "synthesis_text": "An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.",
+      "mastering_sha256": "feccbbbda380d6b90efff4350ffbe3b2ce9051494a362c6659f8b9527f705dee",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b648c93e74333b9b2b98cc8bd4b944635d3c510d5f6851c3464e4463c761298f",
+      "seed": 3058223423,
+      "seconds": 21.066666666666666,
+      "synthesis_text": "Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.",
+      "mastering_sha256": "308e1a267181c107f63160b544f5580f27a10e18563840fc7e16dbea563590da",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "87763dd9559b77118d218951279729728c735dfe44e356f36d36b57402430575",
+      "seed": 2272673241,
+      "seconds": 18.533333333333335,
+      "synthesis_text": "This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.",
+      "mastering_sha256": "7a0f97420ac68ab15ceef5c015f66f51e8356da7f226b077e15d92ac86f27320",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "d66a5fd30b351c0ba0a4d8432253537bd4f41a14e670b637de396b641c76fc62",
+      "seed": 3597295571,
+      "seconds": 17.0,
+      "synthesis_text": "The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an H T T P put request.",
+      "mastering_sha256": "d324a61cd5424f8e4779838fb335b5daf20cae7deb6164bc61f51505456ea197",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b576b88cc38b0ac2fc510d0642b7493cb39e4c3e1f2825be7855d3bc15c20d2d",
+      "seed": 3044456588,
+      "seconds": 17.4,
+      "synthesis_text": "A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.",
+      "mastering_sha256": "34b462c8d2288b12a2d3d25f004035aff7ebf19237fb45b7dd5272d7c3a4963b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f0b1dcf23720d80229ef4d31b58948a7f6f5f51be31b1941ee140743807d7ef3",
+      "seed": 4038188274,
+      "seconds": 20.666666666666668,
+      "synthesis_text": "Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "faf978a6b2cb5d359cc8be86e24bf7f008afd6a4d666daf1b07fa4b9e0ea5ed3",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "955aa75a243b04f847897b117c8c738d67604d6f7134178a15e7062470cfebd0",
+      "seed": 2505746266,
+      "seconds": 17.533333333333335,
+      "synthesis_text": "Union combines set members without duplicates. Suppose A has already been acknowledged and the next update includes A and B. The union contains A and B, with A still appearing only once. This is a calculated collection of observations; it is not an additional object-storage namespace.",
+      "mastering_sha256": "7b9358f4aaee017bebda14a25486d698efd2f43f5a532a052d14626ce1fb2df0",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b943150d49f01ffa89daab61420c94b12685652298c8de738e09db1150fc8f71",
+      "seed": 3108181261,
+      "seconds": 18.666666666666668,
+      "synthesis_text": "Record spread copies the existing fields before replacing a named field. This teaching server record starts with next position one and up true. The update keeps next at one but replaces up with false. It computes a new record; the enclosing next-state equation decides which state component receives it.",
+      "mastering_sha256": "01e5def9528ca926794a59bceb4f9746cdd7ffa47419a101b5918d60cd4ca766",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5ebd1db17229b21633807b1796dfbbe345fc9d87fed3adbaf08907be8fc3d296",
+      "seed": 1589452209,
+      "seconds": 17.133333333333333,
+      "synthesis_text": "Writer A already has a next-position entry. Set changes that entry from zero to one and leaves writer B alone. Put can also add a previously missing key, for example adding a new saved position. Both expressions compute maps; neither expression by itself sends a storage request.",
+      "mastering_sha256": "8c751a2e1c132a1f9db698719157db1bf5f1331177f1e776875c78007a9b038d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a1a1b5e2557a6e5bd0785b1b77c5b017dbd638adecac208a4f61d629f96f5ec4",
+      "seed": 2711729634,
+      "seconds": 18.266666666666666,
+      "synthesis_text": "An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries.",
+      "mastering_sha256": "28763d3cb91b1a8b9e180b6ff944eb0fab1092db62f73bc778a58302d2bc1b34",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "dc4083eaffba8e438ad7d504c40440d89561a05d227acaa85228efcd5af609dc",
+      "seed": 3695215594,
+      "seconds": 23.066666666666666,
+      "synthesis_text": "Separates an accepted put with an empty-reference E tag from a write that can be acknowledged. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "1b66a91cca0373a8cf2146eeda9208fb0405ceb79e46b9b89ff74340f1039efb",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "62755e9aa44cfdcdda1c47a47d5cbe379f669cbef58db74f24e075bf11302256",
+      "seed": 1651859098,
+      "seconds": 21.333333333333332,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update viaIfMatch. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "e8c1d51c4a4d555748b412cb01b1157018113795bfd7e817c3fc4b6f1f18f960",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "827f279ffa222cf7f74098f2dd408a39c82cc59107b7c98bac87e7ea305c04a7",
+      "seed": 2189371295,
+      "seconds": 22.0,
+      "synthesis_text": "Stops the losing writer and preserves the durable store while recording its failure. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "b7bdbe818dea631e7579e8db07e76868fba9fd40da643d7ef577ba88e8da7d5b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6df064d0a53770ed9e1c3ee8097c9948dc357cfc55653852ec78c60bfa18ec0f",
+      "seed": 1844470992,
+      "seconds": 15.933333333333334,
+      "synthesis_text": "Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.",
+      "mastering_sha256": "74947498933725533742544a5178bef8b2e07be65b2e44f5c184600650685cb1",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "333bc4185c343d64f54e81d771a9cbd9af1c6e82bb592e6f2767bb97b4a727e0",
+      "seed": 859554840,
+      "seconds": 22.2,
+      "synthesis_text": "Accepts a client request into the model, subject to the server phase and request checks. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "04760c615abcd9cd2dc103ded7bae3596f881832faf658dd4b2cfd4134b496e9",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0e5e3141a33fb908060cbff1008f949b12e7adcfea8e09ef8153de479c7a87fa",
+      "seed": 241054017,
+      "seconds": 23.4,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update lastResponse, store, nextEtag, acks, everTombstoned. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "57845d0a2da8daeda16f13406a2237c39696f70ef2cfcf079193975c1a3e3813",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a480d42c4f18ae1c616acec926d37acd9b0add950820d78a842646f027c416db",
+      "seed": 2759906348,
+      "seconds": 21.266666666666666,
+      "synthesis_text": "Read this as: if a result has been acknowledged, the required evidence must be durably stored. True on the left and false on the right fails. If no acknowledgment occurred, this particular implication imposes no requirement. Other properties still apply. The genuine formula identifies the exact saved content or history position being checked.",
+      "mastering_sha256": "1d8dc6960d5bc8d7347af3fe2fe87d2d305c4fc9bf341a1ea97a43756d57fb25",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9d44c308955fd757ea040426d19fb7ae6d650a16015b219c6f6c73a2e62263c6",
+      "seed": 2638529288,
+      "seconds": 23.133333333333333,
+      "synthesis_text": "Models conditional creation: an occupied key produces a precondition failure instead of a second winner. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "5084c01c60da8c5450e79186da511d850d19b8a8b3e486982b6556306d36ae90",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "249a7c0b0ede3d66beba9cf3886528dccf33e2516c1d0597b315e1d30f100af2",
+      "seed": 614104075,
+      "seconds": 22.666666666666668,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update store, nextEtag, srv, acks, lastResponse. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "a95ac27e1d7868173b864db1efd6c2a9664b3a292eab60bea77ff793b034a790",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e12711ba4d1ae577668dd9a28c69f10fbda58059d54979870874c765252ade98",
+      "seed": 3777434042,
+      "seconds": 23.4,
+      "synthesis_text": "Reads after a precondition failure and distinguishes a replaceable zero-byte sentinel from nonempty data. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "f6bc2d28ba8c676f44f1015df8fbd68f4770b2a1ab0600186bec8c098ce59a01",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ae4067808c71b9324b4b6c2348a5886d82fb3799bfce8069c6fb2f17f4245a40",
+      "seed": 2923456384,
+      "seconds": 23.8,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update store, nextEtag, acks, lastResponse, everTombstoned. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "3e43b89a189bcd42c3097f812888ddac3f9fbeb0f58c3554fb49ba8c929f30fe",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "05b7496d9c17f8252ecff62d8d570bf9f784aaaf9dc45bbc9e1911484a2663e9",
+      "seed": 95897965,
+      "seconds": 20.933333333333334,
+      "synthesis_text": "Replaces only an object whose observed E tag still matches. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "604871d134066de202d678cdff1046634f91f181fd02d1dadcbd4db7b03a584c",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "dbd608077e9a0a6ff9a876229717bfe15f962b49d4b81619444f693f4817ba03",
+      "seed": 3688237063,
+      "seconds": 23.0,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update everTombstoned, lostRaces, restarts. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "8db6483538ad65f1770945a7d64797b8de9d023b0caf9842e3ecfca4920963ef",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "aac07ca771acdad2160380d2162fd551914425bcf17a90196ce43fd64900ec4c",
+      "seed": 2864741543,
+      "seconds": 22.533333333333335,
+      "synthesis_text": "Increments the trailing counter and retries under If Match without changing the saved message. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "f96d8242739b060db25304e0b7f8a3e79240eb5d1a677d597b7162256407ba97",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2719fc88b94f20a234e1198bda8c10c6bf91a0e96881f93fba760514f3a4e2ae",
+      "seed": 656014472,
+      "seconds": 23.066666666666666,
+      "synthesis_text": "Continue the same definition. The next-state assignments here update clobbered, everTombstoned, lostRaces, restarts. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "342a21b083ef6e8337de2e74add193a718e9d1bc751b3effe356df2cd1655d9d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b6e9b2618f19b84017367d7767c133f3b851c1eac51c261bd8202036c4faf387",
+      "seed": 3068768865,
+      "seconds": 22.133333333333333,
+      "synthesis_text": "Lets an external actor create a zero-byte boundary at an eligible position. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "dffaf904fe2c5cb82cae80b18019f2d4a00755017076cf6fe9c19319b0a097af",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eb9c6a3ecec38432926b3bd547d8932937c41d93aa7e7fed696754e25a1984d3",
+      "seed": 3952896574,
+      "seconds": 14.4,
+      "synthesis_text": "Exists asks whether at least one member supplies a passing example. In the writer set A and B, A matches the requested name A, so the result is true. B need not pass. Searching for writer C instead would fail because neither member matches C.",
+      "mastering_sha256": "5bbffd5c6b2d23debaa727d06542a1399b21d2a56bd721327a9e4d9b492f9093",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "02de457baa109b23304447e9e9da4af90c968dcac3b2d1ca8bdc1b89fce6f435",
+      "seed": 48121211,
+      "seconds": 22.066666666666666,
+      "synthesis_text": "Retires an eligible older position to a tombstone while retaining its boundary. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "9d6557108a74a04d29ad235013adc2ca1ad5ead54e9de48f3fb84aad2cb28d5a",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0a9829b9426c8ba63e1d4c80de293df63a55200ed574bd853ddb60d280c177e6",
+      "seed": 177744313,
+      "seconds": 20.733333333333334,
+      "synthesis_text": "Drops process progress while leaving durable objects intact. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "356403f244f99c751f4f77fe199373d64130634741d2253b2096873f01fe398f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "814c40247e272fe828a10d6daac559828bf75b57d724a7ee2cc1ff0b0d97743c",
+      "seed": 2169258020,
+      "seconds": 22.133333333333333,
+      "synthesis_text": "Rebuilds the process state from durable storage rather than trusting pre-crash memory. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "1515a45c52c60190ec1352908e1f15ff90606674f9857bf895270aaf0d7ba5fd",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0230100b974f29e9d4cdc9f87aa8a52125f43ea0e1370f178dabd39c91810836",
+      "seed": 36704267,
+      "seconds": 17.6,
+      "synthesis_text": "Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.",
+      "mastering_sha256": "95cd18fb5021f337cad19e0d6ba2d27a8319112744eb992854ca8fe0ccbfb8c6",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ebe99004f8d8cc0c81459656e44321fb192526c438ee9731da9b0e7868b27db2",
+      "seed": 3957952516,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.",
+      "mastering_sha256": "ed1c7b0c3f158e320142274c8d2af3cd334af84f511e72a5202ebc50495a4513",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e2da5340dfc128c4a6f335b48b1462d3767d52d4b4f62177d68afaff442203a5",
+      "seed": 3805958976,
+      "seconds": 22.733333333333334,
+      "synthesis_text": "Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "mastering_sha256": "cbd25577e15a7debeef935bf01e810bdc8596f4a1e7f5108096dad26077631be",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "18366ff4ec7938858cefdbef56f0d07fa1b9a0a5af3edbb9cc96fee5a8684119",
+      "seed": 406220788,
+      "seconds": 30.066666666666666,
+      "synthesis_text": "Continue the same source definition. Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "de6e4a83c7b40453b446898d54eb0bf094607d3f170aa716d563d5b551719661",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "18366ff4ec7938858cefdbef56f0d07fa1b9a0a5af3edbb9cc96fee5a8684119",
+      "seed": 406220788,
+      "seconds": 30.066666666666666,
+      "synthesis_text": "Continue the same source definition. Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "de6e4a83c7b40453b446898d54eb0bf094607d3f170aa716d563d5b551719661",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eaeea12354fcb49514a10886abb64afbbd3acf0edec8064b17324b5986a7c606",
+      "seed": 3941507363,
+      "seconds": 18.866666666666667,
+      "synthesis_text": "For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.",
+      "mastering_sha256": "94a2ed5d30777495ebc018355cea2f4c2e3131f756fba0d86a73644c71dad8c0",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cadc86bc9a8059aea403040d7b564041ac197d8ae8c9fba0b5847fe80a349cc7",
+      "seed": 3403450044,
+      "seconds": 19.0,
+      "synthesis_text": "An invariant is a promise about all states the model can reach. If a client has been told that x was saved at zero, the required stored content must agree with that promise. A state where the acknowledged x has become a different saved message breaks it. We will now read the edition\u2019s exact formulas and assumptions.",
+      "mastering_sha256": "4e28b9747ab36732de710b8aa2b87fe660c061a479e9ca11455a09d79abfa281",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e3ce6b930648971b99f35ab6f78006010d7b09e93055b2b4ef8fbc935778fb72",
+      "seed": 3821955987,
+      "seconds": 16.8,
+      "synthesis_text": "The safety property here is acked Durable. It must hold in the initial state and after every explored step. A successful reply is a promise about durable bytes, including after a crash. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "44cf55842b2986034b8233c008e8bbf40004198c134ff9d9e3da7b3d8696b9db",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "62dd7f079b39e59c73432b0cdec226c4e6ced901f3ef38e0a57d423e7804f666",
+      "seed": 1658683143,
+      "seconds": 12.2,
+      "synthesis_text": "The safety property here is one Ack Per Position. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "8f3a98b6f40903c62d7be2107b867be915c20e7f71e507aae72374240d1ed022",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cf8166a11d16f87e2f89fc0e38b3382a3d9a7811fe9b3326ef42a6492bb50dc0",
+      "seed": 3481364129,
+      "seconds": 12.466666666666667,
+      "synthesis_text": "The safety property here is tombstones Immutable. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "b2fbfcc494a5c78d70b36bd2b6aef1294f1393f6f80318165c059c77c4a2fc1c",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1cb9f784d505362c81cfd7b0107434d42123902de10285ec8d534f9c0005c69e",
+      "seed": 481949572,
+      "seconds": 20.2,
+      "synthesis_text": "The safety property here is gapless. It must hold in the initial state and after every explored step. Every earlier sequence position must also exist; counting entries alone is not enough unless uniqueness and bounds are established. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "a1721f73f54f9574ee505a719736c086f9778275ee59de8043af2a8769801bc7",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "98bcb0485195fe4b0676a1871861fc1f1d4aa3bc979954a72890cd673f2a323c",
+      "seed": 2562502728,
+      "seconds": 12.533333333333333,
+      "synthesis_text": "The safety property here is sentinels Past Tail. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "06692528b13d53cd17a3e482da6b4211451c2253bc783d44cfa6cdb7c420e643",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0a3ace263bca52d7dc21b9d472883d5658aa2eb8f27039a9c8405c53c2d90aca",
+      "seed": 171626022,
+      "seconds": 11.666666666666666,
+      "synthesis_text": "The safety property here is server Not Ahead. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "da3af7b5e9f818382418883b799315f89f73114bb24de60e4e68288f0dcc1f8f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "94fefa082f7ad1e7dee6e9ad52fcbeba69940090942462b16cb171753fddafe6",
+      "seed": 2499738120,
+      "seconds": 12.133333333333333,
+      "synthesis_text": "The safety property here is pending At Next. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "e2b97b9947047314dfca69bc22ff9fd6313fa3426845f047610e10dcb4b13639",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "de3e5bee911de65ccfacdb811a6842f0d2e20ed59cbe8d27cad616389f20f045",
+      "seed": 3728628719,
+      "seconds": 12.133333333333333,
+      "synthesis_text": "The safety property here is reject No Advance. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "8627e244e61e7b294a44aba5d1e747ee777d41dd2d0388c0a563f8c07207c6d2",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "74818d596165d67c51aa7a13b7de7e45a1e7654b40a7ba3bdd682aa51d472c50",
+      "seed": 1954647385,
+      "seconds": 13.933333333333334,
+      "synthesis_text": "The safety property here is 409 Only Wrong Viewpoint. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "d9835b74c1a7dc166eef4d8108b821a1d8e2dda8a0968356600fcff1b80a307d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b9dd0bcd3436ae03687bb291dc4503f3cbf847a42359c34963e730dabfcf79f2",
+      "seed": 3118271437,
+      "seconds": 13.533333333333333,
+      "synthesis_text": "The safety property here is 201 Advances By One. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "mastering_sha256": "31836592959701afe3de310e6fb22ba1457442bfea4abeda34ccae288f8f9a33",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1a02f5b8c5d031a69fdddcd49df53f2f64f409ed9c6d02826cc2584fb096a8eb",
+      "seed": 436401592,
+      "seconds": 15.466666666666667,
+      "synthesis_text": "This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.",
+      "mastering_sha256": "14f45fbdfd4edafc4cb7bc12eaee49a7e1da88426bc88b8466f8bf41721f1a08",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4003e6d161a4baedf8da7c6cdcf89ee162c6bf32b2ef104b9cd55129fab8661b",
+      "seed": 1073997521,
+      "seconds": 20.0,
+      "synthesis_text": "A witness asks whether an interesting scenario is reachable. To find a lost race, the model can claim that no race has been lost, then seek a path making that claim false. A failure of that intentionally restrictive claim supplies the wanted example. It is different from breaking the safety promise protecting acknowledged work.",
+      "mastering_sha256": "20fef267231b0f196513334364751508415364ce37c1e9c14c58393b04e09961",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "885bc542b8cace412203bc085ffca5f24531f62abe242680148a761de9ae9350",
+      "seed": 2287715650,
+      "seconds": 20.4,
+      "synthesis_text": "This witness forbids the interesting state named witness race Lost. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "d384993aa3dce2d270702981e49e3a9cf58ce41f402be7aadf73e142293c6402",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "539cd02d6f3a73b357da4e63ef0a1766675fcc0fbac1932036b3ca10e2a765a9",
+      "seed": 1402785837,
+      "seconds": 20.666666666666668,
+      "synthesis_text": "This witness forbids the interesting state named witness sentinel Replaced. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "597058fe07702b75288422085d3ad9a9f215e55497461a6389f487a17c4f96a0",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a4bed6bfb9cf2ef3f207d1ca3975df9aae59c35eb75121390b0e3809eca080b1",
+      "seed": 2763970239,
+      "seconds": 20.2,
+      "synthesis_text": "This witness forbids the interesting state named witness margin Bumped. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "79aee25e1dbaf19eab6b803b63c44db6911470a304c591c469a9a66335f9bf79",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "8d9f9fed0f20e323a384aa143178f3b12d87e53bcd7aaaaa675684236b552725",
+      "seed": 2376048621,
+      "seconds": 21.733333333333334,
+      "synthesis_text": "This witness forbids the interesting state named witness rejected409. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "dc0811c36a161c68957860dfb91747e800a7fa026cbedf9f9f91c2c5ca4f32d7",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6eb0aa36d2a3be6380b13953e2b585ee253c4c94f0f69563c91a0c6ba35e0b59",
+      "seed": 1857071670,
+      "seconds": 21.466666666666665,
+      "synthesis_text": "This witness forbids the interesting state named witness rejected422. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "40a5a054c3e873ecdbc290729becbcd585f66c1979712b9c1d00107f6537cf50",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7c568ea44340154e0b97057c2560529869983b0322a854f3d54bf465fe539724",
+      "seed": 2086047396,
+      "seconds": 19.8,
+      "synthesis_text": "This witness forbids the interesting state named witness compacted. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "ed20a38855bbf432d629650f32e59e2beb1ab8a2cd5e082dedfb78e13ff53358",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a96eda2d1c6b5c71e48f164acf56a35ca0bd71affaee22699187fa165d442dcc",
+      "seed": 2842614317,
+      "seconds": 20.8,
+      "synthesis_text": "This witness forbids the interesting state named witness two Writers Committed. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "b0b2387fc34556b19f5ca088c7ca5c79e8e4854ba24ff02052703364119ab307",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "30c349da33c1d6cddce6c42ddd35b433c7aa1408ab021f2355121ef3b8ee6b6a",
+      "seed": 818104794,
+      "seconds": 20.333333333333332,
+      "synthesis_text": "This witness forbids the interesting state named witness commit After Restart. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "5c8e370369aed23e54d09f29ec44ad56498558427be8e8f6ca8ac01314921bcb",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c14e877ab88151408073d31cfdd2c0f19855ac4b55230e28e17b684bb5ebdc4a",
+      "seed": 3243149178,
+      "seconds": 20.466666666666665,
+      "synthesis_text": "This witness forbids the interesting state named witness full Sequence. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "4f85b5de2c60d1f89198ea5cc33289b934ea31508193f203a2094ac8c4a78dcd",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "59d47664325e52f42416158890a3f7ce7ffe333d4a787f6707609ce59365fe5a",
+      "seed": 1507096164,
+      "seconds": 20.466666666666665,
+      "synthesis_text": "This witness forbids the interesting state named witness in Progress Clobbered. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "mastering_sha256": "3c4ec78db692d2ed20e6f29a73e43637f5d467d3a57dc6e6a0d745f4ffeef73f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "16b4a4aa7dd32c773cc0e2311020dd2e6cb3a085d0acddaebed24438e333a96a",
+      "seed": 380937386,
+      "seconds": 29.133333333333333,
+      "synthesis_text": "The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire put outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.",
+      "mastering_sha256": "9ce6c10dde1129624de43dbab1e55ab9794df500bc2e0460bf2a31c84a8aea1e",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    }
+  ],
+  "pronunciation_hints": [],
+  "audio_level_profile": {
+    "version": 1,
+    "target_lufs": -16.0,
+    "ceiling_dbfs": -3.0,
+    "slide_tolerance_lu": 0.5,
+    "local_spread_lu": 3.0,
+    "max_tail_drop_lu": 2.0,
+    "window_seconds": 3.0,
+    "meter": "pyloudnorm 0.2.0 / BS.1770-4"
+  },
+  "encoded_slide_audio": "audio-levels.json",
+  "review_revision": null
+}

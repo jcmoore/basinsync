@@ -1,0 +1,905 @@
+WEBVTT
+
+00:00:01.295 --> 00:00:03.495 line:2% position:50% align:center
+Start with one familiar basinsync question.
+
+00:00:03.495 --> 00:00:07.325 line:2% position:50% align:center
+Writer one saves message x at epilogue position zero.
+
+00:00:07.325 --> 00:00:11.329 line:2% position:50% align:center
+Writer two then tries to save message y at that same position.
+
+00:00:11.329 --> 00:00:13.386 line:2% position:50% align:center
+The first message must survive.
+
+00:00:13.386 --> 00:00:18.368 line:2% position:50% align:center
+Keep this one position in mind: we will use it to give the notation something concrete to
+describe.
+
+00:00:20.592 --> 00:00:24.052 line:2% position:50% align:center
+The real operation uses an object key and stored bytes.
+
+00:00:24.052 --> 00:00:26.175 line:2% position:50% align:center
+A model keeps a smaller picture.
+
+00:00:26.175 --> 00:00:32.072 line:2% position:50% align:center
+Here, the number zero stands for the object key at position zero, and the letter x stands
+for its saved
+
+00:00:32.072 --> 00:00:32.927 line:2% position:50% align:center
+message.
+
+00:00:32.927 --> 00:00:36.019 line:2% position:50% align:center
+The model leaves out the key encoding and byte layout.
+
+00:00:36.019 --> 00:00:38.639 line:2% position:50% align:center
+Those details are not being checked by this picture.
+
+00:00:41.145 --> 00:00:42.945 line:2% position:50% align:center
+This table is called a map.
+
+00:00:42.945 --> 00:00:46.971 line:2% position:50% align:center
+The left column contains keys, and the right column contains their values.
+
+00:00:46.971 --> 00:00:48.948 line:2% position:50% align:center
+At key zero, the value is x.
+
+00:00:48.948 --> 00:00:51.112 line:2% position:50% align:center
+At key one, the value is y.
+
+00:00:51.112 --> 00:00:53.409 line:2% position:50% align:center
+In our example the keys are epilogue positions.
+
+00:00:53.409 --> 00:00:55.566 line:2% position:50% align:center
+The name store refers to this whole table.
+
+00:00:57.694 --> 00:00:58.967 line:2% position:50% align:center
+Now read one entry.
+
+00:00:58.967 --> 00:01:04.995 line:2% position:50% align:center
+The expression store dot get, with zero in parentheses, asks for the value stored at key
+zero.
+
+00:01:04.995 --> 00:01:06.328 line:2% position:50% align:center
+The result is x.
+
+00:01:06.328 --> 00:01:08.276 line:2% position:50% align:center
+Nothing is written or removed.
+
+00:01:08.276 --> 00:01:12.248 line:2% position:50% align:center
+The dot connects the table name, store, to the lookup operation, get.
+
+00:01:12.248 --> 00:01:14.533 line:2% position:50% align:center
+We only use this lookup where the key exists.
+
+00:01:16.663 --> 00:01:19.431 line:2% position:50% align:center
+Suppose we only need to know which positions exist.
+
+00:01:19.431 --> 00:01:23.359 line:2% position:50% align:center
+Store dot keys gives us zero and one, without their messages.
+
+00:01:23.359 --> 00:01:25.306 line:2% position:50% align:center
+That collection is a set.
+
+00:01:25.306 --> 00:01:29.184 line:2% position:50% align:center
+Set, with zero and one in parentheses, is how Quint writes it.
+
+00:01:29.184 --> 00:01:30.948 line:2% position:50% align:center
+Each member occurs once.
+
+00:01:30.948 --> 00:01:35.467 line:2% position:50% align:center
+The messages x and y are values in the map; they are not members of this set of keys.
+
+00:01:37.697 --> 00:01:41.425 line:2% position:50% align:center
+Contains asks whether a set includes a particular member.
+
+00:01:41.425 --> 00:01:44.517 line:2% position:50% align:center
+Our set contains zero, so the first answer is true.
+
+00:01:44.517 --> 00:01:47.924 line:2% position:50% align:center
+It does not contain two, so the second answer is false.
+
+00:01:47.924 --> 00:01:51.130 line:2% position:50% align:center
+True and false are Boolean values, abbreviated bool.
+
+00:01:51.130 --> 00:01:55.333 line:2% position:50% align:center
+Soon the model will use answers like these to decide whether a write is allowed.
+
+00:01:57.492 --> 00:02:01.651 line:2% position:50% align:center
+We are reading the core cleanroom edition, dated November twenty-first.
+
+00:02:01.651 --> 00:02:04.873 line:2% position:50% align:center
+Its source is preserved exactly on the coming source slides.
+
+00:02:04.873 --> 00:02:09.912 line:2% position:50% align:center
+We will build up the notation using small examples before reading the real definitions.
+
+00:02:09.912 --> 00:02:15.026 line:2% position:50% align:center
+This edition uses only two writers, two sample messages, and four positions.
+
+00:02:17.349 --> 00:02:22.394 line:2% position:50% align:center
+The model gives its two writers short names, w one and w two.
+
+00:02:22.394 --> 00:02:25.251 line:2% position:50% align:center
+WRITERS is a fixed set containing those names.
+
+00:02:25.251 --> 00:02:29.720 line:2% position:50% align:center
+Pure val says that this definition does not depend on the changing storage state.
+
+00:02:29.720 --> 00:02:34.627 line:2% position:50% align:center
+Two writers are enough to describe a race over one position; this is not a production limit.
+
+00:02:36.738 --> 00:02:40.396 line:2% position:50% align:center
+The same idea gives us two sample message names, x and y.
+
+00:02:40.396 --> 00:02:42.026 line:2% position:50% align:center
+MAX VP is four.
+
+00:02:42.026 --> 00:02:47.793 line:2% position:50% align:center
+Later, the write rule requires a position smaller than four, giving positions zero through
+three.
+
+00:02:47.793 --> 00:02:50.443 line:2% position:50% align:center
+These small limits keep the question manageable.
+
+00:02:50.443 --> 00:02:53.669 line:2% position:50% align:center
+They do not say that basinsync can store only four messages.
+
+00:02:55.740 --> 00:02:59.032 line:2% position:50% align:center
+The real model wraps the sample message x in the name Marker.
+
+00:02:59.032 --> 00:03:03.627 line:2% position:50% align:center
+Marker, with x in parentheses, means a saved data marker carrying that message.
+
+00:03:03.627 --> 00:03:09.248 line:2% position:50% align:center
+The abbreviation str means text, so Marker of str can carry x or y.
+
+00:03:09.248 --> 00:03:13.433 line:2% position:50% align:center
+This is the model representation of the marker, not the actual stored byte encoding.
+
+00:03:15.545 --> 00:03:17.630 line:2% position:50% align:center
+A position can also contain a Sentinel.
+
+00:03:17.630 --> 00:03:21.405 line:2% position:50% align:center
+In basinsync, this is a stored zero-byte boundary object.
+
+00:03:21.405 --> 00:03:24.365 line:2% position:50% align:center
+The model uses the word Sentinel for that alternative.
+
+00:03:24.365 --> 00:03:30.183 line:2% position:50% align:center
+Compare it with Marker x: both are stored objects, but only the marker carries a saved
+message.
+
+00:03:30.183 --> 00:03:34.033 line:2% position:50% align:center
+A missing position is different again: it has no map entry.
+
+00:03:36.201 --> 00:03:38.963 line:2% position:50% align:center
+Here are those genuine declarations together.
+
+00:03:38.963 --> 00:03:41.492 line:2% position:50% align:center
+Obj is the name of the object type.
+
+00:03:41.492 --> 00:03:45.865 line:2% position:50% align:center
+The vertical bar means either a Sentinel or a Marker carrying text.
+
+00:03:45.865 --> 00:03:51.112 line:2% position:50% align:center
+Below it are the fixed sets of writers and messages, followed by the four-position bound.
+
+00:03:51.112 --> 00:03:54.233 line:2% position:50% align:center
+Each line now names something we have already pictured.
+
+00:03:56.369 --> 00:03:59.049 line:2% position:50% align:center
+A variable remembers part of the current situation.
+
+00:03:59.049 --> 00:04:01.132 line:2% position:50% align:center
+The keyword var declares one.
+
+00:04:01.132 --> 00:04:05.167 line:2% position:50% align:center
+In store, the type arrow connects integer keys to object values.
+
+00:04:05.167 --> 00:04:06.746 line:2% position:50% align:center
+Int means integer.
+
+00:04:06.746 --> 00:04:12.564 line:2% position:50% align:center
+So this line says that store is a map from integer positions to objects such as Marker x or
+Sentinel.
+
+00:04:12.564 --> 00:04:16.679 line:2% position:50% align:center
+The arrow here describes the map type; it is not a network arrow.
+
+00:04:18.977 --> 00:04:21.671 line:2% position:50% align:center
+The model needs to remember each writer separately.
+
+00:04:21.671 --> 00:04:25.174 line:2% position:50% align:center
+Next VP maps writer names to integer positions.
+
+00:04:25.174 --> 00:04:31.644 line:2% position:50% align:center
+In this example, writer one plans to try position one, while writer two still plans to try
+zero.
+
+00:04:31.644 --> 00:04:33.862 line:2% position:50% align:center
+These values are writer-local knowledge.
+
+00:04:33.862 --> 00:04:37.133 line:2% position:50% align:center
+They can differ even though both writers use the same durable store.
+
+00:04:39.291 --> 00:04:41.625 line:2% position:50% align:center
+A successful reply is an acknowledgment.
+
+00:04:41.625 --> 00:04:45.671 line:2% position:50% align:center
+The map called acked records which message was acknowledged at each position.
+
+00:04:45.671 --> 00:04:50.588 line:2% position:50% align:center
+If zero maps to x here, a client has been told that x was saved at zero.
+
+00:04:50.588 --> 00:04:53.915 line:2% position:50% align:center
+Later we will compare this promise with the store map.
+
+00:04:53.915 --> 00:04:58.133 line:2% position:50% align:center
+Acked is model bookkeeping, not another object-storage namespace.
+
+00:05:00.269 --> 00:05:03.519 line:2% position:50% align:center
+Sometimes we want to find an example where a race was lost.
+
+00:05:03.519 --> 00:05:06.621 line:2% position:50% align:center
+The model remembers that event with lost Race.
+
+00:05:06.621 --> 00:05:10.572 line:2% position:50% align:center
+False means it has not happened yet; true means it has.
+
+00:05:10.572 --> 00:05:13.704 line:2% position:50% align:center
+A second flag remembers whether a sentinel was replaced.
+
+00:05:13.704 --> 00:05:17.094 line:2% position:50% align:center
+These are ghost flags: extra model bookkeeping for checks.
+
+00:05:17.094 --> 00:05:19.998 line:2% position:50% align:center
+They do not ask basinsync to store extra objects.
+
+00:05:22.463 --> 00:05:24.941 line:2% position:50% align:center
+These are all five changing parts of this model.
+
+00:05:24.941 --> 00:05:27.104 line:2% position:50% align:center
+Store describes saved objects.
+
+00:05:27.104 --> 00:05:29.517 line:2% position:50% align:center
+Next VP describes writer knowledge.
+
+00:05:29.517 --> 00:05:31.806 line:2% position:50% align:center
+Acked describes successful replies.
+
+00:05:31.806 --> 00:05:35.330 line:2% position:50% align:center
+The last two Boolean variables remember the events we just discussed.
+
+00:05:35.330 --> 00:05:38.754 line:2% position:50% align:center
+Keep those roles separate as the operations update them.
+
+00:05:40.840 --> 00:05:43.697 line:2% position:50% align:center
+The keyword def introduces a helper calculation.
+
+00:05:43.697 --> 00:05:47.079 line:2% position:50% align:center
+Is Marker asks whether a position contains a data marker.
+
+00:05:47.079 --> 00:05:50.106 line:2% position:50% align:center
+The parameter v is the position we are asking about.
+
+00:05:50.106 --> 00:05:53.666 line:2% position:50% align:center
+The result type is bool, so the answer is true or false.
+
+00:05:53.666 --> 00:05:57.829 line:2% position:50% align:center
+In the example, zero is a marker, one is a sentinel, and two is missing.
+
+00:05:59.939 --> 00:06:01.931 line:2% position:50% align:center
+Read the two conditions joined by and.
+
+00:06:01.931 --> 00:06:04.858 line:2% position:50% align:center
+First, the set of stored keys must contain v.
+
+00:06:04.858 --> 00:06:08.024 line:2% position:50% align:center
+Second, the stored object must not equal Sentinel.
+
+00:06:08.024 --> 00:06:11.075 line:2% position:50% align:center
+The symbol exclamation mark equals means not equal.
+
+00:06:11.075 --> 00:06:14.848 line:2% position:50% align:center
+For position zero containing Marker x, both conditions are true.
+
+00:06:14.848 --> 00:06:18.311 line:2% position:50% align:center
+For a sentinel or missing entry, the helper answers false.
+
+00:06:20.794 --> 00:06:26.894 line:2% position:50% align:center
+Is Sentinel uses the same existence check, but now the double equals sign asks for equality
+with Sentinel.
+
+00:06:26.894 --> 00:06:32.901 line:2% position:50% align:center
+At position one in our example, the entry exists and equals Sentinel, so the result is true.
+
+00:06:32.901 --> 00:06:35.841 line:2% position:50% align:center
+At missing position two, the result is false.
+
+00:06:35.841 --> 00:06:39.464 line:2% position:50% align:center
+This helper keeps empty stored objects distinct from absent objects.
+
+00:06:41.792 --> 00:06:44.493 line:2% position:50% align:center
+Start with the stored keys zero, one, and two.
+
+00:06:44.493 --> 00:06:48.444 line:2% position:50% align:center
+Suppose zero and one contain markers, while two contains a sentinel.
+
+00:06:48.444 --> 00:06:52.975 line:2% position:50% align:center
+Filter visits the keys and keeps only those for which Is Marker answers true.
+
+00:06:52.975 --> 00:06:58.484 line:2% position:50% align:center
+The arrow equals greater-than names a candidate v on the left and the question about v on
+the right.
+
+00:06:58.484 --> 00:07:01.234 line:2% position:50% align:center
+The result is the set zero and one.
+
+00:07:03.292 --> 00:07:06.277 line:2% position:50% align:center
+Published is the name given to that filtered set.
+
+00:07:06.277 --> 00:07:10.984 line:2% position:50% align:center
+Set with int in square brackets describes its type: a set of integers.
+
+00:07:10.984 --> 00:07:13.873 line:2% position:50% align:center
+In the example, published contains zero and one.
+
+00:07:13.873 --> 00:07:16.070 line:2% position:50% align:center
+The sentinel at two is excluded.
+
+00:07:16.070 --> 00:07:19.906 line:2% position:50% align:center
+This is a helper calculation over store, not a separate write or object.
+
+00:07:22.057 --> 00:07:24.450 line:2% position:50% align:center
+Size counts the distinct members of a set.
+
+00:07:24.450 --> 00:07:28.818 line:2% position:50% align:center
+Our published set contains zero and one, so published Count is two.
+
+00:07:28.818 --> 00:07:33.423 line:2% position:50% align:center
+If no markers have been stored, published is the empty set and its size is zero.
+
+00:07:33.423 --> 00:07:37.160 line:2% position:50% align:center
+This helper counts markers, not sentinel objects and not bytes.
+
+00:07:39.358 --> 00:07:42.030 line:2% position:50% align:center
+Recovery needs the greatest published position.
+
+00:07:42.030 --> 00:07:45.480 line:2% position:50% align:center
+Fold carries a running answer named m, starting at zero.
+
+00:07:45.480 --> 00:07:50.714 line:2% position:50% align:center
+For each position v, it keeps v if v is greater than m; otherwise it keeps m.
+
+00:07:50.714 --> 00:07:54.748 line:2% position:50% align:center
+On the example set zero and one, the final greatest position is one.
+
+00:07:54.748 --> 00:07:57.033 line:2% position:50% align:center
+Adding one gives the next position, two.
+
+00:07:59.202 --> 00:08:01.385 line:2% position:50% align:center
+Here is the real recovered helper.
+
+00:08:01.385 --> 00:08:04.741 line:2% position:50% align:center
+If the marker count is zero, it returns position zero.
+
+00:08:04.741 --> 00:08:08.244 line:2% position:50% align:center
+Otherwise, it finds the greatest marker position and adds one.
+
+00:08:08.244 --> 00:08:13.564 line:2% position:50% align:center
+With markers at zero and one and a sentinel at two, the answer is two.
+
+00:08:13.564 --> 00:08:16.414 line:2% position:50% align:center
+This represents the result of storage recovery.
+
+00:08:16.414 --> 00:08:20.833 line:2% position:50% align:center
+It does not spell out the real LIST requests or complemented object-key ordering.
+
+00:08:23.002 --> 00:08:25.745 line:2% position:50% align:center
+So far, helpers have only answered questions.
+
+00:08:25.745 --> 00:08:27.647 line:2% position:50% align:center
+An action describes a change.
+
+00:08:27.647 --> 00:08:32.246 line:2% position:50% align:center
+Picture the store before a successful commit: position zero is absent.
+
+00:08:32.246 --> 00:08:34.814 line:2% position:50% align:center
+After the commit it contains Marker x.
+
+00:08:34.814 --> 00:08:38.130 line:2% position:50% align:center
+The action states which before-and-after pairs are allowed.
+
+00:08:38.130 --> 00:08:42.233 line:2% position:50% align:center
+In this core model, one step bundles storage and reply bookkeeping together.
+
+00:08:44.406 --> 00:08:46.756 line:2% position:50% align:center
+The small mark after store is called a prime.
+
+00:08:46.756 --> 00:08:49.647 line:2% position:50% align:center
+Store without the prime names the table before the step.
+
+00:08:49.647 --> 00:08:52.285 line:2% position:50% align:center
+Store prime names the table after the step.
+
+00:08:52.285 --> 00:08:56.764 line:2% position:50% align:center
+The put expression computes a table with zero paired to Marker x.
+
+00:08:56.764 --> 00:09:00.237 line:2% position:50% align:center
+The equality says that the next store must be that table.
+
+00:09:00.237 --> 00:09:04.579 line:2% position:50% align:center
+This Quint put is a table operation, not itself an HTTP request.
+
+00:09:06.865 --> 00:09:09.174 line:2% position:50% align:center
+One step often changes several things.
+
+00:09:09.174 --> 00:09:11.709 line:2% position:50% align:center
+All groups requirements that must hold together.
+
+00:09:11.709 --> 00:09:18.131 line:2% position:50% align:center
+In this teaching excerpt, the next store contains Marker x at zero, and the next
+acknowledgment map records
+
+00:09:18.131 --> 00:09:19.309 line:2% position:50% align:center
+x at zero.
+
+00:09:19.309 --> 00:09:23.783 line:2% position:50% align:center
+A step satisfying only one of those equations is not allowed by this group.
+
+00:09:23.783 --> 00:09:27.989 line:2% position:50% align:center
+The genuine action also accounts for the remaining state variables.
+
+00:09:30.397 --> 00:09:32.559 line:2% position:50% align:center
+Init describes the starting situation.
+
+00:09:32.559 --> 00:09:35.449 line:2% position:50% align:center
+Map with empty parentheses creates an empty map.
+
+00:09:35.449 --> 00:09:37.795 line:2% position:50% align:center
+Both store and acked begin empty.
+
+00:09:37.795 --> 00:09:43.720 line:2% position:50% align:center
+Map By builds the writer map: the underscore means we ignore which writer is being visited,
+and give each
+
+00:09:43.720 --> 00:09:44.868 line:2% position:50% align:center
+the value zero.
+
+00:09:44.868 --> 00:09:46.957 line:2% position:50% align:center
+Both event flags begin false.
+
+00:09:46.957 --> 00:09:50.157 line:2% position:50% align:center
+All five equations must hold together in this initial state.
+
+00:09:52.453 --> 00:09:56.679 line:2% position:50% align:center
+Before writing, this model checks that the chosen position is smaller than four.
+
+00:09:56.679 --> 00:09:58.321 line:2% position:50% align:center
+That condition is a guard.
+
+00:09:58.321 --> 00:10:02.117 line:2% position:50% align:center
+At position zero it is true, so the bound permits the step.
+
+00:10:02.117 --> 00:10:05.800 line:2% position:50% align:center
+At position four it is false, so this action is disabled.
+
+00:10:05.800 --> 00:10:10.073 line:2% position:50% align:center
+Disabled means there is no allowed next state from this action at that position.
+
+00:10:12.533 --> 00:10:14.353 line:2% position:50% align:center
+Return to our opening example.
+
+00:10:14.353 --> 00:10:19.882 line:2% position:50% align:center
+Writer one has saved x at zero, but writer two still remembers zero as its next position.
+
+00:10:19.882 --> 00:10:23.245 line:2% position:50% align:center
+Its conditional PUT must conflict with the existing marker.
+
+00:10:23.245 --> 00:10:27.140 line:2% position:50% align:center
+In the model, store stays unchanged and lost Race becomes true.
+
+00:10:27.140 --> 00:10:32.505 line:2% position:50% align:center
+A self-equation such as store prime equals store explicitly preserves that part of the
+state.
+
+00:10:34.890 --> 00:10:37.624 line:2% position:50% align:center
+Read commit with writer w two and message y.
+
+00:10:37.624 --> 00:10:41.202 line:2% position:50% align:center
+The local value v comes from that writer’s remembered position.
+
+00:10:41.202 --> 00:10:47.741 line:2% position:50% align:center
+If Is Marker of v is true, the first branch keeps storage, writer positions, and
+acknowledgments unchanged,
+
+00:10:47.741 --> 00:10:49.183 line:2% position:50% align:center
+while marking a lost race.
+
+00:10:49.183 --> 00:10:53.149 line:2% position:50% align:center
+Otherwise the second branch puts a Marker carrying b into store.
+
+00:10:53.149 --> 00:10:56.067 line:2% position:50% align:center
+The next slide continues that successful branch.
+
+00:10:58.206 --> 00:11:01.879 line:2% position:50% align:center
+After a successful write at zero, the writer should next try one.
+
+00:11:01.879 --> 00:11:08.582 line:2% position:50% align:center
+Next VP already has an entry for each writer, so set updates the existing w one entry from
+zero to one.
+
+00:11:08.582 --> 00:11:12.729 line:2% position:50% align:center
+By contrast, put can add the new position-zero entry to acked.
+
+00:11:12.729 --> 00:11:14.600 line:2% position:50% align:center
+These are operations on Quint maps.
+
+00:11:14.600 --> 00:11:16.407 line:2% position:50% align:center
+They are not extra network requests.
+
+00:11:18.706 --> 00:11:20.124 line:2% position:50% align:center
+Continue the success branch.
+
+00:11:20.124 --> 00:11:25.200 line:2% position:50% align:center
+The writer’s next position becomes v plus one, and acked records message b at v.
+
+00:11:25.200 --> 00:11:26.917 line:2% position:50% align:center
+Lost Race is preserved.
+
+00:11:26.917 --> 00:11:32.493 line:2% position:50% align:center
+Replaced Sentinel becomes true if it was already true or if this write replaced a sentinel.
+
+00:11:32.493 --> 00:11:35.610 line:2% position:50% align:center
+The word or means either condition is sufficient.
+
+00:11:35.610 --> 00:11:39.799 line:2% position:50% align:center
+These assignments complete the same action shown on the preceding source slide.
+
+00:11:42.006 --> 00:11:46.361 line:2% position:50% align:center
+Suppose writer two still remembers zero while markers exist at zero and one.
+
+00:11:46.361 --> 00:11:48.551 line:2% position:50% align:center
+The recovered helper gives two.
+
+00:11:48.551 --> 00:11:52.939 line:2% position:50% align:center
+Recover updates writer two’s existing next VP entry to two.
+
+00:11:52.939 --> 00:11:55.831 line:2% position:50% align:center
+Every other variable is explicitly preserved.
+
+00:11:55.831 --> 00:12:01.326 line:2% position:50% align:center
+In the real protocol, recovery reads storage; this action models the resulting knowledge
+without separate
+
+00:12:01.326 --> 00:12:02.937 line:2% position:50% align:center
+request and response phases.
+
+00:12:05.194 --> 00:12:08.678 line:2% position:50% align:center
+Suppose zero and one contain markers, so recovered is two.
+
+00:12:08.678 --> 00:12:13.508 line:2% position:50% align:center
+Placing a sentinel at two is allowed if two is absent and below four.
+
+00:12:13.508 --> 00:12:18.348 line:2% position:50% align:center
+Not reverses a Boolean answer: not contains means the key must be missing.
+
+00:12:18.348 --> 00:12:21.638 line:2% position:50% align:center
+The action stores Sentinel and preserves the other variables.
+
+00:12:21.638 --> 00:12:24.500 line:2% position:50% align:center
+Placing it behind the recovered position is disallowed.
+
+00:12:26.653 --> 00:12:28.902 line:2% position:50% align:center
+A model must consider more than one attempt.
+
+00:12:28.902 --> 00:12:32.845 line:2% position:50% align:center
+Nondet, short for nondeterministic, chooses an allowed member.
+
+00:12:32.845 --> 00:12:35.889 line:2% position:50% align:center
+Here w can be w one or w two.
+
+00:12:35.889 --> 00:12:38.428 line:2% position:50% align:center
+One Of picks a member from the set.
+
+00:12:38.428 --> 00:12:41.827 line:2% position:50% align:center
+During exploration, different paths can use different choices.
+
+00:12:41.827 --> 00:12:47.214 line:2% position:50% align:center
+This describes possible behavior; it does not assign probabilities or promise that every
+writer eventually
+
+00:12:47.214 --> 00:12:47.867 line:2% position:50% align:center
+gets a turn.
+
+00:12:49.945 --> 00:12:55.789 line:2% position:50% align:center
+After choosing the inputs, any offers three alternative actions: commit, recover, or place
+Sentinel.
+
+00:12:55.789 --> 00:12:57.455 line:2% position:50% align:center
+Think of a fork in the path.
+
+00:12:57.455 --> 00:13:00.805 line:2% position:50% align:center
+One next step can be a commit, another a recovery.
+
+00:13:00.805 --> 00:13:04.551 line:2% position:50% align:center
+An alternative whose guard is false cannot supply a next step.
+
+00:13:04.551 --> 00:13:08.767 line:2% position:50% align:center
+This is different from all, where every listed requirement must hold together.
+
+00:13:10.883 --> 00:13:13.218 line:2% position:50% align:center
+Now read the complete step definition.
+
+00:13:13.218 --> 00:13:15.904 line:2% position:50% align:center
+Choose a writer and message from the fixed sets.
+
+00:13:15.904 --> 00:13:21.906 line:2% position:50% align:center
+Choose a position from zero through MAX VP minus one; to includes both endpoints here.
+
+00:13:21.906 --> 00:13:24.277 line:2% position:50% align:center
+Then allow one of the three actions.
+
+00:13:24.277 --> 00:13:29.133 line:2% position:50% align:center
+These choices generate different orders of attempts and recoveries, within the four-position
+model.
+
+00:13:31.423 --> 00:13:33.357 line:2% position:50% align:center
+We now know how states can change.
+
+00:13:33.357 --> 00:13:37.912 line:2% position:50% align:center
+An invariant is a promise that should hold at the start and after every explored step.
+
+00:13:37.912 --> 00:13:42.394 line:2% position:50% align:center
+For example, published markers should start at zero with no gaps.
+
+00:13:42.394 --> 00:13:44.524 line:2% position:50% align:center
+Zero and one is acceptable.
+
+00:13:44.524 --> 00:13:46.664 line:2% position:50% align:center
+Zero and two has a gap at one.
+
+00:13:46.664 --> 00:13:50.333 line:2% position:50% align:center
+Those two concrete sets show the difference before we read the formula.
+
+00:13:52.454 --> 00:13:54.987 line:2% position:50% align:center
+For All applies a test to every member of a set.
+
+00:13:54.987 --> 00:13:58.067 line:2% position:50% align:center
+In this two-marker example, published Count is two.
+
+00:13:58.067 --> 00:14:01.655 line:2% position:50% align:center
+Position zero must be at least zero and smaller than two.
+
+00:14:01.655 --> 00:14:02.736 line:2% position:50% align:center
+It passes.
+
+00:14:02.736 --> 00:14:05.426 line:2% position:50% align:center
+Position one passes too, so the result is true.
+
+00:14:05.426 --> 00:14:08.002 line:2% position:50% align:center
+Replace one with two and the second test fails.
+
+00:14:08.002 --> 00:14:10.015 line:2% position:50% align:center
+The whole answer then becomes false.
+
+00:14:12.295 --> 00:14:17.268 line:2% position:50% align:center
+The genuine gapless formula uses published Count instead of our literal two.
+
+00:14:17.268 --> 00:14:23.611 line:2% position:50% align:center
+A set of N distinct integer positions, all at least zero and smaller than N, must contain
+exactly zero
+
+00:14:23.611 --> 00:14:25.043 line:2% position:50% align:center
+through N minus one.
+
+00:14:25.043 --> 00:14:27.849 line:2% position:50% align:center
+That is why this compact test rules out gaps.
+
+00:14:27.849 --> 00:14:32.493 line:2% position:50% align:center
+With no published markers, the empty set also passes: there is no member that fails.
+
+00:14:34.694 --> 00:14:37.793 line:2% position:50% align:center
+Acked Durable checks every position in the acknowledgment map.
+
+00:14:37.793 --> 00:14:42.683 line:2% position:50% align:center
+For each v, the stored object must equal a Marker carrying the acknowledged message.
+
+00:14:42.683 --> 00:14:46.939 line:2% position:50% align:center
+If acked says x at zero, store must contain Marker x at zero.
+
+00:14:46.939 --> 00:14:48.497 line:2% position:50% align:center
+Marker y would fail.
+
+00:14:48.497 --> 00:14:53.095 line:2% position:50% align:center
+This compares model state; it does not model a crash or network reply arriving late.
+
+00:14:55.326 --> 00:14:58.162 line:2% position:50% align:center
+Published Acked compares two sets of positions.
+
+00:14:58.162 --> 00:15:00.478 line:2% position:50% align:center
+Published contains marker positions.
+
+00:15:00.478 --> 00:15:04.967 line:2% position:50% align:center
+Acked dot keys contains the positions for which success was recorded.
+
+00:15:04.967 --> 00:15:08.776 line:2% position:50% align:center
+Equality requires that neither side has an extra position.
+
+00:15:08.776 --> 00:15:14.996 line:2% position:50% align:center
+This model records storage and success in the same action, so it does not represent a marker
+waiting for a
+
+00:15:14.996 --> 00:15:16.100 line:2% position:50% align:center
+reply in flight.
+
+00:15:18.194 --> 00:15:21.268 line:2% position:50% align:center
+Next Bounded checks each writer in the fixed writer set.
+
+00:15:21.268 --> 00:15:25.561 line:2% position:50% align:center
+That writer’s next position must be no greater than the published marker count.
+
+00:15:25.561 --> 00:15:31.625 line:2% position:50% align:center
+With two published markers, zero, one, or two are permitted; three is too far ahead.
+
+00:15:31.625 --> 00:15:33.669 line:2% position:50% align:center
+A stale writer can be behind.
+
+00:15:33.669 --> 00:15:36.500 line:2% position:50% align:center
+The less-than-or-equal sign intentionally permits that.
+
+00:15:38.641 --> 00:15:42.647 line:2% position:50% align:center
+The sentinel property only needs a boundary rule for sentinel objects.
+
+00:15:42.647 --> 00:15:44.851 line:2% position:50% align:center
+Implies expresses that condition.
+
+00:15:44.851 --> 00:15:49.994 line:2% position:50% align:center
+If a position contains a sentinel, require it to be at or beyond the published count.
+
+00:15:49.994 --> 00:15:56.347 line:2% position:50% align:center
+For a marker, the left side is false, so this particular implication places no requirement
+on that marker.
+
+00:15:56.347 --> 00:15:58.359 line:2% position:50% align:center
+Other invariants still apply to it.
+
+00:16:00.694 --> 00:16:03.209 line:2% position:50% align:center
+Sentinels Trail visits every stored key.
+
+00:16:03.209 --> 00:16:08.826 line:2% position:50% align:center
+At a key containing Sentinel, the implication requires that position to be at least
+published Count.
+
+00:16:08.826 --> 00:16:12.716 line:2% position:50% align:center
+With markers at zero and one, a sentinel at two passes.
+
+00:16:12.716 --> 00:16:16.792 line:2% position:50% align:center
+A hypothetical sentinel inside the published prefix would fail.
+
+00:16:16.792 --> 00:16:21.133 line:2% position:50% align:center
+At marker keys, the implication itself imposes no extra restriction.
+
+00:16:23.301 --> 00:16:27.028 line:2% position:50% align:center
+Safety joins the five properties we have just read with and.
+
+00:16:27.028 --> 00:16:28.798 line:2% position:50% align:center
+All five must be true.
+
+00:16:28.798 --> 00:16:34.040 line:2% position:50% align:center
+The name safety is a convenient name for that group of promises, not an additional proof
+result.
+
+00:16:34.040 --> 00:16:40.820 line:2% position:50% align:center
+A checker run has to identify this exact property, model edition, and exploration settings
+before we can say
+
+00:16:40.820 --> 00:16:41.867 line:2% position:50% align:center
+what was checked.
+
+00:16:44.005 --> 00:16:46.658 line:2% position:50% align:center
+Safety asks whether a bad state can occur.
+
+00:16:46.658 --> 00:16:50.186 line:2% position:50% align:center
+A witness asks whether an interesting scenario can occur at all.
+
+00:16:50.186 --> 00:16:56.816 line:2% position:50% align:center
+To find a lost race, this model claims that no race has been lost, then asks the checker to
+make that claim
+
+00:16:56.816 --> 00:16:57.453 line:2% position:50% align:center
+false.
+
+00:16:57.453 --> 00:17:01.128 line:2% position:50% align:center
+If it finds such a path, we have an example of a lost race.
+
+00:17:01.128 --> 00:17:04.322 line:2% position:50% align:center
+That expected failure is not a broken safety promise.
+
+00:17:06.553 --> 00:17:08.185 line:2% position:50% align:center
+Lost Race begins false.
+
+00:17:08.185 --> 00:17:10.436 line:2% position:50% align:center
+Writer one commits x at zero.
+
+00:17:10.436 --> 00:17:15.324 line:2% position:50% align:center
+Writer two, still targeting zero, loses its attempt, so the flag becomes true.
+
+00:17:15.324 --> 00:17:17.516 line:2% position:50% align:center
+The witness says not lost Race.
+
+00:17:17.516 --> 00:17:19.389 line:2% position:50% align:center
+At that point it becomes false.
+
+00:17:19.389 --> 00:17:25.545 line:2% position:50% align:center
+A counterexample is the sequence of states explaining that failure; here, that sequence is
+exactly the race
+
+00:17:25.545 --> 00:17:26.367 line:2% position:50% align:center
+example we wanted.
+
+00:17:28.438 --> 00:17:34.260 line:2% position:50% align:center
+For the next witness, place a Sentinel at zero in the empty store, then let a writer commit
+there.
+
+00:17:34.260 --> 00:17:39.578 line:2% position:50% align:center
+The successful branch replaces the sentinel with a marker and sets Replaced Sentinel true.
+
+00:17:39.578 --> 00:17:41.980 line:2% position:50% align:center
+Not of that flag becomes false.
+
+00:17:41.980 --> 00:17:48.146 line:2% position:50% align:center
+The resulting path demonstrates sentinel replacement; it is not a claim about replacing an
+existing nonempty
+
+00:17:48.146 --> 00:17:48.742 line:2% position:50% align:center
+marker.
+
+00:17:50.971 --> 00:17:54.609 line:2% position:50% align:center
+Witness Full claims that the published count is smaller than four.
+
+00:17:54.609 --> 00:18:00.305 line:2% position:50% align:center
+A path that successfully fills positions zero, one, two, and three makes the count four.
+
+00:18:00.305 --> 00:18:02.529 line:2% position:50% align:center
+The comparison then becomes false.
+
+00:18:02.529 --> 00:18:07.700 line:2% position:50% align:center
+This demonstrates reaching the model’s capacity bound, not exhausting a production basin.
+
+00:18:09.913 --> 00:18:12.848 line:2% position:50% align:center
+Read the final witness more carefully than its name.
+
+00:18:12.848 --> 00:18:17.365 line:2% position:50% align:center
+It becomes false when every writer’s remembered next position is at least two.
+
+00:18:17.365 --> 00:18:23.697 line:2% position:50% align:center
+That can happen when writer one saves two messages and writer two only recovers to position
+two.
+
+00:18:23.697 --> 00:18:28.305 line:2% position:50% align:center
+Therefore the formula does not actually require both writers to have won a commit.
+
+00:18:28.305 --> 00:18:30.755 line:2% position:50% align:center
+This is why the exact source matters.
+
+00:18:33.090 --> 00:18:39.303 line:2% position:50% align:center
+We have followed positions, objects, writer knowledge, allowed changes, safety promises, and
+example paths
+
+00:18:39.303 --> 00:18:41.000 line:2% position:50% align:center
+through one complete core model.
+
+00:18:41.000 --> 00:18:44.511 line:2% position:50% align:center
+The source index links each real definition to its slide.
+
+00:18:44.511 --> 00:18:50.941 line:2% position:50% align:center
+When reviewing archived checker reports, keep this edition and its limits attached: two
+writers, two message
+
+00:18:50.941 --> 00:18:54.733 line:2% position:50% align:center
+names, four positions, and combined write-and-reply steps.
+
+00:18:54.733 --> 00:18:58.197 line:2% position:50% align:center
+This video revision does not rerun the protocol checker.

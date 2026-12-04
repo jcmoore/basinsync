@@ -1,0 +1,2631 @@
+{
+  "id": "quint-heap-r2",
+  "title": "Quint: Heap model · r2",
+  "description": "Complete r2 cleanroom Heap model: state, helpers, allowed actions, safety properties, witnesses, and trace tests where present.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Zonos3 Mini · Savannah",
+  "words_per_minute": 150,
+  "narration_type": "Local Zonos3 Mini narration; whole slide passages with separately aligned top captions and per-passage loudness mastering.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync",
+      "pr": 5,
+      "head": "a1c5027e2eb99673053595cd0efc13b3f12f9bb2"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261124-claude-r6",
+      "head": "936affd1ed6c616cc0124fc124500d9c186e3756"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261123-claude-codec1",
+      "head": "470717377de796dc81c185ef45e5f7bb3827f998"
+    }
+  ],
+  "scope": [
+    "Teaching excerpts are labeled separately from upstream definitions.",
+    "The miniature Quint model omits sentinels, ETags, retries, crashes, and compaction.",
+    "Archived Kani and Apalache reports are not new proof runs in this PR."
+  ],
+  "prerequisites": [
+    "quint"
+  ],
+  "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides.",
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation",
+      "title": "Keep the object while a live reference needs it.",
+      "term": "",
+      "definition": "Start with one basinsync question before learning the notation.",
+      "narration": "Suppose node a has revision two and a live retainer. Its required bytes must stay available. Removing the last retainer and erasing its bytes are different events. We will use that familiar basinsync distinction to read this cleanroom edition, with a concrete example for each new notation feature.",
+      "items": [
+        [
+          "Allocation",
+          "Node a, revision 2"
+        ],
+        [
+          "Promise",
+          "Live retainer → required bytes available"
+        ]
+      ],
+      "call": "Familiar operation → small examples → genuine source",
+      "takeaway": "Keep this question attached to the source edition."
+    },
+    {
+      "title": "Keep a smaller picture of the operation.",
+      "term": "Model",
+      "definition": "A model keeps the facts needed for one precise question.",
+      "narration": "A model is a smaller picture of an operation. Instead of every stored byte and every network packet, we name a few facts that matter to a particular question. Here a position and a short message stand in for an object key and its saved content. The genuine source will say exactly what this edition keeps.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Real operation",
+          "language": "text",
+          "text": "Object key for one position\n→ saved message bytes"
+        },
+        {
+          "label": "Teaching picture",
+          "language": "text",
+          "text": "Position 0 → message \"x\""
+        }
+      ],
+      "call": "A model keeps the facts needed for one precise question.",
+      "takeaway": "The example uses aliases, not a new object-key scheme.",
+      "teaching_concept": "q-model",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
+    },
+    {
+      "title": "A map pairs each key with one value.",
+      "term": "Map",
+      "definition": "A map is a lookup table.",
+      "narration": "Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching map: table",
+          "language": "text",
+          "text": "KEY    VALUE\n0      \"x\"\n1      \"y\""
+        }
+      ],
+      "call": "A map is a lookup table.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-map",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
+    },
+    {
+      "title": "get reads one table entry.",
+      "term": "get",
+      "definition": "table.get(0) returns the value at key 0.",
+      "narration": "Get reads an existing entry. In this table, get with zero in parentheses returns x. Get with one returns y. No entry changes. The dot joins the name of the table to the operation we apply to it. The surrounding real formula must ensure that the key being read exists.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Same teaching table",
+          "language": "text",
+          "text": "KEY    VALUE\n0      \"x\"\n1      \"y\""
+        },
+        {
+          "label": "Expression and result",
+          "language": "text",
+          "text": "table.get(0) → \"x\"\ntable.get(1) → \"y\""
+        }
+      ],
+      "call": "table.get(0) returns the value at key 0.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-get",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
+    },
+    {
+      "title": "keys gives a set of distinct keys.",
+      "term": "Set",
+      "definition": "A set contains members without duplicate entries.",
+      "narration": "Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Map",
+          "language": "text",
+          "text": "0 → \"x\"\n1 → \"y\""
+        },
+        {
+          "label": "Set of its keys",
+          "language": "text",
+          "text": "table.keys()\n\nResult: Set(0, 1)"
+        }
+      ],
+      "call": "A set contains members without duplicate entries.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-set",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
+    },
+    {
+      "title": "contains tests one member.",
+      "term": "contains · bool",
+      "definition": "A membership question returns true or false.",
+      "narration": "Contains asks a yes-or-no question about a set. Zero is present, so the answer is true. Two is missing, so the answer is false. Those two possible answers are the Boolean type, written bool. The model can use this result to decide whether a position is already occupied.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Current keys",
+          "language": "text",
+          "text": "Set(0, 1)"
+        },
+        {
+          "label": "Evaluate each question",
+          "language": "text",
+          "text": "Set(0, 1).contains(0) → true\nSet(0, 1).contains(2) → false"
+        }
+      ],
+      "call": "A membership question returns true or false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-contains",
+      "chapter_id": "1",
+      "chapter": "1 · One concrete operation"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
+      "title": "Read edition 261121-claude-r2.",
+      "term": "",
+      "definition": "Same basinsync problem; a distinct model and evidence boundary.",
+      "narration": "This is the r2 cleanroom edition. The complete pinned source follows, with examples before unfamiliar notation. Its own variables, permitted changes, and limits define the question being reviewed. Other editions keep separate walkthroughs because their assumptions and their definitions can differ.",
+      "items": [
+        [
+          "Edition",
+          "r2"
+        ],
+        [
+          "Source",
+          "Complete pinned definitions with exact links"
+        ]
+      ],
+      "call": "Edition: d5c4178fb760",
+      "takeaway": "The branch name identifies the model, not a stronger proof result.",
+      "links": [
+        {
+          "label": "specs/heap.qnt",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt"
+        }
+      ]
+    },
+    {
+      "title": "pure val names a fixed value.",
+      "term": "pure val",
+      "definition": "The named value does not depend on changing state.",
+      "narration": "Pure val gives a name to a fixed value. In this small example, ACTORS contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint declaration",
+          "language": "text",
+          "text": "pure val ACTORS = Set(\"A\", \"B\")"
+        },
+        {
+          "label": "Meaning",
+          "language": "text",
+          "text": "ACTORS always contains A and B."
+        }
+      ],
+      "call": "The named value does not depend on changing state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-pure",
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "title": "Map builds a table from key/value pairs.",
+      "term": "Map constructor",
+      "definition": "The arrow pairs a key with its value.",
+      "narration": "Map constructs the table shown here. The first arrow pairs writer A with position zero. The second pairs writer B with position one. These arrows describe associations, not network traffic or steps in time. Later get can read either writer’s remembered position from this table.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Quint construction",
+          "language": "text",
+          "text": "Map(\"A\" -> 0, \"B\" -> 1)"
+        },
+        {
+          "label": "Resulting table",
+          "language": "text",
+          "text": "WRITER    NEXT POSITION\n\"A\"       0\n\"B\"       1"
+        }
+      ],
+      "call": "The arrow pairs a key with its value.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-mapmake",
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "title": "A type names the kind of value allowed.",
+      "term": "Type",
+      "definition": "int is an integer, str is text, and bool is true or false.",
+      "narration": "A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Concrete values and types",
+          "language": "text",
+          "text": "0       : int\n\"x\"     : str\ntrue    : bool"
+        },
+        {
+          "label": "Reading a declaration",
+          "language": "text",
+          "text": "value: type\n\nName the value, then its allowed kind."
+        }
+      ],
+      "call": "int is an integer, str is text, and bool is true or false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-types",
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "title": "A record gives related facts field names.",
+      "term": "Record",
+      "definition": "A record groups named fields into one value.",
+      "narration": "A record groups related named facts. This teaching row has revision two and a live flag. The field name rev identifies the integer two; live identifies true. A dot reads one field. Reading row dot rev gives two without changing the record. The genuine model declares the exact fields and their types.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching record",
+          "language": "text",
+          "text": "row = { rev: 2, live: true }"
+        },
+        {
+          "label": "Field reads",
+          "language": "text",
+          "text": "row.rev  → 2\nrow.live → true"
+        }
+      ],
+      "call": "A record groups named fields into one value.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-record",
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "title": "A tagged alternative identifies the kind of value.",
+      "term": "Variant",
+      "definition": "A value is one named alternative, possibly carrying data.",
+      "narration": "A stored position can be represented by different kinds of value. Sentinel names an empty boundary. Marker x names a data marker carrying message x. The vertical bar in the type declaration means either alternative. The tag tells the model which case it has, before it tries to read any carried message.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint type",
+          "language": "text",
+          "text": "type Obj = Sentinel | Marker(str)"
+        },
+        {
+          "label": "Two possible values",
+          "language": "text",
+          "text": "Sentinel\nMarker(\"x\")"
+        }
+      ],
+      "call": "A value is one named alternative, possibly carrying data.",
+      "takeaway": "The model value is not the object’s byte encoding.",
+      "teaching_concept": "q-variant",
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "title": "A tuple keeps positions inside a fixed group.",
+      "term": "Tuple",
+      "definition": "The first component and second component have different roles.",
+      "narration": "A node name alone may be reused, so an object identity needs its revision too. This teaching pair contains node a first and revision two second. Underscore one reads the first component; underscore two reads the second. The pair a comma three is a different identity even though the node name is the same.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching object identity",
+          "language": "text",
+          "text": "(\"a\", 2)"
+        },
+        {
+          "label": "Component reads",
+          "language": "text",
+          "text": "(\"a\", 2)._1 → \"a\"\n(\"a\", 2)._2 → 2"
+        }
+      ],
+      "call": "The first component and second component have different roles.",
+      "takeaway": "Position inside a tuple matters; a record uses field names instead.",
+      "teaching_concept": "q-tuple",
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
+      "title": "Declarations · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The declarations here introduce NODES, HEIGHT, CHILDREN, MAX_VP, MAX_REV, Row. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Declarations · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 15–28",
+          "language": "quint",
+          "text": "  pure val NODES = Set(\"c1\", \"c2\", \"p\")\n  pure val HEIGHT = Map(\"c1\" -> 0, \"c2\" -> 0, \"p\" -> 1)\n  pure val CHILDREN = Map(\"c1\" -> Set(), \"c2\" -> Set(), \"p\" -> Set(\"c1\", \"c2\"))\n  pure val MAX_VP = 2\n  pure val MAX_REV = 5\n  type Row = { rev: int, freed: bool, verified: bool, marked: bool, promoted: bool }\n  type Retainer = Staging(int) | Marker(int) | Parent(str)\n  type H = {\n    rows: str -> Row,\n    edges: Set[(str, Retainer)],\n    nextVp: int,\n    sweeping: Set[int],"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L15"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
+      "title": "Declarations · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Continue the same source definition. The declarations here introduce NODES, HEIGHT, CHILDREN, MAX_VP, MAX_REV, Row. A pure value is fixed independently of the current state. Small domains keep exploration finite. The maximum values are exploration bounds, not production capacity limits. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Declarations · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 29–36",
+          "language": "quint",
+          "text": "    marking: Set[int],\n    young: Set[(str, int)],\n    old: Set[(str, int)],\n    issued: Set[(str, int)],\n    signs: Set[int],\n    revs: int,\n    erased: Set[(str, int)],\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L29"
+        }
+      ]
+    },
+    {
+      "title": "var declares a fact that may change.",
+      "term": "var · map type",
+      "definition": "int -> str means integer keys paired with text values.",
+      "narration": "Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint declaration",
+          "language": "text",
+          "text": "var table: int -> str"
+        },
+        {
+          "label": "One possible value",
+          "language": "text",
+          "text": "0 → \"x\"\n1 → \"y\""
+        }
+      ],
+      "call": "int -> str means integer keys paired with text values.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-var",
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation"
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation",
+      "title": "Declarations",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The declarations here introduce h. A var is mutable model state. A type describes the shape of its values. Maps associate keys with values; sets contain distinct members. Keep row identity and revision separate from object availability in young and old storage; retainers explain why a node stays live.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Declarations · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 37–37",
+          "language": "quint",
+          "text": "  var h: H"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L37"
+        }
+      ]
+    },
+    {
+      "title": "A helper answers a question without writing.",
+      "term": "def",
+      "definition": "A helper names a calculation over its inputs.",
+      "narration": "Def names a helper calculation. In this teaching example, occupied takes an integer position p and returns a Boolean. Asking occupied zero checks whether the current key set contains zero. It answers true for this table. The helper itself does not change the table or send a request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching definition",
+          "language": "text",
+          "text": "def occupied(p: int): bool =\n  table.keys().contains(p)"
+        },
+        {
+          "label": "Example table and answer",
+          "language": "text",
+          "text": "table: 0 → \"x\"\noccupied(0) → true\noccupied(1) → false"
+        }
+      ],
+      "call": "A helper names a calculation over its inputs.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-helper",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
+      "title": "has",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The helper has supplies part of the heap calculation. This names a reusable formula over the model state, rather than performing a storage request. Follow its inputs into the callers that use it as a guard or invariant. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: has · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 39–39",
+          "language": "quint",
+          "text": "  def has(n: str): bool = h.rows.keys().contains(n)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L39"
+        }
+      ]
+    },
+    {
+      "title": "and requires both answers to be true.",
+      "term": "and",
+      "definition": "One false condition makes the combined answer false.",
+      "narration": "An occupied position and an eligible writer are separate checks. And requires both. True and true permits the combined condition, but true and false does not. Read each side before treating the whole expression as permission for the next step. An and inside a formula does not run its operands as network operations.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Boolean cases",
+          "language": "text",
+          "text": "true and true  → true\ntrue and false → false\nfalse and true → false"
+        },
+        {
+          "label": "Teaching condition",
+          "language": "text",
+          "text": "positionExists and writerEligible"
+        }
+      ],
+      "call": "One false condition makes the combined answer false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-and",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "not reverses a Boolean answer.",
+      "term": "not",
+      "definition": "true becomes false; false becomes true.",
+      "narration": "Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching calculation",
+          "language": "text",
+          "text": "present = true  → not(present) = false\npresent = false → not(present) = true"
+        },
+        {
+          "label": "Storage question",
+          "language": "text",
+          "text": "not(keys.contains(position))\n\nRequire the key to be absent."
+        }
+      ],
+      "call": "true becomes false; false becomes true.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-not",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
+      "title": "live",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The helper live supplies part of the heap calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: live · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 40–40",
+          "language": "quint",
+          "text": "  def live(n: str): bool = has(n) and not(h.rows.get(n).freed)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L40"
+        }
+      ]
+    },
+    {
+      "title": "or needs at least one true answer.",
+      "term": "or",
+      "definition": "Either passing condition is enough.",
+      "narration": "A required revision may exist in young storage or old storage. Or allows either case. If only young is present the combined presence question passes; if only old is present it also passes. Both absent makes it false. This formula does not itself copy bytes between generations.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Boolean cases",
+          "language": "text",
+          "text": "true or false  → true\nfalse or true  → true\nfalse or false → false"
+        },
+        {
+          "label": "Teaching condition",
+          "language": "text",
+          "text": "presentInYoung or presentInOld"
+        }
+      ],
+      "call": "Either passing condition is enough.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-or",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
+      "title": "stored",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This helper tests whether the required revision exists in either young or old storage. The helper stored supplies part of the heap calculation. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: stored · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 41–41",
+          "language": "quint",
+          "text": "  def stored(n: str): bool = has(n) and (h.young.contains((n, h.rows.get(n).rev)) or\n    h.old.contains((n, h.rows.get(n).rev)))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L41"
+        }
+      ]
+    },
+    {
+      "title": "Give each candidate a temporary name.",
+      "term": "=>",
+      "definition": "The name before => is used in the calculation after it.",
+      "narration": "This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching predicate",
+          "language": "text",
+          "text": "p => p < 2"
+        },
+        {
+          "label": "Try concrete candidates",
+          "language": "text",
+          "text": "p = 0 → 0 < 2 → true\np = 2 → 2 < 2 → false"
+        }
+      ],
+      "call": "The name before => is used in the calculation after it.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-lambda",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "Equality asks whether the values match.",
+      "term": "== · !=",
+      "definition": "== means equal; != means not equal.",
+      "narration": "Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching comparisons",
+          "language": "text",
+          "text": "\"x\" == \"x\" → true\n\"x\" == \"y\" → false\n\"x\" != \"y\" → true"
+        },
+        {
+          "label": "A content check",
+          "language": "text",
+          "text": "Stored message == acknowledged message"
+        }
+      ],
+      "call": "== means equal; != means not equal.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-equality",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "filter keeps only members that pass.",
+      "term": "filter",
+      "definition": "A failing member is left out of the result.",
+      "narration": "Start with positions zero, one, and two. Filter asks whether each position is smaller than two. Zero passes, one passes, and two fails. The result contains only zero and one. This changes the calculated collection; it does not delete anything from object storage.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint expression",
+          "language": "text",
+          "text": "Set(0, 1, 2).filter(p => p < 2)"
+        },
+        {
+          "label": "Evaluate the filter",
+          "language": "text",
+          "text": "0 passes\n1 passes\n2 fails\n\nResult: Set(0, 1)"
+        }
+      ],
+      "call": "A failing member is left out of the result.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-filter",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "map transforms each member.",
+      "term": "map",
+      "definition": "The result contains the calculated values.",
+      "narration": "Map applies a calculation to each member. Here each saved position becomes its following position by adding one. Zero becomes one, and one becomes two. The result is the set one and two. Map does not keep the original members as table keys; map By is the separate operation that builds a lookup table.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(0, 1).map(p => p + 1)"
+        },
+        {
+          "label": "Calculation",
+          "language": "text",
+          "text": "0 → 1\n1 → 2\n\nResult: Set(1, 2)"
+        }
+      ],
+      "call": "The result contains the calculated values.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-maptransform",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
+      "title": "retainers",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The helper retainers supplies part of the heap calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: retainers · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 42–42",
+          "language": "quint",
+          "text": "  def retainers(n: str): Set[Retainer] = h.edges.filter(((x, _)) => x == n).map(((_, r)) => r)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L42"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
+      "title": "outgoing",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This helper finds child edges owned by the parent. The helper outgoing supplies part of the heap calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: outgoing · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 43–43",
+          "language": "quint",
+          "text": "  def outgoing(p: str): Set[(str, Retainer)] = h.edges.filter(((_, r)) => r == Parent(p))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L43"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
+      "title": "roots",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This helper selects graph roots held by the relevant retainers. The helper roots supplies part of the heap calculation. Filter keeps only members satisfying the condition; inspect whether it selects durable entries, live retainers, or pending work. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: roots · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 46–46",
+          "language": "quint",
+          "text": "  def roots(v: int): Set[str] = h.edges.filter(((_, r)) => r == Marker(v)).map(((n, _)) => n)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L46"
+        }
+      ]
+    },
+    {
+      "title": "if chooses which calculated value to use.",
+      "term": "if / else",
+      "definition": "Test the condition, then use the matching branch.",
+      "narration": "If chooses between two results. For an empty collection, the teaching next-position calculation returns zero. Otherwise it returns the latest position plus one. Only the selected branch supplies this result. When an action uses if, each branch can instead describe its own allowed next-state requirements.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "if (count == 0) 0 else latest + 1"
+        },
+        {
+          "label": "Concrete cases",
+          "language": "text",
+          "text": "count = 0              → 0\ncount = 2, latest = 1  → 2"
+        }
+      ],
+      "call": "Test the condition, then use the matching branch.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-if",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "fold carries a running answer.",
+      "term": "fold",
+      "definition": "Each member updates the accumulated answer.",
+      "narration": "To find the greatest saved position, start an answer at zero. Visit zero and keep zero. Visit one and replace the answer with one. Fold passes the running answer m and the next candidate p into the calculation. For this maximum calculation, visiting the set in another order produces the same greatest value.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Example calculation",
+          "language": "text",
+          "text": "Set(0, 1)\nStart m = 0\nVisit 0: m stays 0\nVisit 1: m becomes 1"
+        },
+        {
+          "label": "Teaching Quint expression",
+          "language": "text",
+          "text": "Set(0, 1).fold(0, (m, p) =>\n  if (p > m) p else m)\n\nResult: 1"
+        }
+      ],
+      "call": "Each member updates the accumulated answer.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-fold",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "title": "union combines set members without duplicates.",
+      "term": "union",
+      "definition": "Keep a member if it belongs to either input set.",
+      "narration": "Suppose one root keeps node a alive and another keeps nodes a and b alive. Union combines those sets. Node a appears in both inputs but only once in the result. This is how a model can combine sources of retention or add an acknowledged writer without counting a duplicate as a new member.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(\"a\").union(Set(\"a\", \"b\"))"
+        },
+        {
+          "label": "Result",
+          "language": "text",
+          "text": "Set(\"a\", \"b\")"
+        }
+      ],
+      "call": "Keep a member if it belongs to either input set.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-union",
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state"
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Read the current state",
+      "title": "reach",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This helper computes all nodes reachable from the supplied root set. The helper reach supplies part of the heap calculation. Fold accumulates a result across a collection, such as finding a tail or rebuilding graph reachability. Get looks up the value associated with a map key; the surrounding conditions explain when that key exists. This keeps the model expression connected to the corresponding basinsync state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: reach · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 47–47",
+          "language": "quint",
+          "text": "  def reach(v: int): Set[str] = roots(v).union(roots(v).fold(Set(), (acc, n) =>\n    acc.union(CHILDREN.get(n))))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L47"
+        }
+      ]
+    },
+    {
+      "title": "An action describes a before-and-after pair.",
+      "term": "action",
+      "definition": "It states which changes are allowed in one model step.",
+      "narration": "An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Before",
+          "language": "text",
+          "text": "Position 0: absent"
+        },
+        {
+          "label": "After",
+          "language": "text",
+          "text": "Position 0: \"x\""
+        }
+      ],
+      "call": "It states which changes are allowed in one model step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-action",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "A model step may combine several real events.",
+      "term": "Atomic step",
+      "definition": "Other modeled actions cannot interrupt inside one action.",
+      "narration": "Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Combined model step",
+          "language": "text",
+          "text": "Before → [write + record reply] → after"
+        },
+        {
+          "label": "Separated model steps",
+          "language": "text",
+          "text": "Before → write → intermediate state\n                 → reply → after"
+        }
+      ],
+      "call": "Other modeled actions cannot interrupt inside one action.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-atomic",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "A guard must permit the step.",
+      "term": "Guard",
+      "definition": "A false guard disables that action in the current state.",
+      "narration": "This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching guard",
+          "language": "text",
+          "text": "position < 4"
+        },
+        {
+          "label": "Two before-states",
+          "language": "text",
+          "text": "position = 0 → true  → permitted\nposition = 4 → false → disabled"
+        }
+      ],
+      "call": "A false guard disables that action in the current state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-guard",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "A prime names the next value.",
+      "term": "Prime",
+      "definition": "table is current; table' is after this step.",
+      "narration": "The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an HTTP PUT request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching next-state equation",
+          "language": "text",
+          "text": "table' = table.put(0, \"x\")"
+        },
+        {
+          "label": "Concrete change",
+          "language": "text",
+          "text": "Before: position 0 absent\nAfter:  position 0 → \"x\""
+        }
+      ],
+      "call": "table is current; table' is after this step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-prime",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "init",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Sets every state variable to the initial empty-system state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: init · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 49–52",
+          "language": "quint",
+          "text": "  action init = h' = {\n    rows: Map(), edges: Set(), nextVp: 0, sweeping: Set(), marking: Set(),\n    young: Set(), old: Set(), issued: Set(), signs: Set(), revs: 0, erased: Set(),\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L49"
+        }
+      ]
+    },
+    {
+      "title": "forall requires every member to pass.",
+      "term": "forall",
+      "definition": "One failing member makes the whole answer false.",
+      "narration": "For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(0, 1).forall(p => p < 2)"
+        },
+        {
+          "label": "Evaluate",
+          "language": "text",
+          "text": "0 < 2 → true\n1 < 2 → true\n\nEvery member passes → true"
+        }
+      ],
+      "call": "One failing member makes the whole answer false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-forall",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "Record spread preserves fields before replacing one.",
+      "term": "Record spread",
+      "definition": "...row copies the existing fields into a new record.",
+      "narration": "A row can change its promoted flag while keeping its revision. The dots copy the old row’s fields, then the named promoted field supplies the new value. In this example revision two stays two and promoted changes from false to true. This computes a new record; the enclosing next-state equation decides where it is stored.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching before",
+          "language": "text",
+          "text": "row = { rev: 2, promoted: false }"
+        },
+        {
+          "label": "Teaching update",
+          "language": "text",
+          "text": "{ ...row, promoted: true }\n\nResult: { rev: 2, promoted: true }"
+        }
+      ],
+      "call": "...row copies the existing fields into a new record.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-spread",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "all requires the group to hold together.",
+      "term": "all",
+      "definition": "Every listed requirement must hold in the same step.",
+      "narration": "A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching excerpt",
+          "language": "text",
+          "text": "all {\n  table' = table.put(0, \"x\"),\n  confirmed' = true,\n}"
+        },
+        {
+          "label": "Both required",
+          "language": "text",
+          "text": "Next table: 0 → \"x\"\nNext confirmed flag: true"
+        }
+      ],
+      "call": "Every listed requirement must hold in the same step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-all",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "title": "set updates an entry that already exists.",
+      "term": "set",
+      "definition": "put can add a key; set requires an existing key.",
+      "narration": "Writer A already has a next-position entry. Set changes that entry from zero to one and leaves writer B alone. Put can also add a previously missing key, for example adding a new saved position. Both expressions compute maps; neither expression by itself sends a storage request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Before",
+          "language": "text",
+          "text": "\"A\" → 0\n\"B\" → 0"
+        },
+        {
+          "label": "After next.set(\"A\", 1)",
+          "language": "text",
+          "text": "\"A\" → 1\n\"B\" → 0"
+        }
+      ],
+      "call": "put can add a key; set requires an existing key.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-setupdate",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "reserve · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Allocates a node revision and its staging retainer before granting upload work. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: reserve · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 55–69",
+          "language": "quint",
+          "text": "  action reserve(n: str): bool = all {\n    h.nextVp <= MAX_VP,\n    if (has(n)) all {\n      not(h.rows.get(n).freed),\n      h' = { ...h, edges: h.edges.union(Set((n, Staging(h.nextVp)))) },\n    } else all {\n      h.revs < MAX_REV,\n      CHILDREN.get(n).forall(c => live(c) and stored(c)),\n      h' = { ...h,\n        rows: CHILDREN.get(n).fold(h.rows, (acc, c) => acc.set(c, { ...acc.get(c), verified: true }))\n          .put(n, { rev: h.revs, freed: false, verified: false, marked: false, promoted: false }),\n        edges: h.edges.union(Set((n, Staging(h.nextVp)))).union(CHILDREN.get(n).map(c => (c, Parent(n)))),"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L55"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "reserve · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Continue the same source definition. Allocates a node revision and its staging retainer before granting upload work. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: reserve · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 70–74",
+          "language": "quint",
+          "text": "        issued: h.issued.union(Set((n, h.revs))),\n        revs: h.revs + 1,\n      },\n    },\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L70"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "upload",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Models arrival of young-generation bytes, including the revision attached to the upload. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: upload · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 78–83",
+          "language": "quint",
+          "text": "  action upload(n: str, rev: int): bool = all {\n    h.issued.contains((n, rev)),\n    not(h.young.contains((n, rev))),\n    not(h.old.contains((n, rev))),\n    h' = { ...h, young: h.young.union(Set((n, rev))) },\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L78"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "commit · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Turns a requested operation into a modeled commit; read which writes and replies this version combines. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: commit · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 86–98",
+          "language": "quint",
+          "text": "  action commit(rs: Set[str]): bool = all {\n    h.nextVp <= MAX_VP,\n    rs.forall(r => live(r) and stored(r)),\n    h' = { ...h,\n      rows: rs.fold(h.rows, (acc, r) => acc.set(r, { ...acc.get(r), verified: true })),\n      edges: h.edges.union(rs.map(r => (r, Marker(h.nextVp)))),\n      sweeping: h.sweeping.union(Set(h.nextVp)),\n      marking: h.marking.union(Set(h.nextVp)),\n      nextVp: h.nextVp + 1,\n    },\n  }\n  pure def freeIfUnretained(rs: str -> Row, es: Set[(str, Retainer)], n: str): str -> Row ="
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L86"
+        }
+      ]
+    },
+    {
+      "title": "exists needs one passing member.",
+      "term": "exists",
+      "definition": "At least one member must satisfy the question.",
+      "narration": "Exists asks whether any member supplies a successful example. In the set a and b, the candidate a equals a, so the result is true. The candidate b does not need to pass. By contrast, searching for c in this set fails because neither candidate equals c. This is useful when any one live retainer is enough.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(\"a\", \"b\").exists(n => n == \"a\")"
+        },
+        {
+          "label": "Evaluate",
+          "language": "text",
+          "text": "Candidate a: true\nCandidate b: false\n\nAt least one passes → true"
+        }
+      ],
+      "call": "At least one member must satisfy the question.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-exists",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "commit · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Continue the same source definition. Turns a requested operation into a modeled commit; read which writes and replies this version combines. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: commit · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 99–99",
+          "language": "quint",
+          "text": "    if (es.exists(((x, _)) => x == n)) rs else rs.set(n, { ...rs.get(n), freed: true })"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L99"
+        }
+      ]
+    },
+    {
+      "title": "Removing a set member removes that membership.",
+      "term": "exclude",
+      "definition": "The result keeps the other members.",
+      "narration": "A cleanup step may stop retaining one node while another must remain live. Removing a from the set a and b leaves b. This is a collection calculation, not confirmation that the bytes were deleted. The genuine action must separately describe any change to stored objects.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Before",
+          "language": "text",
+          "text": "Set(\"a\", \"b\")"
+        },
+        {
+          "label": "After removing a",
+          "language": "text",
+          "text": "Set(\"b\")"
+        }
+      ],
+      "call": "The result keeps the other members.",
+      "takeaway": "Retainer removal and storage deletion are different events.",
+      "teaching_concept": "q-setops",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "sweepEdge",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Removes one eligible staging edge, preserving all other retainers. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: sweepEdge · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 102–107",
+          "language": "quint",
+          "text": "  action sweepEdge(v: int, n: str): bool = all {\n    h.sweeping.contains(v),\n    h.edges.contains((n, Staging(v))),\n    val es = h.edges.exclude(Set((n, Staging(v))))\n    h' = { ...h, edges: es, rows: freeIfUnretained(h.rows, es, n) },\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L102"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "finishSweep",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Removes a sweep task only when its eligible staging edges are gone. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: finishSweep · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 109–113",
+          "language": "quint",
+          "text": "  action finishSweep(v: int): bool = all {\n    h.sweeping.contains(v),\n    not(h.edges.exists(((_, r)) => r == Staging(v))),\n    h' = { ...h, sweeping: h.sweeping.exclude(Set(v)) },\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L109"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "releaseChild",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Removes one child retainer after its parent is freed. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: releaseChild · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 116–121",
+          "language": "quint",
+          "text": "  action releaseChild(p: str, c: str): bool = all {\n    has(p), h.rows.get(p).freed,\n    h.edges.contains((c, Parent(p))),\n    val es = h.edges.exclude(Set((c, Parent(p))))\n    h' = { ...h, edges: es, rows: freeIfUnretained(h.rows, es, c) },\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L116"
+        }
+      ]
+    },
+    {
+      "title": "mapBy computes a value for every key.",
+      "term": "mapBy",
+      "definition": "Each set member becomes a key in a new map.",
+      "narration": "Initialization can give every writer the same next position. Map By visits A and B, keeping each name as a key and computing zero as its value. The underscore says that this calculation does not need the particular writer name. The result is a table with two entries, not a single shared writer variable.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching construction",
+          "language": "text",
+          "text": "Set(\"A\", \"B\").mapBy(_ => 0)"
+        },
+        {
+          "label": "Result",
+          "language": "text",
+          "text": "\"A\" → 0\n\"B\" → 0"
+        }
+      ],
+      "call": "Each set member becomes a key in a new map.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-mapBy",
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change"
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "erase",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Removes eligible young-generation bytes and their completed row state. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: erase · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 125–135",
+          "language": "quint",
+          "text": "  action erase(n: str): bool = all {\n    has(n), h.rows.get(n).freed,\n    outgoing(n) == Set(),\n    retainers(n) == Set(),\n    val rev = h.rows.get(n).rev\n    h' = { ...h,\n      young: h.young.exclude(Set((n, rev))),\n      rows: h.rows.keys().exclude(Set(n)).mapBy(k => h.rows.get(k)),\n      erased: h.erased.union(Set((n, rev))),\n    },\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L125"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "mark",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Marks a retained graph in child-before-parent order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: mark · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 138–144",
+          "language": "quint",
+          "text": "  action mark(v: int, n: str): bool = all {\n    h.marking.contains(v),\n    reach(v).contains(n),\n    has(n), not(h.rows.get(n).marked),\n    CHILDREN.get(n).forall(c => has(c) and h.rows.get(c).marked),\n    h' = { ...h, rows: h.rows.set(n, { ...h.rows.get(n), marked: true }) },\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L138"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "promote · 1/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Moves an eligible marked node toward old storage in child-before-parent order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: promote · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 148–159",
+          "language": "quint",
+          "text": "  action promote(n: str): bool = all {\n    has(n),\n    val r = h.rows.get(n)\n    all {\n      r.marked, not(r.promoted),\n      CHILDREN.get(n).forall(c => has(c) and h.rows.get(c).promoted),\n      h.young.contains((n, r.rev)) or h.old.contains((n, r.rev)),\n      h' = { ...h,\n        old: h.old.union(Set((n, r.rev))),\n        young: h.young.exclude(Set((n, r.rev))),\n        rows: h.rows.set(n, { ...r, promoted: true }),\n      },"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L148"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "promote · 2/2",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Continue the same source definition. Moves an eligible marked node toward old storage in child-before-parent order. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step. This is the continuation of the genuine source, not a simplified replacement.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: promote · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 160–161",
+          "language": "quint",
+          "text": "    },\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L160"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "sign",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Certifies that the graph promotion requirement has been met. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: sign · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 165–169",
+          "language": "quint",
+          "text": "  action sign(v: int): bool = all {\n    h.marking.contains(v),\n    reach(v).forall(n => has(n) and h.rows.get(n).promoted),\n    h' = { ...h, signs: h.signs.union(Set(v)), marking: h.marking.exclude(Set(v)) },\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L165"
+        }
+      ]
+    },
+    {
+      "title": "Choose a finite range of positions.",
+      "term": "Bound · to",
+      "definition": "0.to(3) includes 0, 1, 2, and 3.",
+      "narration": "A model often uses a small finite range. Zero dot to three includes both endpoints: zero, one, two, and three. A different expression named range uses an exclusive upper endpoint, so range zero comma four describes the same four integers. Read the actual endpoint expression rather than assuming every range uses the same convention.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Two Quint spellings",
+          "language": "text",
+          "text": "0.to(3)\nrange(0, 4)"
+        },
+        {
+          "label": "Members",
+          "language": "text",
+          "text": "0, 1, 2, 3"
+        }
+      ],
+      "call": "0.to(3) includes 0, 1, 2, and 3.",
+      "takeaway": "These are model bounds, not production capacity limits.",
+      "teaching_concept": "q-range",
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps"
+    },
+    {
+      "title": "powerset lists all subsets we may choose.",
+      "term": "powerset",
+      "definition": "Each possible selection is itself a set.",
+      "narration": "A request might select no roots, one root, or both roots. Powerset describes all those subsets. For the two-node set a and b, it contains the empty set, a alone, b alone, and a with b. Choosing among those cases lets the model explore different selections without assuming that every request uses every node.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Input set",
+          "language": "text",
+          "text": "Set(\"a\", \"b\")"
+        },
+        {
+          "label": "All subsets",
+          "language": "text",
+          "text": "Set()\nSet(\"a\")\nSet(\"b\")\nSet(\"a\", \"b\")"
+        }
+      ],
+      "call": "Each possible selection is itself a set.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-powerset",
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps"
+    },
+    {
+      "title": "nondet leaves an allowed choice open.",
+      "term": "nondet · oneOf",
+      "definition": "Different paths may choose different allowed members.",
+      "narration": "Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint choice",
+          "language": "text",
+          "text": "nondet writer = Set(\"A\", \"B\").oneOf()"
+        },
+        {
+          "label": "Alternative paths",
+          "language": "text",
+          "text": "Path 1: writer = \"A\"\nPath 2: writer = \"B\""
+        }
+      ],
+      "call": "Different paths may choose different allowed members.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-nondet",
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps"
+    },
+    {
+      "title": "any permits an enabled alternative.",
+      "term": "any",
+      "definition": "At least one alternative must hold; all need not occur.",
+      "narration": "Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching alternatives",
+          "language": "text",
+          "text": "any {\n  commit(writer, message),\n  recover(writer),\n}"
+        },
+        {
+          "label": "One possible path",
+          "language": "text",
+          "text": "Start → commit A → recover B"
+        }
+      ],
+      "call": "At least one alternative must hold; all need not occur.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-any",
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps"
+    },
+    {
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps",
+      "title": "step",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "Chooses one enabled action and its bounded parameters, exploring alternative interleavings. The guard must hold before the action is enabled. Primed assignments specify next-state components; a caller may supply the remaining assignments. Explicit self-assignments preserve components. Check whether this branch combines several real requests into one atomic model step.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: step · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 171–181",
+          "language": "quint",
+          "text": "  action step = {\n    nondet n = NODES.oneOf()\n    nondet c = NODES.oneOf()\n    nondet v = 0.to(MAX_VP).oneOf()\n    nondet rev = 0.to(MAX_REV).oneOf()\n    nondet rs = NODES.powerset().oneOf()\n    any {\n      reserve(n), upload(n, rev), commit(rs), sweepEdge(v, n), finishSweep(v),\n      releaseChild(n, c), erase(n), mark(v, n), promote(n), sign(v),\n    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L171"
+        }
+      ]
+    },
+    {
+      "title": "implies makes the requirement conditional.",
+      "term": "implies",
+      "definition": "If the left condition is true, the right must be true.",
+      "narration": "Read this as: if a node is retained, its required data must be present. A retained node with missing data fails. A retained node with present data passes. When retained is false, this implication alone imposes no presence requirement. Other properties can still restrict that state.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching promise",
+          "language": "text",
+          "text": "retained implies present"
+        },
+        {
+          "label": "Concrete cases",
+          "language": "text",
+          "text": "retained=true, present=true  → true\nretained=true, present=false → false\nretained=false               → true"
+        }
+      ],
+      "call": "If the left condition is true, the right must be true.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-implies",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises"
+    },
+    {
+      "title": "An invariant should survive every allowed step.",
+      "term": "Invariant",
+      "definition": "A promise intended to hold in every reachable state.",
+      "narration": "An invariant is a promise about the states the model can reach. For a retained node, the required object should still exist. Keeping a reference while removing the only copy would break that promise. A checker searches for a sequence of allowed changes that reaches such a bad state, under its stated limits.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Promise holds",
+          "language": "text",
+          "text": "Retained node a\nRequired object a is present"
+        },
+        {
+          "label": "Promise fails",
+          "language": "text",
+          "text": "Retained node a\nRequired object a is missing"
+        }
+      ],
+      "call": "A promise intended to hold in every reachable state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-invariant",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises"
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
+      "title": "committedStored",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The safety property here is committed Stored. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: committedStored · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 185–185",
+          "language": "quint",
+          "text": "  val committedStored = 0.to(MAX_VP).forall(v => v < h.nextVp implies reach(v).forall(n => stored(n)))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L185"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
+      "title": "retainedStored",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The safety property here is retained Stored. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: retainedStored · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 188–188",
+          "language": "quint",
+          "text": "  val retainedStored = NODES.forall(n => (has(n) and h.rows.get(n).verified and retainers(n) !=\n    Set()) implies stored(n))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L188"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
+      "title": "freedUnretained",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The safety property here is freed Unretained. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: freedUnretained · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 190–190",
+          "language": "quint",
+          "text": "  val freedUnretained = NODES.forall(n => (has(n) and h.rows.get(n).freed) implies retainers(n) == Set())"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L190"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
+      "title": "committedNeverFreed",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The safety property here is committed Never Freed. It must hold in the initial state and after every explored step. The property connects graph liveness, row identity, and physical object availability. A stale delete must never remove a newer retained revision. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: committedNeverFreed · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 191–191",
+          "language": "quint",
+          "text": "  val committedNeverFreed = 0.to(MAX_VP).forall(v => v < h.nextVp implies reach(v).forall(n => live(n)))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L191"
+        }
+      ]
+    },
+    {
+      "title": "match handles the named alternatives separately.",
+      "term": "match",
+      "definition": "Select the case matching this value’s tag.",
+      "narration": "Match inspects which kind of object we have. Marker x follows the Marker case and carries x into the local name b. Sentinel follows the other case. The underscore matches a value whose details the calculation does not need. This is selection between existing values, not a write that changes the object kind.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint selection",
+          "language": "text",
+          "text": "match obj {\n  | Marker(b) => true\n  | _ => false\n}"
+        },
+        {
+          "label": "Concrete answers",
+          "language": "text",
+          "text": "obj = Marker(\"x\") → true\nobj = Sentinel    → false"
+        }
+      ],
+      "call": "Select the case matching this value’s tag.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-match",
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises"
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
+      "title": "edgesWellFormed",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The safety property here is edges Well Formed. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: edgesWellFormed · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 193–196",
+          "language": "quint",
+          "text": "  val edgesWellFormed = h.edges.forall(((n, r)) => has(n) and match r {\n    | Parent(p) => has(p) and HEIGHT.get(p) > HEIGHT.get(n)\n    | _ => true\n  })"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L193"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
+      "title": "signsCertify",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The safety property here is signs Certify. It must hold in the initial state and after every explored step. The property ties child-before-parent progress to object availability and the sign that certifies completion. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: signsCertify · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 198–198",
+          "language": "quint",
+          "text": "  val signsCertify = h.signs.forall(v => reach(v).forall(n => has(n) and h.rows.get(n).promoted and\n    h.old.contains((n, h.rows.get(n).rev))))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L198"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
+      "title": "childrenFirst",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "The safety property here is children First. It must hold in the initial state and after every explored step. A false property produces a trace to inspect, within the model and exploration bounds.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: childrenFirst · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 200–200",
+          "language": "quint",
+          "text": "  val childrenFirst = NODES.forall(n => (has(n) and h.rows.get(n).promoted) implies\n    CHILDREN.get(n).forall(c => has(c) and h.rows.get(c).promoted))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L200"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check the safety promises",
+      "title": "safety",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This conjunction requires all of its listed safety properties together. Each comma inside and is another required obligation. Compare the actual list when moving between editions; a successful run of one component is not a result for the entire group.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: safety · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 201–201",
+          "language": "quint",
+          "text": "  val safety = committedStored and retainedStored and freedUnretained and committedNeverFreed and\n    edgesWellFormed and signsCertify and childrenFirst"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L201"
+        }
+      ]
+    },
+    {
+      "title": "A witness seeks an interesting reachable scenario.",
+      "term": "Witness",
+      "definition": "Here we try to falsify an intentionally restrictive claim.",
+      "narration": "To show that promotion is possible, a model can claim that promotion has never happened. Once a path performs a promotion, that claim becomes false. Its expected failure is a witness that the scenario is reachable. This is different from a safety promise whose failure would identify a bad modeled state.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Safety question",
+          "language": "text",
+          "text": "Can a live object disappear?\nWant the safety promise to stay true."
+        },
+        {
+          "label": "Witness question",
+          "language": "text",
+          "text": "Can a promotion happen?\nSeek a path making “never” false."
+        }
+      ],
+      "call": "Here we try to falsify an intentionally restrictive claim.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-witness",
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths"
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
+      "title": "noErase",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This witness forbids the interesting state named no Erase. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: noErase · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 204–204",
+          "language": "quint",
+          "text": "  val noErase = h.erased == Set()"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L204"
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
+      "title": "noSign",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This witness forbids the interesting state named no Sign. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: noSign · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 205–205",
+          "language": "quint",
+          "text": "  val noSign = h.signs == Set()"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L205"
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
+      "title": "noDeepSign",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This witness forbids the interesting state named no Deep Sign. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: noDeepSign · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 206–206",
+          "language": "quint",
+          "text": "  val noDeepSign = not(h.signs.exists(v => reach(v).contains(\"p\")))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L206"
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
+      "title": "noIdReuse",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This witness forbids the interesting state named no Id Reuse. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: noIdReuse · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 207–207",
+          "language": "quint",
+          "text": "  val noIdReuse = not(h.erased.exists(((n, r)) => has(n) and h.rows.get(n).rev != r))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L207"
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
+      "title": "noOrphanUpload",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This witness forbids the interesting state named no Orphan Upload. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: noOrphanUpload · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 208–208",
+          "language": "quint",
+          "text": "  val noOrphanUpload = not(h.erased.exists(((n, r)) => h.young.contains((n, r))))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L208"
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Seek interesting example paths",
+      "title": "noRecursiveFree",
+      "term": "",
+      "definition": "Actual source · 261121-claude-r2 · Quint",
+      "narration": "This witness forbids the interesting state named no Recursive Free. We intentionally search for a violation: a counterexample shows that state can be reached. Such a violation is a useful exercise of the model, not a failure of the protocol safety invariant. Read the Boolean expression to see exactly what state it recognizes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: noRecursiveFree · 261121-claude-r2",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "261121-claude-r2 · lines 209–210",
+          "language": "quint",
+          "text": "  val noRecursiveFree = not(NODES.exists(c => HEIGHT.get(c) == 0 and h.erased.exists(((x, _)) => x ==\n    c)) and h.erased.exists(((x, _)) => x == \"p\"))\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/heap.qnt · 261121-claude-r2",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/d5c4178fb76095c560f99917c2cf1b8bda4e1bc0/specs/heap.qnt#L209"
+        }
+      ]
+    },
+    {
+      "chapter_id": "10",
+      "chapter": "10 · Review the evidence",
+      "title": "Review model coverage and the archived result separately.",
+      "term": "",
+      "definition": "Reading every definition does not rerun a checker.",
+      "narration": "The source coverage index maps every edition and definition to these slides. Review state abstraction, atomicity, bounds, and property strength before reading archived results. For example, a model may choose one entire PUT outcome atomically, omit a network failure, or bound a retry counter. Those choices limit its evidence. This update adds explanatory media and source coverage; it does not rerun Apalache or assert that every historical invariant passed.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Model + finite domains + property + depth + tool result",
+      "takeaway": "Archived verification and fresh media validation answer different questions."
+    }
+  ],
+  "output_fps": 10,
+  "teaching_revision": {
+    "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
+    "reference": "quint-epilogue-core",
+    "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
+  },
+  "narration_backend": "zonos3",
+  "narrator": {
+    "settings": {
+      "model": "Zyphra/ZONOS3-Mini",
+      "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+      "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+      "voice": "Savannah_en-American_F_1",
+      "decoder": "full_mr",
+      "condition_values": {
+        "speaking_rate": 16.0
+      }
+    },
+    "alignment": {
+      "repository": "Zyphra/fusealign",
+      "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+      "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+    },
+    "utterance": "complete slide passage"
+  },
+  "review_guide": "../README.md",
+  "audio_mastering": "Per-passage −16 LUFS; local speech-window and decoded-slide loudness checks."
+}

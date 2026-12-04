@@ -1,0 +1,398 @@
+// -*- mode: Bluespec; -*-
+/*
+ * epilogue.qnt -- Epilogue commits with conditional, first-writer-wins writes.
+ *
+ * Written only from the basinsync documentation (docs/). One Epilogue
+ * (sequence of CommitMarkers indexed by Viewpoint) shared by several server
+ * processes that race to commit client requests. Positions are Viewpoints
+ * 0..MAX_VP-1 (the complemented Lexidecimal key encoding is irrelevant to the
+ * protocol and abstracted away: "lowest key" == "highest Viewpoint").
+ *
+ * Sources (file:line, raw line numbers of the doc files, as `cat -n` prints them):
+ *   E  = docs/epilogue-protocol.md
+ *   CW = docs/glossary/conditional-write.md
+ *   CR = docs/glossary/conditional-read.md
+ *   ES = docs/glossary/empty-sentinel.md
+ *   TS = docs/glossary/tombstone.md
+ *   MG = docs/glossary/margin.md
+ *   EC = docs/glossary/epilogue-compaction.md
+ *   T0 = docs/diy/0zg0/261022-shallow-epilogue-commits/README.md
+ *
+ * ETags are modelled as integers. EMPTY_ETAG is the bucket's empty-reference
+ * ETag learned at bootstrap (ES:13-15, T0:29-31). Sentinels carry EMPTY_ETAG.
+ * A data write gets a fresh ETag, or -- nondeterministically, while its margin
+ * is below MAX_MARGIN -- an ETag equal to the empty reference (a postcondition
+ * failure, ES:22-25). The bound MAX_MARGIN only keeps the model finite; the
+ * docs say "without a retry limit" (MG:14-16).
+ *
+ * STATE VARIABLES
+ *   store: int -> Obj        S3 object at each Epilogue position. kind is
+ *                            "absent" | "sentinel" (zero bytes, ES:9-12) |
+ *                            "data" (framed CommitMarker, never zero bytes,
+ *                            T0:25-27) | "tombstone" (TS:8-16). `margin` is the
+ *                            trailing u64 counter margin (MG:12-17, T0:34-36);
+ *                            `writer` is the server that last PUT the bytes.
+ *   srv: str -> Srv          per server process: phase, local next Viewpoint
+ *                            (T0:38-40), and the pending write (position, blob,
+ *                            current margin, observed ETag for If-Match).
+ *                            phase: "idle" | "put" (about to send If-None-Match)
+ *                            | "read412" (got 412, must read the key, CW:11-13)
+ *                            | "ifMatch" (observed a sentinel ETag, CW:12-13)
+ *                            | "postcond" (own write returned the empty ETag,
+ *                            must bump margin and If-Match, ES:22-25)
+ *                            | "stopped" (terminated after write failure,
+ *                            T0:48-49, or crashed).
+ *   nextEtag: int            fresh ETag supply.
+ *   acks: Set[Ack]           201 responses sent: (position, blob, server).
+ *   lastResponse: Resp       the most recent client-visible response
+ *                            (status 0 = none yet; 201/409/422/503) with the
+ *                            server's next Viewpoint before and after
+ *                            (E:33-35 "Rejection must not advance").
+ *   everTombstoned: Set[int] ghost: positions that were ever tombstoned.
+ *   viaIfMatch: Set[int]     ghost: positions acked after replacing a sentinel.
+ *   clobbered: bool          ghost: some writer's If-Match on the empty ETag
+ *                            overwrote ANOTHER writer's nonempty in-progress
+ *                            publication (see GAPS-specs.md SG-E1).
+ *   lostRaces: int           ghost: number of lost conditional-write races.
+ *   restarts: int            ghost: number of server restarts.
+ *
+ * ACTIONS
+ *   submit(s, vp, blob, digestOk)  client request to server s. 422 when the
+ *        digest mismatches (checked first, E:35-37), 409 with the expected
+ *        next Viewpoint when vp is wrong (E:37-38, E:65-69); neither advances.
+ *        Otherwise start the conditional write at vp (T0:45-48).
+ *   putIfNoneMatch(s, collide)  PUT with If-None-Match: * (CW:9-10). Absent ->
+ *        create; then ETag postcondition (ES:22-25). Present -> 412.
+ *   readAfter412(s)  read the key after 412 (CW:11-13, CR:13-15 read length):
+ *        sentinel (zero length) -> If-Match on its observed ETag; anything
+ *        nonempty, including a publication in progress (ES:27-30) or a
+ *        tombstone (TS:14-16) -> race lost, answer 503 and terminate
+ *        (T0:48-49, E:59-61). Absent (404/412, CR:18) -> retry If-None-Match.
+ *   putIfMatch(s, collide)  replace a sentinel with If-Match on the observed
+ *        ETag (CW:10-14, ES:17-18); failure -> another writer won.
+ *   retryMargin(s, collide)  postcondition retry: increment the trailing margin
+ *        and PUT with If-Match on the observed (empty) ETag (ES:24-25, MG:14-17);
+ *        failure -> another writer won.
+ *   placeSentinel(p)  an operator/tool places a zero-byte sentinel at an absent
+ *        position (ES:10-12). Servers never create sentinels.
+ *   compact(p)  Epilogue compaction replaces a retired marker (below the
+ *        retained Viewpoint) by a tombstone using If-Match on its ETag
+ *        (CW:16-18, EC:11-19).
+ *   crash(s)  a server process dies at any point (outcome unknown).
+ *   restart(s)  recover the next Viewpoint from the lowest non-sentinel key
+ *        (highest published Viewpoint + 1, 0 when empty), treating sentinels
+ *        as exclusive bounds and in-progress publications as published
+ *        (T0:38-40, ES:27-30).
+ */
+module epilogue {
+  // ---------------- constants ----------------
+  pure val SERVERS = Set("s1", "s2")
+  pure val BLOBS = Set("x", "y")
+  pure val MAX_VP = 3
+  pure val POSITIONS = 0.to(MAX_VP - 1)
+  pure val MAX_MARGIN = 2
+  pure val EMPTY_ETAG = 0
+
+  type Obj = { kind: str, blob: str, etag: int, margin: int, writer: str }
+  type Srv = { phase: str, nextVp: int, pos: int, blob: str, margin: int, observed: int, replacing: bool }
+  type Ack = { pos: int, blob: str, server: str }
+  type Resp = { server: str, status: int, vp: int, nextBefore: int, nextAfter: int }
+
+  pure val ABSENT: Obj = { kind: "absent", blob: "", etag: -1, margin: 0, writer: "" }
+  pure val IDLE0: Srv = { phase: "idle", nextVp: 0, pos: -1, blob: "", margin: 0, observed: -1, replacing: false }
+  pure val NO_RESP: Resp = { server: "", status: 0, vp: -1, nextBefore: -1, nextAfter: -1 }
+
+  // ---------------- state ----------------
+  var store: int -> Obj
+  var srv: str -> Srv
+  var nextEtag: int
+  var acks: Set[Ack]
+  var lastResponse: Resp
+  var everTombstoned: Set[int]
+  var viaIfMatch: Set[int]
+  var clobbered: bool
+  var lostRaces: int
+  var restarts: int
+
+  // ---------------- helpers ----------------
+  // "published" = nonempty, non-sentinel object (data, including publications
+  // in progress, or tombstone). Sentinels and absent keys are not published.
+  def published(st: int -> Obj, p: int): bool =
+    st.get(p).kind == "data" or st.get(p).kind == "tombstone"
+
+  // Recovery: next Viewpoint = 1 + highest published position, 0 when empty.
+  def recoverNext(st: int -> Obj): int =
+    POSITIONS.fold(0, (acc, p) => if (published(st, p) and p + 1 > acc) p + 1 else acc)
+
+  val tailNext: int = recoverNext(store)
+
+  // ---------------- init ----------------
+  action init = all {
+    store' = POSITIONS.mapBy(p => ABSENT),
+    srv' = SERVERS.mapBy(s => IDLE0),
+    nextEtag' = 1,
+    acks' = Set(),
+    lastResponse' = NO_RESP,
+    everTombstoned' = Set(),
+    viaIfMatch' = Set(),
+    clobbered' = false,
+    lostRaces' = 0,
+    restarts' = 0,
+  }
+
+  // Outcome of a data PUT that S3 accepted: either the postcondition holds
+  // (ETag distinct from the empty reference -> acknowledge, advance) or it
+  // fails (-> phase "postcond").
+  action afterWrite(s: str, sv: Srv, etag: int, viaMatch: bool): bool = all {
+    if (etag == EMPTY_ETAG) all {
+      srv' = srv.set(s, { ...sv, phase: "postcond", observed: EMPTY_ETAG }),
+      acks' = acks,
+      lastResponse' = lastResponse,
+      viaIfMatch' = viaIfMatch,
+    } else all {
+      srv' = srv.set(s, { ...sv, phase: "idle", nextVp: sv.pos + 1, pos: -1, blob: "", margin: 0, observed: -1, replacing: false }),
+      acks' = acks.union(Set({ pos: sv.pos, blob: sv.blob, server: s })),
+      lastResponse' = { server: s, status: 201, vp: sv.pos, nextBefore: sv.nextVp, nextAfter: sv.pos + 1 },
+      viaIfMatch' = if (viaMatch) viaIfMatch.union(Set(sv.pos)) else viaIfMatch,
+    },
+  }
+
+  // A conditional write lost: answer 503 and terminate (T0:48-49, E:59-61).
+  action loseRace(s: str, sv: Srv): bool = all {
+    srv' = srv.set(s, { ...sv, phase: "stopped" }),
+    lastResponse' = { server: s, status: 503, vp: sv.pos, nextBefore: sv.nextVp, nextAfter: sv.nextVp },
+    lostRaces' = lostRaces + 1,
+    store' = store, nextEtag' = nextEtag, acks' = acks,
+    everTombstoned' = everTombstoned, viaIfMatch' = viaIfMatch,
+    clobbered' = clobbered, restarts' = restarts,
+  }
+
+  // ---------------- actions ----------------
+  action submit(s: str, vp: int, blob: str, digestOk: bool): bool = {
+    val sv = srv.get(s)
+    all {
+      sv.phase == "idle",
+      if (not(digestOk)) all {
+        // 422 digest_mismatch: content checks precede the viewpoint check.
+        srv' = srv,
+        lastResponse' = { server: s, status: 422, vp: vp, nextBefore: sv.nextVp, nextAfter: sv.nextVp },
+      } else if (vp != sv.nextVp or vp >= MAX_VP) all {
+        // 409 {"next":{"viewpoint": nextVp}}; rejection does not advance.
+        srv' = srv,
+        lastResponse' = { server: s, status: 409, vp: vp, nextBefore: sv.nextVp, nextAfter: sv.nextVp },
+      } else all {
+        srv' = srv.set(s, { ...sv, phase: "put", pos: vp, blob: blob, margin: 0, observed: -1, replacing: false }),
+        lastResponse' = lastResponse,
+      },
+      store' = store, nextEtag' = nextEtag, acks' = acks,
+      everTombstoned' = everTombstoned, viaIfMatch' = viaIfMatch,
+      clobbered' = clobbered, lostRaces' = lostRaces, restarts' = restarts,
+    }
+  }
+
+  action putIfNoneMatch(s: str, collide: bool): bool = {
+    val sv = srv.get(s)
+    val o = store.get(sv.pos)
+    val etag = if (collide) EMPTY_ETAG else nextEtag
+    all {
+      sv.phase == "put",
+      collide implies sv.margin < MAX_MARGIN,
+      if (o.kind == "absent") all {
+        store' = store.set(sv.pos, { kind: "data", blob: sv.blob, etag: etag, margin: sv.margin, writer: s }),
+        nextEtag' = nextEtag + 1,
+        afterWrite(s, sv, etag, false),
+      } else all {
+        // 412 Precondition Failed: key exists.
+        store' = store, nextEtag' = nextEtag,
+        srv' = srv.set(s, { ...sv, phase: "read412" }),
+        acks' = acks, lastResponse' = lastResponse, viaIfMatch' = viaIfMatch,
+      },
+      everTombstoned' = everTombstoned, clobbered' = clobbered,
+      lostRaces' = lostRaces, restarts' = restarts,
+    }
+  }
+
+  action readAfter412(s: str): bool = {
+    val sv = srv.get(s)
+    val o = store.get(sv.pos)
+    all {
+      sv.phase == "read412",
+      if (o.kind == "sentinel") all {
+        // Zero length: an empty sentinel; replace via If-Match on its ETag.
+        srv' = srv.set(s, { ...sv, phase: "ifMatch", observed: o.etag }),
+        store' = store, nextEtag' = nextEtag, acks' = acks, lastResponse' = lastResponse,
+        everTombstoned' = everTombstoned, viaIfMatch' = viaIfMatch,
+        clobbered' = clobbered, lostRaces' = lostRaces, restarts' = restarts,
+      } else if (o.kind == "absent") all {
+        srv' = srv.set(s, { ...sv, phase: "put" }),
+        store' = store, nextEtag' = nextEtag, acks' = acks, lastResponse' = lastResponse,
+        everTombstoned' = everTombstoned, viaIfMatch' = viaIfMatch,
+        clobbered' = clobbered, lostRaces' = lostRaces, restarts' = restarts,
+      } else loseRace(s, sv),
+    }
+  }
+
+  action putIfMatch(s: str, collide: bool): bool = {
+    val sv = srv.get(s)
+    val o = store.get(sv.pos)
+    val etag = if (collide) EMPTY_ETAG else nextEtag
+    all {
+      sv.phase == "ifMatch",
+      collide implies sv.margin < MAX_MARGIN,
+      if (o.kind != "absent" and o.etag == sv.observed) all {
+        // S3 compares ETags only: this may overwrite another writer's
+        // in-progress publication that shares the empty ETag (SG-E1).
+        store' = store.set(sv.pos, { kind: "data", blob: sv.blob, etag: etag, margin: sv.margin, writer: s }),
+        nextEtag' = nextEtag + 1,
+        clobbered' = (clobbered or (o.kind == "data" and o.writer != s)),
+        afterWrite(s, { ...sv, replacing: true }, etag, true),
+        everTombstoned' = everTombstoned, lostRaces' = lostRaces, restarts' = restarts,
+      } else loseRace(s, sv),
+    }
+  }
+
+  action retryMargin(s: str, collide: bool): bool = {
+    val sv = srv.get(s)
+    val o = store.get(sv.pos)
+    val sv2 = { ...sv, margin: sv.margin + 1 }
+    val etag = if (collide) EMPTY_ETAG else nextEtag
+    all {
+      sv.phase == "postcond",
+      collide implies sv2.margin < MAX_MARGIN,
+      if (o.kind != "absent" and o.etag == sv.observed) all {
+        store' = store.set(sv.pos, { kind: "data", blob: sv.blob, etag: etag, margin: sv2.margin, writer: s }),
+        nextEtag' = nextEtag + 1,
+        clobbered' = (clobbered or (o.kind == "data" and o.writer != s)),
+        afterWrite(s, sv2, etag, sv2.replacing),
+        everTombstoned' = everTombstoned, lostRaces' = lostRaces, restarts' = restarts,
+      } else loseRace(s, sv),
+    }
+  }
+
+  action placeSentinel(p: int): bool = all {
+    store.get(p).kind == "absent",
+    store' = store.set(p, { kind: "sentinel", blob: "", etag: EMPTY_ETAG, margin: 0, writer: "" }),
+    srv' = srv, nextEtag' = nextEtag, acks' = acks, lastResponse' = lastResponse,
+    everTombstoned' = everTombstoned, viaIfMatch' = viaIfMatch,
+    clobbered' = clobbered, lostRaces' = lostRaces, restarts' = restarts,
+  }
+
+  action compact(p: int): bool = {
+    val o = store.get(p)
+    all {
+      // A completed (acknowledged) marker strictly below a later published one.
+      o.kind == "data", o.etag != EMPTY_ETAG,
+      POSITIONS.exists(q => q > p and store.get(q).kind == "data" and store.get(q).etag != EMPTY_ETAG),
+      store' = store.set(p, { kind: "tombstone", blob: "", etag: nextEtag, margin: 0, writer: "" }),
+      nextEtag' = nextEtag + 1,
+      everTombstoned' = everTombstoned.union(Set(p)),
+      srv' = srv, acks' = acks, lastResponse' = lastResponse, viaIfMatch' = viaIfMatch,
+      clobbered' = clobbered, lostRaces' = lostRaces, restarts' = restarts,
+    }
+  }
+
+  action crash(s: str): bool = all {
+    srv.get(s).phase != "stopped",
+    srv' = srv.set(s, { ...srv.get(s), phase: "stopped" }),
+    store' = store, nextEtag' = nextEtag, acks' = acks, lastResponse' = lastResponse,
+    everTombstoned' = everTombstoned, viaIfMatch' = viaIfMatch,
+    clobbered' = clobbered, lostRaces' = lostRaces, restarts' = restarts,
+  }
+
+  action restart(s: str): bool = all {
+    srv.get(s).phase == "stopped",
+    srv' = srv.set(s, { ...IDLE0, nextVp: recoverNext(store) }),
+    restarts' = restarts + 1,
+    store' = store, nextEtag' = nextEtag, acks' = acks, lastResponse' = lastResponse,
+    everTombstoned' = everTombstoned, viaIfMatch' = viaIfMatch,
+    clobbered' = clobbered, lostRaces' = lostRaces,
+  }
+
+  action step = any {
+    nondet s = SERVERS.oneOf()
+    nondet vp = POSITIONS.oneOf()
+    nondet blob = BLOBS.oneOf()
+    nondet digestOk = Set(true, false).oneOf()
+    submit(s, vp, blob, digestOk),
+    nondet s = SERVERS.oneOf()
+    nondet collide = Set(true, false).oneOf()
+    putIfNoneMatch(s, collide),
+    nondet s = SERVERS.oneOf()
+    readAfter412(s),
+    nondet s = SERVERS.oneOf()
+    nondet collide = Set(true, false).oneOf()
+    putIfMatch(s, collide),
+    nondet s = SERVERS.oneOf()
+    nondet collide = Set(true, false).oneOf()
+    retryMargin(s, collide),
+    nondet p = POSITIONS.oneOf()
+    placeSentinel(p),
+    nondet p = POSITIONS.oneOf()
+    compact(p),
+    nondet s = SERVERS.oneOf()
+    crash(s),
+    nondet s = SERVERS.oneOf()
+    restart(s),
+  }
+
+  // ---------------- invariants ----------------
+  // Every acknowledged commit is durable with its own bytes and an ETag
+  // distinct from the empty reference, unless compaction tombstoned it.
+  val inv_ackedDurable: bool = acks.forall(a =>
+    store.get(a.pos).kind == "tombstone" or
+    (store.get(a.pos).kind == "data" and store.get(a.pos).blob == a.blob
+     and store.get(a.pos).writer == a.server and store.get(a.pos).etag != EMPTY_ETAG))
+
+  // First writer wins: at most one acknowledgement per position.
+  val inv_oneAckPerPosition: bool = acks.forall(a => acks.forall(b => a.pos == b.pos implies a == b))
+
+  // Tombstones are never replaced.
+  val inv_tombstonesImmutable: bool = everTombstoned.forall(p => store.get(p).kind == "tombstone")
+
+  // Published positions form a gapless prefix starting at Viewpoint zero.
+  val inv_gapless: bool = POSITIONS.forall(p => published(store, p) implies
+    POSITIONS.forall(q => q < p implies published(store, q)))
+
+  // Sentinels only exist past the published tail.
+  val inv_sentinelsPastTail: bool = POSITIONS.forall(p => store.get(p).kind == "sentinel" implies p >= tailNext)
+
+  // A running server never believes in a Viewpoint ahead of S3.
+  val inv_serverNotAhead: bool = SERVERS.forall(s =>
+    srv.get(s).phase != "stopped" implies srv.get(s).nextVp <= tailNext)
+
+  // Pending writes target the server's expected next Viewpoint.
+  val inv_pendingAtNext: bool = SERVERS.forall(s =>
+    srv.get(s).phase.in(Set("put", "read412", "ifMatch", "postcond")) implies srv.get(s).pos == srv.get(s).nextVp)
+
+  // Rejections (409/422) do not advance the sequence.
+  val inv_rejectNoAdvance: bool =
+    lastResponse.status.in(Set(409, 422)) implies lastResponse.nextBefore == lastResponse.nextAfter
+
+  // A 409 is returned only for a wrong viewpoint.
+  val inv_409OnlyWrongViewpoint: bool =
+    lastResponse.status == 409 implies lastResponse.vp != lastResponse.nextBefore or lastResponse.vp >= MAX_VP
+
+  // An acknowledged write is the one at the server's expected viewpoint.
+  val inv_201AdvancesByOne: bool =
+    lastResponse.status == 201 implies (lastResponse.nextAfter == lastResponse.vp + 1 and lastResponse.vp == lastResponse.nextBefore)
+
+  val inv_all: bool = and {
+    inv_ackedDurable, inv_oneAckPerPosition, inv_tombstonesImmutable, inv_gapless,
+    inv_sentinelsPastTail, inv_serverNotAhead, inv_pendingAtNext, inv_rejectNoAdvance,
+    inv_409OnlyWrongViewpoint, inv_201AdvancesByOne,
+  }
+
+  // ---------------- witnesses (expected to be VIOLATED) ----------------
+  val witness_raceLost: bool = lostRaces == 0
+  val witness_sentinelReplaced: bool = viaIfMatch == Set()
+  val witness_marginBumped: bool = not(acks.exists(a => store.get(a.pos).kind == "data" and store.get(a.pos).margin > 0))
+  val witness_rejected409: bool = lastResponse.status != 409
+  val witness_rejected422: bool = lastResponse.status != 422
+  val witness_compacted: bool = everTombstoned == Set()
+  val witness_twoWritersCommitted: bool = not(acks.exists(a => acks.exists(b => a.server != b.server)))
+  val witness_commitAfterRestart: bool = not(restarts > 0 and lastResponse.status == 201)
+  val witness_fullSequence: bool = tailNext < MAX_VP
+  // Shows the gap SG-E1: an in-progress publication CAN be overwritten by
+  // a competing sentinel-replacer (but never once acknowledged).
+  val witness_inProgressClobbered: bool = not(clobbered)
+}

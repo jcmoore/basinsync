@@ -1,0 +1,593 @@
+{
+  "voice": "Zonos3 Mini \u00b7 Savannah",
+  "settings": {
+    "model": "Zyphra/ZONOS3-Mini",
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+    "voice": "Savannah_en-American_F_1",
+    "decoder": "full_mr",
+    "condition_values": {
+      "speaking_rate": 16.0
+    }
+  },
+  "alignment": {
+    "repository": "Zyphra/fusealign",
+    "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+    "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+  },
+  "model_files": {
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "files": [
+      {
+        "path": "gguf/backbone-ptq.gguf",
+        "bytes": 663150624,
+        "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec"
+      },
+      {
+        "path": "gguf/zac.gguf",
+        "bytes": 2199903264,
+        "sha256": "9dc8e29cb681dae320bd77329c0f7a39806ad5de6c231ad111adab1a1f6774d8"
+      },
+      {
+        "path": "gguf/steer.gguf",
+        "bytes": 204960,
+        "sha256": "6e8e3f86e89a09801ce083b9286f43263ec696acfaff72e25aca537aa9efa90c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "bytes": 896,
+        "sha256": "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.codes.npy",
+        "bytes": 6968,
+        "sha256": "f6e450fea8fa521c6be32b64fc61f48d6f9fd8301fe5759abd2315ce6ac946fb"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.mp3",
+        "bytes": 183527,
+        "sha256": "f8d5eaf8f6c18a0a3b452652da62d821f819d4e95f6347aa29986a503e219d14"
+      },
+      {
+        "path": "gguf/voices/README.md",
+        "bytes": 2446,
+        "sha256": "f2b98215ff373d71d6bac9928d78ad89e74ca4bcf0d9c036e00eafaad13c7992"
+      }
+    ]
+  },
+  "scenes": 42,
+  "scene_content_sha256": "8c51166d69202f1b74346cb1532a5fdbab1c6be96534709fbe009c2bb35a4291",
+  "original_scene_content_preserved": true,
+  "recorded_visual_states_reused": true,
+  "media": {
+    "id": "cddl",
+    "scenes": 42,
+    "duration": 907.3,
+    "frames": 9073,
+    "chapters": 3,
+    "min_scene_ssim": 0.998639,
+    "audio": {
+      "input_i": "-16.09",
+      "input_tp": "-2.03",
+      "input_lra": "4.70",
+      "input_thresh": "-26.59",
+      "output_i": "-16.00",
+      "output_tp": "-1.50",
+      "output_lra": "4.50",
+      "output_thresh": "-26.52",
+      "normalization_type": "dynamic",
+      "target_offset": "-0.00"
+    },
+    "bytes": 19476361
+  },
+  "slide_numbers_checked": 42,
+  "captions": {
+    "position": "top 110px",
+    "cue_images": [
+      {
+        "expected": "This lesson connects basinsync messages to their allowed shapes.",
+        "recognized": "This lesson connects basinsync messages to their allowed shapes.",
+        "similarity": 1.0
+      },
+      {
+        "expected": "We will begin with one field and one concrete value, then introduce notation only where the actual rules",
+        "recognized": "We will begin with one field and one concrete value, then introduce notation only where the actual rules",
+        "similarity": 1.0
+      }
+    ],
+    "changes_during_first_slide": true
+  },
+  "speech_cache_keys": [
+    "509a76218f315296977aa759a23f871ee02e34b115fcf9d1c8e636f2e2067df7",
+    "4f8994b7cb1b338195b0db7847e00b10ab89e4563e0b11411ec0502b198108db",
+    "c2f6d2b2b2caa3cd70a7a49a160c58f9296c07be5c25155967fea40d7d77fe01",
+    "a0e7f340b832b72cb9c3a9183023089a0b0b0fc6d0af5e87850a2b9b7e59664e",
+    "2bf7a263c1b3c20778096e52fbadaace0da76bbe174312231fa2b9fa11b86be5",
+    "6d03bfd1ea91f75a6f69e8920ca3343f7a08e0841fa635102ac9166a46072a76",
+    "3955b5cd914d7d89d3d3fadcf2e91fe62ac8e0b229b93ab56e15638c3110661b",
+    "825681ce14b209103282ac7cb678e7771dbfecfedb1609d5f921a320268ede6f",
+    "1895ed4d55c6d99c3fbf262d891d0a167155dd547c9b92e83203e4f5a032db0e",
+    "9b602f0ff2e0bd0af78616b05656ec3396de37e2771c3621cf81c3028f57de75",
+    "f1212fbe8ce9ade2310cc4e8124c239c2814cb05da595c55f4da27f010fea77c",
+    "4321969d67f6e84851840e100e8c0e9a51e3d7b01964b42f3838e200c6a0d9e0",
+    "9ea7df03351114c2375f449df2252862e38278a81f3a01db107d3a812f86fad8",
+    "23d31a0a8ab1e0f336fda491d3043530ed88d2c15c745215801aa89d2c26f2f7",
+    "d05ca79844bf31c473f0edf836e7996d2dc6062bc20c80c688a2fd28c1a2ede7",
+    "1baaa15ffb0ad6438a61e05bd8d4d60b5c6e39eadb1e2d11e42bb2094fd27442",
+    "221b1d1cd2a645528813c7e14529584428fb6243cfa1e2f8d7b335374e6073f7",
+    "202ed0a65d2422c496f7038f1e3a1ebaabc912b8bb1bde38e923aad1d8764a4c",
+    "7567e8e8d002b5651228ffbce63a148fe077a1f9ecd900d32bc29d757de7383a",
+    "7b2db736bcab09aa1f68fb49e59e6d27256cf09eb1ec2f4a00170c623d44ac61",
+    "fbc3cb9bf5ab51c40ab2f6e565ada69cfe0d9380012ac88f757b88634ce86e55",
+    "3e91d563229f161a5618386b545d50a5d7701dfd122febdbaa52e6e0e9afc372",
+    "70be45718e353ac69505213f27a1c174b6fef3105c7c6a9766105a9fb447154c",
+    "2fd06914643b383c045eaf37a2afa5b863bb3e05ddfb4b6527624c2c03586713",
+    "6ed1e2dcc4f94a594ee4ad4556c935b8fa3ddc3b43250f0c24160dc404c98363",
+    "6d3f3894a7a68dfc8a1a168e2638a9b2b815daed438fb9371f2b1a43d0b7c271",
+    "94b696960bc17973145d00ab7b9bc901757d5afb61c6b67b07463f0941b65a8b",
+    "ca9f70124e30de6a4484a8bdcb89dd207896be6c5943e530795153aaa99b7144",
+    "f361ed7c0f6ab825b89fa9ca0de1ba99ebb0dea2e44a254b4ba762e7f47936f3",
+    "82c169074c428e6b3a696c8f5dcf71e788bd0ac246546c287a1fae55c32c7b43",
+    "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c",
+    "fc521ff2499efe1baec5c5d7e1256e5314069e3c05e26ecae0f4671500cff1f4",
+    "71fb5a920033035dc0b894076baa59d0ce00074f71b9884fec3d67b7fe656864",
+    "eec6acf08cd48276d7c58654ba814e6de07106ac62ce70b7853804360a039e56",
+    "6c6b8027df194b2f3608dd639e0c7d8af9c88c110f4a09a216165bfbd9ef231b",
+    "76e6ebba42157b94975c90c7cc76fbae946e9749ee5dd71fe6fbc77aed93838c",
+    "50aafe33faadeff064b94494ced27cfc4ad90237ea9aba4b364c61f75781791c",
+    "6884fb88e856803b1cccc596d7f82fb55bd6785ef24fa78ada9e25c1e0c02bf2",
+    "0b0bb506b2c9cae81768ed8e4311ea2b63c1d8b3465cf00f09cc4303455e88d4",
+    "169f254daba3649ca0776a80f2321f0b9b00eef82e2693590ddae6d38f1166aa",
+    "fdf7a5d2dd6b8aa81b89f865037846e1f7ef1b641d77497f785e2fbed47d8357",
+    "da734b97a7fa301c8556c9899bdb6bff338b9617b295069eac7ece22fcee3aa2"
+  ],
+  "alignment_reviews": [
+    {
+      "key": "4f8994b7cb1b338195b0db7847e00b10ab89e4563e0b11411ec0502b198108db",
+      "review": {
+        "decision": "accept",
+        "reason": "All words are placed. Repeated D alignment is ambiguous; independent transcription contains the same count of complete CDDL initialisms as the expected spoken text.",
+        "evidence": "4f8994b7cb1b338195b0db7847e00b10ab89e4563e0b11411ec0502b198108db.asr.json",
+        "reviewer": "Conservative transcription-match rule"
+      },
+      "independent_transcription": {
+        "expected": "A saved message needs an agreed shape. A schema states which fields and value types are allowed. C D D L is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain data. The rule describes a value after decoding; it is not another message for the client to upload.",
+        "transcription": " A safe message needs an agreed shape. A schema states which fields and value types are allowed. C, D, D, L is the notation used for that agreement here. In this small teaching shape, T string means text, so label may contain data. The rule describes a value after decoding. It is not another message for the client to upload.",
+        "model": "openai/whisper-base.en",
+        "revision": "911407f4214e0e1d82085af863093ec0b66f9cd6"
+      }
+    },
+    {
+      "key": "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c",
+      "review": {
+        "decision": "accept",
+        "reason": "The repeated initialism C D D L is recognized in full as CDDL by independent transcription. All tokens are placed; a repeated D has lower alignment confidence.",
+        "evidence": "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c.asr.json"
+      },
+      "independent_transcription": {
+        "expected": "A Viewpoint can be an arbitrary-size integer. The schema\u2019s bigint alias names that typed value, rather than ordinary text containing decimal digits. In this teaching display, bigint zero means the integer zero with that type. The wire format and validator mapping supply its actual representation; the C D D L rule describes the decoded value.",
+        "transcription": " A viewpoint can be an arbitrary size integer. The schema's big and alias names that typed value rather than ordinary text containing decimal digits. In this teaching display, big and zero means the integer zero with that type. The wire format and validator mapping supply its actual representation, the CDDL rule describes the decoded value.",
+        "model": "openai/whisper-base.en",
+        "revision": "911407f4214e0e1d82085af863093ec0b66f9cd6"
+      }
+    }
+  ],
+  "video_sha256": "f1ac0eda19cac3c98d72093ddb624135ecb2709bd04f1c0f5a3ddd54dc547ada",
+  "audio_normalization": {
+    "input": {
+      "input_i": "-16.35",
+      "input_tp": "-3.00",
+      "input_lra": "4.80",
+      "input_thresh": "-26.86",
+      "output_i": "-16.09",
+      "output_tp": "-2.84",
+      "output_lra": "4.70",
+      "output_thresh": "-26.59",
+      "normalization_type": "dynamic",
+      "target_offset": "0.14"
+    },
+    "filter": "loudnorm=I=-15.95:TP=-2.84:LRA=11:measured_I=-16.35:measured_TP=-3.00:measured_LRA=4.80:measured_thresh=-26.86:offset=0.14:linear=true"
+  },
+  "speech_clips": [
+    {
+      "key": "509a76218f315296977aa759a23f871ee02e34b115fcf9d1c8e636f2e2067df7",
+      "seed": 1352300065,
+      "seconds": 19.733333333333334,
+      "synthesis_text": "This lesson connects Basin sync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format.",
+      "mastering_sha256": "0ada641ba11853cf2802d4ac002434c37c0e9334f171d1950d5ec0e9342c478a",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4f8994b7cb1b338195b0db7847e00b10ab89e4563e0b11411ec0502b198108db",
+      "seed": 1334416567,
+      "seconds": 19.6,
+      "synthesis_text": "A saved message needs an agreed shape. A schema states which fields and value types are allowed. C D D L is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain data. The rule describes a value after decoding; it is not another message for the client to upload.",
+      "mastering_sha256": "8419b32f393a6612c6360f998730ae91aaa091ff224265a2e06d31ce86cce9f1",
+      "reviewed_alignment": {
+        "decision": "accept",
+        "reason": "All words are placed. Repeated D alignment is ambiguous; independent transcription contains the same count of complete CDDL initialisms as the expected spoken text.",
+        "evidence": "4f8994b7cb1b338195b0db7847e00b10ab89e4563e0b11411ec0502b198108db.asr.json",
+        "reviewer": "Conservative transcription-match rule"
+      },
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "c2f6d2b2b2caa3cd70a7a49a160c58f9296c07be5c25155967fea40d7d77fe01",
+      "seed": 3270955698,
+      "seconds": 19.8,
+      "synthesis_text": "Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text.",
+      "mastering_sha256": "d65003a721ea950dbd24c9171815bcbd42e767e72ee134be867f844443e9faa3",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "a0e7f340b832b72cb9c3a9183023089a0b0b0fc6d0af5e87850a2b9b7e59664e",
+      "seed": 2699555648,
+      "seconds": 16.2,
+      "synthesis_text": "Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value data is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape.",
+      "mastering_sha256": "9df7239f35f5206f48d33fd216aa888990a6afddc5d1dd12da6cbeb22df7165e",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2bf7a263c1b3c20778096e52fbadaace0da76bbe174312231fa2b9fa11b86be5",
+      "seed": 737649251,
+      "seconds": 19.8,
+      "synthesis_text": "A byte string holds bytes. The four values shown spell data in this example. Text containing those hexadecimal pairs is different: it contains printable characters describing the bytes. The schema uses b string when it requires the bytes themselves. A jay son transport may need a typed spelling to preserve this distinction.",
+      "mastering_sha256": "52e4acf5d3b1a9ca08e67807415a9892b6ca15c4a33d9a0a87eb23fcbabe84cd",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6d03bfd1ea91f75a6f69e8920ca3343f7a08e0841fa635102ac9166a46072a76",
+      "seed": 1828962257,
+      "seconds": 18.066666666666666,
+      "synthesis_text": "This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe.",
+      "mastering_sha256": "9d8d70066af5bc68bffb83eafc87d927dcc7edc25487344fc39c6769ab903abd",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "3955b5cd914d7d89d3d3fadcf2e91fe62ac8e0b229b93ab56e15638c3110661b",
+      "seed": 961918413,
+      "seconds": 19.4,
+      "synthesis_text": "Start with this teaching projection, a smaller shape than the full stored marker. The name marker shape is followed by an equals sign. Braces enclose named fields. Viewpoint must be text, and blob must be bytes. This first rule describes values after decoding; it does not ask the client to upload this notation.",
+      "mastering_sha256": "bc2ad638553cfa447ca6cac75c24cbd0a4312b0392ddc091ee498ea34b6418d7",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "825681ce14b209103282ac7cb678e7771dbfecfedb1609d5f921a320268ede6f",
+      "seed": 2186707406,
+      "seconds": 19.933333333333334,
+      "synthesis_text": "Uint permits ordinary nonnegative integer values. Zero is allowed and four is allowed. Negative one is not. This type rule says nothing by itself about an upper protocol limit or whether a count agrees with a message length. Basin sync uses a separate tagged representation when an arbitrary-size integer is required.",
+      "mastering_sha256": "238e637acda875e5875de8a7145628f5e582cd15da0cff0c25bc41a063a83688",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1895ed4d55c6d99c3fbf262d891d0a167155dd547c9b92e83203e4f5a032db0e",
+      "seed": 412478797,
+      "seconds": 16.333333333333332,
+      "synthesis_text": "Int allows ordinary integer values on either side of zero. Negative one, zero, and four all pass this type rule. It differs from uint, which rejects negative values. A schema still needs additional rules when only a particular range or canonical text spelling is permitted.",
+      "mastering_sha256": "ee82590fe0e5e495cc175d57c941ede5619b1125a91a3f0941531c9184f2ef90",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9b602f0ff2e0bd0af78616b05656ec3396de37e2771c3621cf81c3028f57de75",
+      "seed": 2606771983,
+      "seconds": 14.533333333333333,
+      "synthesis_text": "A Boolean field admits true or false. Those are values, not text strings containing the same letters. This teaching field can say whether a feature is enabled. A quoted true would be text and would not satisfy this Boolean type rule.",
+      "mastering_sha256": "4783c521730f576ca11fa71205742c98a6996393f75d5544356eb347e478e76e",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f1212fbe8ce9ade2310cc4e8124c239c2814cb05da595c55f4da27f010fea77c",
+      "seed": 4045483966,
+      "seconds": 16.466666666666665,
+      "synthesis_text": "Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent.",
+      "mastering_sha256": "2f0296db60f9ea42b4caad5e54ec37666dd2bb38597c09c1cae8778495eb26d5",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "4321969d67f6e84851840e100e8c0e9a51e3d7b01964b42f3838e200c6a0d9e0",
+      "seed": 1126274717,
+      "seconds": 21.8,
+      "synthesis_text": "Text and bytes can carry the same visible letters but remain different types. The string data is text; the four byte values that spell data are a byte string. Uint permits nonnegative ordinary integers, while int also permits negatives. Bool and null have their usual meanings. Basin sync's arbitrary-size integers use a separate mapped type later.",
+      "mastering_sha256": "46c33258318e2c6229e1ab47e814f0164c454db2463f680d6d1c5cb56dff18ab",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9ea7df03351114c2375f449df2252862e38278a81f3a01db107d3a812f86fad8",
+      "seed": 2661801731,
+      "seconds": 21.133333333333333,
+      "synthesis_text": "The two entries in this rule are required. Omitting blob fails the shape check. Adding a token field also fails because it was not named. This matters when rebuilding the marker format: silently accepting an extra field can hide a disagreement between implementations. The shape rule is deliberately narrower than an arbitrary dictionary.",
+      "mastering_sha256": "3f7f48377e673337794a933c2bd26eced84a29a6077bdd3ed683d6b975b0885c",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "23d31a0a8ab1e0f336fda491d3043530ed88d2c15c745215801aa89d2c26f2f7",
+      "seed": 601037322,
+      "seconds": 15.0,
+      "synthesis_text": "The question mark makes label optional. A map containing text at label passes, and a map omitting label also passes. Supplying null does not pass this rule because the declared value type is still text. Presence and value type are separate choices.",
+      "mastering_sha256": "e9cfe18056cfeea897f1804ae7407e35045f012b0a8f18ee34221b61a1d5a562",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "d05ca79844bf31c473f0edf836e7996d2dc6062bc20c80c688a2fd28c1a2ede7",
+      "seed": 3495733144,
+      "seconds": 15.533333333333333,
+      "synthesis_text": "The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values.",
+      "mastering_sha256": "d2971398a65a14d65ff381ed2670ba8990082997d313b0263ae3b88296be9957",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1baaa15ffb0ad6438a61e05bd8d4d60b5c6e39eadb1e2d11e42bb2094fd27442",
+      "seed": 464167263,
+      "seconds": 17.4,
+      "synthesis_text": "The star permits any number of matching entries, including none. T string before the arrow describes each key; t string after it describes each value. The label owner with value Ada passes. A numeric value does not. This is a map of text labels, not permission for arbitrary nested objects.",
+      "mastering_sha256": "2446dbc78a487ce0913ac2258bbe2f9bf94ad4f5ffa0ec6ba3a842eff103decc",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "221b1d1cd2a645528813c7e14529584428fb6243cfa1e2f8d7b335374e6073f7",
+      "seed": 572202268,
+      "seconds": 22.933333333333334,
+      "synthesis_text": "The question mark means the context field may be missing. The slash introduces a choice, so the parent field on the right is required but may contain null. These are different contracts. A client cannot replace an omitted optional field with null unless the value type also permits null. The examples isolate the notation rather than defining new Basin sync messages.",
+      "mastering_sha256": "f965c0d691b436a14aa3105bf0aff99ea2a5798c48701bd055e46280b6552e8c",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "202ed0a65d2422c496f7038f1e3a1ebaabc912b8bb1bde38e923aad1d8764a4c",
+      "seed": 539938982,
+      "seconds": 21.133333333333333,
+      "synthesis_text": "Context labels form a map whose keys and values are both text. A star means there can be zero, one, or many such entries. The double arrow separates the allowed key type from the allowed value type. This is how a schema can allow application labels without treating every unrecognized named field in the surrounding marker as acceptable.",
+      "mastering_sha256": "01fd46b7e86f287db5e2e2d80b13262480d38663b0f32efdb5a579bd5fe09a78",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7567e8e8d002b5651228ffbce63a148fe077a1f9ecd900d32bc29d757de7383a",
+      "seed": 1969744104,
+      "seconds": 18.0,
+      "synthesis_text": "An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names.",
+      "mastering_sha256": "d3f8f88400504e224f24843d995b24b9fe1aebc48d46d43e4993ca6065be6504",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "7b2db736bcab09aa1f68fb49e59e6d27256cf09eb1ec2f4a00170c623d44ac61",
+      "seed": 2066593590,
+      "seconds": 18.2,
+      "synthesis_text": "A list of edge names may be empty or contain several names. Star allows zero or more entries, each of the declared type. The empty array passes, and the two-name array passes. A numeric item fails this text-only example. The shape rule does not verify whether those node names actually exist.",
+      "mastering_sha256": "1397d1d0dd4edcf66bdd80da0c98253f011c9c18ada9a405532317fac8c49abe",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "fbc3cb9bf5ab51c40ab2f6e565ada69cfe0d9380012ac88f757b88634ce86e55",
+      "seed": 4223912859,
+      "seconds": 18.133333333333333,
+      "synthesis_text": "A bulk manifest needs at least one end offset. Plus permits one or more entries. The array containing twenty-four passes, while the empty array fails. The values must still have the declared type. Strictly increasing offsets and agreement with actual event boundaries are separate semantic requirements.",
+      "mastering_sha256": "26ec99d86c76c6fb1a39c4843f8905bbd0d83b5a30bb0199e9b7f034d91e5c5a",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "3e91d563229f161a5618386b545d50a5d7701dfd122febdbaa52e6e0e9afc372",
+      "seed": 1049744739,
+      "seconds": 18.533333333333335,
+      "synthesis_text": "Square brackets around a single byte-string type mean an array containing exactly one byte string. It is not an arbitrary list. No frame fails; one frame passes; two frames fail. This exact count matters for Turso\u2019s logical frame schema and for the checker workaround that must enforce the same count.",
+      "mastering_sha256": "a6ebd8fa9736fc90b5b61cf8841bae511c2963109fd143278dbc43327666cb80",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "70be45718e353ac69505213f27a1c174b6fef3105c7c6a9766105a9fb447154c",
+      "seed": 1891517809,
+      "seconds": 21.266666666666666,
+      "synthesis_text": "Square brackets describe arrays. A command tuple gives each position a specific meaning. Edges can contain zero or more strings, while a bulk manifest requires at least one end offset. Pay special attention to frames followed by one byte-string type: that means exactly one item, not an arbitrary array. The repetition marks change the contract.",
+      "mastering_sha256": "61c94db5a9921febf469e7c5bb2a2e286abddf2094450325039b663723907084",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2fd06914643b383c045eaf37a2afa5b863bb3e05ddfb4b6527624c2c03586713",
+      "seed": 802187540,
+      "seconds": 21.533333333333335,
+      "synthesis_text": "The backup root names two exact image allocations. Each descriptor shares the backup node shape, so the schema names that shape once and uses it twice. Composition means building a larger description from named smaller descriptions. It makes the paired-image requirement easier to review without confusing the images with bytes embedded in the root itself.",
+      "mastering_sha256": "797d88ee3f6072f484c1055cb03e116ae66abfdbd480535cf5c801a4a9c01c1d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6ed1e2dcc4f94a594ee4ad4556c935b8fa3ddc3b43250f0c24160dc404c98363",
+      "seed": 1859248860,
+      "seconds": 18.933333333333334,
+      "synthesis_text": "Dot size constrains the length of a value. This teaching header must contain four bytes. data supplies four bytes and passes. Three bytes fail. The real schema may specify a different length, such as fifty-six for a Turso header. A length check does not inspect a checksum or prove the contents are meaningful.",
+      "mastering_sha256": "9da2f4ea05b79f16684102427c8187fbde8c932fff3c9855cc83a8b62c1f41a7",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6d3f3894a7a68dfc8a1a168e2638a9b2b815daed438fb9371f2b1a43d0b7c271",
+      "seed": 1832859796,
+      "seconds": 18.933333333333334,
+      "synthesis_text": "Dot regexp restricts how text is spelled. This teaching pattern allows zero, or a nonzero decimal digit followed by more decimal digits. Zero and twelve pass. Zero twelve fails because of its leading zero. The field remains text; matching a numeric spelling does not itself check a relation with another field.",
+      "mastering_sha256": "0a5cb1a107d5e42f3de7b1bb0b24313e5f87ca7aaa5d932d2c18a29d2c67369f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "94b696960bc17973145d00ab7b9bc901757d5afb61c6b67b07463f0941b65a8b",
+      "seed": 2494994070,
+      "seconds": 20.533333333333335,
+      "synthesis_text": "An A P I digest is forty-eight bytes. A stored hexadecimal digest is ninety-six text characters. The size control counts bytes for the byte string, while the pattern restricts hexadecimal characters in the text form. Neither rule calculates a hash or checks its agreement with the blob. Well-shaped digest text can still be the wrong digest.",
+      "mastering_sha256": "eb05a833ee324ebbaee09d66c38a4f9c9316b15044a3afdb7a61e2d033545eec",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ca9f70124e30de6a4484a8bdcb89dd207896be6c5943e530795153aaa99b7144",
+      "seed": 3399446546,
+      "seconds": 20.533333333333335,
+      "synthesis_text": "A generic rule is a reusable shape with parameters. This teaching pair accepts a left shape and a right shape. Supplying text and bytes produces an ordered array with text first and bytes second. Substitution does not send a request or execute a server operation. The actual command rule supplies its own route and payload shapes.",
+      "mastering_sha256": "a97bb2ab59d3ffeeb84a454bb860259381e595aa7add1b95101c3569e2c75a01",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f361ed7c0f6ab825b89fa9ca0de1ba99ebb0dea2e44a254b4ba762e7f47936f3",
+      "seed": 4083281276,
+      "seconds": 19.533333333333335,
+      "synthesis_text": "Angle brackets declare two parameters named path and query. The command shape then puts their values into the third and fourth tuple positions. A particular command supplies a route and that route's payload type. This is substitution of shape descriptions, not a function call that sends a message or runs the server.",
+      "mastering_sha256": "d941c04562665650d589ae6b9cfbbd32dca281ab3a98f4aa81397f4bd3a93c70",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "82c169074c428e6b3a696c8f5dcf71e788bd0ac246546c287a1fae55c32c7b43",
+      "seed": 2193713415,
+      "seconds": 19.8,
+      "synthesis_text": "The pull request maps FlexBuffers values onto the value model understood by the C D D L validator. That mapping does not turn stored objects into see bore messages. The on-disk object still has its envy buff framing and FlexBuffers contents. Decoding first gives the checker values whose types and structure it can inspect.",
+      "mastering_sha256": "d42ad147242822f5faed881f3f02c6d5f3e17ff5acf9b6dcfd334f0dfa83f960",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c",
+      "seed": 1206754236,
+      "seconds": 21.8,
+      "synthesis_text": "A Viewpoint can be an arbitrary-size integer. The schema\u2019s bigint alias names that typed value, rather than ordinary text containing decimal digits. In this teaching display, bigint zero means the integer zero with that type. The wire format and validator mapping supply its actual representation; the C D D L rule describes the decoded value.",
+      "mastering_sha256": "323d6b5732b8b44ed613f87ec4650de6e2bf5f1a14f0a42c136ac1963149f487",
+      "reviewed_alignment": {
+        "decision": "accept",
+        "reason": "The repeated initialism C D D L is recognized in full as CDDL by independent transcription. All tokens are placed; a repeated D has lower alignment confidence.",
+        "evidence": "47ed9bbc50411dbd1537f153e056eea159ed6219e08e93b2cf207c0b8834aa9c.asr.json"
+      },
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "fc521ff2499efe1baec5c5d7e1256e5314069e3c05e26ecae0f4671500cff1f4",
+      "seed": 4233240562,
+      "seconds": 20.466666666666665,
+      "synthesis_text": "The checker needs to distinguish an arbitrary-size positive integer from an ordinary byte string. Tag two gives those magnitude bytes their integer meaning. The example magnitude zero one represents positive one. A tag is part of the checker\u2019s decoded value model here; it does not mean adding this notation to an H T T P request.",
+      "mastering_sha256": "9254249393933a1cf8ad68f4f3ecd2b85b76bfcb55c3f3b7c8a11367c917f7a4",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "71fb5a920033035dc0b894076baa59d0ce00074f71b9884fec3d67b7fe656864",
+      "seed": 1912298130,
+      "seconds": 19.0,
+      "synthesis_text": "A symbol is a named typed value. The checker maps a well-known symbol to tag sixty thousand, and a global symbol to sixty thousand one. The name remains text inside that annotation. These are checker representations of the decoded value, not extra characters to put into the stored object or an H T T P request.",
+      "mastering_sha256": "630cad33545ef518d83b8d10f9d9f78477e119d577f951e7aab3ec6b57220332",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eec6acf08cd48276d7c58654ba814e6de07106ac62ce70b7853804360a039e56",
+      "seed": 4005997808,
+      "seconds": 20.8,
+      "synthesis_text": "Tag three carries negative arbitrary-size integers using a complement convention. A magnitude of zero means negative one. A magnitude of one means negative two. This keeps the stored payload unsigned while distinguishing the negative type. The canonical payload spelling is an additional obligation beyond a generic byte-string type.",
+      "mastering_sha256": "79960799200ec1dce5ec2e5ebf3f87bae7ae077a2dc377ba0f763ce1681d8165",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6c6b8027df194b2f3608dd639e0c7d8af9c88c110f4a09a216165bfbd9ef231b",
+      "seed": 1818984487,
+      "seconds": 24.933333333333334,
+      "synthesis_text": "Some FlexBuffers vectors have special Basin sync meanings. The validator bridge represents arbitrary-size integers with the conventional positive or negative magnitude tags. It represents symbols with the project's dedicated symbol tags. Species is therefore a typed symbol, not ordinary text containing that word. These numbers are annotations in the checker model, not extra bytes to add to an A P I request.",
+      "mastering_sha256": "f5fa4456c2276ffb05b0ea7c97399de52b72acf7caad9c1e21b5c632d6ab1c0c",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "76e6ebba42157b94975c90c7cc76fbae946e9749ee5dd71fe6fbc77aed93838c",
+      "seed": 1994845114,
+      "seconds": 22.333333333333332,
+      "synthesis_text": "Return to the full marker with the notation in place. Viewpoint is canonical decimal text, the digest is hexadecimal text, and blob is raw bytes. Context is a text map and edges is a list of node identifiers. This stored representation differs from A P I details, where the position is a bigint and the digest is bytes. The schema keeps that distinction visible.",
+      "mastering_sha256": "ad62031e22cea731be31f26248043013af12468e54885d6561a31e9040f9d38b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "50aafe33faadeff064b94494ced27cfc4ad90237ea9aba4b364c61f75781791c",
+      "seed": 1353383475,
+      "seconds": 24.0,
+      "synthesis_text": "A ninety-six-character digest of all zeros has the right shape. Pairing it with data will usually give the wrong digest. Similarly, a well-shaped edge identifier can refer to a missing allocation. Schema validation is one useful layer, while digest verification, graph rules, and transaction ordering establish different properties. A pass must be read as an answer to the question actually asked.",
+      "mastering_sha256": "f7a7361ad1b64e73cd1929ac55d9c2d8b6db774fa98f3bfd628461868dbc191f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "6884fb88e856803b1cccc596d7f82fb55bd6785ef24fa78ada9e25c1e0c02bf2",
+      "seed": 1753545608,
+      "seconds": 24.333333333333332,
+      "synthesis_text": "The commit kernel change is a concrete example of this distinction. The old nested-map form required replay to reconstruct the root's encoding. A different valid FlexBuffers encoder could produce different bytes, breaking the digest. The new blob field preserves the accepted root bytes directly. C D D L confirms that blob is bytes; the surrounding contract supplies the byte-identity requirement.",
+      "mastering_sha256": "3e3dd087d80fe519b8f5f9377663144e05d6424c563fde01ea9fc28d3ec0d19d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0b0bb506b2c9cae81768ed8e4311ea2b63c1d8b3465cf00f09cc4303455e88d4",
+      "seed": 185316614,
+      "seconds": 22.266666666666666,
+      "synthesis_text": "The checker library used in the pull request mishandles the one-item array notation. The published Turso rule still says exactly one frame. The checker temporarily accepts one or more frames through the library, then explicitly requires a count of one. Review both pieces together. Removing that second check would silently accept messages the schema rejects.",
+      "mastering_sha256": "5ecde398d2d493ae2f2ec8d92765435d8769da1e0e8ee0993f476ade0e0af74a",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "169f254daba3649ca0776a80f2321f0b9b00eef82e2693590ddae6d38f1166aa",
+      "seed": 379528525,
+      "seconds": 23.2,
+      "synthesis_text": "The schema checker reads the stored object's framing, extracts its message, decodes FlexBuffers, maps values into the validator's data model, and selects the rule for that message. A malformed envelope fails before C D D L can inspect a map. The cleanroom's stored-object tests exercise this pipeline too; their branch links let you inspect the actual implementation and fixtures.",
+      "mastering_sha256": "1d065da77ea2579f6292e3b14ed3596ccc58b7bfed2c421087742558ff442fc4",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "fdf7a5d2dd6b8aa81b89f865037846e1f7ef1b641d77497f785e2fbed47d8357",
+      "seed": 4260865490,
+      "seconds": 23.2,
+      "synthesis_text": "The stored-object checker is part of the cleanroom evaluation. A fixture can intentionally contain a corrupt root or a legacy event, so a raw failure count is not meaningful without its expected outcome. Inspect which object failed, which rule was selected, and whether the fixture was designed to fail. This is review evidence, not a blanket proof of every possible stored object.",
+      "mastering_sha256": "b7fb861d26f74de0404fef63295fb907277e665379188884e23acd603a4db9f3",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "da734b97a7fa301c8556c9899bdb6bff338b9617b295069eac7ece22fcee3aa2",
+      "seed": 3664989079,
+      "seconds": 22.8,
+      "synthesis_text": "For this pull request, start with the shared definitions, then follow a marker or root rule into the checker. Ask whether required fields, nullable values, repeated entries, and byte types match the intended message. Check the exact-one workaround and the exact-root-byte rule. Then hand the code properties and multi-step protocol properties to tools designed for those questions.",
+      "mastering_sha256": "f7bcf73e909f7a7fffb81459901bdfa96b9305fc6753d10a931f009e8b62758b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    }
+  ],
+  "pronunciation_hints": [],
+  "audio_level_profile": {
+    "version": 1,
+    "target_lufs": -16.0,
+    "ceiling_dbfs": -3.0,
+    "slide_tolerance_lu": 0.5,
+    "local_spread_lu": 3.0,
+    "max_tail_drop_lu": 2.0,
+    "window_seconds": 3.0,
+    "meter": "pyloudnorm 0.2.0 / BS.1770-4"
+  },
+  "encoded_slide_audio": "audio-levels.json",
+  "review_revision": null
+}

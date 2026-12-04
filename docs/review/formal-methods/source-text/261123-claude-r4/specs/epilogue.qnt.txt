@@ -1,0 +1,357 @@
+// -*- mode: Bluespec; -*-
+// Epilogue commits with conditional, first-writer-wins writes.
+//
+// Sources (docs/ only):
+//   docs/diy/0zg0/261022-shallow-epilogue-commits/README.md
+//   docs/epilogue-protocol.md
+//   docs/glossary/{conditional-write,empty-sentinel,margin,tombstone,
+//                  conditional-read,commit-marker,epilogue,etag}.md
+//
+// Model.
+//   * The S3 Epilogue namespace is a map from Viewpoint position to a stored
+//     object.  A missing key is "absent".  An object is either a zero-byte
+//     metadata-only "sentinel" (ETag = EMPTY_ETAG, the bucket-proven empty
+//     reference) or a nonempty "marker" (a framed CommitMarker).  A marker's
+//     ETag is normally fresh and distinct, but may (nondeterministically)
+//     collide with EMPTY_ETAG while its trailing u64 counter margin is below
+//     MAX_MARGIN: this models the ETag postcondition of
+//     glossary/empty-sentinel.md.
+//   * Several servers (each with its own in-memory next Viewpoint) accept
+//     client PUTs.  A server validates the requested Viewpoint (409 on
+//     mismatch, no state change), then conditionally creates the marker:
+//     If-None-Match: * first; on 412 it reads the key with a conditional
+//     read (If-None-Match: <empty ETag>): 304 = sentinel -> retry with
+//     If-Match on the observed validator; otherwise another writer won and
+//     the server fails the request and terminates (0zg0 step 2).
+//   * After a successful PUT the server checks the returned ETag.  If it
+//     equals the empty reference it increments the margin and retries with
+//     If-Match on the observed validator; otherwise it acknowledges (201) and
+//     advances.
+//   * A terminated server restarts by recovering its next Viewpoint from the
+//     lowest non-sentinel Epilogue key (= highest position holding a nonempty
+//     object), skipping zero-byte sentinels, zero when empty.
+//   * The environment may place zero-byte sentinels at absent positions.
+//
+// MBT: `step` is an `any` over named actions with nondet parameters
+// s (server), c (client), vp (requested viewpoint), p (position),
+// collide (ETag collision flag).
+module epilogue {
+  // ---------------------------------------------------------------- constants
+  pure val SERVERS: Set[str] = Set("s1", "s2")
+  pure val CLIENTS: Set[str] = Set("c1", "c2")
+  // Positions 0 .. MAX_VP-1 may be written.
+  pure val MAX_VP: int = 3
+  // A collision with the empty ETag may happen only while margin < MAX_MARGIN.
+  pure val MAX_MARGIN: int = 1
+  // Bound on client requests (keeps the state space finite).
+  pure val MAX_REQ: int = 6
+  pure val EMPTY_ETAG: int = 0
+
+  // ------------------------------------------------------------------- types
+  type Obj = { kind: str, req: int, etag: int, margin: int }
+  // phase: "idle" | "inm" (If-None-Match PUT pending) | "im" (If-Match PUT
+  // pending) | "written" (PUT returned, ETag not yet checked) | "dead"
+  type Server = {
+    alive: bool, next: int, phase: str, req: int, client: str, vp: int,
+    observed: int, margin: int, viaIfMatch: bool
+  }
+  type Ack = { req: int, vp: int, client: str, server: str, margin: int, viaIfMatch: bool }
+  type Rej = { req: int, vp: int, client: str, server: str, expected: int }
+
+  // --------------------------------------------------------------- variables
+  var objects: int -> Obj
+  var servers: str -> Server
+  var nextReq: int
+  var nextEtag: int
+  var acked: Set[Ack]
+  var rejected: Set[Rej]
+  var failed: Set[int]       // requests failed because the race was lost
+  var unknown: Set[int]      // requests whose server crashed mid-flight
+  // History: first marker with a non-empty ETag stored at each position.
+  var published: int -> { req: int, etag: int }
+  var recoveries: Set[int]   // next viewpoints recovered by restarts
+  var stolen: bool           // a nonempty object was replaced via If-Match
+
+  // ----------------------------------------------------------------- helpers
+  pure val idleServer: Server = {
+    alive: true, next: 0, phase: "idle", req: -1, client: "", vp: -1,
+    observed: EMPTY_ETAG, margin: 0, viaIfMatch: false
+  }
+
+  def markerPositions(objs: int -> Obj): Set[int] =
+    objs.keys().filter(p => objs.get(p).kind == "marker")
+
+  // Recovery from the lowest non-sentinel key: LIST skips zero-byte objects.
+  def recoverNext(objs: int -> Obj): int =
+    markerPositions(objs).fold(0, (acc, p) => if (p + 1 > acc) p + 1 else acc)
+
+  // Conditional read: 304 (sentinel) iff the stored ETag equals the empty ref.
+  def looksLikeSentinel(o: Obj): bool = o.etag == EMPTY_ETAG
+
+  def newEtag(collide: bool, margin: int): int =
+    if (collide and margin < MAX_MARGIN) EMPTY_ETAG else nextEtag
+
+  def recordPublished(p: int, req: int, etag: int): (int -> { req: int, etag: int }) =
+    if (etag != EMPTY_ETAG and not(published.keys().contains(p)))
+      published.put(p, { req: req, etag: etag })
+    else published
+
+  // ------------------------------------------------------------------- init
+  action init = all {
+    objects' = Map(),
+    servers' = SERVERS.mapBy(_ => idleServer),
+    nextReq' = 0,
+    nextEtag' = 1,
+    acked' = Set(),
+    rejected' = Set(),
+    failed' = Set(),
+    unknown' = Set(),
+    published' = Map(),
+    recoveries' = Set(),
+    stolen' = false,
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  // Client c sends PUT /api/v0/epilogue with viewpoint vp to server s.
+  // Mismatch: 409 with {next: expected}; nothing else changes.
+  action submit(s: str, c: str, vp: int): bool = {
+    val srv = servers.get(s)
+    all {
+      srv.alive, srv.phase == "idle", nextReq < MAX_REQ,
+      if (vp != srv.next) all {
+        rejected' = rejected.union(Set({ req: nextReq, vp: vp, client: c, server: s, expected: srv.next })),
+        servers' = servers,
+      } else all {
+        srv.next < MAX_VP,
+        servers' = servers.set(s, { ...srv, phase: "inm", req: nextReq, client: c, vp: vp,
+                                    observed: EMPTY_ETAG, margin: 0, viaIfMatch: false }),
+        rejected' = rejected,
+      },
+      nextReq' = nextReq + 1,
+      objects' = objects, nextEtag' = nextEtag, acked' = acked, failed' = failed,
+      unknown' = unknown, published' = published, recoveries' = recoveries, stolen' = stolen,
+    }
+  }
+
+  // PUT with If-None-Match: *.
+  action putIfNoneMatch(s: str, collide: bool): bool = {
+    val srv = servers.get(s)
+    all {
+      srv.alive, srv.phase == "inm",
+      if (not(objects.keys().contains(srv.vp))) {
+        val e = newEtag(collide, srv.margin)
+        all {
+          objects' = objects.put(srv.vp, { kind: "marker", req: srv.req, etag: e, margin: srv.margin }),
+          servers' = servers.set(s, { ...srv, phase: "written", observed: e }),
+          nextEtag' = nextEtag + 1,
+          published' = recordPublished(srv.vp, srv.req, e),
+          failed' = failed,
+        }
+      } else if (looksLikeSentinel(objects.get(srv.vp))) all {
+        // 412, then conditional read returns 304: retry with If-Match.
+        objects' = objects,
+        servers' = servers.set(s, { ...srv, phase: "im", observed: objects.get(srv.vp).etag }),
+        nextEtag' = nextEtag, published' = published, failed' = failed,
+      } else all {
+        // 412 and a nonempty first writer: lost the race; fail and terminate.
+        objects' = objects,
+        servers' = servers.set(s, { ...srv, alive: false, phase: "dead" }),
+        failed' = failed.union(Set(srv.req)),
+        nextEtag' = nextEtag, published' = published,
+      },
+      nextReq' = nextReq, acked' = acked, rejected' = rejected, unknown' = unknown,
+      recoveries' = recoveries, stolen' = stolen,
+    }
+  }
+
+  // PUT with If-Match: <observed ETag> (sentinel replacement or margin retry).
+  action putIfMatch(s: str, collide: bool): bool = {
+    val srv = servers.get(s)
+    all {
+      srv.alive, srv.phase == "im",
+      if (objects.keys().contains(srv.vp) and objects.get(srv.vp).etag == srv.observed) {
+        val e = newEtag(collide, srv.margin)
+        val old = objects.get(srv.vp)
+        all {
+          objects' = objects.put(srv.vp, { kind: "marker", req: srv.req, etag: e, margin: srv.margin }),
+          servers' = servers.set(s, { ...srv, phase: "written", observed: e, viaIfMatch: true }),
+          nextEtag' = nextEtag + 1,
+          published' = recordPublished(srv.vp, srv.req, e),
+          stolen' = (stolen or (old.kind == "marker" and old.req != srv.req)),
+          failed' = failed,
+        }
+      } else if (not(objects.keys().contains(srv.vp))) all {
+        // 412/404 on an absent key: fall back to If-None-Match.
+        objects' = objects,
+        servers' = servers.set(s, { ...srv, phase: "inm" }),
+        nextEtag' = nextEtag, published' = published, stolen' = stolen, failed' = failed,
+      } else if (looksLikeSentinel(objects.get(srv.vp))) all {
+        // Re-observe the (new) sentinel validator.
+        objects' = objects,
+        servers' = servers.set(s, { ...srv, observed: objects.get(srv.vp).etag }),
+        nextEtag' = nextEtag, published' = published, stolen' = stolen, failed' = failed,
+        // Only enabled if something actually changes, to avoid stuttering.
+        objects.get(srv.vp).etag != srv.observed,
+      } else all {
+        objects' = objects,
+        servers' = servers.set(s, { ...srv, alive: false, phase: "dead" }),
+        failed' = failed.union(Set(srv.req)),
+        nextEtag' = nextEtag, published' = published, stolen' = stolen,
+      },
+      nextReq' = nextReq, acked' = acked, rejected' = rejected, unknown' = unknown,
+      recoveries' = recoveries,
+    }
+  }
+
+  // Check the ETag postcondition of a successful PUT.
+  action respond(s: str): bool = {
+    val srv = servers.get(s)
+    all {
+      srv.alive, srv.phase == "written",
+      if (srv.observed != EMPTY_ETAG) all {
+        acked' = acked.union(Set({ req: srv.req, vp: srv.vp, client: srv.client, server: s,
+                                   margin: srv.margin, viaIfMatch: srv.viaIfMatch })),
+        servers' = servers.set(s, { ...srv, phase: "idle", next: srv.next + 1 }),
+      } else all {
+        // Postcondition failed: bump the trailing counter margin, If-Match retry.
+        acked' = acked,
+        servers' = servers.set(s, { ...srv, phase: "im", margin: srv.margin + 1 }),
+      },
+      objects' = objects, nextReq' = nextReq, nextEtag' = nextEtag, rejected' = rejected,
+      failed' = failed, unknown' = unknown, published' = published, recoveries' = recoveries,
+      stolen' = stolen,
+    }
+  }
+
+  // Environment: a zero-byte metadata-only sentinel appears at an absent key.
+  action placeSentinel(p: int): bool = all {
+    p >= 0, p < MAX_VP, not(objects.keys().contains(p)),
+    objects' = objects.put(p, { kind: "sentinel", req: -1, etag: EMPTY_ETAG, margin: 0 }),
+    servers' = servers, nextReq' = nextReq, nextEtag' = nextEtag, acked' = acked,
+    rejected' = rejected, failed' = failed, unknown' = unknown, published' = published,
+    recoveries' = recoveries, stolen' = stolen,
+  }
+
+  // A server process dies at an arbitrary point (outcome of in-flight work unknown).
+  action crash(s: str): bool = {
+    val srv = servers.get(s)
+    all {
+      srv.alive,
+      servers' = servers.set(s, { ...srv, alive: false, phase: "dead" }),
+      unknown' = if (srv.phase != "idle") unknown.union(Set(srv.req)) else unknown,
+      objects' = objects, nextReq' = nextReq, nextEtag' = nextEtag, acked' = acked,
+      rejected' = rejected, failed' = failed, published' = published,
+      recoveries' = recoveries, stolen' = stolen,
+    }
+  }
+
+  // Restart: recover the next viewpoint from the bucket.
+  action restart(s: str): bool = {
+    val srv = servers.get(s)
+    val n = recoverNext(objects)
+    all {
+      not(srv.alive),
+      servers' = servers.set(s, { ...idleServer, next: n }),
+      recoveries' = recoveries.union(Set(n)),
+      objects' = objects, nextReq' = nextReq, nextEtag' = nextEtag, acked' = acked,
+      rejected' = rejected, failed' = failed, unknown' = unknown, published' = published,
+      stolen' = stolen,
+    }
+  }
+
+  action step = any {
+    { nondet s = SERVERS.oneOf()
+      nondet c = CLIENTS.oneOf()
+      nondet vp = 0.to(MAX_VP).oneOf()
+      submit(s, c, vp) },
+    { nondet s = SERVERS.oneOf()
+      nondet collide = Set(false, true).oneOf()
+      putIfNoneMatch(s, collide) },
+    { nondet s = SERVERS.oneOf()
+      nondet collide = Set(false, true).oneOf()
+      putIfMatch(s, collide) },
+    { nondet s = SERVERS.oneOf()
+      respond(s) },
+    { nondet p = 0.to(MAX_VP - 1).oneOf()
+      placeSentinel(p) },
+    { nondet s = SERVERS.oneOf()
+      crash(s) },
+    { nondet s = SERVERS.oneOf()
+      restart(s) },
+  }
+
+  // -------------------------------------------------------------- invariants
+
+  // Nonempty positions form a gapless prefix starting at viewpoint zero.
+  val gaplessViewpoints: bool =
+    markerPositions(objects).forall(p => p == 0 or markerPositions(objects).contains(p - 1))
+
+  // A nonempty marker whose ETag differs from the empty reference is never
+  // replaced (first-writer-wins).
+  val publishedNeverReplaced: bool =
+    published.keys().forall(p =>
+      objects.keys().contains(p)
+      and objects.get(p).req == published.get(p).req
+      and objects.get(p).etag == published.get(p).etag)
+
+  // Each position has at most one acknowledged winner.
+  val oneWinnerPerPosition: bool =
+    acked.forall(a => acked.forall(b => a.vp == b.vp implies a.req == b.req))
+
+  // Every acknowledged commit is durable: its marker is stored with a
+  // non-empty ETag.
+  val ackedDurable: bool =
+    acked.forall(a =>
+      objects.keys().contains(a.vp)
+      and objects.get(a.vp).kind == "marker"
+      and objects.get(a.vp).req == a.req
+      and objects.get(a.vp).etag != EMPTY_ETAG)
+
+  // Rejected (409) requests are never stored or acknowledged.
+  val rejectedNeverStored: bool =
+    rejected.forall(r =>
+      objects.keys().forall(p => objects.get(p).req != r.req)
+      and acked.forall(a => a.req != r.req))
+
+  // Requests that lost the race are never acknowledged.
+  val failedNeverAcked: bool = acked.forall(a => not(failed.contains(a.req)))
+
+  // A live server never advances beyond durable state: every viewpoint below
+  // its next is held by a stored marker.
+  val serverNextDurable: bool =
+    SERVERS.forall(s => servers.get(s).alive implies
+      0.to(MAX_VP).forall(p => p < servers.get(s).next implies
+        (objects.keys().contains(p) and objects.get(p).kind == "marker")))
+
+  // 409 responses report the server's expected next viewpoint, which always
+  // differs from the requested one.
+  val rejectionReportsExpected: bool = rejected.forall(r => r.expected != r.vp)
+
+  val allInvariants: bool = and {
+    gaplessViewpoints, publishedNeverReplaced, oneWinnerPerPosition, ackedDurable,
+    rejectedNeverStored, failedNeverAcked, serverNextDurable, rejectionReportsExpected,
+  }
+
+  // --------------------------------------------------------------- witnesses
+  // Each witness is written as an invariant that is EXPECTED TO BE VIOLATED;
+  // a violation proves the scenario is reachable.
+
+  // A commit replaced a sentinel via If-Match and was acknowledged.
+  val witnessSentinelReplaced: bool = not(acked.exists(a => a.viaIfMatch and a.margin == 0))
+  // A server lost a race and terminated.
+  val witnessRaceLost: bool = failed.size() == 0
+  // The ETag postcondition failed and a margin retry was acknowledged.
+  val witnessCollisionRetry: bool = not(acked.exists(a => a.margin > 0))
+  // A restarted server recovered a non-zero next viewpoint.
+  val witnessRecovery: bool = not(recoveries.exists(v => v > 0))
+  // A wrong viewpoint was rejected with 409.
+  val witnessRejected: bool = rejected.size() == 0
+  // Two commits acknowledged at consecutive positions by different servers.
+  val witnessTwoServersCommit: bool =
+    not(acked.exists(a => acked.exists(b => a.server != b.server)))
+  // GAP demonstration (see GAPS-quint.md Q-E1): a nonempty marker whose ETag
+  // collided with the empty reference was replaced by another writer before
+  // the margin retry.
+  val witnessCollidedMarkerStolen: bool = not(stolen)
+}

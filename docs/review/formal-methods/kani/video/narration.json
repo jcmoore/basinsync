@@ -1,0 +1,1207 @@
+{
+  "id": "review-kani",
+  "title": "Kani: reading codec proof claims",
+  "description": "Learn symbolic inputs, assumptions, assertions, unwinding, and proof scope through the actual basinsync codec harnesses.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Zonos3 Mini · Savannah",
+  "words_per_minute": 150,
+  "narration_type": "Local Zonos3 Mini narration; whole slide passages with separately aligned top captions and per-passage loudness mastering.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync",
+      "pr": 5,
+      "head": "a1c5027e2eb99673053595cd0efc13b3f12f9bb2"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261124-claude-r6",
+      "head": "936affd1ed6c616cc0124fc124500d9c186e3756"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261123-claude-codec1",
+      "head": "470717377de796dc81c185ef45e5f7bb3827f998"
+    }
+  ],
+  "scope": [
+    "Teaching excerpts are labeled separately from upstream definitions.",
+    "The miniature Quint model omits sentinels, ETags, retries, crashes, and compaction.",
+    "Archived Kani and Apalache reports are not new proof runs in this PR."
+  ],
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Follow one value through a codec check.",
+      "term": "",
+      "definition": "First identify the input, operation, and required result.",
+      "items": [
+        [
+          "Input",
+          "7"
+        ],
+        [
+          "Work",
+          "Encode, then decode"
+        ],
+        [
+          "Expected result",
+          "7 again"
+        ]
+      ],
+      "call": "7 → encoding → decoding → 7",
+      "takeaway": "A small example explains the question; the harness defines its scope.",
+      "narration": "Take one value, encode it, then decode the result. We want the recovered value to match the input. That familiar round trip will anchor this lesson. We will introduce Kani and Rust notation beside small examples before reading the genuine harnesses and their limits.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "title": "A harness is a small program that states a check.",
+      "term": "Proof harness",
+      "definition": "Kani analyzes the program and the conditions it asserts.",
+      "narration": "A proof harness is a small Rust program written to ask one checkable question. This example encodes a value, decodes the result, and requires the original value back. Kani analyzes the admitted cases rather than running only a hand-picked test. The input choices and limits still define the exact scope.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching check",
+          "language": "text",
+          "text": "input → encode → decode → recovered"
+        },
+        {
+          "label": "Required relationship",
+          "language": "text",
+          "text": "recovered == input"
+        }
+      ],
+      "call": "Kani analyzes the program and the conditions it asserts.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-harness",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "The integer type gives a fixed bit width.",
+      "term": "u8 · signedness",
+      "definition": "Unsigned values start at zero; signed values also allow negatives.",
+      "narration": "The u in u eight means unsigned, and eight is its bit width. A byte ranges from zero to two hundred fifty-five. A signed eight-bit integer instead ranges from negative one hundred twenty-eight through one hundred twenty-seven. Wider types keep more bits. The actual harness’s chosen type is part of its input domain.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Two illustrative types",
+          "language": "text",
+          "text": "u8: 0 through 255\ni8: -128 through 127"
+        },
+        {
+          "label": "Reading larger type names",
+          "language": "text",
+          "text": "u64: unsigned, 64 bits\ni128: signed, 128 bits"
+        }
+      ],
+      "call": "Unsigned values start at zero; signed values also allow negatives.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-types",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A symbolic input represents all admitted values.",
+      "term": "kani::any",
+      "definition": "The type determines the possible bit patterns.",
+      "narration": "Kani Any supplies a symbolic value. For a byte, that means the analysis represents every possible byte value from zero through two hundred fifty-five. It is not one random sample. A later assumption can narrow which values count, but without such a restriction the property must handle all values of this type.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let byte: u8 = kani::any();"
+        },
+        {
+          "label": "Input domain",
+          "language": "text",
+          "text": "0, 1, 2, ... 254, 255\n\nEvery possible byte is admitted."
+        }
+      ],
+      "call": "The type determines the possible bit patterns.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-any",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "An assumption narrows which inputs count.",
+      "term": "kani::assume",
+      "definition": "Cases failing the assumption are excluded from this claim.",
+      "narration": "An assumption restricts the symbolic cases being checked. If length is at most four, then lengths zero through four count. Length five does not. This is not a runtime validation added to the real application. A proof with this assumption makes a claim only about the inputs that remain.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let len: usize = kani::any();\nkani::assume(len <= 4);"
+        },
+        {
+          "label": "Admitted lengths",
+          "language": "text",
+          "text": "0, 1, 2, 3, 4\n\n5 is excluded."
+        }
+      ],
+      "call": "Cases failing the assumption are excluded from this claim.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-assume",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "An assertion states what must be true.",
+      "term": "assert!",
+      "definition": "Every admitted case reaching it must satisfy the condition.",
+      "narration": "An assertion is the obligation the harness asks Kani to establish. Here decoded must equal input after the codec round trip. A single admitted case with a different value would violate it. An assumption removes cases; an assertion checks the cases that remain. Keep those two roles separate when reading the source.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let encoded = encode(input);\nlet decoded = decode(encoded);\nassert!(decoded == input);"
+        },
+        {
+          "label": "One illustrative case",
+          "language": "text",
+          "text": "input = 7\ndecoded = 7 → assertion holds\ndecoded = 8 → assertion fails"
+        }
+      ],
+      "call": "Every admitted case reaching it must satisfy the condition.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-assert",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Can a codec property hold for every allowed input?",
+      "term": "Proof claim",
+      "definition": "A proof claim states an input domain, assumptions, and a property to check.",
+      "items": [
+        [
+          "Familiar function",
+          "Lexidecimal encode and decode"
+        ],
+        [
+          "Question",
+          "Does round-trip recovery hold for every i64?"
+        ]
+      ],
+      "call": "Property: decode(encode(v)) == v",
+      "takeaway": "The input domain is part of the claim.",
+      "narration": "You know why Lexidecimal order and EnvBuf framing matter to basinsync. A few examples help, but they do not cover every input in a chosen domain. Kani asks precise questions about actual Rust code. We will read one codec harness, learn what its result means, and then connect it to the cleanroom's archived proof evidence.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "A symbolic value stands for every value of its type.",
+      "term": "Symbolic input",
+      "definition": "Symbolic input represents a set of possible values rather than one random sample.",
+      "items": [
+        [
+          "Concrete test",
+          "One selected i64"
+        ],
+        [
+          "Symbolic input",
+          "Any i64 in the modeled domain"
+        ]
+      ],
+      "call": "let v: i64 = kani::any();",
+      "takeaway": "Read the type to understand the domain.",
+      "narration": "A unit test might choose zero, sixteen, and minus one. Kani's any call describes every value of the requested type within the verification model. It is not asking a random-number generator for one example. The verifier looks for an assignment to those symbolic bits that would make a checked condition fail.",
+      "code": [
+        {
+          "label": "From the actual round-trip harness",
+          "text": "let v: i64 = kani::any();",
+          "language": "rust"
+        }
+      ],
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "title": "An array has a fixed number of slots.",
+      "term": "Array",
+      "definition": "[u8; 4] has exactly four byte slots.",
+      "narration": "Square brackets with a semicolon declare an array type. U eight semicolon four means four byte slots. The symbolic array can contain any byte in every slot, subject to later assumptions. Its capacity is fixed, even when a separate length says that only part of it will be used as input.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let bytes: [u8; 4] = kani::any();"
+        },
+        {
+          "label": "One possible array",
+          "language": "text",
+          "text": "[44, 41, 54, 41]\n\nExactly four byte slots."
+        }
+      ],
+      "call": "[u8; 4] has exactly four byte slots.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-array",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A slice selects a view of existing bytes.",
+      "term": "Slice",
+      "definition": "&bytes[..len] uses the prefix ending before len.",
+      "narration": "A slice borrows a portion of an existing array. With length two, this expression selects the first two bytes and excludes the byte at index two. The original four-slot array still exists. The harness must ensure that the chosen length fits the buffer, otherwise creating the slice itself can fail.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "let bytes = [10, 20, 30, 40];\nlet len = 2;\nlet input = &bytes[..len];"
+        },
+        {
+          "label": "Selected input",
+          "language": "text",
+          "text": "[10, 20]\n\nIndices 0 and 1, not index 2."
+        }
+      ],
+      "call": "&bytes[..len] uses the prefix ending before len.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-slice",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A decoder may return success or an error.",
+      "term": "Result · Ok",
+      "definition": "Ok(value) carries a successful decoded value.",
+      "narration": "A decoder need not accept every byte sequence. A Result distinguishes a successful value, wrapped in Ok, from an error. If Let Ok runs the assertion only for successful decodings. That makes the claim conditional: it does not say that every admitted input must decode successfully.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "if let Ok(value) = decode(input) {\n    assert!(encode(value) == input);\n}"
+        },
+        {
+          "label": "Two paths",
+          "language": "text",
+          "text": "Decode succeeds → check spelling.\nDecode fails    → this body is skipped."
+        }
+      ],
+      "call": "Ok(value) carries a successful decoded value.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-result",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "The unwind bound limits loop expansion.",
+      "term": "Unwind bound",
+      "definition": "Insufficient expansion is different from a proved assertion.",
+      "narration": "Kani expands loops only within a configured bound. A four-byte input might require several loop visits plus a final condition check. The annotation names an expansion limit, not a new input value. If the loop could need more expansion than allowed, that incomplete analysis does not establish the property.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust annotation",
+          "language": "text",
+          "text": "#[kani::unwind(6)]"
+        },
+        {
+          "label": "Separate limits",
+          "language": "text",
+          "text": "Input length: admitted byte count\nUnwind bound: permitted loop expansion"
+        }
+      ],
+      "call": "Insufficient expansion is different from a proved assertion.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-unwind",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "A harness sets up the question around real code.",
+      "term": "Proof harness",
+      "definition": "A harness is a small function that supplies inputs, calls code, and states assertions.",
+      "items": [
+        [
+          "Harness",
+          "Inputs → codec → assertion"
+        ]
+      ],
+      "call": "#[kani::proof] selects a proof entry point",
+      "takeaway": "The linked excerpt is code from the PR #5 kit.",
+      "narration": "The proof attribute marks a function for Kani to analyze. This harness creates a symbolic integer, encodes it using the codec core, then decodes the resulting bytes. The assertion says the answer must equal the original value. The allocating public API wraps this allocation-free core, so review that connection rather than assuming a harness covers a different implementation.",
+      "code": [
+        {
+          "label": "Actual kit harness, comments omitted",
+          "text": "#[kani::proof]\n#[kani::unwind(34)]\nfn lex_roundtrip_i64() {\n  let v: i64 = kani::any();\n  let mut buf = [0u8; lexidecimal::MAX_I128_LEN];\n  let n = lexidecimal::encode_i128(v as i128, &mut buf);\n  assert!(lexidecimal::decode_i128(&buf[..n])\n    == Ok(v as i128));\n}",
+          "language": "rust"
+        }
+      ],
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "An assertion is the statement that must survive.",
+      "term": "assert!",
+      "definition": "An assertion must be true for every input and path admitted by the harness.",
+      "items": [
+        [
+          "Round trip",
+          "Recover the same value"
+        ],
+        [
+          "Different question",
+          "Preserve numeric order"
+        ]
+      ],
+      "call": "One passing property does not imply every codec property",
+      "takeaway": "Name the exact assertion before reading PASS.",
+      "narration": "The equality is not just a sample expectation attached to one chosen number. Kani checks whether some admitted input makes it false. This is a round-trip property: the decoder recovers what the encoder started with. It does not by itself establish that two encoded numbers sort correctly. Ordering needs its own assertion and harness.",
+      "code": [
+        {
+          "label": "The property in the harness",
+          "text": "assert!(lexidecimal::decode_i128(&buf[..n])\n  == Ok(v as i128));",
+          "language": "rust"
+        }
+      ],
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "title": "A constant parameter fixes a buffer size.",
+      "term": "const generic",
+      "definition": "N is a compile-time value for this instantiation.",
+      "narration": "A constant generic lets one helper be instantiated with different fixed sizes. Here N determines the number of array slots. Calling the helper with four chooses a four-slot version. That is not a single proof over buffers of every possible length; inspect which sizes the actual harness instantiates.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Rust",
+          "language": "text",
+          "text": "fn check<const N: usize>() {\n    let bytes: [u8; N] = kani::any();\n}\n\ncheck::<4>();"
+        },
+        {
+          "label": "Chosen instance",
+          "language": "text",
+          "text": "N = 4\n\nThe buffer has four slots."
+        }
+      ],
+      "call": "N is a compile-time value for this instantiation.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-generic",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "An assumption removes inputs from the question.",
+      "term": "kani::assume",
+      "definition": "An assumption restricts which inputs the verifier is asked to consider.",
+      "items": [
+        [
+          "Input set",
+          "All N-byte arrays"
+        ],
+        [
+          "Restriction",
+          "Only lengths from zero through N"
+        ]
+      ],
+      "call": "Assumptions belong in the review, not in a footnote",
+      "takeaway": "Check that real callers satisfy the precondition.",
+      "narration": "The byte-array helper chooses every possible array and a symbolic length. The assumption limits the length to the array's capacity, making the slice valid. This is an input precondition, not something the tool proved about callers. If an assumption excludes the troublesome case you care about, a passing result can be irrelevant to that case.",
+      "code": [
+        {
+          "label": "Actual helper, simplified formatting",
+          "text": "fn any_bytes<const N: usize>() -> ([u8; N], usize) {\n  let bytes: [u8; N] = kani::any();\n  let len: usize = kani::any();\n  kani::assume(len <= N);\n  (bytes, len)\n}",
+          "language": "rust"
+        }
+      ],
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "The verifier searches for a violating assignment.",
+      "term": "Solver · counterexample",
+      "definition": "A solver searches constraints; a counterexample is an input and path that falsify a claim.",
+      "items": [
+        [
+          "Rust",
+          "The code being checked"
+        ],
+        [
+          "Constraints",
+          "Possible computations and failure conditions"
+        ],
+        [
+          "Result",
+          "No counterexample in scope, or a violating assignment"
+        ]
+      ],
+      "call": "Rust → Kani / CBMC → solver result",
+      "takeaway": "A result is meaningful only for the modeled program and assumptions.",
+      "narration": "Kani translates the relevant Rust execution into a form its model checker and solver can analyze. The solver asks whether the checked failure is possible. If it finds one, the resulting values explain how the assertion can fail. This avoids describing the method as literally running a separate test for every integer, which would be a misleading picture of the machinery.",
+      "route": [
+        "Codec harness",
+        "Verifier"
+      ],
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Different bounds limit different parts of the claim.",
+      "term": "Input bound · loop bound",
+      "definition": "An input bound limits data. A loop bound limits how much execution is expanded.",
+      "items": [
+        [
+          "Input",
+          "Up to ten bytes"
+        ],
+        [
+          "Execution",
+          "Enough loop expansion for those paths"
+        ]
+      ],
+      "call": "Read the byte bound and unwind bound separately",
+      "takeaway": "The report records the input domain beside each harness.",
+      "narration": "Bytes up to ten describes the input space. Unwind twelve describes how the verifier expands loops or recursion while checking that space. These numbers are not interchangeable. A short input can contain a length field that drives more work. The harness and the code determine how much loop expansion is needed to cover all the admitted paths.",
+      "code": [
+        {
+          "label": "Actual no-panic harness",
+          "text": "#[kani::proof]\n#[kani::unwind(12)]\nfn lex_decode_no_panic() {\n  let (b, len) = any_bytes::<10>();\n  let _ = lexidecimal::parse(&b[..len]);\n  let _ = lexidecimal::decode_i128(&b[..len]);\n}",
+          "language": "rust"
+        }
+      ],
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "An insufficient unwind is an incomplete check.",
+      "term": "Unwinding assertion",
+      "definition": "An unwinding assertion checks that admitted execution does not need another loop expansion.",
+      "items": [
+        [
+          "Too little expansion",
+          "The verifier cannot finish this claim"
+        ],
+        [
+          "Enough expansion",
+          "The admitted paths can be checked"
+        ]
+      ],
+      "call": "Unwinding failure ≠ property counterexample",
+      "takeaway": "Keep default unwinding checks; do not hide incomplete exploration.",
+      "narration": "A verifier must not silently stop just before the interesting iteration. With unwinding assertions enabled, Kani reports when the supplied bound is insufficient. Increase the bound or justify a tighter input domain, then check again. A timeout or memory limit is also not a successful proof, and neither is automatically a counterexample to the intended property.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "title": "A bigint can exceed a fixed-width integer.",
+      "term": "Bigint",
+      "definition": "Its magnitude needs as many bytes as the value requires.",
+      "narration": "A bigint is an integer that is not limited to a chosen machine width such as sixty-four bits. Its magnitude is the unsigned size of that value. Canonical encoding avoids redundant leading zero bytes. The harness still uses a finite input bound, so read the permitted magnitude length in the actual code.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Illustrative positive magnitudes",
+          "language": "text",
+          "text": "01     → magnitude 1\n01 00  → magnitude 256"
+        },
+        {
+          "label": "Canonicality question",
+          "language": "text",
+          "text": "Is 00 01 accepted for magnitude 1?\nIt must not be an alternate spelling."
+        }
+      ],
+      "call": "Its magnitude needs as many bytes as the value requires.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-bigint",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "All i128 values is still a particular domain.",
+      "term": "Finite domain",
+      "definition": "A fixed-width integer type has a finite, explicitly bounded set of values.",
+      "items": [
+        [
+          "Strong claim",
+          "All i128 round trips"
+        ],
+        [
+          "Separate scope",
+          "Larger arbitrary-precision representations"
+        ]
+      ],
+      "call": "State the input type when reporting a proof result",
+      "takeaway": "A large finite domain is not an unbounded API claim.",
+      "narration": "The report includes a round-trip harness over all signed one-hundred-twenty-eight-bit integers. That is a strong claim for that domain, including negative values and boundaries. Basinsync also supports arbitrary-size integers. The fixed-width harness alone does not cover every larger magnitude; separate structural harnesses and other tests cover different parts of that broader interface.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "title": "A round trip recovers the original value.",
+      "term": "Round trip",
+      "definition": "decode(encode(value)) must equal value.",
+      "narration": "A round-trip property starts with a value, produces an encoding, and decodes that encoding. The recovered value must equal the original. This seven-to-bytes-to-seven example shows the question. It does not by itself reject every alternate spelling that a decoder might also accept; canonicality is a separate question.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching example",
+          "language": "text",
+          "text": "7 → encode → bytes → decode → 7"
+        },
+        {
+          "label": "Obligation",
+          "language": "text",
+          "text": "recovered value == original value"
+        }
+      ],
+      "call": "decode(encode(value)) must equal value.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-roundtrip",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "Canonicality rejects alternate accepted spellings.",
+      "term": "Canonical encoding",
+      "definition": "An accepted input must re-encode to that same input.",
+      "narration": "Canonicality starts with an accepted spelling, rather than a number we encoded ourselves. Decode it, then encode its value again. The bytes must be identical to the input. If both seven and a redundant zero-seven spelling decode to seven, but only seven is produced by the writer, accepting the other spelling breaks this property.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching comparison",
+          "language": "text",
+          "text": "accepted text → decode → encode"
+        },
+        {
+          "label": "Required result",
+          "language": "text",
+          "text": "Exactly the original accepted text.\n\nRedundant alternate spellings must fail."
+        }
+      ],
+      "call": "An accepted input must re-encode to that same input.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-canonical",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Canonical acceptance is a different codec property.",
+      "term": "Canonical form",
+      "definition": "A canonical form is the one accepted spelling chosen for a value.",
+      "items": [
+        [
+          "Accepted input",
+          "Decode succeeds"
+        ],
+        [
+          "Required consequence",
+          "Re-encoding reproduces the input bytes"
+        ]
+      ],
+      "call": "Accepted spelling → decode → encode → identical spelling",
+      "takeaway": "Round-trip values and canonical spellings are different questions.",
+      "narration": "A decoder could recover the right number from several different spellings. Basinsync often requires the canonical spelling so key ordering and identity stay predictable. The acceptance harness asks whether every accepted input re-encodes to those exact original bytes. Its eight-byte input bound is explicit. A separate structural harness extends a related check without depending on a fixed integer width.",
+      "code": [
+        {
+          "label": "Excerpt from the actual acceptance harness",
+          "text": "let (b, len) = any_bytes::<8>();\nlet t = &b[..len];\nif let Ok(v) = lexidecimal::decode_i128(t) {\n  let mut out = [0u8; lexidecimal::MAX_I128_LEN];\n  let n = lexidecimal::encode_i128(v, &mut out);\n  assert!(n == len);\n  assert!(&out[..n] == t);\n}",
+          "language": "rust"
+        }
+      ],
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Ordering needs a pair of symbolic values.",
+      "term": "Relational property",
+      "definition": "A relational property compares multiple executions or values.",
+      "items": [
+        [
+          "Inputs",
+          "Every pair of i16 values"
+        ],
+        [
+          "Assertion",
+          "Encoded comparison equals numeric comparison"
+        ]
+      ],
+      "call": "cmp(encode(a), encode(b)) == cmp(a, b)",
+      "takeaway": "Review each property and its own domain.",
+      "narration": "The ordering harness chooses two signed sixteen-bit integers. It compares their encoded byte order with their numeric order. That relates two computations rather than checking just one round trip. The result supports the encoding's ordering property in this domain. Reversing a saved-position sequence with complement is an additional use of that order, not the same assertion.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "title": "Malformed bytes may be rejected without panicking.",
+      "term": "No-panic property",
+      "definition": "Returning an error is an allowed outcome.",
+      "narration": "A no-panic harness asks the parser to handle admitted byte sequences without crashing through a panic. Valid input can return a value. Malformed input can return an error. Both outcomes satisfy the no-panic question. This does not establish that every returned value is correct or that every malformed sequence is rejected.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Allowed outcomes",
+          "language": "text",
+          "text": "Input → Ok(value)\nInput → Err(reason)"
+        },
+        {
+          "label": "Forbidden by this property",
+          "language": "text",
+          "text": "Input → panic"
+        }
+      ],
+      "call": "Returning an error is an allowed outcome.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-nopanic",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "A no-panic claim permits a clean rejection.",
+      "term": "Safety property",
+      "definition": "A safety property rules out a particular bad event, such as a panic.",
+      "items": [
+        [
+          "Allowed",
+          "Reject malformed bytes with an error"
+        ],
+        [
+          "Ruled out",
+          "Panic on an admitted input"
+        ]
+      ],
+      "call": "No panic is not a claim that every input is valid",
+      "takeaway": "Pair safety checks with useful functional properties.",
+      "narration": "The no-panic parser harness feeds arbitrary short byte strings to the parser. Many should be invalid. Returning an error is allowed; panicking is the event being ruled out. A parser that rejects every input could satisfy that property while being useless. Functional round trips and interoperability tests therefore answer essential additional questions.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Resource failures can expose expensive code shapes.",
+      "term": "Tractability",
+      "definition": "Tractability means whether the verifier can solve the chosen problem within available resources.",
+      "items": [
+        [
+          "Outcome",
+          "Resource limit, not a proven property failure"
+        ],
+        [
+          "Response",
+          "Simpler equivalent core or an explicit smaller domain"
+        ]
+      ],
+      "call": "Read the final bounds after a verifier-driven refactor",
+      "takeaway": "Do not convert an unfinished run into PASS.",
+      "narration": "The archived report records memory and timeout failures while verifying nested feeds and symbolic arithmetic. Those were not discovered property violations. Some fixes made equivalent codec operations easier to analyze: iterative nesting, mask-based alignment, and allocation-free cores. The distinction matters when reviewing production changes driven by verification: ask whether semantics stayed the same and whether the final scope is stated.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "A proof report is a versioned record of evidence.",
+      "term": "Archived result",
+      "definition": "An archived result belongs to a particular code revision, tool version, harness, and bound.",
+      "items": [
+        [
+          "Record",
+          "Code revision + toolchain + property + domain"
+        ]
+      ],
+      "call": "A recorded PASS applies to the recorded configuration",
+      "takeaway": "This video does not rerun Kani on this machine.",
+      "narration": "The codec-only branch records Kani zero point sixty-eight, its backend and Rust version, and each harness's input domain. It also explains the failures that were resource limits. These are archived results, not proof runs performed while making this video. Follow the pinned report and harness links together before carrying a result forward to changed code.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "title": "A digest representation check is not a collision proof.",
+      "term": "SHA-384",
+      "definition": "The digest contains 48 bytes; hexadecimal text uses 96 characters.",
+      "narration": "SHA three eighty-four produces a forty-eight-byte digest. A representation harness may turn those bytes into ninety-six hexadecimal characters and back. That checks the spelling and recovery of an already supplied digest. It does not prove collision resistance of SHA, and one known input-output vector remains a concrete test rather than every possible message.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Two representations",
+          "language": "text",
+          "text": "48 digest bytes\n↔ 96 hexadecimal text characters"
+        },
+        {
+          "label": "Representation property",
+          "language": "text",
+          "text": "bytes → hex → same bytes"
+        }
+      ],
+      "call": "The digest contains 48 bytes; hexadecimal text uses 96 characters.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "k-sha",
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits"
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "The imported kit includes later changes worth reviewing.",
+      "term": "Import patch",
+      "definition": "An import patch can change the code or properties after the original run.",
+      "items": [
+        [
+          "Original archive",
+          "Codec-only branch report"
+        ],
+        [
+          "PR #5 kit",
+          "Follow-up changes and checks"
+        ]
+      ],
+      "call": "Compare the imported harness set with the archived one",
+      "takeaway": "A source change can require new verification evidence.",
+      "narration": "PR five imports the codec work and records follow-up checks. The JSON0 literal rule gains a new proof, some FlexBuffers harnesses are rerun after parser patches, and SHA-384 switches to a library implementation. Read that import section rather than treating the original table as an unchanged certificate for every file now in the kit.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        },
+        {
+          "label": "PR #5 review",
+          "url": "https://github.com/memoremix-ing/basinsync/pull/5"
+        },
+        {
+          "label": "Shared CDDL definitions",
+          "url": "../../../../message-schemas.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "The leading-zero literal rule makes a useful tiny example.",
+      "term": "Literal round trip",
+      "definition": "Escaping and decoding a literal should recover the same literal text.",
+      "items": [
+        [
+          "Literal",
+          "\"0\""
+        ],
+        [
+          "Wire string",
+          "\"00\""
+        ],
+        [
+          "Decoded literal",
+          "\"0\""
+        ]
+      ],
+      "call": "PR #5: literal strings beginning with 0 gain another 0",
+      "takeaway": "The input bound is four bytes; this is not every JSON0 property.",
+      "narration": "The imported JSON0 proof checks the leading-zero core for byte strings up to four bytes. A literal zero becomes double zero on the wire, then decodes back to the literal zero. The harness adds the escape when needed and asserts that reading the result returns the original bytes. The later rule also rejects an unescaped lone zero.",
+      "links": [
+        {
+          "label": "PR #5 review",
+          "url": "https://github.com/memoremix-ing/basinsync/pull/5"
+        },
+        {
+          "label": "Shared CDDL definitions",
+          "url": "../../../../message-schemas.md"
+        },
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "The harness should reach the code the application uses.",
+      "term": "Trusted boundary",
+      "definition": "The trusted boundary includes modeling choices and the connection from the checked core to callers.",
+      "items": [
+        [
+          "Inside",
+          "The selected codec core and paths"
+        ],
+        [
+          "Outside",
+          "Live storage and the concurrent protocol"
+        ]
+      ],
+      "call": "Find the checked function and its actual callers",
+      "takeaway": "Kani codec checks do not establish S3 durability.",
+      "narration": "A proof about a helper matters only if real encoding and decoding use that helper under the stated preconditions. Review the allocation-free core and its public wrapper. Then consider what the harness leaves outside its boundary: allocation behavior, callers, filesystem access, network requests, and server scheduling can require other forms of evidence.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "Read a failing result before deciding how to respond.",
+      "term": "Failure classification",
+      "definition": "Separate a concrete violation, an incomplete bound, and an exhausted resource budget.",
+      "items": [
+        [
+          "Violation",
+          "An admitted input falsifies a claim"
+        ],
+        [
+          "Incomplete",
+          "Bound or modeling limitation"
+        ],
+        [
+          "No result",
+          "Time or memory exhausted"
+        ]
+      ],
+      "call": "Inspect the cause, not just the final status word",
+      "takeaway": "Preserve the failure input when there is a genuine counterexample.",
+      "narration": "A concrete counterexample asks you to inspect its input and execution. An unwinding failure asks whether the execution bound was sufficient. An out-of-memory or timeout result asks whether the problem finished at all. The archive's script explicitly distinguishes memory exhaustion from the backend's failure banner. This prevents a status word from being mistaken for a mathematical conclusion.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "Use the harness name to reproduce a focused check.",
+      "term": "Reproduction scope",
+      "definition": "Reproduction uses the same code, toolchain, assumptions, and selected harness.",
+      "items": [
+        [
+          "Review entry",
+          "lex_roundtrip_i64"
+        ],
+        [
+          "Command location",
+          "The codec crate"
+        ]
+      ],
+      "call": "cargo kani --harness lex_roundtrip_i64",
+      "takeaway": "Check the branch, dependencies, and toolchain before comparing results.",
+      "narration": "The linked excerpt is not a standalone crate. Run the command inside the codec project with its documented Kani toolchain. Start with the round-trip harness and compare its body with the recorded report. This video supplies the review trail; it does not install a verifier or claim that an archived command was rerun as part of the recording.",
+      "code": [
+        {
+          "label": "Run in the codec project, not this excerpts folder",
+          "text": "cargo kani --harness lex_roundtrip_i64",
+          "language": "sh"
+        }
+      ],
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "Carry the exact claim into the review.",
+      "term": "Review checklist",
+      "definition": "Record the inputs, assumptions, assertion, code path, bound, and result.",
+      "items": [
+        [
+          "Question",
+          "What exact property and domain?"
+        ],
+        [
+          "Evidence",
+          "Which code and recorded run?"
+        ],
+        [
+          "Boundary",
+          "Which behavior remains outside?"
+        ]
+      ],
+      "call": "Next: Quint models the possible steps of a protocol",
+      "takeaway": "The slide links lead back to the archived evidence.",
+      "narration": "A useful review statement names what was checked instead of saying the codecs are formally proven. For example, the archived i64 harness checks round-trip recovery for every signed sixty-four-bit value through the selected core. Keep assumptions and bounds beside that statement. Next, Quint will describe the choices between protocol steps, which is a different level of abstraction.",
+      "links": [
+        {
+          "label": "Codec proof harnesses",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/src/kani_proofs.rs"
+        },
+        {
+          "label": "Archived Kani scope and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/470717377de796dc81c185ef45e5f7bb3827f998/crates/codec/KANI.md"
+        }
+      ]
+    }
+  ],
+  "output_fps": 10,
+  "teaching_revision": {
+    "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
+    "reference": "quint-epilogue-core",
+    "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
+  },
+  "narration_backend": "zonos3",
+  "narrator": {
+    "settings": {
+      "model": "Zyphra/ZONOS3-Mini",
+      "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+      "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+      "voice": "Savannah_en-American_F_1",
+      "decoder": "full_mr",
+      "condition_values": {
+        "speaking_rate": 16.0
+      }
+    },
+    "alignment": {
+      "repository": "Zyphra/fusealign",
+      "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+      "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+    },
+    "utterance": "complete slide passage"
+  },
+  "review_guide": "../README.md",
+  "audio_mastering": "Per-passage −16 LUFS; local speech-window and decoded-slide loudness checks."
+}

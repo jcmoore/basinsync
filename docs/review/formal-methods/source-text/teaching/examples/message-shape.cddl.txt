@@ -1,0 +1,7 @@
+; Teaching projection of a saved marker, used for the first schema examples.
+; Full stored-message definitions are in messages.cddl.
+marker-shape = {
+  viewpoint: tstr,
+  blob: bstr,
+  ? context: { * tstr => tstr },
+}

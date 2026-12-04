@@ -1,0 +1,47 @@
+CDDL: range and bulk manifests
+Local Zonos3 Mini narration; whole slide passages with separately aligned top captions and per-passage loudness mastering.
+
+2 · Complete source rules
+This lesson connects basinsync messages to their allowed shapes. We will begin with one field and one concrete value, then introduce notation only where the actual rules need it. Each genuine rule keeps its source label. A shape check describes decoded values; it does not replace the real request or stored byte format.
+
+2 · Complete source rules
+A saved message needs an agreed shape. A schema states which fields and value types are allowed. CDDL is the notation used for that agreement here. In this small teaching shape, t string means text, so label may contain DATA. The rule describes a value after decoding; it is not another message for the client to upload.
+
+2 · Complete source rules
+Encoding turns values into bytes according to a format. Decoding reads those bytes back into values. The schema checks the resulting fields and types. It does not replace the actual stored format with its own notation. A readable teaching map on screen is therefore not an instruction to upload that map as new wire text.
+
+2 · Complete source rules
+A Viewpoint can be an arbitrary-size integer. The schema’s bigint alias names that typed value, rather than ordinary text containing decimal digits. In this teaching display, bigint zero means the integer zero with that type. The wire format and validator mapping supply its actual representation; the CDDL rule describes the decoded value.
+
+2 · Complete source rules
+Read the field from left to right. Label is its name. The colon says what kind of value may appear there. T string means text, so the example value DATA is allowed. Braces enclose the map of named fields. The schema name note lets another rule refer to this shape.
+
+2 · Complete source rules
+Uint permits ordinary nonnegative integer values. Zero is allowed and four is allowed. Negative one is not. This type rule says nothing by itself about an upper protocol limit or whether a count agrees with a message length. Basinsync uses a separate tagged representation when an arbitrary-size integer is required.
+
+2 · Complete source rules
+An array can have fixed positions. This teaching command has a text route first and a byte body second. Swapping the items changes their roles and fails the rule. Omitting the body also fails. Read the actual command tuple in order; the notation does not label its values with map field names.
+
+2 · Complete source rules
+A bulk manifest needs at least one end offset. Plus permits one or more entries. The array containing twenty-four passes, while the empty array fails. The values must still have the declared type. Strictly increasing offsets and agreement with actual event boundaries are separate semantic requirements.
+
+2 · Complete source rules
+The bulk manifest names the lowest covered Milestone, the starting coordinate, and one or more cumulative event ends. Unsigned integer type rejects negative ends, but strict increasing order, byte boundaries, and agreement with the actual feed need semantic checks beyond this shape rule.
+
+2 · Complete source rules
+This small closed map requires the label field and allows no others. The first value passes. The empty map fails because label is missing. Adding an unnamed extra field also fails. This prevents a decoder from silently accepting a message shape that the agreed contract does not describe.
+
+2 · Complete source rules
+Null is a value that explicitly says no value is available. Here parent is still a required field. A map with parent null contains that field and passes. An empty map omits it and fails. This differs from a question mark, which permits the key itself to be absent.
+
+2 · Complete source rules
+The slash makes a choice. Parent can be text or null. The examples with a digest label and with null both pass; the integer seven does not. The field is still required. A type choice does not make it optional and does not permit arbitrary other values.
+
+2 · Complete source rules
+The star permits any number of matching entries, including none. T string before the arrow describes each key; t string after it describes each value. The label owner with value Ada passes. A numeric value does not. This is a map of text labels, not permission for arbitrary nested objects.
+
+2 · Complete source rules
+The range manifest records the feed coordinate and a map from encoded envelope end positions to command prefixes or null. Null identifies a margin run, not a missing map entry. The positive Lexidecimal pattern constrains characters but the full key grammar and ordering are additional requirements. A prefix has only the first three tuple elements because the manifest indexes the command rather than copying its query.
+
+3 · Review the contract
+The coverage index links each schema occurrence and variant to its slides, including the authored teaching projections. Use the complete upstream rules for stored messages and keep validator rewrites local to their adapters. Then review the semantic checks: digest identity, canonical keys, ordered ends, event boundaries, database consistency, and durable publication. A schema alone does not establish those relationships.

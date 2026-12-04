@@ -1,0 +1,663 @@
+WEBVTT
+
+00:00:01.186 --> 00:00:04.693 line:2% position:50% align:center
+Take one value, encode it, then decode the result.
+
+00:00:04.693 --> 00:00:07.659 line:2% position:50% align:center
+We want the recovered value to match the input.
+
+00:00:07.659 --> 00:00:10.397 line:2% position:50% align:center
+That familiar round trip will anchor this lesson.
+
+00:00:10.397 --> 00:00:16.476 line:2% position:50% align:center
+We will introduce Kani and Rust notation beside small examples before reading the genuine
+harnesses and
+
+00:00:16.476 --> 00:00:17.088 line:2% position:50% align:center
+their limits.
+
+00:00:19.300 --> 00:00:24.105 line:2% position:50% align:center
+A proof harness is a small Rust program written to ask one checkable question.
+
+00:00:24.105 --> 00:00:29.193 line:2% position:50% align:center
+This example encodes a value, decodes the result, and requires the original value back.
+
+00:00:29.193 --> 00:00:34.056 line:2% position:50% align:center
+Kani analyzes the admitted cases rather than running only a hand-picked test.
+
+00:00:34.056 --> 00:00:37.400 line:2% position:50% align:center
+The input choices and limits still define the exact scope.
+
+00:00:39.594 --> 00:00:44.071 line:2% position:50% align:center
+The u in u eight means unsigned, and eight is its bit width.
+
+00:00:44.071 --> 00:00:47.221 line:2% position:50% align:center
+A byte ranges from zero to two hundred fifty-five.
+
+00:00:47.221 --> 00:00:52.305 line:2% position:50% align:center
+A signed eight-bit integer instead ranges from negative one hundred twenty-eight through one
+hundred
+
+00:00:52.305 --> 00:00:53.293 line:2% position:50% align:center
+twenty-seven.
+
+00:00:53.293 --> 00:00:55.276 line:2% position:50% align:center
+Wider types keep more bits.
+
+00:00:55.276 --> 00:00:58.700 line:2% position:50% align:center
+The actual harness’s chosen type is part of its input domain.
+
+00:01:00.822 --> 00:01:03.263 line:2% position:50% align:center
+Kani Any supplies a symbolic value.
+
+00:01:03.263 --> 00:01:08.665 line:2% position:50% align:center
+For a byte, that means the analysis represents every possible byte value from zero through
+two hundred
+
+00:01:08.665 --> 00:01:09.579 line:2% position:50% align:center
+fifty-five.
+
+00:01:09.579 --> 00:01:11.516 line:2% position:50% align:center
+It is not one random sample.
+
+00:01:11.516 --> 00:01:17.646 line:2% position:50% align:center
+A later assumption can narrow which values count, but without such a restriction the
+property must handle
+
+00:01:17.646 --> 00:01:19.134 line:2% position:50% align:center
+all values of this type.
+
+00:01:21.337 --> 00:01:24.376 line:2% position:50% align:center
+An assumption restricts the symbolic cases being checked.
+
+00:01:24.376 --> 00:01:28.738 line:2% position:50% align:center
+If length is at most four, then lengths zero through four count.
+
+00:01:28.738 --> 00:01:30.521 line:2% position:50% align:center
+Length five does not.
+
+00:01:30.521 --> 00:01:34.510 line:2% position:50% align:center
+This is not a runtime validation added to the real application.
+
+00:01:34.510 --> 00:01:38.334 line:2% position:50% align:center
+A proof with this assumption makes a claim only about the inputs that remain.
+
+00:01:40.482 --> 00:01:44.518 line:2% position:50% align:center
+An assertion is the obligation the harness asks Kani to establish.
+
+00:01:44.518 --> 00:01:48.143 line:2% position:50% align:center
+Here decoded must equal input after the codec round trip.
+
+00:01:48.143 --> 00:01:52.190 line:2% position:50% align:center
+A single admitted case with a different value would violate it.
+
+00:01:52.190 --> 00:01:56.637 line:2% position:50% align:center
+An assumption removes cases; an assertion checks the cases that remain.
+
+00:01:56.637 --> 00:01:59.302 line:2% position:50% align:center
+Keep those two roles separate when reading the source.
+
+00:02:01.494 --> 00:02:06.100 line:2% position:50% align:center
+A framing format wraps the message with information identifying its boundaries.
+
+00:02:06.100 --> 00:02:09.800 line:2% position:50% align:center
+In this teaching picture, DATA is inside a header and footer.
+
+00:02:09.800 --> 00:02:13.865 line:2% position:50% align:center
+Any alignment filler is also outside the readable message bytes.
+
+00:02:13.865 --> 00:02:19.629 line:2% position:50% align:center
+A parser harness can check that those lengths and boundaries agree, rather than assuming the
+whole stored
+
+00:02:19.629 --> 00:02:21.071 line:2% position:50% align:center
+object is the message.
+
+00:02:23.480 --> 00:02:27.981 line:2% position:50% align:center
+A margin is an envelope whose format tells readers to skip its message.
+
+00:02:27.981 --> 00:02:32.217 line:2% position:50% align:center
+A trailing counter margin can change while the user’s DATA bytes stay the same.
+
+00:02:32.217 --> 00:02:34.737 line:2% position:50% align:center
+Its alignment filler is separate again.
+
+00:02:34.737 --> 00:02:41.042 line:2% position:50% align:center
+A framing harness must preserve those distinctions when it reports a readable message length
+or validates an
+
+00:02:41.042 --> 00:02:42.313 line:2% position:50% align:center
+envelope boundary.
+
+00:02:44.494 --> 00:02:48.516 line:2% position:50% align:center
+Nesting means that one envelope contains another feed as its message.
+
+00:02:48.516 --> 00:02:53.879 line:2% position:50% align:center
+A parser can need to validate the inner sequence as well as the outer header and footer.
+
+00:02:53.879 --> 00:02:58.000 line:2% position:50% align:center
+A harness excluding this format removes that recursive case.
+
+00:02:58.000 --> 00:03:03.254 line:2% position:50% align:center
+A separate nested example checks only the shape and bounds that its actual source includes.
+
+00:03:05.494 --> 00:03:08.625 line:2% position:50% align:center
+Square brackets with a semicolon declare an array type.
+
+00:03:08.625 --> 00:03:12.457 line:2% position:50% align:center
+U eight semicolon four means four byte slots.
+
+00:03:12.457 --> 00:03:17.586 line:2% position:50% align:center
+The symbolic array can contain any byte in every slot, subject to later assumptions.
+
+00:03:17.586 --> 00:03:22.445 line:2% position:50% align:center
+Its capacity is fixed, even when a separate length says that only part of it will be used as
+input.
+
+00:03:24.621 --> 00:03:27.322 line:2% position:50% align:center
+A decoder need not accept every byte sequence.
+
+00:03:27.322 --> 00:03:31.956 line:2% position:50% align:center
+A Result distinguishes a successful value, wrapped in Ok, from an error.
+
+00:03:31.956 --> 00:03:36.171 line:2% position:50% align:center
+If Let Ok runs the assertion only for successful decodings.
+
+00:03:36.171 --> 00:03:41.400 line:2% position:50% align:center
+That makes the claim conditional: it does not say that every admitted input must decode
+successfully.
+
+00:03:43.394 --> 00:03:46.408 line:2% position:50% align:center
+Kani expands loops only within a configured bound.
+
+00:03:46.408 --> 00:03:51.455 line:2% position:50% align:center
+A four-byte input might require several loop visits plus a final condition check.
+
+00:03:51.455 --> 00:03:55.726 line:2% position:50% align:center
+The annotation names an expansion limit, not a new input value.
+
+00:03:55.726 --> 00:04:00.993 line:2% position:50% align:center
+If the loop could need more expansion than allowed, that incomplete analysis does not
+establish the
+
+00:04:00.993 --> 00:04:01.673 line:2% position:50% align:center
+property.
+
+00:04:03.922 --> 00:04:09.621 line:2% position:50% align:center
+A no-panic harness asks the parser to handle admitted byte sequences without crashing
+through a panic.
+
+00:04:09.621 --> 00:04:11.834 line:2% position:50% align:center
+Valid input can return a value.
+
+00:04:11.834 --> 00:04:14.037 line:2% position:50% align:center
+Malformed input can return an error.
+
+00:04:14.037 --> 00:04:16.978 line:2% position:50% align:center
+Both outcomes satisfy the no-panic question.
+
+00:04:16.978 --> 00:04:23.088 line:2% position:50% align:center
+This does not establish that every returned value is correct or that every malformed
+sequence is rejected.
+
+00:04:25.421 --> 00:04:30.411 line:2% position:50% align:center
+This checks that malformed input within the shown size bound cannot make the decoder panic.
+
+00:04:30.411 --> 00:04:36.322 line:2% position:50% align:center
+Returning an error is allowed; silently accepting everything is not what the harness claims.
+
+00:04:36.322 --> 00:04:39.816 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 41.
+
+00:04:41.983 --> 00:04:43.697 line:2% position:50% align:center
+Continue the same harness.
+
+00:04:43.697 --> 00:04:49.893 line:2% position:50% align:center
+The assertions shown here are the conditions Kani must establish for every symbolic input
+allowed earlier.
+
+00:04:49.893 --> 00:04:55.647 line:2% position:50% align:center
+They check the result of the codec operation, rather than merely confirming that the
+operation returned.
+
+00:04:55.647 --> 00:05:00.215 line:2% position:50% align:center
+Keep the input bound and assumptions from the preceding slide in view.
+
+00:05:02.706 --> 00:05:05.599 line:2% position:50% align:center
+A slice borrows a portion of an existing array.
+
+00:05:05.599 --> 00:05:11.243 line:2% position:50% align:center
+With length two, this expression selects the first two bytes and excludes the byte at index
+two.
+
+00:05:11.243 --> 00:05:14.192 line:2% position:50% align:center
+The original four-slot array still exists.
+
+00:05:14.192 --> 00:05:19.596 line:2% position:50% align:center
+The harness must ensure that the chosen length fits the buffer, otherwise creating the slice
+itself can
+
+00:05:19.596 --> 00:05:20.137 line:2% position:50% align:center
+fail.
+
+00:05:22.253 --> 00:05:26.320 line:2% position:50% align:center
+Unwrap extracts a successful result, but panics on an error.
+
+00:05:26.320 --> 00:05:32.506 line:2% position:50% align:center
+A harness that first encodes a value may use unwrap because it expects that generated
+encoding to decode.
+
+00:05:32.506 --> 00:05:35.864 line:2% position:50% align:center
+That is stronger than simply ignoring rejected inputs.
+
+00:05:35.864 --> 00:05:39.608 line:2% position:50% align:center
+Review the code before treating these two styles as the same claim.
+
+00:05:41.913 --> 00:05:44.518 line:2% position:50% align:center
+A bitwise operator acts on individual bits.
+
+00:05:44.518 --> 00:05:50.457 line:2% position:50% align:center
+In this four-bit illustration, complement changes zero zero one one into one one zero zero.
+
+00:05:50.457 --> 00:05:53.973 line:2% position:50% align:center
+The real Rust integer width determines how many bits are flipped.
+
+00:05:53.973 --> 00:05:57.833 line:2% position:50% align:center
+This is different from Boolean not, which exchanges only true and false.
+
+00:05:59.983 --> 00:06:03.807 line:2% position:50% align:center
+Encoding and decoding must recover the same value or payload.
+
+00:06:03.807 --> 00:06:10.180 line:2% position:50% align:center
+The two directions are not interchangeable: this starts from a value, rather than arbitrary
+encoded text.
+
+00:06:10.180 --> 00:06:12.885 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 50.
+
+00:06:15.083 --> 00:06:16.798 line:2% position:50% align:center
+Continue the same harness.
+
+00:06:16.798 --> 00:06:22.993 line:2% position:50% align:center
+The assertions shown here are the conditions Kani must establish for every symbolic input
+allowed earlier.
+
+00:06:22.993 --> 00:06:28.747 line:2% position:50% align:center
+They check the result of the codec operation, rather than merely confirming that the
+operation returned.
+
+00:06:28.747 --> 00:06:33.315 line:2% position:50% align:center
+Keep the input bound and assumptions from the preceding slide in view.
+
+00:06:35.774 --> 00:06:41.293 line:2% position:50% align:center
+Every accepted representation must reproduce its original spelling or bytes on re-encoding.
+
+00:06:41.293 --> 00:06:45.870 line:2% position:50% align:center
+This rules out alternative accepted encodings within the displayed input bound.
+
+00:06:45.870 --> 00:06:49.276 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 41.
+
+00:06:51.304 --> 00:06:54.100 line:2% position:50% align:center
+Changing the alignment filler must be rejected.
+
+00:06:54.100 --> 00:06:58.753 line:2% position:50% align:center
+Filler belongs between message and footer and must use the required byte value.
+
+00:06:58.753 --> 00:07:01.443 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 50.
+
+00:07:03.983 --> 00:07:05.698 line:2% position:50% align:center
+Continue the same harness.
+
+00:07:05.698 --> 00:07:11.893 line:2% position:50% align:center
+The assertions shown here are the conditions Kani must establish for every symbolic input
+allowed earlier.
+
+00:07:11.893 --> 00:07:17.647 line:2% position:50% align:center
+They check the result of the codec operation, rather than merely confirming that the
+operation returned.
+
+00:07:17.647 --> 00:07:22.215 line:2% position:50% align:center
+Keep the input bound and assumptions from the preceding slide in view.
+
+00:07:24.669 --> 00:07:29.138 line:2% position:50% align:center
+A constant generic lets one helper be instantiated with different fixed sizes.
+
+00:07:29.138 --> 00:07:31.867 line:2% position:50% align:center
+Here N determines the number of array slots.
+
+00:07:31.867 --> 00:07:35.837 line:2% position:50% align:center
+Calling the helper with four chooses a four-slot version.
+
+00:07:35.837 --> 00:07:41.944 line:2% position:50% align:center
+That is not a single proof over buffers of every possible length; inspect which sizes the
+actual harness
+
+00:07:41.944 --> 00:07:42.767 line:2% position:50% align:center
+instantiates.
+
+00:07:44.960 --> 00:07:50.077 line:2% position:50% align:center
+This checks that malformed input within the shown size bound cannot make the decoder panic.
+
+00:07:50.077 --> 00:07:56.167 line:2% position:50% align:center
+Returning an error is allowed; silently accepting everything is not what the harness claims.
+
+00:07:56.167 --> 00:07:59.053 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:08:01.560 --> 00:08:06.677 line:2% position:50% align:center
+This checks that malformed input within the shown size bound cannot make the decoder panic.
+
+00:08:06.677 --> 00:08:12.767 line:2% position:50% align:center
+Returning an error is allowed; silently accepting everything is not what the harness claims.
+
+00:08:12.767 --> 00:08:15.653 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:08:18.149 --> 00:08:21.695 line:2% position:50% align:center
+Encoding and decoding must recover the same value or payload.
+
+00:08:21.695 --> 00:08:28.024 line:2% position:50% align:center
+The two directions are not interchangeable: this starts from a value, rather than arbitrary
+encoded text.
+
+00:08:28.024 --> 00:08:31.433 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:08:33.583 --> 00:08:35.298 line:2% position:50% align:center
+Continue the same harness.
+
+00:08:35.298 --> 00:08:41.493 line:2% position:50% align:center
+The assertions shown here are the conditions Kani must establish for every symbolic input
+allowed earlier.
+
+00:08:41.493 --> 00:08:47.247 line:2% position:50% align:center
+They check the result of the codec operation, rather than merely confirming that the
+operation returned.
+
+00:08:47.247 --> 00:08:51.815 line:2% position:50% align:center
+Keep the input bound and assumptions from the preceding slide in view.
+
+00:08:54.280 --> 00:08:59.665 line:2% position:50% align:center
+Every accepted representation must reproduce its original spelling or bytes on re-encoding.
+
+00:08:59.665 --> 00:09:04.367 line:2% position:50% align:center
+This rules out alternative accepted encodings within the displayed input bound.
+
+00:09:04.367 --> 00:09:07.933 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:09:10.017 --> 00:09:11.961 line:2% position:50% align:center
+Continue the same source definition.
+
+00:09:11.961 --> 00:09:17.201 line:2% position:50% align:center
+Every accepted representation must reproduce its original spelling or bytes on re-encoding.
+
+00:09:17.201 --> 00:09:21.841 line:2% position:50% align:center
+This rules out alternative accepted encodings within the displayed input bound.
+
+00:09:21.841 --> 00:09:25.115 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:09:25.115 --> 00:09:30.221 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:09:32.599 --> 00:09:37.903 line:2% position:50% align:center
+This checks that malformed input within the shown size bound cannot make the decoder panic.
+
+00:09:37.903 --> 00:09:43.403 line:2% position:50% align:center
+Returning an error is allowed; silently accepting everything is not what the harness claims.
+
+00:09:43.403 --> 00:09:46.333 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 18.
+
+00:09:48.794 --> 00:09:54.019 line:2% position:50% align:center
+This checks that malformed input within the shown size bound cannot make the decoder panic.
+
+00:09:54.019 --> 00:09:59.600 line:2% position:50% align:center
+Returning an error is allowed; silently accepting everything is not what the harness claims.
+
+00:09:59.600 --> 00:10:02.940 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 26.
+
+00:10:05.280 --> 00:10:10.665 line:2% position:50% align:center
+Every accepted representation must reproduce its original spelling or bytes on re-encoding.
+
+00:10:10.665 --> 00:10:15.367 line:2% position:50% align:center
+This rules out alternative accepted encodings within the displayed input bound.
+
+00:10:15.367 --> 00:10:18.933 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:10:21.017 --> 00:10:22.961 line:2% position:50% align:center
+Continue the same source definition.
+
+00:10:22.961 --> 00:10:28.201 line:2% position:50% align:center
+Every accepted representation must reproduce its original spelling or bytes on re-encoding.
+
+00:10:28.201 --> 00:10:32.841 line:2% position:50% align:center
+This rules out alternative accepted encodings within the displayed input bound.
+
+00:10:32.841 --> 00:10:36.115 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:10:36.115 --> 00:10:41.221 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:10:43.549 --> 00:10:47.095 line:2% position:50% align:center
+Encoding and decoding must recover the same value or payload.
+
+00:10:47.095 --> 00:10:53.423 line:2% position:50% align:center
+The two directions are not interchangeable: this starts from a value, rather than arbitrary
+encoded text.
+
+00:10:53.423 --> 00:10:56.833 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:10:58.983 --> 00:11:00.697 line:2% position:50% align:center
+Continue the same harness.
+
+00:11:00.697 --> 00:11:06.893 line:2% position:50% align:center
+The assertions shown here are the conditions Kani must establish for every symbolic input
+allowed earlier.
+
+00:11:06.893 --> 00:11:12.647 line:2% position:50% align:center
+They check the result of the codec operation, rather than merely confirming that the
+operation returned.
+
+00:11:12.647 --> 00:11:17.215 line:2% position:50% align:center
+Keep the input bound and assumptions from the preceding slide in view.
+
+00:11:19.614 --> 00:11:25.438 line:2% position:50% align:center
+A round-trip property starts with a value, produces an encoding, and decodes that encoding.
+
+00:11:25.438 --> 00:11:28.376 line:2% position:50% align:center
+The recovered value must equal the original.
+
+00:11:28.376 --> 00:11:31.571 line:2% position:50% align:center
+This seven-to-bytes-to-seven example shows the question.
+
+00:11:31.571 --> 00:11:38.021 line:2% position:50% align:center
+It does not by itself reject every alternate spelling that a decoder might also accept;
+canonicality is a
+
+00:11:38.021 --> 00:11:38.905 line:2% position:50% align:center
+separate question.
+
+00:11:41.049 --> 00:11:46.859 line:2% position:50% align:center
+A margin must be recognized as skippable, retain its counter where checked, and preserve
+framing.
+
+00:11:46.859 --> 00:11:52.135 line:2% position:50% align:center
+Read the assertions to distinguish exact counter round trips from merely skipping a margin.
+
+00:11:52.135 --> 00:11:55.176 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 26.
+
+00:11:57.583 --> 00:11:59.298 line:2% position:50% align:center
+Continue the same harness.
+
+00:11:59.298 --> 00:12:05.493 line:2% position:50% align:center
+The assertions shown here are the conditions Kani must establish for every symbolic input
+allowed earlier.
+
+00:12:05.493 --> 00:12:11.247 line:2% position:50% align:center
+They check the result of the codec operation, rather than merely confirming that the
+operation returned.
+
+00:12:11.247 --> 00:12:15.815 line:2% position:50% align:center
+Keep the input bound and assumptions from the preceding slide in view.
+
+00:12:18.294 --> 00:12:23.702 line:2% position:50% align:center
+This checks that malformed input within the shown size bound cannot make the decoder panic.
+
+00:12:23.702 --> 00:12:29.396 line:2% position:50% align:center
+Returning an error is allowed; silently accepting everything is not what the harness claims.
+
+00:12:29.396 --> 00:12:32.552 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 42.
+
+00:12:34.760 --> 00:12:39.877 line:2% position:50% align:center
+This checks that malformed input within the shown size bound cannot make the decoder panic.
+
+00:12:39.877 --> 00:12:45.967 line:2% position:50% align:center
+Returning an error is allowed; silently accepting everything is not what the harness claims.
+
+00:12:45.967 --> 00:12:48.853 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:12:51.394 --> 00:12:55.317 line:2% position:50% align:center
+The outer frame is fixed while its sixteen inner bytes are symbolic.
+
+00:12:55.317 --> 00:13:00.802 line:2% position:50% align:center
+Accepting the nested frame must agree with accepting exactly one empty inner envelope.
+
+00:13:00.802 --> 00:13:03.900 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:13:05.949 --> 00:13:09.495 line:2% position:50% align:center
+Encoding and decoding must recover the same value or payload.
+
+00:13:09.495 --> 00:13:15.824 line:2% position:50% align:center
+The two directions are not interchangeable: this starts from a value, rather than arbitrary
+encoded text.
+
+00:13:15.824 --> 00:13:19.233 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:13:21.383 --> 00:13:23.098 line:2% position:50% align:center
+Continue the same harness.
+
+00:13:23.098 --> 00:13:29.293 line:2% position:50% align:center
+The assertions shown here are the conditions Kani must establish for every symbolic input
+allowed earlier.
+
+00:13:29.293 --> 00:13:35.047 line:2% position:50% align:center
+They check the result of the codec operation, rather than merely confirming that the
+operation returned.
+
+00:13:35.047 --> 00:13:39.615 line:2% position:50% align:center
+Keep the input bound and assumptions from the preceding slide in view.
+
+00:13:42.080 --> 00:13:47.465 line:2% position:50% align:center
+Every accepted representation must reproduce its original spelling or bytes on re-encoding.
+
+00:13:47.465 --> 00:13:52.167 line:2% position:50% align:center
+This rules out alternative accepted encodings within the displayed input bound.
+
+00:13:52.167 --> 00:13:55.733 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:13:57.849 --> 00:14:03.659 line:2% position:50% align:center
+A margin must be recognized as skippable, retain its counter where checked, and preserve
+framing.
+
+00:14:03.659 --> 00:14:08.935 line:2% position:50% align:center
+Read the assertions to distinguish exact counter round trips from merely skipping a margin.
+
+00:14:08.935 --> 00:14:11.976 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 26.
+
+00:14:14.397 --> 00:14:19.489 line:2% position:50% align:center
+This checks that malformed input within the shown size bound cannot make the decoder panic.
+
+00:14:19.489 --> 00:14:25.174 line:2% position:50% align:center
+Returning an error is allowed; silently accepting everything is not what the harness claims.
+
+00:14:25.174 --> 00:14:31.454 line:2% position:50% align:center
+Every accepted representation must reproduce its original spelling or bytes on re-encoding.
+
+00:14:31.454 --> 00:14:36.794 line:2% position:50% align:center
+This rules out alternative accepted encodings within the displayed input bound.
+
+00:14:36.794 --> 00:14:39.967 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:14:42.065 --> 00:14:44.231 line:2% position:50% align:center
+Continue the same source definition.
+
+00:14:44.231 --> 00:14:49.418 line:2% position:50% align:center
+This checks that malformed input within the shown size bound cannot make the decoder panic.
+
+00:14:49.418 --> 00:14:54.741 line:2% position:50% align:center
+Returning an error is allowed; silently accepting everything is not what the harness claims.
+
+00:14:54.741 --> 00:15:01.562 line:2% position:50% align:center
+Every accepted representation must reproduce its original spelling or bytes on re-encoding.
+
+00:15:01.562 --> 00:15:06.107 line:2% position:50% align:center
+This rules out alternative accepted encodings within the displayed input bound.
+
+00:15:06.107 --> 00:15:09.669 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 34.
+
+00:15:09.669 --> 00:15:14.667 line:2% position:50% align:center
+This is the continuation of the genuine source, not a simplified replacement.
+
+00:15:16.769 --> 00:15:20.489 line:2% position:50% align:center
+Encoding and decoding must recover the same value or payload.
+
+00:15:20.489 --> 00:15:26.930 line:2% position:50% align:center
+The two directions are not interchangeable: this starts from a value, rather than arbitrary
+encoded text.
+
+00:15:26.930 --> 00:15:30.020 line:2% position:50% align:center
+This harness sets the loop-expansion limit to 26.
+
+00:15:32.283 --> 00:15:33.998 line:2% position:50% align:center
+Continue the same harness.
+
+00:15:33.998 --> 00:15:40.193 line:2% position:50% align:center
+The assertions shown here are the conditions Kani must establish for every symbolic input
+allowed earlier.
+
+00:15:40.193 --> 00:15:45.947 line:2% position:50% align:center
+They check the result of the codec operation, rather than merely confirming that the
+operation returned.
+
+00:15:45.947 --> 00:15:50.515 line:2% position:50% align:center
+Keep the input bound and assumptions from the preceding slide in view.
+
+00:15:52.986 --> 00:15:56.926 line:2% position:50% align:center
+The coverage index links every harness to its exact branch and slides.
+
+00:15:56.926 --> 00:16:02.260 line:2% position:50% align:center
+Bounds and implementations differ across rebuilds, so similar names do not transfer a proof
+between
+
+00:16:02.260 --> 00:16:03.064 line:2% position:50% align:center
+branches.
+
+00:16:03.064 --> 00:16:06.275 line:2% position:50% align:center
+Archived run reports are historical evidence only.
+
+00:16:06.275 --> 00:16:08.466 line:2% position:50% align:center
+This update does not rerun Kani.
+
+00:16:08.466 --> 00:16:14.795 line:2% position:50% align:center
+Check the reported tool version, result, unwind completion, and timeout for the specific
+harness you intend
+
+00:16:14.795 --> 00:16:15.633 line:2% position:50% align:center
+to rely on.

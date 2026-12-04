@@ -1,0 +1,1653 @@
+{
+  "id": "quint-epilogue-core",
+  "title": "Quint: Epilogue model · core",
+  "description": "A step-by-step core Epilogue walkthrough: one concrete example for each new notation concept, followed by the complete genuine Quint source.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Zonos3 Mini · Savannah",
+  "words_per_minute": 150,
+  "narration_type": "Local Zonos3 Mini narration; whole slide passages with separately aligned top captions and per-passage loudness mastering.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261121-claude-core",
+      "head": "f7a8eb5dd2cc7eceec307c1d443b3217566d2b89",
+      "path": "specs/epilogue.qnt"
+    }
+  ],
+  "scope": [
+    "Core cleanroom Epilogue edition only; not a comparison of the six editions.",
+    "Teaching examples use integer positions as aliases for real object keys and short names for stored messages.",
+    "Complete genuine executable Quint source retained; model abstracts network exchanges into combined actions.",
+    "No new Apalache proof or simulation result is claimed by this media revision."
+  ],
+  "prerequisites": [],
+  "source_scope": "All pinned branch tips listed in coverage.json; duplicate code is linked to the same explanatory slides.",
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · One stored message",
+      "title": "Can a second writer replace the first message?",
+      "term": "",
+      "definition": "We will follow message x at position 0.",
+      "items": [
+        [
+          "First attempt",
+          "Position 0 → message x"
+        ],
+        [
+          "Second attempt",
+          "Position 0 → message y"
+        ]
+      ],
+      "call": "First: conditional PUT succeeds. Second: conditional PUT conflicts.",
+      "takeaway": "The stored message at position 0 remains x.",
+      "narration": "Start with one familiar basinsync question. Writer one saves message x at epilogue position zero. Writer two then tries to save message y at that same position. The first message must survive. Keep this one position in mind: we will use it to give the notation something concrete to describe."
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · One stored message",
+      "title": "A model keeps a smaller picture of storage.",
+      "term": "Model",
+      "definition": "A model is a simplified description used to ask a precise question.",
+      "items": [
+        [
+          "Real storage",
+          "Key for position 0 → saved bytes"
+        ],
+        [
+          "Model picture",
+          "0 → x"
+        ]
+      ],
+      "call": "Position 0 is a teaching alias for its real object key.",
+      "takeaway": "Quint is the language used to write this model.",
+      "narration": "The real operation uses an object key and stored bytes. A model keeps a smaller picture. Here, the number zero stands for the object key at position zero, and the letter x stands for its saved message. The model leaves out the key encoding and byte layout. Those details are not being checked by this picture."
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · One stored message",
+      "title": "A map pairs each position with its message.",
+      "term": "Map",
+      "definition": "A map is a lookup table: one key has one associated value.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "Key 0 → value \"x\"",
+      "takeaway": "A key identifies which entry we mean.",
+      "narration": "This table is called a map. The left column contains keys, and the right column contains their values. At key zero, the value is x. At key one, the value is y. In our example the keys are epilogue positions. The name store refers to this whole table.",
+      "code": [
+        {
+          "label": "Example: the store map",
+          "language": "text",
+          "text": "POSITION   MESSAGE\n0          \"x\"\n1          \"y\""
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · One stored message",
+      "title": "get reads one entry without changing it.",
+      "term": "get",
+      "definition": "store.get(0) means: look up the value at key 0.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "store.get(0) → \"x\"",
+      "takeaway": "A lookup computes an answer; it does not change storage.",
+      "narration": "Now read one entry. The expression store dot get, with zero in parentheses, asks for the value stored at key zero. The result is x. Nothing is written or removed. The dot connects the table name, store, to the lookup operation, get. We only use this lookup where the key exists.",
+      "code": [
+        {
+          "label": "Same example table",
+          "language": "text",
+          "text": "POSITION   MESSAGE\n0          \"x\"\n1          \"y\""
+        },
+        {
+          "label": "Quint expression and result",
+          "language": "quint",
+          "text": "store.get(0)\n\nResult: \"x\""
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · One stored message",
+      "title": "keys keeps only the positions.",
+      "term": "Set",
+      "definition": "A set is a collection of distinct members.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "store.keys() → Set(0, 1)",
+      "takeaway": "Map: key/value pairs. Set: distinct members.",
+      "narration": "Suppose we only need to know which positions exist. Store dot keys gives us zero and one, without their messages. That collection is a set. Set, with zero and one in parentheses, is how Quint writes it. Each member occurs once. The messages x and y are values in the map; they are not members of this set of keys.",
+      "code": [
+        {
+          "label": "Map: positions paired with messages",
+          "language": "text",
+          "text": "POSITION   MESSAGE\n0          \"x\"\n1          \"y\""
+        },
+        {
+          "label": "Quint: only the keys",
+          "language": "quint",
+          "text": "store.keys()\n\nResult: Set(0, 1)"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · One stored message",
+      "title": "contains asks whether a member is present.",
+      "term": "contains · bool",
+      "definition": "A bool is a yes-or-no value, written true or false.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "Present? → true or false",
+      "takeaway": "A membership question has a visible yes-or-no answer.",
+      "narration": "Contains asks whether a set includes a particular member. Our set contains zero, so the first answer is true. It does not contain two, so the second answer is false. True and false are Boolean values, abbreviated bool. Soon the model will use answers like these to decide whether a write is allowed.",
+      "code": [
+        {
+          "label": "The same set",
+          "language": "text",
+          "text": "Set(0, 1)"
+        },
+        {
+          "label": "Quint membership questions",
+          "language": "quint",
+          "text": "Set(0, 1).contains(0)  // true\nSet(0, 1).contains(2)  // false"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
+      "title": "Now connect the picture to the actual core model.",
+      "term": "",
+      "definition": "One pinned edition, with small examples before the genuine source.",
+      "narration": "We are reading the core cleanroom edition, dated November twenty-first. Its source is preserved exactly on the coming source slides. We will build up the notation using small examples before reading the real definitions. This edition uses only two writers, two sample messages, and four positions.",
+      "items": [
+        [
+          "Writers",
+          "w1 and w2"
+        ],
+        [
+          "Messages and positions",
+          "x or y; positions 0 through 3"
+        ]
+      ],
+      "call": "261121-claude-core · specs/epilogue.qnt",
+      "takeaway": "This lesson reads the core edition only.",
+      "links": [
+        {
+          "label": "specs/epilogue.qnt",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
+      "title": "The model uses two sample writers.",
+      "term": "pure val",
+      "definition": "A pure val names a value that does not depend on changing model state.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "WRITERS → Set(\"w1\", \"w2\")",
+      "takeaway": "The set stays the same while stored messages change.",
+      "narration": "The model gives its two writers short names, w one and w two. WRITERS is a fixed set containing those names. Pure val says that this definition does not depend on the changing storage state. Two writers are enough to describe a race over one position; this is not a production limit.",
+      "code": [
+        {
+          "label": "Actual Quint declaration",
+          "language": "quint",
+          "text": "pure val WRITERS = Set(\"w1\", \"w2\")"
+        },
+        {
+          "label": "Concrete members",
+          "language": "text",
+          "text": "Writer 1: \"w1\"\nWriter 2: \"w2\""
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
+      "title": "The model uses two messages and four positions.",
+      "term": "Bound",
+      "definition": "A bound limits the cases in this particular model.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "MAX_VP = 4; a writable position must be < 4.",
+      "takeaway": "Model bounds describe the explored example size.",
+      "narration": "The same idea gives us two sample message names, x and y. MAX VP is four. Later, the write rule requires a position smaller than four, giving positions zero through three. These small limits keep the question manageable. They do not say that basinsync can store only four messages.",
+      "code": [
+        {
+          "label": "Actual Quint declarations",
+          "language": "quint",
+          "text": "pure val BLOBS = Set(\"x\", \"y\")\npure val MAX_VP = 4"
+        },
+        {
+          "label": "Cases we will use",
+          "language": "text",
+          "text": "Messages:  x or y\nPositions: 0, 1, 2, 3"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
+      "title": "Marker(x) means a saved message.",
+      "term": "Type · str",
+      "definition": "A type describes allowed values. str means a text value.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "Position 0 → Marker(\"x\")",
+      "takeaway": "Marker identifies the kind of object and carries its message.",
+      "narration": "The real model wraps the sample message x in the name Marker. Marker, with x in parentheses, means a saved data marker carrying that message. The abbreviation str means text, so Marker of str can carry x or y. This is the model representation of the marker, not the actual stored byte encoding.",
+      "code": [
+        {
+          "label": "Concrete model object",
+          "language": "text",
+          "text": "Marker(\"x\")"
+        },
+        {
+          "label": "Read it in ordinary words",
+          "language": "text",
+          "text": "A saved data marker\ncarrying message \"x\""
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
+      "title": "Sentinel means an empty boundary object.",
+      "term": "Sentinel",
+      "definition": "A sentinel represents a stored zero-byte boundary, with no saved message.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "Sentinel ≠ saved message; missing ≠ Sentinel.",
+      "takeaway": "Keep these three cases separate when reading the write rule.",
+      "narration": "A position can also contain a Sentinel. In basinsync, this is a stored zero-byte boundary object. The model uses the word Sentinel for that alternative. Compare it with Marker x: both are stored objects, but only the marker carries a saved message. A missing position is different again: it has no map entry.",
+      "code": [
+        {
+          "label": "Stored object alternatives",
+          "language": "text",
+          "text": "0 → Marker(\"x\")\n1 → Sentinel"
+        },
+        {
+          "label": "Missing is a different case",
+          "language": "text",
+          "text": "2 → no entry"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Name the model’s values",
+      "title": "Read the real value declarations together.",
+      "term": "",
+      "definition": "Obj permits either Sentinel or Marker(text); | separates the alternatives.",
+      "narration": "Here are those genuine declarations together. Obj is the name of the object type. The vertical bar means either a Sentinel or a Marker carrying text. Below it are the fixed sets of writers and messages, followed by the four-position bound. Each line now names something we have already pictured.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Obj: Sentinel OR Marker(\"x\") OR Marker(\"y\")",
+      "takeaway": "These are the actual declarations, not a teaching replacement.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 12–16",
+          "language": "quint",
+          "text": "  type Obj = Sentinel | Marker(str)\n  pure val WRITERS = Set(\"w1\", \"w2\")\n  pure val BLOBS = Set(\"x\", \"y\")\n  pure val MAX_VP = 4"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L12"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation",
+      "title": "A variable remembers something that can change.",
+      "term": "var · int -> Obj",
+      "definition": "var store: int -> Obj declares a changing map from integers to objects.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "int -> Obj: position → modeled object",
+      "takeaway": "store can change after a modeled operation.",
+      "narration": "A variable remembers part of the current situation. The keyword var declares one. In store, the type arrow connects integer keys to object values. Int means integer. So this line says that store is a map from integer positions to objects such as Marker x or Sentinel. The arrow here describes the map type; it is not a network arrow.",
+      "code": [
+        {
+          "label": "Actual Quint declaration",
+          "language": "quint",
+          "text": "var store: int -> Obj"
+        },
+        {
+          "label": "One possible current value",
+          "language": "text",
+          "text": "POSITION   OBJECT\n0          Marker(\"x\")\n1          Sentinel"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation",
+      "title": "nextVp remembers where each writer will try next.",
+      "term": "nextVp",
+      "definition": "A second map connects each writer name to its next position.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "nextVp.get(\"w2\") → 0",
+      "takeaway": "The shared store and each writer’s remembered position are different state.",
+      "narration": "The model needs to remember each writer separately. Next VP maps writer names to integer positions. In this example, writer one plans to try position one, while writer two still plans to try zero. These values are writer-local knowledge. They can differ even though both writers use the same durable store.",
+      "code": [
+        {
+          "label": "Actual Quint declaration",
+          "language": "quint",
+          "text": "var nextVp: str -> int"
+        },
+        {
+          "label": "One possible current value",
+          "language": "text",
+          "text": "WRITER   NEXT POSITION\n\"w1\"     1\n\"w2\"     0"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation",
+      "title": "acked remembers successful replies.",
+      "term": "Acknowledgment · acked",
+      "definition": "An acknowledgment is a successful reply promising that a message was saved.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "acked.get(0) → \"x\"",
+      "takeaway": "The checker can compare the client-visible promise with stored content.",
+      "narration": "A successful reply is an acknowledgment. The map called acked records which message was acknowledged at each position. If zero maps to x here, a client has been told that x was saved at zero. Later we will compare this promise with the store map. Acked is model bookkeeping, not another object-storage namespace.",
+      "code": [
+        {
+          "label": "Actual Quint declaration",
+          "language": "quint",
+          "text": "var acked: int -> str"
+        },
+        {
+          "label": "One successful reply recorded",
+          "language": "text",
+          "text": "POSITION   ACKNOWLEDGED MESSAGE\n0          \"x\""
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation",
+      "title": "A ghost flag remembers that an event happened.",
+      "term": "Ghost flag",
+      "definition": "A ghost flag is model-only yes-or-no bookkeeping for a later check.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "Ghost bookkeeping → observations for the checker",
+      "takeaway": "A flag records history that the current store alone might not reveal.",
+      "narration": "Sometimes we want to find an example where a race was lost. The model remembers that event with lost Race. False means it has not happened yet; true means it has. A second flag remembers whether a sentinel was replaced. These are ghost flags: extra model bookkeeping for checks. They do not ask basinsync to store extra objects.",
+      "code": [
+        {
+          "label": "Actual Quint declarations",
+          "language": "quint",
+          "text": "var lostRace: bool\nvar replacedSentinel: bool"
+        },
+        {
+          "label": "Example event",
+          "language": "text",
+          "text": "Before losing: lostRace = false\nAfter losing:  lostRace = true"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Remember the current situation",
+      "title": "Read the five state declarations together.",
+      "term": "",
+      "definition": "The five variables describe storage, writer knowledge, replies, and observed events.",
+      "narration": "These are all five changing parts of this model. Store describes saved objects. Next VP describes writer knowledge. Acked describes successful replies. The last two Boolean variables remember the events we just discussed. Keep those roles separate as the operations update them.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "store = objects; nextVp = plans; acked = promises; flags = history",
+      "takeaway": "Each later action must account for every changing variable.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 19–26",
+          "language": "quint",
+          "text": "  var store: int -> Obj\n  var nextVp: str -> int\n  var acked: int -> str\n  var lostRace: bool\n  var replacedSentinel: bool"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L19"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Ask questions about storage",
+      "title": "A helper computes an answer from the current state.",
+      "term": "def",
+      "definition": "A helper is a named calculation; it does not change the state.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "def isMarker(v: int): bool = ...",
+      "takeaway": "A helper reads state; it does not write a new state.",
+      "narration": "The keyword def introduces a helper calculation. Is Marker asks whether a position contains a data marker. The parameter v is the position we are asking about. The result type is bool, so the answer is true or false. In the example, zero is a marker, one is a sentinel, and two is missing.",
+      "code": [
+        {
+          "label": "Example store",
+          "language": "text",
+          "text": "0 → Marker(\"x\")\n1 → Sentinel"
+        },
+        {
+          "label": "Helper answers",
+          "language": "text",
+          "text": "isMarker(0)  // true\nisMarker(1)  // false\nisMarker(2)  // false"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Ask questions about storage",
+      "title": "isMarker checks that an entry exists and is not a sentinel.",
+      "term": "",
+      "definition": "and requires both conditions; != means “not equal”.",
+      "narration": "Read the two conditions joined by and. First, the set of stored keys must contain v. Second, the stored object must not equal Sentinel. The symbol exclamation mark equals means not equal. For position zero containing Marker x, both conditions are true. For a sentinel or missing entry, the helper answers false.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "v = 0, store[0] = Marker(\"x\") → present AND not Sentinel → true",
+      "takeaway": "Existence and object kind are two different checks.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 28–28",
+          "language": "quint",
+          "text": "  def isMarker(v: int): bool = store.keys().contains(v) and store.get(v) != Sentinel"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L28"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Ask questions about storage",
+      "title": "isSentinel recognizes the other stored-object kind.",
+      "term": "",
+      "definition": "== tests equality; an absent entry is not a sentinel.",
+      "narration": "Is Sentinel uses the same existence check, but now the double equals sign asks for equality with Sentinel. At position one in our example, the entry exists and equals Sentinel, so the result is true. At missing position two, the result is false. This helper keeps empty stored objects distinct from absent objects.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "v = 1, store[1] = Sentinel → present AND equal to Sentinel → true",
+      "takeaway": "A zero-byte object still has a stored key.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 29–29",
+          "language": "quint",
+          "text": "  def isSentinel(v: int): bool = store.keys().contains(v) and store.get(v) == Sentinel"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L29"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Ask questions about storage",
+      "title": "filter keeps only the positions that pass a question.",
+      "term": "filter · =>",
+      "definition": "v => isMarker(v) means: for each candidate v, ask isMarker(v).",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "filter removes members that fail its question.",
+      "takeaway": "The input set and output set are visible, separate collections.",
+      "narration": "Start with the stored keys zero, one, and two. Suppose zero and one contain markers, while two contains a sentinel. Filter visits the keys and keeps only those for which Is Marker answers true. The arrow equals greater-than names a candidate v on the left and the question about v on the right. The result is the set zero and one.",
+      "code": [
+        {
+          "label": "Example input",
+          "language": "text",
+          "text": "0 → Marker(\"x\")\n1 → Marker(\"y\")\n2 → Sentinel\n\nkeys: Set(0, 1, 2)"
+        },
+        {
+          "label": "Quint filter",
+          "language": "quint",
+          "text": "store.keys().filter(v => isMarker(v))\n\nKeep 0: true\nKeep 1: true\nKeep 2: false\n\nResult: Set(0, 1)"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Ask questions about storage",
+      "title": "published names the marker positions.",
+      "term": "",
+      "definition": "published is the set of positions containing Marker objects.",
+      "narration": "Published is the name given to that filtered set. Set with int in square brackets describes its type: a set of integers. In the example, published contains zero and one. The sentinel at two is excluded. This is a helper calculation over store, not a separate write or object.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "store = {0: Marker(\"x\"), 1: Marker(\"y\"), 2: Sentinel} → published = Set(0, 1)",
+      "takeaway": "A sentinel is stored, but it is not a published message.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 30–30",
+          "language": "quint",
+          "text": "  def published: Set[int] = store.keys().filter(v => isMarker(v))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L30"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Ask questions about storage",
+      "title": "publishedCount counts those positions.",
+      "term": "",
+      "definition": ".size() counts set members.",
+      "narration": "Size counts the distinct members of a set. Our published set contains zero and one, so published Count is two. If no markers have been stored, published is the empty set and its size is zero. This helper counts markers, not sentinel objects and not bytes.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Set(0, 1).size() → 2; Set().size() → 0",
+      "takeaway": "publishedCount is a count, not the greatest position.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 31–31",
+          "language": "quint",
+          "text": "  def publishedCount: int = published.size()"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L31"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Ask questions about storage",
+      "title": "fold finds the greatest published position.",
+      "term": "fold",
+      "definition": "fold carries a running answer while visiting each member.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "m = running greatest value; v = the member being visited.",
+      "takeaway": "The maximum is the same whichever order the set is visited.",
+      "narration": "Recovery needs the greatest published position. Fold carries a running answer named m, starting at zero. For each position v, it keeps v if v is greater than m; otherwise it keeps m. On the example set zero and one, the final greatest position is one. Adding one gives the next position, two.",
+      "code": [
+        {
+          "label": "Example calculation",
+          "language": "text",
+          "text": "Published: Set(0, 1)\n\nStart m = 0\nVisit 0: keep m = 0\nVisit 1: keep m = 1\n\nGreatest position = 1"
+        },
+        {
+          "label": "The same Quint calculation",
+          "language": "quint",
+          "text": "published.fold(0, (m, v) =>\n  if (v > m) v else m)\n\nThen add 1 → next position 2"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Ask questions about storage",
+      "title": "recovered gives the next position after the latest marker.",
+      "term": "",
+      "definition": "if chooses between the empty-store case and “greatest marker + 1”.",
+      "narration": "Here is the real recovered helper. If the marker count is zero, it returns position zero. Otherwise, it finds the greatest marker position and adds one. With markers at zero and one and a sentinel at two, the answer is two. This represents the result of storage recovery. It does not spell out the real LIST requests or complemented object-key ordering.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "published = Set(0, 1) → recovered = 2; no markers → recovered = 0",
+      "takeaway": "This helper models the result of recovery, not each network request.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 33–33",
+          "language": "quint",
+          "text": "  def recovered: int = if (publishedCount == 0) 0 else published.fold(0, (m, v) => if (v > m) v else\n    m) + 1"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L33"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "An action describes one allowed change.",
+      "term": "action",
+      "definition": "An action relates a situation before a step to a situation after it.",
+      "items": [
+        [
+          "Before",
+          "Position 0: absent"
+        ],
+        [
+          "After",
+          "Position 0: Marker(\"x\")"
+        ]
+      ],
+      "call": "One modeled commit step → one before-and-after pair",
+      "takeaway": "This edition does not pause midway through a network exchange.",
+      "narration": "So far, helpers have only answered questions. An action describes a change. Picture the store before a successful commit: position zero is absent. After the commit it contains Marker x. The action states which before-and-after pairs are allowed. In this core model, one step bundles storage and reply bookkeeping together."
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "A prime names the value after the step.",
+      "term": "Prime: ′",
+      "definition": "store is the current value; store' is the next value.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "store' = the required next value",
+      "takeaway": "Read both sides as a relation between the before and after states.",
+      "narration": "The small mark after store is called a prime. Store without the prime names the table before the step. Store prime names the table after the step. The put expression computes a table with zero paired to Marker x. The equality says that the next store must be that table. This Quint put is a table operation, not itself an HTTP request.",
+      "code": [
+        {
+          "label": "Quint next-state equation",
+          "language": "quint",
+          "text": "store' = store.put(0, Marker(\"x\"))"
+        },
+        {
+          "label": "Concrete before and after",
+          "language": "text",
+          "text": "BEFORE: no entry at 0\nAFTER:  0 → Marker(\"x\")"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "all requires the whole group to hold together.",
+      "term": "all",
+      "definition": "Each condition or next-state equation in all must hold in the same step.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "Requirement 1 AND requirement 2, in the same modeled step.",
+      "takeaway": "The group is not a sequence of separate network operations.",
+      "narration": "One step often changes several things. All groups requirements that must hold together. In this teaching excerpt, the next store contains Marker x at zero, and the next acknowledgment map records x at zero. A step satisfying only one of those equations is not allowed by this group. The genuine action also accounts for the remaining state variables.",
+      "code": [
+        {
+          "label": "Teaching excerpt from a successful step",
+          "language": "text",
+          "text": "all {\n  store' = store.put(0, Marker(\"x\")),\n  acked' = acked.put(0, \"x\"),\n}"
+        },
+        {
+          "label": "Both outcomes are required",
+          "language": "text",
+          "text": "Stored:       0 → Marker(\"x\")\nAcknowledged: 0 → \"x\""
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "init starts with empty storage and both writers at zero.",
+      "term": "",
+      "definition": "Map() is empty; WRITERS.mapBy(_ => 0) gives every writer a zero.",
+      "narration": "Init describes the starting situation. Map with empty parentheses creates an empty map. Both store and acked begin empty. Map By builds the writer map: the underscore means we ignore which writer is being visited, and give each the value zero. Both event flags begin false. All five equations must hold together in this initial state.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Initial: store empty; w1 → 0; w2 → 0; acked empty; both flags false",
+      "takeaway": "Initialization states the complete starting picture.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 35–41",
+          "language": "quint",
+          "text": "  action init = all {\n    store' = Map(),\n    nextVp' = WRITERS.mapBy(_ => 0),\n    acked' = Map(),\n    lostRace' = false,\n    replacedSentinel' = false,\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L35"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "A guard decides whether a step is allowed.",
+      "term": "Guard",
+      "definition": "A guard is a condition that must be true before taking an action.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "A false guard prevents the step.",
+      "takeaway": "A guard tests the before-state; a prime describes the after-state.",
+      "narration": "Before writing, this model checks that the chosen position is smaller than four. That condition is a guard. At position zero it is true, so the bound permits the step. At position four it is false, so this action is disabled. Disabled means there is no allowed next state from this action at that position.",
+      "code": [
+        {
+          "label": "Actual guard inside commit",
+          "language": "text",
+          "text": "v < MAX_VP"
+        },
+        {
+          "label": "Evaluate with MAX_VP = 4",
+          "language": "text",
+          "text": "v = 0:  0 < 4 → true  → allowed\nv = 4:  4 < 4 → false → disabled"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "A lost race preserves the saved message.",
+      "term": "",
+      "definition": "Writer w2 still tries position 0 after w1 has saved x there.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "Real boundary: conditional PUT to position 0 → conflict",
+      "takeaway": "The model records the lost race without replacing the winner.",
+      "narration": "Return to our opening example. Writer one has saved x at zero, but writer two still remembers zero as its next position. Its conditional PUT must conflict with the existing marker. In the model, store stays unchanged and lost Race becomes true. A self-equation such as store prime equals store explicitly preserves that part of the state.",
+      "code": [
+        {
+          "label": "Before the second attempt",
+          "language": "text",
+          "text": "store:  0 → Marker(\"x\")\nnextVp: \"w2\" → 0"
+        },
+        {
+          "label": "Modeled conflict outcome",
+          "language": "text",
+          "text": "store' = store\nlostRace' = true\n\nPosition 0 still contains Marker(\"x\")"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "commit: choose the conflict or successful-write outcome.",
+      "term": "",
+      "definition": "val v is a local name for this writer’s chosen position; if selects the outcome.",
+      "narration": "Read commit with writer w two and message y. The local value v comes from that writer’s remembered position. If Is Marker of v is true, the first branch keeps storage, writer positions, and acknowledgments unchanged, while marking a lost race. Otherwise the second branch puts a Marker carrying b into store. The next slide continues that successful branch.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Existing marker → conflict branch; absent or Sentinel → success branch",
+      "takeaway": "The real conditional PUT outcome is represented as one modeled choice.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 44–56",
+          "language": "quint",
+          "text": "  action commit(w: str, b: str): bool = {\n    val v = nextVp.get(w)\n    all {\n      v < MAX_VP,\n      if (isMarker(v)) all {\n        store' = store,\n        nextVp' = nextVp,\n        acked' = acked,\n        lostRace' = true,\n        replacedSentinel' = replacedSentinel,\n      } else all {\n        store' = store.put(v, Marker(b)),"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L44"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "set changes an existing writer entry.",
+      "term": "set",
+      "definition": "set updates an existing key; put can also add a new key.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "set: existing entry; put: entry may be new.",
+      "takeaway": "Only the chosen writer’s next position advances.",
+      "narration": "After a successful write at zero, the writer should next try one. Next VP already has an entry for each writer, so set updates the existing w one entry from zero to one. By contrast, put can add the new position-zero entry to acked. These are operations on Quint maps. They are not extra network requests.",
+      "code": [
+        {
+          "label": "Writer map: update an existing key",
+          "language": "text",
+          "text": "Before: \"w1\" → 0, \"w2\" → 0\nnextVp.set(\"w1\", 1)\nAfter:  \"w1\" → 1, \"w2\" → 0"
+        },
+        {
+          "label": "Reply map: add a key",
+          "language": "text",
+          "text": "Before: empty\nacked.put(0, \"x\")\nAfter:  0 → \"x\""
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "commit: record success and advance that writer.",
+      "term": "",
+      "definition": "or is true when either input is true; the existing flag stays true once set.",
+      "narration": "Continue the success branch. The writer’s next position becomes v plus one, and acked records message b at v. Lost Race is preserved. Replaced Sentinel becomes true if it was already true or if this write replaced a sentinel. The word or means either condition is sufficient. These assignments complete the same action shown on the preceding source slide.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "w1 writes x at 0 → nextVp[w1] = 1 and acked[0] = \"x\"",
+      "takeaway": "The model bundles storing the object and recording success in one step.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 57–63",
+          "language": "quint",
+          "text": "        nextVp' = nextVp.set(w, v + 1),\n        acked' = acked.put(v, b),\n        lostRace' = lostRace,\n        replacedSentinel' = (replacedSentinel or isSentinel(v)),\n      },\n    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L57"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "recover brings one writer’s knowledge up to date.",
+      "term": "",
+      "definition": "Recovery changes the writer’s remembered position while preserving storage.",
+      "narration": "Suppose writer two still remembers zero while markers exist at zero and one. The recovered helper gives two. Recover updates writer two’s existing next VP entry to two. Every other variable is explicitly preserved. In the real protocol, recovery reads storage; this action models the resulting knowledge without separate request and response phases.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Markers at 0 and 1; w2 remembers 0 → recover(\"w2\") → w2 remembers 2",
+      "takeaway": "No saved marker is rewritten by this recovery action.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 66–72",
+          "language": "quint",
+          "text": "  action recover(w: str): bool = all {\n    nextVp' = nextVp.set(w, recovered),\n    store' = store,\n    acked' = acked,\n    lostRace' = lostRace,\n    replacedSentinel' = replacedSentinel,\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L66"
+        }
+      ]
+    },
+    {
+      "chapter_id": "5",
+      "chapter": "5 · Describe a change",
+      "title": "placeSentinel creates a boundary at an eligible missing key.",
+      "term": "",
+      "definition": "not reverses true and false; all three guards must permit the position.",
+      "narration": "Suppose zero and one contain markers, so recovered is two. Placing a sentinel at two is allowed if two is absent and below four. Not reverses a Boolean answer: not contains means the key must be missing. The action stores Sentinel and preserves the other variables. Placing it behind the recovered position is disallowed.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "recovered = 2; position 2 absent → store.put(2, Sentinel)",
+      "takeaway": "This action creates an empty trailing boundary, not an acknowledged message.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 75–84",
+          "language": "quint",
+          "text": "  action placeSentinel(v: int): bool = all {\n    v >= recovered,\n    v < MAX_VP,\n    not(store.keys().contains(v)),\n    store' = store.put(v, Sentinel),\n    nextVp' = nextVp,\n    acked' = acked,\n    lostRace' = lostRace,\n    replacedSentinel' = replacedSentinel,\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L75"
+        }
+      ]
+    },
+    {
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps",
+      "title": "nondet asks the checker to consider alternatives.",
+      "term": "nondet · oneOf",
+      "definition": "Choose an allowed member; other choices remain possible on other paths.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "One choice per step; alternatives across paths.",
+      "takeaway": "“Possible” does not mean “equally likely” or “eventually guaranteed”.",
+      "narration": "A model must consider more than one attempt. Nondet, short for nondeterministic, chooses an allowed member. Here w can be w one or w two. One Of picks a member from the set. During exploration, different paths can use different choices. This describes possible behavior; it does not assign probabilities or promise that every writer eventually gets a turn.",
+      "code": [
+        {
+          "label": "Actual Quint choice",
+          "language": "quint",
+          "text": "nondet w = WRITERS.oneOf()"
+        },
+        {
+          "label": "Two possible choices",
+          "language": "text",
+          "text": "Path A: w = \"w1\"\nPath B: w = \"w2\""
+        }
+      ]
+    },
+    {
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps",
+      "title": "any allows one enabled action.",
+      "term": "any",
+      "definition": "At least one listed alternative must hold; the step need not perform all of them.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "any: alternatives; all: simultaneous requirements.",
+      "takeaway": "A path is a sequence of allowed steps.",
+      "narration": "After choosing the inputs, any offers three alternative actions: commit, recover, or place Sentinel. Think of a fork in the path. One next step can be a commit, another a recovery. An alternative whose guard is false cannot supply a next step. This is different from all, where every listed requirement must hold together.",
+      "code": [
+        {
+          "label": "Actual alternatives",
+          "language": "text",
+          "text": "any {\n  commit(w, b),\n  recover(w),\n  placeSentinel(v),\n}"
+        },
+        {
+          "label": "One example path",
+          "language": "text",
+          "text": "Start\n  → commit(\"w1\", \"x\")\n  → recover(\"w2\")"
+        }
+      ]
+    },
+    {
+      "chapter_id": "6",
+      "chapter": "6 · Explore possible steps",
+      "title": "step puts the input choices and action choices together.",
+      "term": "",
+      "definition": "0.to(MAX_VP - 1) gives positions 0 through 3, inclusive.",
+      "narration": "Now read the complete step definition. Choose a writer and message from the fixed sets. Choose a position from zero through MAX VP minus one; to includes both endpoints here. Then allow one of the three actions. These choices generate different orders of attempts and recoveries, within the four-position model.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Choose inputs → choose an enabled action → obtain a next state",
+      "takeaway": "Each action is atomic here: other actions cannot interrupt its middle.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 86–95",
+          "language": "quint",
+          "text": "  action step = {\n    nondet w = WRITERS.oneOf()\n    nondet b = BLOBS.oneOf()\n    nondet v = 0.to(MAX_VP - 1).oneOf()\n    any {\n      commit(w, b),\n      recover(w),\n      placeSentinel(v),\n    }\n  }"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L86"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check promises about every state",
+      "title": "An invariant is a promise checked after every step.",
+      "term": "Invariant",
+      "definition": "An invariant is a condition intended to remain true in every reachable state.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "Intended invariant: published markers form a gapless prefix.",
+      "takeaway": "A failing state is useful evidence to inspect, not a term to memorize.",
+      "narration": "We now know how states can change. An invariant is a promise that should hold at the start and after every explored step. For example, published markers should start at zero with no gaps. Zero and one is acceptable. Zero and two has a gap at one. Those two concrete sets show the difference before we read the formula.",
+      "code": [
+        {
+          "label": "Promise holds",
+          "language": "text",
+          "text": "published = Set(0, 1)\n\nPosition 0: present\nPosition 1: present"
+        },
+        {
+          "label": "Promise fails",
+          "language": "text",
+          "text": "published = Set(0, 2)\n\nPosition 0: present\nPosition 1: MISSING\nPosition 2: present"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check promises about every state",
+      "title": "forall asks the same question of every member.",
+      "term": "forall",
+      "definition": "forall is true only if every member passes the stated test.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "forall = every member must pass.",
+      "takeaway": "The => connects one candidate v to its test.",
+      "narration": "For All applies a test to every member of a set. In this two-marker example, published Count is two. Position zero must be at least zero and smaller than two. It passes. Position one passes too, so the result is true. Replace one with two and the second test fails. The whole answer then becomes false.",
+      "code": [
+        {
+          "label": "Formula for the example",
+          "language": "text",
+          "text": "Set(0, 1).forall(v =>\n  v >= 0 and v < 2)"
+        },
+        {
+          "label": "Evaluate each member",
+          "language": "text",
+          "text": "v = 0: 0 >= 0 and 0 < 2 → true\nv = 1: 1 >= 0 and 1 < 2 → true\n\nEvery member passes → true"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check promises about every state",
+      "title": "gapless applies that every-member test to published positions.",
+      "term": "",
+      "definition": "N distinct positions inside 0 through N−1 fill that entire range.",
+      "narration": "The genuine gapless formula uses published Count instead of our literal two. A set of N distinct integer positions, all at least zero and smaller than N, must contain exactly zero through N minus one. That is why this compact test rules out gaps. With no published markers, the empty set also passes: there is no member that fails.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Set(0, 1) → true; Set(0, 2) → false",
+      "takeaway": "The set’s distinct members and its size make this gaplessness test work.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 100–100",
+          "language": "quint",
+          "text": "  val gapless = published.forall(v => v >= 0 and v < publishedCount)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L100"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check promises about every state",
+      "title": "ackedDurable compares each promise with the saved message.",
+      "term": "",
+      "definition": "Each acknowledged message must match the marker stored at its position.",
+      "narration": "Acked Durable checks every position in the acknowledgment map. For each v, the stored object must equal a Marker carrying the acknowledged message. If acked says x at zero, store must contain Marker x at zero. Marker y would fail. This compares model state; it does not model a crash or network reply arriving late.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "acked[0] = \"x\" requires store[0] = Marker(\"x\")",
+      "takeaway": "The equality checks content as well as the presence of an object.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 102–102",
+          "language": "quint",
+          "text": "  val ackedDurable = acked.keys().forall(v => store.get(v) == Marker(acked.get(v)))"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L102"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check promises about every state",
+      "title": "publishedAcked requires the same saved and acknowledged positions.",
+      "term": "",
+      "definition": "Set equality requires exactly the same members on both sides.",
+      "narration": "Published Acked compares two sets of positions. Published contains marker positions. Acked dot keys contains the positions for which success was recorded. Equality requires that neither side has an extra position. This model records storage and success in the same action, so it does not represent a marker waiting for a reply in flight.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "published = Set(0, 1) and acked.keys() = Set(0, 1) → true",
+      "takeaway": "This property depends on the core model’s combined write-and-reply step.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 104–104",
+          "language": "quint",
+          "text": "  val publishedAcked = published == acked.keys()"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L104"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check promises about every state",
+      "title": "nextBounded permits stale knowledge but forbids running ahead.",
+      "term": "",
+      "definition": "<= means “less than or equal”; lagging is allowed, running ahead is not.",
+      "narration": "Next Bounded checks each writer in the fixed writer set. That writer’s next position must be no greater than the published marker count. With two published markers, zero, one, or two are permitted; three is too far ahead. A stale writer can be behind. The less-than-or-equal sign intentionally permits that.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "publishedCount = 2: nextVp[w] = 0, 1, or 2 passes; 3 fails.",
+      "takeaway": "A writer can remain behind until recovery catches it up.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 106–106",
+          "language": "quint",
+          "text": "  val nextBounded = WRITERS.forall(w => nextVp.get(w) <= publishedCount)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L106"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check promises about every state",
+      "title": "implies makes a requirement conditional.",
+      "term": "implies",
+      "definition": "If the left condition is true, the right condition must also be true.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "A false left side makes the implication true.",
+      "takeaway": "An implication is not a demand that both sides be true.",
+      "narration": "The sentinel property only needs a boundary rule for sentinel objects. Implies expresses that condition. If a position contains a sentinel, require it to be at or beyond the published count. For a marker, the left side is false, so this particular implication places no requirement on that marker. Other invariants still apply to it.",
+      "code": [
+        {
+          "label": "Example: publishedCount = 2",
+          "language": "text",
+          "text": "At v = 2: Sentinel\ntrue implies (2 >= 2) → true\n\nAt v = 1: Marker(\"y\")\nfalse implies (1 >= 2) → true"
+        },
+        {
+          "label": "The rule in ordinary words",
+          "language": "text",
+          "text": "IF this is a sentinel,\nTHEN it must not sit behind\nthe published prefix."
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check promises about every state",
+      "title": "sentinelsTrail keeps empty boundaries out of the published prefix.",
+      "term": "",
+      "definition": "For each stored key, apply the boundary rule if it is a Sentinel.",
+      "narration": "Sentinels Trail visits every stored key. At a key containing Sentinel, the implication requires that position to be at least published Count. With markers at zero and one, a sentinel at two passes. A hypothetical sentinel inside the published prefix would fail. At marker keys, the implication itself imposes no extra restriction.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "publishedCount = 2: Sentinel at 2 passes; Sentinel below 2 fails.",
+      "takeaway": "The rule says where sentinels may be; it does not require one to exist.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 108–108",
+          "language": "quint",
+          "text": "  val sentinelsTrail = store.keys().forall(v => isSentinel(v) implies v >= publishedCount)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L108"
+        }
+      ]
+    },
+    {
+      "chapter_id": "7",
+      "chapter": "7 · Check promises about every state",
+      "title": "safety requires all five promises together.",
+      "term": "",
+      "definition": "and combines the five promises: every one must hold.",
+      "narration": "Safety joins the five properties we have just read with and. All five must be true. The name safety is a convenient name for that group of promises, not an additional proof result. A checker run has to identify this exact property, model edition, and exploration settings before we can say what was checked.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "gapless AND ackedDurable AND publishedAcked AND nextBounded AND sentinelsTrail",
+      "takeaway": "Naming a property is separate from running a checker against it.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 109–109",
+          "language": "quint",
+          "text": "  val safety = gapless and ackedDurable and publishedAcked and nextBounded and sentinelsTrail"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L109"
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Find interesting example paths",
+      "title": "A witness asks whether an event can happen.",
+      "term": "Witness",
+      "definition": "Here a witness is a deliberately restrictive claim we try to falsify.",
+      "items": [
+        [
+          "Example",
+          "One epilogue position"
+        ]
+      ],
+      "call": "Reachable means: some allowed sequence of steps gets there.",
+      "takeaway": "Interpret a failure according to the question being checked.",
+      "narration": "Safety asks whether a bad state can occur. A witness asks whether an interesting scenario can occur at all. To find a lost race, this model claims that no race has been lost, then asks the checker to make that claim false. If it finds such a path, we have an example of a lost race. That expected failure is not a broken safety promise.",
+      "code": [
+        {
+          "label": "Intended safety check",
+          "language": "text",
+          "text": "\"The first message stays saved.\"\n\nWant this to stay true."
+        },
+        {
+          "label": "Reachability witness",
+          "language": "text",
+          "text": "\"No race has been lost.\"\n\nWant an example making this false."
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Find interesting example paths",
+      "title": "witnessRaceLost seeks our opening two-writer example.",
+      "term": "",
+      "definition": "not(lostRace) becomes false when the remembered lost-race flag becomes true.",
+      "narration": "Lost Race begins false. Writer one commits x at zero. Writer two, still targeting zero, loses its attempt, so the flag becomes true. The witness says not lost Race. At that point it becomes false. A counterexample is the sequence of states explaining that failure; here, that sequence is exactly the race example we wanted.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "w1 saves x at 0 → w2 tries 0 → lostRace = true → witness fails",
+      "takeaway": "Counterexample: a concrete path that makes the checked claim false.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 112–112",
+          "language": "quint",
+          "text": "  val witnessRaceLost = not(lostRace)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L112"
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Find interesting example paths",
+      "title": "witnessSentinelReplaced seeks a boundary-to-marker example.",
+      "term": "",
+      "definition": "A Sentinel replacement sets replacedSentinel to true.",
+      "narration": "For the next witness, place a Sentinel at zero in the empty store, then let a writer commit there. The successful branch replaces the sentinel with a marker and sets Replaced Sentinel true. Not of that flag becomes false. The resulting path demonstrates sentinel replacement; it is not a claim about replacing an existing nonempty marker.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Missing 0 → Sentinel at 0 → Marker(\"x\") at 0 → witness fails",
+      "takeaway": "This scenario replaces an empty sentinel, not a saved message.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 113–113",
+          "language": "quint",
+          "text": "  val witnessSentinelReplaced = not(replacedSentinel)"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L113"
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Find interesting example paths",
+      "title": "witnessFull seeks four published markers.",
+      "term": "",
+      "definition": "The witness becomes false when publishedCount reaches MAX_VP.",
+      "narration": "Witness Full claims that the published count is smaller than four. A path that successfully fills positions zero, one, two, and three makes the count four. The comparison then becomes false. This demonstrates reaching the model’s capacity bound, not exhausting a production basin.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Markers at 0, 1, 2, 3 → 4 < 4 is false",
+      "takeaway": "“Full” is relative to the model’s four-position bound.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 114–114",
+          "language": "quint",
+          "text": "  val witnessFull = publishedCount < MAX_VP"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L114"
+        }
+      ]
+    },
+    {
+      "chapter_id": "8",
+      "chapter": "8 · Find interesting example paths",
+      "title": "witnessBothWritersWin has a weaker meaning than its name.",
+      "term": "",
+      "definition": "The formula observes writer positions, not which writer saved each message.",
+      "narration": "Read the final witness more carefully than its name. It becomes false when every writer’s remembered next position is at least two. That can happen when writer one saves two messages and writer two only recovers to position two. Therefore the formula does not actually require both writers to have won a commit. This is why the exact source matters.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "w1 saves at 0 and 1; w2 recovers to 2 → both nextVp values ≥ 2",
+      "takeaway": "This witness can fail even when only w1 has committed successfully.",
+      "code": [
+        {
+          "label": "261121-claude-core · lines 115–116",
+          "language": "quint",
+          "text": "  val witnessBothWritersWin = not(WRITERS.forall(w => nextVp.get(w) >= 2))\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "specs/epilogue.qnt · 261121-claude-core",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/f7a8eb5dd2cc7eceec307c1d443b3217566d2b89/specs/epilogue.qnt#L115"
+        }
+      ]
+    },
+    {
+      "chapter_id": "9",
+      "chapter": "9 · Review the evidence",
+      "title": "Keep the model’s exact question attached to its results.",
+      "term": "",
+      "definition": "A result must identify this model, its limits, the property, and the checker settings.",
+      "narration": "We have followed positions, objects, writer knowledge, allowed changes, safety promises, and example paths through one complete core model. The source index links each real definition to its slide. When reviewing archived checker reports, keep this edition and its limits attached: two writers, two message names, four positions, and combined write-and-reply steps. This video revision does not rerun the protocol checker.",
+      "items": [
+        [
+          "Model limits",
+          "2 writers · 2 messages · 4 positions"
+        ],
+        [
+          "One complete action",
+          "Storage outcome and reply recorded together"
+        ]
+      ],
+      "call": "Core edition: 2 writers · 2 sample messages · 4 positions · combined steps",
+      "takeaway": "The complete original executable source remains covered and linked."
+    }
+  ],
+  "output_fps": 10,
+  "teaching_revision": {
+    "scope": "Only quint-epilogue-core revised; other media and shared production guidance unchanged.",
+    "approach": "One first-use concept per teaching slide; same position/message examples; notation taught immediately before the genuine source that needs it.",
+    "removed_unused_vocabulary": [
+      "records",
+      "record spread",
+      "tuples",
+      "exists",
+      "map transformation",
+      "powerset",
+      "match",
+      "run/then/expect"
+    ],
+    "review_start": "Opening six slides: first-writer example, model, map, get, keys/set, contains/bool."
+  },
+  "narration_backend": "zonos3",
+  "narrator": {
+    "settings": {
+      "model": "Zyphra/ZONOS3-Mini",
+      "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+      "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+      "voice": "Savannah_en-American_F_1",
+      "decoder": "full_mr",
+      "condition_values": {
+        "speaking_rate": 16.0
+      }
+    },
+    "alignment": {
+      "repository": "Zyphra/fusealign",
+      "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+      "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+    },
+    "utterance": "complete slide passage"
+  },
+  "review_guide": "../README.md",
+  "audio_mastering": "Per-passage −16 LUFS; local speech-window and decoded-slide loudness checks."
+}

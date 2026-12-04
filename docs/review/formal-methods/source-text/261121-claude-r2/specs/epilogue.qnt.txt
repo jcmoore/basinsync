@@ -1,0 +1,123 @@
+// Epilogue commits with conditional, first-writer-wins writes.
+//
+// Source: docs/diy/0zg0/261022-shallow-epilogue-commits/README.md,
+//         docs/epilogue-protocol.md, docs/glossary/{conditional-write,
+//         empty-sentinel,epilogue}.md
+//
+// Several servers share one bucket. Each keeps its expected next Viewpoint,
+// recovered from the lowest non-sentinel key (the latest marker). A commit
+// must name that Viewpoint; it is published with a conditional create
+// (If-None-Match: *) or, over a zero-byte sentinel, If-Match on the
+// sentinel's ETag. Losing a race (key occupied by a nonempty object) makes
+// the server return an error and terminate; it can later restart.
+module epilogue {
+  pure val SERVERS = Set("s1", "s2")
+  pure val BLOBS = Set(1, 2)
+  pure val MAX_VP = 3
+  pure val VPS = 0.to(MAX_VP)
+
+  type Obj = Absent | Sentinel | Marker(int)
+  type Server = { next: int, up: bool }
+
+  // Objects at the complemented-Lexidecimal key of each Viewpoint.
+  var store: int -> Obj
+  var servers: str -> Server
+  // Commits acknowledged to clients with HTTP 201: (viewpoint, blob).
+  var acked: Set[(int, int)]
+  // Ghost: the first bytes ever published at each Viewpoint.
+  var firstWrite: int -> int
+
+  def isMarker(o: Obj): bool = match o { | Marker(_) => true | _ => false }
+  def markerCount(st: int -> Obj): int = VPS.filter(v => isMarker(st.get(v))).size()
+
+  // LIST the lowest non-sentinel key: latest marker + 1, zero when empty.
+  def recovered(st: int -> Obj): int = markerCount(st)
+
+  action init = all {
+    store' = VPS.mapBy(_ => Absent),
+    servers' = SERVERS.mapBy(_ => { next: 0, up: true }),
+    acked' = Set(),
+    firstWrite' = Map(),
+  }
+
+  // A client asks server s to commit blob at viewpoint vp.
+  action commit(s: str, vp: int, blob: int): bool = {
+    val srv = servers.get(s)
+    all {
+      srv.up,
+      vp == srv.next,
+      vp <= MAX_VP,
+      match store.get(vp) {
+        | Marker(_) => all {
+            // Conditional write fails: report an error and terminate.
+            servers' = servers.set(s, { ...srv, up: false }),
+            store' = store, acked' = acked, firstWrite' = firstWrite,
+          }
+        | _ => all {
+            // Absent: If-None-Match: *; Sentinel: If-Match: <observed ETag>.
+            store' = store.set(vp, Marker(blob)),
+            servers' = servers.set(s, { ...srv, next: vp + 1 }),
+            acked' = acked.union(Set((vp, blob))),
+            firstWrite' = firstWrite.put(vp, blob),
+          }
+      },
+    }
+  }
+
+  // A commit naming the wrong viewpoint is rejected (409) without changes.
+  action rejectMismatch(s: str, vp: int): bool = all {
+    servers.get(s).up,
+    vp != servers.get(s).next,
+    store' = store, servers' = servers, acked' = acked, firstWrite' = firstWrite,
+  }
+
+  action restart(s: str): bool = all {
+    not(servers.get(s).up),
+    servers' = servers.set(s, { next: recovered(store), up: true }),
+    store' = store, acked' = acked, firstWrite' = firstWrite,
+  }
+
+  // Another party pre-creates a trailing zero-byte sentinel.
+  action placeSentinel(vp: int): bool = all {
+    store.get(vp) == Absent,
+    store' = store.set(vp, Sentinel),
+    servers' = servers, acked' = acked, firstWrite' = firstWrite,
+  }
+
+  action step = {
+    nondet s = SERVERS.oneOf()
+    nondet vp = VPS.oneOf()
+    nondet blob = BLOBS.oneOf()
+    any {
+      commit(s, vp, blob),
+      rejectMismatch(s, vp),
+      restart(s),
+      placeSentinel(vp),
+    }
+  }
+
+  // ---------------------------------------------------------------- safety
+  // Markers form a gapless prefix starting at Viewpoint zero.
+  val gapless = VPS.forall(v => isMarker(store.get(v)) implies VPS.forall(u => u <= v implies isMarker(store.get(u))))
+  // Published markers never change (first writer wins).
+  val firstWriterWins = firstWrite.keys().forall(v => store.get(v) == Marker(firstWrite.get(v)))
+  // Every acknowledged commit is durable with exactly its bytes.
+  val ackedDurable = acked.forall(((v, b)) => store.get(v) == Marker(b))
+  // At most one acknowledgement per Viewpoint.
+  val uniqueAck = acked.forall(((v, b)) => acked.forall(((u, c)) => u == v implies b == c))
+  // A running server never expects a Viewpoint beyond the published tail.
+  val nextBounded = SERVERS.forall(s => servers.get(s).up implies servers.get(s).next <= recovered(store))
+  val safety = gapless and firstWriterWins and ackedDurable and uniqueAck and nextBounded
+
+  // ------------------------------------------------------------- witnesses
+  // Each should be violated by `quint run --invariant=<name>` (reachability).
+  // A server loses a race and terminates.
+  val noRaceLost = SERVERS.forall(s => servers.get(s).up)
+  // A marker replaces a pre-created sentinel (If-Match path).
+  val noSentinelReplaced = not(firstWrite.keys().exists(v => v >= 1))
+    or VPS.forall(v => store.get(v) != Sentinel)
+  // Both servers advance past Viewpoint zero (one by recovery after losing).
+  val noBothAdvanced = not(SERVERS.forall(s => servers.get(s).up and servers.get(s).next >= 2))
+  // The Epilogue fills up.
+  val notFull = markerCount(store) < MAX_VP + 1
+}

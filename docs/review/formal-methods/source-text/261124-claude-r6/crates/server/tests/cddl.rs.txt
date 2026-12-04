@@ -1,0 +1,157 @@
+//! Every stored FlexBuffers message the server writes validates against the
+//! combined CDDL schema assembled from all `cddl` blocks in `docs/`
+//! (`docs/message-schemas.md`).
+
+use std::sync::Arc;
+
+use basinsync_codec::{sha384, BigInt};
+use basinsync_core::wire::{self, BackupNode, BasinRoot, BulkManifest};
+use basinsync_flex::Value as F;
+use basinsync_server::engine::{Engine, Tip};
+use basinsync_server::ops::*;
+
+fn schema() -> String {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs");
+    let mut files = Vec::new();
+    let mut stack = vec![std::path::PathBuf::from(root)];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(d).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "md") {
+                files.push(p);
+            }
+        }
+    }
+    files.sort();
+    let mut out = String::new();
+    for f in files {
+        let text = std::fs::read_to_string(f).unwrap();
+        let mut inside = false;
+        for line in text.lines() {
+            if line.trim_start().starts_with("```cddl") {
+                inside = true;
+            } else if inside && line.trim_start().starts_with("```") {
+                inside = false;
+                out.push('\n');
+            } else if inside {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    // The `cddl` crate (0.9) mis-resolves a generic parameter used inside a
+    // tag; inline the one generic instantiation the schema uses.
+    // ciborium decodes tag-2/3 bignums that fit into plain integers, so the
+    // test carries bigint extensions under private tags 65002/65003.
+    out.replace("species = well-known-symbol<\"species\">", "species = #6.60000(\"species\")")
+        .replace("#6.2(bstr)", "#6.65002(bstr)")
+        .replace("#6.3(bstr)", "#6.65003(bstr)")
+        // The crate parses a parenthesized map value as a group.
+        // and rejects `array / null` choices in map values; our feeds have no
+        // inner margin runs, so check entries against `command-prefix`.
+        .replace("(command-prefix / null)", "command-prefix")
+}
+
+fn cbor(v: &F) -> ciborium::Value {
+    use ciborium::Value as C;
+    match v {
+        F::Null => C::Null,
+        F::Bool(b) => C::Bool(*b),
+        F::Int(i) => C::Integer((*i).into()),
+        F::UInt(u) => C::Integer((*u).into()),
+        F::Float(f) => C::Float(*f),
+        F::Str(s) => C::Text(s.clone()),
+        F::Blob(b) => C::Bytes(b.clone()),
+        F::Vector(xs) => C::Array(xs.iter().map(cbor).collect()),
+        F::Map(m) => C::Map(m.iter().map(|(k, v)| (C::Text(k.clone()), cbor(v))).collect()),
+        F::BigInt(b) => {
+            if b.is_negative() {
+                C::Tag(65003, Box::new(C::Bytes(b.not().magnitude_be_bytes())))
+            } else {
+                C::Tag(65002, Box::new(C::Bytes(b.magnitude_be_bytes())))
+            }
+        }
+        F::WellKnownSymbol(s) => C::Tag(60000, Box::new(C::Text(s.clone()))),
+        F::GlobalSymbol(s) => C::Tag(60001, Box::new(C::Text(s.clone()))),
+    }
+}
+
+fn check(rule: &str, v: &F) {
+    let mut bytes = Vec::new();
+    ciborium::into_writer(&cbor(v), &mut bytes).unwrap();
+    let s = format!("top = {rule}\n{}", schema());
+    if let Err(e) = cddl::validate_cbor_from_slice(&s, &bytes, None) {
+        panic!("{rule} does not validate: {e}\nvalue: {v:?}");
+    }
+}
+
+fn negative(rule: &str, v: &F) {
+    let mut bytes = Vec::new();
+    ciborium::into_writer(&cbor(v), &mut bytes).unwrap();
+    let s = format!("top = {rule}\n{}", schema());
+    assert!(cddl::validate_cbor_from_slice(&s, &bytes, None).is_err(), "{rule} unexpectedly accepted {v:?}");
+}
+
+#[test]
+fn server_messages_match_the_schema() {
+    let dir = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/it/cddl"));
+    let _ = std::fs::remove_dir_all(&dir);
+    let init = Engine::initial_images(&dir.join("scratch")).unwrap();
+    let mut e = Engine::new(dir.join("db"), init.clone(), init.clone(), Tip::zero()).unwrap();
+    let blob = bytes::Bytes::from_static(b"hello");
+    let p = e.prepare(&[Op::Commit(CommitOp {
+        flow: "f".into(),
+        viewpoint: BigInt::from(0u64),
+        sha384: sha384::hex_digest(&blob),
+        blob,
+        context: vec![("A".into(), "b".into())],
+        children: vec![],
+    })]);
+    let ev = p.event.expect("event");
+    let parsed = wire::parse_event(&ev.built.envelope).unwrap();
+    let inner = &ev.built.envelope;
+    let mut seen = Vec::new();
+    // Re-decode every command document from the stored bytes.
+    let outer = basinsync_codec::envbuf::parse_at(inner, 0).unwrap();
+    let feed = outer.message(inner);
+    let mut off = 0;
+    while off < feed.len() {
+        let env = basinsync_codec::envbuf::parse_at(feed, off).unwrap();
+        let doc = basinsync_flex::decode(env.message(feed)).unwrap();
+        let (path, _) = wire::split_command(&doc).unwrap();
+        let rule = match path {
+            wire::COMMITFLOW => "commitflow-command",
+            wire::INGESTTURSO => "ingestturso-command",
+            wire::RANGEMANIFEST => "rangemanifest-command",
+            other => panic!("unexpected {other}"),
+        };
+        check(rule, &doc);
+        seen.push(rule);
+        off = env.end();
+    }
+    assert_eq!(seen, ["commitflow-command", "ingestturso-command", "rangemanifest-command"]);
+    assert_eq!(parsed.commands.len(), 2);
+    let node = |c: char| BackupNode { id: format!("n-0yvf/v.0zg0/t.0zh20/d_{}", sha384::hex_digest(&[c as u8])), revision: "6f1c2b8e-3d4a-4f5b-9c6d-7e8f9a0b1c2d".into(), length: 32768, sha384: sha384::hex_digest(b"img") };
+    let root = BasinRoot {
+        version: basinsync_server::turso::TURSO_VERSION.into(),
+        milestone: BigInt::from(1u64),
+        coordinate: BigInt::from(1024u64),
+        crc32c: "0a1b2c3d".into(),
+        parent: ev.tip.sha384.clone().unwrap(),
+        default: node('d'),
+        kernel: node('k'),
+    };
+    check("basin-root", &root.to_value());
+    check("commitkernel-command", &wire::commitkernel(&BigInt::from(0u64), &root));
+    let bm = BulkManifest { lowest: BigInt::from(1u64), coordinate: BigInt::from(0u64), ends: vec![ev.built.envelope.len() as u64] };
+    check("bulkmanifest-command", &bm.to_command());
+    // Closed maps: an extra key is invalid.
+    let mut bad = root.to_value();
+    if let F::Map(m) = &mut bad {
+        m.push(("extra".into(), F::Null));
+    }
+    negative("basin-root", &bad);
+    let _ = Arc::new(());
+}

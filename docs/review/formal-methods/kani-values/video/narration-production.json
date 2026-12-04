@@ -1,0 +1,784 @@
+{
+  "voice": "Zonos3 Mini \u00b7 Savannah",
+  "settings": {
+    "model": "Zyphra/ZONOS3-Mini",
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+    "voice": "Savannah_en-American_F_1",
+    "decoder": "full_mr",
+    "condition_values": {
+      "speaking_rate": 16.0
+    }
+  },
+  "alignment": {
+    "repository": "Zyphra/fusealign",
+    "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+    "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+  },
+  "model_files": {
+    "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "files": [
+      {
+        "path": "gguf/backbone-ptq.gguf",
+        "bytes": 663150624,
+        "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec"
+      },
+      {
+        "path": "gguf/zac.gguf",
+        "bytes": 2199903264,
+        "sha256": "9dc8e29cb681dae320bd77329c0f7a39806ad5de6c231ad111adab1a1f6774d8"
+      },
+      {
+        "path": "gguf/steer.gguf",
+        "bytes": 204960,
+        "sha256": "6e8e3f86e89a09801ce083b9286f43263ec696acfaff72e25aca537aa9efa90c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "bytes": 896,
+        "sha256": "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.codes.npy",
+        "bytes": 6968,
+        "sha256": "f6e450fea8fa521c6be32b64fc61f48d6f9fd8301fe5759abd2315ce6ac946fb"
+      },
+      {
+        "path": "gguf/voices/English/Savannah_en-American_F_1.mp3",
+        "bytes": 183527,
+        "sha256": "f8d5eaf8f6c18a0a3b452652da62d821f819d4e95f6347aa29986a503e219d14"
+      },
+      {
+        "path": "gguf/voices/README.md",
+        "bytes": 2446,
+        "sha256": "f2b98215ff373d71d6bac9928d78ad89e74ca4bcf0d9c036e00eafaad13c7992"
+      }
+    ]
+  },
+  "scenes": 63,
+  "scene_content_sha256": "32692e9bd8ede13a59a11b219b338771b28734f64b9090bb26017ccc329dd9af",
+  "original_scene_content_preserved": true,
+  "recorded_visual_states_reused": true,
+  "media": {
+    "id": "kani-values",
+    "scenes": 63,
+    "duration": 1301.1,
+    "frames": 13011,
+    "chapters": 3,
+    "min_scene_ssim": 0.998858,
+    "audio": {
+      "input_i": "-16.35",
+      "input_tp": "-2.06",
+      "input_lra": "5.20",
+      "input_thresh": "-26.92",
+      "output_i": "-16.01",
+      "output_tp": "-1.50",
+      "output_lra": "5.10",
+      "output_thresh": "-26.57",
+      "normalization_type": "dynamic",
+      "target_offset": "0.01"
+    },
+    "bytes": 28201378
+  },
+  "slide_numbers_checked": 63,
+  "captions": {
+    "position": "top 110px",
+    "cue_images": [
+      {
+        "expected": "Take one value, encode it, then decode the result.",
+        "recognized": "Take one value, encode it, then decode the result.",
+        "similarity": 1.0
+      },
+      {
+        "expected": "We want the recovered value to match the input.",
+        "recognized": "We want the recovered value to match the input.",
+        "similarity": 1.0
+      }
+    ],
+    "changes_during_first_slide": true
+  },
+  "speech_cache_keys": [
+    "cd74dcb9730044e16e9bbda7146eff6299ea1e099bfb82e223b2e952e4c16102",
+    "342fece390ae34f04c37f79d24b43358a9c5f496fd9a7cda6c018dcd9249b735",
+    "ef46d818f1cfd9d172a85a4d5f7d2ba1e65d2603c6b6f02986088d7d1226719c",
+    "60ac22d8cb46899c655eb3226f6752012fd66f1ec05047efff0ba4c52ac66663",
+    "704d1c254012190b269de7f165bdca1480c4f064d7e3f063a6ad01d673ff67f8",
+    "47d5e1476982e65fd02f84323c30a82cdb3ebfbec58fe00d1bd51695353159e3",
+    "0e8915daa337cd5c016f4e58366a9b5c9b15e65d7d70359e3ee3c62bb8f9432e",
+    "231676471c3411ae2761c790a1f6db4b87df1eb226396a02fed3c7d2c37a1f7d",
+    "2112d40f4d6d23c906418c00088713329215be5fbe9272355d1a98dcc6cf8637",
+    "af9cc31f069a299560782431cf1511d34cc6b04127507302e885337af09f54b8",
+    "3ed9809bd2c8f02eaf787915c8d4e805910ccb2b3e615783c8f7912ad2a17b62",
+    "42b2dec976b13a683d52547a7a7a38651c1bb42b98ee1fe38190dad4f828008c",
+    "eb383e11350980a77da7dc778d98743a8e46e5a6c7fe1d648b32886349c19e4a",
+    "1e0d1a6b459625e4aa7f837e06ef6c87b70ddebebd53a80682eec3cbc39bb2f7",
+    "f0252bbbfdf81ffb0e89e8408fb83827b73bbfc7639cd213ff743c771919d106",
+    "fde77ee4f2d2d268e5f6b73e09c24c6df283a0f04cddc9e122156b69510a7b4c",
+    "82f72070e0c2227a595110bc559c2c998bfc8d35da22a28e8ea216e0dbc14791",
+    "430553f7ff5d172abddbe75b9e7a41899d2899d2e2e8a50760d90e3533fef9fb",
+    "91301db7e4be3ee194e13390f89cde041627a3799ee00c934ca6625c8344e799",
+    "9c6a5635683f338284a2e544bf84ec31516ecd6392106a791d984f0949ba7999",
+    "5ad6e6ef822823d5f63ecab61ad1b8248c7dbf4ad278e5fb822bed7790112b3f",
+    "5ef07e5563a5512acb031827e2b64695dfd62e41308468b3d45dddc4eb7af8b2",
+    "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+    "63c6c42e6250d8601f3e98b83b0aceea1f9963965ab0053a715f8fd065f31159",
+    "393ae57c3205890cc74f9439f3dfdc331cdeecdb7657ac57a69f4347b289afd3",
+    "1672028aba3f28e38b46dbba235baced883ae96f7352d44964aee92ea076cb31",
+    "5198b8eded1d99ede92c15f44a09911c6fc90de3214ce2aaeec567959f757628",
+    "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+    "33a96456747e28813e41f22a5df96660c07efa5b19f0428e05efb11c84b60738",
+    "65b3f50c1ef84b7cf22fb0e69143958157867ec7c0c3db2c4811892fef39b83c",
+    "8d0ca3b9ed1d0150f51b9fed352205051417cc4d3ff34ba51d88fcd62609f4b4",
+    "2ea7d015a0a8a14d00a0d052955b8a42061137e25b83d4f130ce75dd7435a198",
+    "ee06635b04945968f19699de21a8d2281ee82969342901c396c1da5c14268249",
+    "8ba6f71a6eb7fedb7fd5263e0e3658902db5a54d93ca32b7fa0ed35dc82bbb63",
+    "ebac6577061822810c1085e7d6b281077af60c9e3a6eaa61d4204e96c6cc5159",
+    "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+    "8d0ca3b9ed1d0150f51b9fed352205051417cc4d3ff34ba51d88fcd62609f4b4",
+    "b4b007e54164953de292c7abc8ce43c900e99ccf25f524842b96d7ec5b937c3b",
+    "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+    "43f18c5ff0d1b05cbeb46c6cc4222f12391ffeb3f62fbae59433414da43f78ae",
+    "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+    "ee06635b04945968f19699de21a8d2281ee82969342901c396c1da5c14268249",
+    "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+    "609b08edf84333b8f2326b8282a8adf8869cf1e75412490f99c23ce0535e28d0",
+    "d946f87288a60b6ab5b10244ff986fbe4f5ff8b943ccbd69e8bfecb4f418ff3e",
+    "047647d4a9c98fa78a5c197fc314d205e8e5a18531dd4b3bed35ae490a071565",
+    "70a8a0784c2d3f39ab73f9d4305610cdf608ebee405640148e8776a03e2e01c7",
+    "8ba6f71a6eb7fedb7fd5263e0e3658902db5a54d93ca32b7fa0ed35dc82bbb63",
+    "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+    "63717483b75313fc6db42277d32c84b201654e2d6fa486c88e12d69ed0eda033",
+    "016312305dc23faba3ade9495273a745fb1d2e3717df1165733a31c851b27ae1",
+    "8c026a43294ff860866fae21e3cfb718a1dbf96a478c5081bdd3fb49f7096b75",
+    "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+    "9520a1756eaa8cfa0a95a87a3d222065ceb3403284029218c0d3db840997e61b",
+    "609b08edf84333b8f2326b8282a8adf8869cf1e75412490f99c23ce0535e28d0",
+    "07951b0345edc52ce0c638bc0c224ed51e6f418be439cd4b39d3ea28fad2e939",
+    "74cb98e25b4292d6a31c16b7b7f66967344c2c1590bce2c7c87f804c33292d18",
+    "0a3efff24686e678e18d36be8235f0e440d7d57195da36503f7674d93d187ff5",
+    "e3c94be73fc419b024d7b354e9097354dc5f07077b6098f8638ec67012e31378",
+    "5e2e4c1ec24424a08ef1e06787cb54d1cccf952b3733526a2f58566486177c9f",
+    "37f5ebd62ce25414291ddeea3ea0e8e360dab49109957c52d8c6f00772e3acad",
+    "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+    "64d18f4266d5a13b488157afefefb992ba88de94aa7f6d0ee8b8071e697bd921"
+  ],
+  "alignment_reviews": [
+    {
+      "key": "3ed9809bd2c8f02eaf787915c8d4e805910ccb2b3e615783c8f7912ad2a17b62",
+      "review": {
+        "decision": "accept",
+        "reason": "All words are placed. The one lower-confidence A is in the repeated A A byte spelling. Independent transcription explicitly retains the characters A, A without padding. Both repeated letters are present.",
+        "evidence": "3ed9809bd2c8f02eaf787915c8d4e805910ccb2b3e615783c8f7912ad2a17b62.asr.json",
+        "reviewer": "Alignment and independent-transcription review"
+      },
+      "independent_transcription": {
+        "expected": "Base64 is a text spelling for bytes. In the U R L-safe form, a dash and underscore replace the plus and slash used in the ordinary alphabet. The writer\u2019s padding convention is another part of the contract. The example byte zero becomes the characters A A without padding here. The decoder must still recover the original byte.",
+        "transcription": " Base 64 is a text spelling for bytes. In the URL safe form, a dash and underscore replaced the plus and slash used in the ordinary alphabet. The writer's padding convention is another part of the contract. The example byte zero becomes the characters A, A without padding here. The decoder must still recover the original byte.",
+        "model": "openai/whisper-base.en",
+        "revision": "911407f4214e0e1d82085af863093ec0b66f9cd6"
+      }
+    }
+  ],
+  "video_sha256": "9f2c9a06c9eb73e3cd188d4d2a2ee8bdb5a15f5389ed2e7e62ac3d048c29ba9e",
+  "audio_normalization": {
+    "mode": "Preserve per-passage mastering",
+    "profile": {
+      "version": 1,
+      "target_lufs": -16.0,
+      "ceiling_dbfs": -3.0,
+      "slide_tolerance_lu": 0.5,
+      "local_spread_lu": 3.0,
+      "max_tail_drop_lu": 2.0,
+      "window_seconds": 3.0,
+      "meter": "pyloudnorm 0.2.0 / BS.1770-4"
+    },
+    "filter": "anull"
+  },
+  "speech_clips": [
+    {
+      "key": "cd74dcb9730044e16e9bbda7146eff6299ea1e099bfb82e223b2e952e4c16102",
+      "seed": 3446987961,
+      "seconds": 16.4,
+      "synthesis_text": "Take one value, encode it, then decode the result. We want the recovered value to match the input. That familiar round trip will anchor this lesson. We will introduce Kani and Rust notation beside small examples before reading the genuine harnesses and their limits.",
+      "mastering_sha256": "166e8024ae3fe732602f526fb79425289d589d074c1f339432efd22fefb291b8",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "342fece390ae34f04c37f79d24b43358a9c5f496fd9a7cda6c018dcd9249b735",
+      "seed": 875556067,
+      "seconds": 18.6,
+      "synthesis_text": "A proof harness is a small Rust program written to ask one checkable question. This example encodes a value, decodes the result, and requires the original value back. Kani analyzes the admitted cases rather than running only a hand-picked test. The input choices and limits still define the exact scope.",
+      "mastering_sha256": "c88fbe6a1cfa20a55b64ee408c3e6e8f7590baa839fc7ed4f9e5a9e9cbd7a29d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ef46d818f1cfd9d172a85a4d5f7d2ba1e65d2603c6b6f02986088d7d1226719c",
+      "seed": 4014397464,
+      "seconds": 19.6,
+      "synthesis_text": "The u in u eight means unsigned, and eight is its bit width. A byte ranges from zero to two hundred fifty-five. A signed eight-bit integer instead ranges from negative one hundred twenty-eight through one hundred twenty-seven. Wider types keep more bits. The actual harness\u2019s chosen type is part of its input domain.",
+      "mastering_sha256": "68a35672c22fc6b0f6e0c5b17308fd60b3bbe904a22bc24b189725c4d7545f09",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "60ac22d8cb46899c655eb3226f6752012fd66f1ec05047efff0ba4c52ac66663",
+      "seed": 1621893848,
+      "seconds": 18.866666666666667,
+      "synthesis_text": "Kani Any supplies a symbolic value. For a byte, that means the analysis represents every possible byte value from zero through two hundred fifty-five. It is not one random sample. A later assumption can narrow which values count, but without such a restriction the property must handle all values of this type.",
+      "mastering_sha256": "62a370e21dbb5d6a6ad5439be67a487820937298cb4b419cd3ddfff5693a058b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "704d1c254012190b269de7f165bdca1480c4f064d7e3f063a6ad01d673ff67f8",
+      "seed": 1884101669,
+      "seconds": 17.466666666666665,
+      "synthesis_text": "An assumption restricts the symbolic cases being checked. If length is at most four, then lengths zero through four count. Length five does not. This is not a runtime validation added to the real application. A proof with this assumption makes a claim only about the inputs that remain.",
+      "mastering_sha256": "52f21f723f775a004ad536a87357b4890a4fc3c76299fda10029792efe89fcf4",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "47d5e1476982e65fd02f84323c30a82cdb3ebfbec58fe00d1bd51695353159e3",
+      "seed": 1205199175,
+      "seconds": 19.4,
+      "synthesis_text": "An assertion is the obligation the harness asks Kani to establish. Here decoded must equal input after the codec round trip. A single admitted case with a different value would violate it. An assumption removes cases; an assertion checks the cases that remain. Keep those two roles separate when reading the source.",
+      "mastering_sha256": "71d8e0b27a1bbb69ab410d942d5c0b3661d3ccf3370ba848c2eb68579cb3433f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0e8915daa337cd5c016f4e58366a9b5c9b15e65d7d70359e3ee3c62bb8f9432e",
+      "seed": 243865050,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "A bigint is an integer that is not limited to a chosen machine width such as sixty-four bits. Its magnitude is the unsigned size of that value. Canonical encoding avoids redundant leading zero bytes. The harness still uses a finite input bound, so read the permitted magnitude length in the actual code.",
+      "mastering_sha256": "4f07f2589f181f62800806fbded55d75f2987d685c743af09e8524bf95daf8a3",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "231676471c3411ae2761c790a1f6db4b87df1eb226396a02fed3c7d2c37a1f7d",
+      "seed": 588674631,
+      "seconds": 18.733333333333334,
+      "synthesis_text": "A symbol is a named value with a type distinct from ordinary text. The schema or extension tag carries that distinction. The letters species alone as plain text are not automatically the well-known species symbol. A codec harness can check that encoding and decoding preserve both the name and the type.",
+      "mastering_sha256": "0774dce04d067ed976e59ca2e9d02a0f3ddb599cc84b9741d4e89cb0c0ef1b5d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2112d40f4d6d23c906418c00088713329215be5fbe9272355d1a98dcc6cf8637",
+      "seed": 554882063,
+      "seconds": 19.733333333333334,
+      "synthesis_text": "A round-trip property starts with a value, produces an encoding, and decodes that encoding. The recovered value must equal the original. This seven-to-bytes-to-seven example shows the question. It does not by itself reject every alternate spelling that a decoder might also accept; canonicality is a separate question.",
+      "mastering_sha256": "148204539f0f35a011ca8dfe5959f9d3037702f3d1f7832963743088a5632ae3",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "af9cc31f069a299560782431cf1511d34cc6b04127507302e885337af09f54b8",
+      "seed": 2946286367,
+      "seconds": 20.4,
+      "synthesis_text": "Canonicality starts with an accepted spelling, rather than a number we encoded ourselves. Decode it, then encode its value again. The bytes must be identical to the input. If both seven and a redundant zero-seven spelling decode to seven, but only seven is produced by the writer, accepting the other spelling breaks this property.",
+      "mastering_sha256": "1c122c587cdef8f845ade7fb6f3fbe5694d535ac3c4cc2534207a3374a007b75",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "3ed9809bd2c8f02eaf787915c8d4e805910ccb2b3e615783c8f7912ad2a17b62",
+      "seed": 1054441627,
+      "seconds": 20.266666666666666,
+      "synthesis_text": "Base64 is a text spelling for bytes. In the U R L-safe form, a dash and underscore replace the plus and slash used in the ordinary alphabet. The writer\u2019s padding convention is another part of the contract. The example byte zero becomes the characters A A without padding here. The decoder must still recover the original byte.",
+      "mastering_sha256": "ddaccee788d35141ec5b523552e9911552c813e22afeb0cca6d589c85f82650d",
+      "reviewed_alignment": {
+        "decision": "accept",
+        "reason": "All words are placed. The one lower-confidence A is in the repeated A A byte spelling. Independent transcription explicitly retains the characters A, A without padding. Both repeated letters are present.",
+        "evidence": "3ed9809bd2c8f02eaf787915c8d4e805910ccb2b3e615783c8f7912ad2a17b62.asr.json",
+        "reviewer": "Alignment and independent-transcription review"
+      },
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "42b2dec976b13a683d52547a7a7a38651c1bb42b98ee1fe38190dad4f828008c",
+      "seed": 1119018697,
+      "seconds": 19.0,
+      "synthesis_text": "U T F eight encodes text as bytes. A plain capital A occupies one byte, forty-one in hexadecimal. The character e with an acute accent occupies two bytes, c three a nine. A byte bound is therefore not always a character bound. An ascii-only harness checks a smaller text domain than all valid U T F eight.",
+      "mastering_sha256": "cebc4dda2554443e92f0b0ebeca7e2cb66f6ba2245ec2a0eea28926b8ac7b822",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "eb383e11350980a77da7dc778d98743a8e46e5a6c7fe1d648b32886349c19e4a",
+      "seed": 3946331665,
+      "seconds": 17.533333333333335,
+      "synthesis_text": "Square brackets with a semicolon declare an array type. U eight semicolon four means four byte slots. The symbolic array can contain any byte in every slot, subject to later assumptions. Its capacity is fixed, even when a separate length says that only part of it will be used as input.",
+      "mastering_sha256": "658aa9e16eb636016c89168836a8ef4de21691057f091862887ac17fdcc29be1",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1e0d1a6b459625e4aa7f837e06ef6c87b70ddebebd53a80682eec3cbc39bb2f7",
+      "seed": 504175211,
+      "seconds": 18.0,
+      "synthesis_text": "A slice borrows a portion of an existing array. With length two, this expression selects the first two bytes and excludes the byte at index two. The original four-slot array still exists. The harness must ensure that the chosen length fits the buffer, otherwise creating the slice itself can fail.",
+      "mastering_sha256": "8d383d938f692657257e395683d1e95723459dce6bec311df2c67404b2b3c20d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "f0252bbbfdf81ffb0e89e8408fb83827b73bbfc7639cd213ff743c771919d106",
+      "seed": 4028967867,
+      "seconds": 17.2,
+      "synthesis_text": "A decoder need not accept every byte sequence. A Result distinguishes a successful value, wrapped in Ok, from an error. If Let Ok runs the assertion only for successful decodings. That makes the claim conditional: it does not say that every admitted input must decode successfully.",
+      "mastering_sha256": "8e136fc6b7e892ce60fcff55598aa3b9fe511c0759d63260fd72758771db4fe2",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "fde77ee4f2d2d268e5f6b73e09c24c6df283a0f04cddc9e122156b69510a7b4c",
+      "seed": 4259806948,
+      "seconds": 17.866666666666667,
+      "synthesis_text": "Unwrap extracts a successful result, but panics on an error. A harness that first encodes a value may use unwrap because it expects that generated encoding to decode. That is stronger than simply ignoring rejected inputs. Review the code before treating these two styles as the same claim.",
+      "mastering_sha256": "b2ddf01d99b52f100a7a5d78b85e8601b0910111c5d990cb160378fda68b0df3",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "82f72070e0c2227a595110bc559c2c998bfc8d35da22a28e8ea216e0dbc14791",
+      "seed": 2197233776,
+      "seconds": 18.8,
+      "synthesis_text": "Kani expands loops only within a configured bound. A four-byte input might require several loop visits plus a final condition check. The annotation names an expansion limit, not a new input value. If the loop could need more expansion than allowed, that incomplete analysis does not establish the property.",
+      "mastering_sha256": "e042782032d7fba4f64b57673a49342e273e1a112388ed5cf3467769b2b6deaf",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "430553f7ff5d172abddbe75b9e7a41899d2899d2e2e8a50760d90e3533fef9fb",
+      "seed": 1124422647,
+      "seconds": 16.533333333333335,
+      "synthesis_text": "A bitwise operator acts on individual bits. In this four-bit illustration, complement changes zero zero one one into one one zero zero. The real Rust integer width determines how many bits are flipped. This is different from Boolean not, which exchanges only true and false.",
+      "mastering_sha256": "5a0435758a1390ab10e23667231885095a5346cbd28ca44611b6024b0679250b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "91301db7e4be3ee194e13390f89cde041627a3799ee00c934ca6625c8344e799",
+      "seed": 2435849655,
+      "seconds": 21.533333333333335,
+      "synthesis_text": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 6.",
+      "mastering_sha256": "b49193966d3dc2af5eb0b20e00b1cf1c3bae306b76a2783568229814a00140da",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9c6a5635683f338284a2e544bf84ec31516ecd6392106a791d984f0949ba7999",
+      "seed": 2624214581,
+      "seconds": 20.066666666666666,
+      "synthesis_text": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. The symbol extension must carry the permitted name bytes and retain its distinction from ordinary text. This harness sets the loop-expansion limit to 9.",
+      "mastering_sha256": "4051b23c939afc545af7e12de412021f7c5b5a5ff006e71089ba5012dce0a7ec",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5ad6e6ef822823d5f63ecab61ad1b8248c7dbf4ad278e5fb822bed7790112b3f",
+      "seed": 1524033263,
+      "seconds": 27.4,
+      "synthesis_text": "Continue the same source definition. Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. The symbol extension must carry the permitted name bytes and retain its distinction from ordinary text. This harness sets the loop-expansion limit to 9. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "a620899144285ed717ee719ead6fcc34c4297be035af20583401b9679307d814",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5ef07e5563a5512acb031827e2b64695dfd62e41308468b3d45dddc4eb7af8b2",
+      "seed": 1592819285,
+      "seconds": 10.4,
+      "synthesis_text": "A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 6.",
+      "mastering_sha256": "f89b1483e69272fd6b0a3e59fc13d189e95875c32ed9c7c09509620b2c9dee1a",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+      "seed": 3453891875,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "mastering_sha256": "cf62e3c8cef14d1cdb826b774ba2bc5a37672fb08c2b334451839c127e12c23d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "63c6c42e6250d8601f3e98b83b0aceea1f9963965ab0053a715f8fd065f31159",
+      "seed": 1673970734,
+      "seconds": 26.6,
+      "synthesis_text": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported P R adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "fff28a3b0ae5869a2c98504349f33213dcfe891536aaa283a0dd8a838bc26b1b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "393ae57c3205890cc74f9439f3dfdc331cdeecdb7657ac57a69f4347b289afd3",
+      "seed": 960161148,
+      "seconds": 26.533333333333335,
+      "synthesis_text": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported P R adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "834a76233fd36bea5052a30e23a902405c1a0c761c3a30ae7e98804c91f52acd",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "1672028aba3f28e38b46dbba235baced883ae96f7352d44964aee92ea076cb31",
+      "seed": 376570506,
+      "seconds": 32.8,
+      "synthesis_text": "Continue the same source definition. Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported P R adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 10. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "97c9dd1ae6fda097844e369b36ff8752a66503208a65eb631bf60aa002bc0e7b",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5198b8eded1d99ede92c15f44a09911c6fc90de3214ce2aaeec567959f757628",
+      "seed": 1368963309,
+      "seconds": 9.933333333333334,
+      "synthesis_text": "Reserved prefixes must classify as reserved rather than becoming ordinary strings or implemented extension types. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "1eff5f4dba3db06cc34ac5139a0aef821c1715b8c99c2b9a6e08ea49be3585ef",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+      "seed": 3453891875,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "mastering_sha256": "cf62e3c8cef14d1cdb826b774ba2bc5a37672fb08c2b334451839c127e12c23d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "33a96456747e28813e41f22a5df96660c07efa5b19f0428e05efb11c84b60738",
+      "seed": 866739286,
+      "seconds": 18.666666666666668,
+      "synthesis_text": "A constant generic lets one helper be instantiated with different fixed sizes. Here N determines the number of array slots. Calling the helper with four chooses a four-slot version. That is not a single proof over buffers of every possible length; inspect which sizes the actual harness instantiates.",
+      "mastering_sha256": "6b63fb3ee92fea8d89428c1e91d5f3a3be13a71c87fbd37a13733477024964d5",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "65b3f50c1ef84b7cf22fb0e69143958157867ec7c0c3db2c4811892fef39b83c",
+      "seed": 1706292492,
+      "seconds": 19.866666666666667,
+      "synthesis_text": "A no-panic harness asks the parser to handle admitted byte sequences without crashing through a panic. Valid input can return a value. Malformed input can return an error. Both outcomes satisfy the no-panic question. This does not establish that every returned value is correct or that every malformed sequence is rejected.",
+      "mastering_sha256": "eccd0dffc0cbfa31e75a0dbb8dc269d0c6fcd028575cbc673978ba82dbcf5a29",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "8d0ca3b9ed1d0150f51b9fed352205051417cc4d3ff34ba51d88fcd62609f4b4",
+      "seed": 2366415801,
+      "seconds": 14.266666666666667,
+      "synthesis_text": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "9355858270d267fd72e7cf73c0605dd65a2f5c22813752bfa5583e9991427305",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "2ea7d015a0a8a14d00a0d052955b8a42061137e25b83d4f130ce75dd7435a198",
+      "seed": 782749717,
+      "seconds": 14.4,
+      "synthesis_text": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 8.",
+      "mastering_sha256": "44c52419dd1201886c1a1fccdb58b62026e123bf74650157b5b24b1deff8a1dd",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ee06635b04945968f19699de21a8d2281ee82969342901c396c1da5c14268249",
+      "seed": 3993396059,
+      "seconds": 21.2,
+      "synthesis_text": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 8.",
+      "mastering_sha256": "53e88a604e709fd8b723b72717ff67e3dfa01c7ca9eec6d28a88a757e5187e1f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "8ba6f71a6eb7fedb7fd5263e0e3658902db5a54d93ca32b7fa0ed35dc82bbb63",
+      "seed": 2342975258,
+      "seconds": 13.4,
+      "synthesis_text": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "292581947b0fb0f49fce5f37e024b7ec091eae4534acd74bec44198aeab7e66f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ebac6577061822810c1085e7d6b281077af60c9e3a6eaa61d4204e96c6cc5159",
+      "seed": 3953943927,
+      "seconds": 13.533333333333333,
+      "synthesis_text": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "1989cd013b898a061f1ea72ba2ce6813af6933e66eb09098a112f47e2dcb39c9",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+      "seed": 3453891875,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "mastering_sha256": "cf62e3c8cef14d1cdb826b774ba2bc5a37672fb08c2b334451839c127e12c23d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "8d0ca3b9ed1d0150f51b9fed352205051417cc4d3ff34ba51d88fcd62609f4b4",
+      "seed": 2366415801,
+      "seconds": 14.266666666666667,
+      "synthesis_text": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "9355858270d267fd72e7cf73c0605dd65a2f5c22813752bfa5583e9991427305",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "b4b007e54164953de292c7abc8ce43c900e99ccf25f524842b96d7ec5b937c3b",
+      "seed": 3031435237,
+      "seconds": 13.466666666666667,
+      "synthesis_text": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 8.",
+      "mastering_sha256": "20eeec9dcda9441d170ce7ba04f3ee053b6a39bb06831dfec0ab85a351348cdf",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+      "seed": 3453891875,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "mastering_sha256": "cf62e3c8cef14d1cdb826b774ba2bc5a37672fb08c2b334451839c127e12c23d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "43f18c5ff0d1b05cbeb46c6cc4222f12391ffeb3f62fbae59433414da43f78ae",
+      "seed": 1139903583,
+      "seconds": 21.4,
+      "synthesis_text": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "766f1a76a72090a65f2d600c45918f1be20d1c4b5c7a59cd61719406294be37c",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+      "seed": 3453891875,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "mastering_sha256": "cf62e3c8cef14d1cdb826b774ba2bc5a37672fb08c2b334451839c127e12c23d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "ee06635b04945968f19699de21a8d2281ee82969342901c396c1da5c14268249",
+      "seed": 3993396059,
+      "seconds": 21.2,
+      "synthesis_text": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. A magnitude must not contain a redundant leading zero. This keeps zero and negative complement magnitudes unambiguous. This harness sets the loop-expansion limit to 8.",
+      "mastering_sha256": "53e88a604e709fd8b723b72717ff67e3dfa01c7ca9eec6d28a88a757e5187e1f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+      "seed": 3453891875,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "mastering_sha256": "cf62e3c8cef14d1cdb826b774ba2bc5a37672fb08c2b334451839c127e12c23d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "609b08edf84333b8f2326b8282a8adf8869cf1e75412490f99c23ce0535e28d0",
+      "seed": 1620773101,
+      "seconds": 14.466666666666667,
+      "synthesis_text": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 6.",
+      "mastering_sha256": "0ab6f37bd3b2724edbc7b71f8f48b67b6bde4cc3a5aafe5c7fce446b891f2622",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "d946f87288a60b6ab5b10244ff986fbe4f5ff8b943ccbd69e8bfecb4f418ff3e",
+      "seed": 3645306994,
+      "seconds": 15.666666666666666,
+      "synthesis_text": "A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported P R adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 7.",
+      "mastering_sha256": "0335479ebdd444fb3362781afbb574b248e9176950bebe69498c1234e886d8b2",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "047647d4a9c98fa78a5c197fc314d205e8e5a18531dd4b3bed35ae490a071565",
+      "seed": 74860500,
+      "seconds": 22.866666666666667,
+      "synthesis_text": "Continue the same source definition. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported P R adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 7. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "7974631b2d8c9c675ead43e8e4ead996457da1b8b63695c630e191c1f6ef98ad",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "70a8a0784c2d3f39ab73f9d4305610cdf608ebee405640148e8776a03e2e01c7",
+      "seed": 1890099320,
+      "seconds": 14.533333333333333,
+      "synthesis_text": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 12.",
+      "mastering_sha256": "e3d08de3add25d0427ec21ae6c8a96ce8b8305429283204cb4ed28a416005d5a",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "8ba6f71a6eb7fedb7fd5263e0e3658902db5a54d93ca32b7fa0ed35dc82bbb63",
+      "seed": 2342975258,
+      "seconds": 13.4,
+      "synthesis_text": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "292581947b0fb0f49fce5f37e024b7ec091eae4534acd74bec44198aeab7e66f",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+      "seed": 3453891875,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "mastering_sha256": "cf62e3c8cef14d1cdb826b774ba2bc5a37672fb08c2b334451839c127e12c23d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "63717483b75313fc6db42277d32c84b201654e2d6fa486c88e12d69ed0eda033",
+      "seed": 1668379779,
+      "seconds": 20.4,
+      "synthesis_text": "Continue the same source definition. Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. This harness sets the loop-expansion limit to 10. This is the continuation of the genuine source, not a simplified replacement.",
+      "mastering_sha256": "a4bc1fcf9d0bddc5c98e5701a9456119444bb6b7b3be77a1a3d5c936ce182046",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "016312305dc23faba3ade9495273a745fb1d2e3717df1165733a31c851b27ae1",
+      "seed": 23269936,
+      "seconds": 23.333333333333332,
+      "synthesis_text": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This exercises the jay son numeric spelling checker on bounded arbitrary bytes. It concerns numeric syntax, not the full jay son zero value tree. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "12647fc447dbdff3ca820b6e4e8b3aa5b37cd6b04023a9bfefe6e478c27e9291",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "8c026a43294ff860866fae21e3cfb718a1dbf96a478c5081bdd3fb49f7096b75",
+      "seed": 2348968515,
+      "seconds": 23.666666666666668,
+      "synthesis_text": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. Check the U R L-safe versus standard alphabet and whether padding is required. The accepted-input condition determines which canonical re-encoding is demanded. This harness sets the loop-expansion limit to 10.",
+      "mastering_sha256": "2152ad252743be66844b1d9cba678649a30edcccb890b8834633e75db23cd4ec",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+      "seed": 3453891875,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "mastering_sha256": "cf62e3c8cef14d1cdb826b774ba2bc5a37672fb08c2b334451839c127e12c23d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "9520a1756eaa8cfa0a95a87a3d222065ceb3403284029218c0d3db840997e61b",
+      "seed": 2501943669,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "A Rust value can run cleanup when it is dropped. Forget intentionally prevents that destruction. A harness using it may be checking the parser result while leaving destructor behavior outside its claim. The saved value does not become a durable object; this is a program-analysis boundary, not a storage operation.",
+      "mastering_sha256": "a9f96b51d3c818ba5c1ba9ebdcf88cc24d7c7b827cc13d5f5d2bc837fbe69f7c",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "609b08edf84333b8f2326b8282a8adf8869cf1e75412490f99c23ce0535e28d0",
+      "seed": 1620773101,
+      "seconds": 14.466666666666667,
+      "synthesis_text": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This harness sets the loop-expansion limit to 6.",
+      "mastering_sha256": "0ab6f37bd3b2724edbc7b71f8f48b67b6bde4cc3a5aafe5c7fce446b891f2622",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "07951b0345edc52ce0c638bc0c224ed51e6f418be439cd4b39d3ea28fad2e939",
+      "seed": 127212291,
+      "seconds": 13.933333333333334,
+      "synthesis_text": "Every accepted representation must reproduce its original spelling or bytes on re-encoding. This rules out alternative accepted encodings within the displayed input bound. This harness sets the loop-expansion limit to 7.",
+      "mastering_sha256": "4e1a743688d9eefc45925b57f91a0fc6dc80b0577ca693f79bafa1eafca00b03",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "74cb98e25b4292d6a31c16b7b7f66967344c2c1590bce2c7c87f804c33292d18",
+      "seed": 1959500002,
+      "seconds": 14.8,
+      "synthesis_text": "This helper constructs the domain used by later harnesses. Any creates symbolic bits; each assume removes inputs outside the intended length, alphabet, or minimal spelling. Those restrictions are part of every claim that calls this helper.",
+      "mastering_sha256": "063e735a656f5d395a2e0f0bfa463fc9220c389159f6a89b5fe4380700deb7ea",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "0a3efff24686e678e18d36be8235f0e440d7d57195da36503f7674d93d187ff5",
+      "seed": 171900914,
+      "seconds": 23.0,
+      "synthesis_text": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. Check the U R L-safe versus standard alphabet and whether padding is required. The accepted-input condition determines which canonical re-encoding is demanded. This harness sets the loop-expansion limit to 6.",
+      "mastering_sha256": "e0d9fb74d6475d7297f1ff7e12716138227a0c9662e7612a4a98fbd28c1570c0",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "e3c94be73fc419b024d7b354e9097354dc5f07077b6098f8638ec67012e31378",
+      "seed": 3821620199,
+      "seconds": 23.6,
+      "synthesis_text": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. This checks that the text validator does not panic and that ascii inputs are accepted. It does not by itself prove every non-ascii decoding rule. This harness sets the loop-expansion limit to 7.",
+      "mastering_sha256": "7088b5aed47bbbf0b5ba837b6eafd44f8f98943392861ebf4d28a0f27b61bbd1",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "5e2e4c1ec24424a08ef1e06787cb54d1cccf952b3733526a2f58566486177c9f",
+      "seed": 1580092446,
+      "seconds": 25.0,
+      "synthesis_text": "This checks that malformed input within the shown size bound cannot make the decoder panic. Returning an error is allowed; silently accepting everything is not what the harness claims. Check the U R L-safe versus standard alphabet and whether padding is required. The accepted-input condition determines which canonical re-encoding is demanded. This harness sets the loop-expansion limit to 6.",
+      "mastering_sha256": "1b4955a1019ce8e8d4882c7ab43f495f1e8bce7cbdd582e97dbb45fd9d4589e4",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "37f5ebd62ce25414291ddeea3ea0e8e360dab49109957c52d8c6f00772e3acad",
+      "seed": 938863574,
+      "seconds": 26.466666666666665,
+      "synthesis_text": "Encoding and decoding must recover the same value or payload. The two directions are not interchangeable: this starts from a value, rather than arbitrary encoded text. A literal beginning with zero must remain distinguishable from a type prefix. Follow which values are escaped and which decoder results are required; the imported P R adds the lone-zero case explicitly. This harness sets the loop-expansion limit to 6.",
+      "mastering_sha256": "73cf1187f3eeb3b15ea5ac18615eb6e60abe2f690797241a3e31bf48471a1397",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "cdde35232c445e4ff21546ac4904acbeee332a0be3e5bf7e07d2b0b5ec9f6423",
+      "seed": 3453891875,
+      "seconds": 19.066666666666666,
+      "synthesis_text": "Continue the same harness. The assertions shown here are the conditions Kani must establish for every symbolic input allowed earlier. They check the result of the codec operation, rather than merely confirming that the operation returned. Keep the input bound and assumptions from the preceding slide in view.",
+      "mastering_sha256": "cf62e3c8cef14d1cdb826b774ba2bc5a37672fb08c2b334451839c127e12c23d",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    },
+    {
+      "key": "64d18f4266d5a13b488157afefefb992ba88de94aa7f6d0ee8b8071e697bd921",
+      "seed": 1691455298,
+      "seconds": 23.133333333333333,
+      "synthesis_text": "The coverage index links every harness to its exact branch and slides. Bounds and implementations differ across rebuilds, so similar names do not transfer a proof between branches. Archived run reports are historical evidence only. This update does not rerun Kani. Check the reported tool version, result, unwind completion, and timeout for the specific harness you intend to rely on.",
+      "mastering_sha256": "1f04cc8c0130249d188f6c3552c60c4b753389dddf1d7c6540bd3b01c4bf12cf",
+      "reviewed_alignment": null,
+      "caption_boundary_repairs": 0
+    }
+  ],
+  "pronunciation_hints": [],
+  "audio_level_profile": {
+    "version": 1,
+    "target_lufs": -16.0,
+    "ceiling_dbfs": -3.0,
+    "slide_tolerance_lu": 0.5,
+    "local_spread_lu": 3.0,
+    "max_tail_drop_lu": 2.0,
+    "window_seconds": 3.0,
+    "meter": "pyloudnorm 0.2.0 / BS.1770-4"
+  },
+  "encoded_slide_audio": "audio-levels.json",
+  "review_revision": null
+}

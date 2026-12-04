@@ -1,0 +1,286 @@
+WEBVTT
+
+00:00:01.435 --> 00:00:04.782 line:2% position:50% align:center
+This lesson connects basinsync messages to their allowed shapes.
+
+00:00:04.782 --> 00:00:11.221 line:2% position:50% align:center
+We will begin with one field and one concrete value, then introduce notation only where the
+actual rules
+
+00:00:11.221 --> 00:00:11.842 line:2% position:50% align:center
+need it.
+
+00:00:11.842 --> 00:00:14.603 line:2% position:50% align:center
+Each genuine rule keeps its source label.
+
+00:00:14.603 --> 00:00:20.533 line:2% position:50% align:center
+A shape check describes decoded values; it does not replace the real request or stored byte
+format.
+
+00:00:22.606 --> 00:00:24.638 line:2% position:50% align:center
+A saved message needs an agreed shape.
+
+00:00:24.638 --> 00:00:27.575 line:2% position:50% align:center
+A schema states which fields and value types are allowed.
+
+00:00:27.575 --> 00:00:31.306 line:2% position:50% align:center
+CDDL is the notation used for that agreement here.
+
+00:00:31.306 --> 00:00:36.254 line:2% position:50% align:center
+In this small teaching shape, t string means text, so label may contain DATA.
+
+00:00:36.254 --> 00:00:41.592 line:2% position:50% align:center
+The rule describes a value after decoding; it is not another message for the client to
+upload.
+
+00:00:43.992 --> 00:00:47.391 line:2% position:50% align:center
+Encoding turns values into bytes according to a format.
+
+00:00:47.391 --> 00:00:50.221 line:2% position:50% align:center
+Decoding reads those bytes back into values.
+
+00:00:50.221 --> 00:00:53.166 line:2% position:50% align:center
+The schema checks the resulting fields and types.
+
+00:00:53.166 --> 00:00:57.353 line:2% position:50% align:center
+It does not replace the actual stored format with its own notation.
+
+00:00:57.353 --> 00:01:03.300 line:2% position:50% align:center
+A readable teaching map on screen is therefore not an instruction to upload that map as new
+wire text.
+
+00:01:05.570 --> 00:01:07.252 line:2% position:50% align:center
+Read the field from left to right.
+
+00:01:07.252 --> 00:01:08.811 line:2% position:50% align:center
+Label is its name.
+
+00:01:08.811 --> 00:01:11.582 line:2% position:50% align:center
+The colon says what kind of value may appear there.
+
+00:01:11.582 --> 00:01:15.498 line:2% position:50% align:center
+T string means text, so the example value DATA is allowed.
+
+00:01:15.498 --> 00:01:18.204 line:2% position:50% align:center
+Braces enclose the map of named fields.
+
+00:01:18.204 --> 00:01:21.200 line:2% position:50% align:center
+The schema name note lets another rule refer to this shape.
+
+00:01:23.283 --> 00:01:26.511 line:2% position:50% align:center
+The star permits any number of matching entries, including none.
+
+00:01:26.511 --> 00:01:31.655 line:2% position:50% align:center
+T string before the arrow describes each key; t string after it describes each value.
+
+00:01:31.655 --> 00:01:34.260 line:2% position:50% align:center
+The label owner with value Ada passes.
+
+00:01:34.260 --> 00:01:35.937 line:2% position:50% align:center
+A numeric value does not.
+
+00:01:35.937 --> 00:01:39.981 line:2% position:50% align:center
+This is a map of text labels, not permission for arbitrary nested objects.
+
+00:01:42.227 --> 00:01:45.566 line:2% position:50% align:center
+Ingestturso maps database names to Turso deltas.
+
+00:01:45.566 --> 00:01:48.986 line:2% position:50% align:center
+A missing database entry means no delta for that database.
+
+00:01:48.986 --> 00:01:53.510 line:2% position:50% align:center
+It is different from an explicit null logical base inside an included delta.
+
+00:01:53.510 --> 00:01:58.000 line:2% position:50% align:center
+The command wrapper preserves the fixed host and path used by event dispatch.
+
+00:02:00.106 --> 00:02:01.938 line:2% position:50% align:center
+A byte string holds bytes.
+
+00:02:01.938 --> 00:02:04.969 line:2% position:50% align:center
+The four values shown spell DATA in this example.
+
+00:02:04.969 --> 00:02:11.368 line:2% position:50% align:center
+Text containing those hexadecimal pairs is different: it contains printable characters
+describing the bytes.
+
+00:02:11.368 --> 00:02:14.975 line:2% position:50% align:center
+The schema uses b string when it requires the bytes themselves.
+
+00:02:14.975 --> 00:02:19.343 line:2% position:50% align:center
+A JSON transport may need a typed spelling to preserve this distinction.
+
+00:02:21.564 --> 00:02:25.412 line:2% position:50% align:center
+This small closed map requires the label field and allows no others.
+
+00:02:25.412 --> 00:02:27.196 line:2% position:50% align:center
+The first value passes.
+
+00:02:27.196 --> 00:02:30.186 line:2% position:50% align:center
+The empty map fails because label is missing.
+
+00:02:30.186 --> 00:02:33.615 line:2% position:50% align:center
+Adding an unnamed extra field also fails.
+
+00:02:33.615 --> 00:02:39.167 line:2% position:50% align:center
+This prevents a decoder from silently accepting a message shape that the agreed contract
+does not describe.
+
+00:02:41.297 --> 00:02:45.105 line:2% position:50% align:center
+Null is a value that explicitly says no value is available.
+
+00:02:45.105 --> 00:02:47.451 line:2% position:50% align:center
+Here parent is still a required field.
+
+00:02:47.451 --> 00:02:50.803 line:2% position:50% align:center
+A map with parent null contains that field and passes.
+
+00:02:50.803 --> 00:02:53.147 line:2% position:50% align:center
+An empty map omits it and fails.
+
+00:02:53.147 --> 00:02:57.267 line:2% position:50% align:center
+This differs from a question mark, which permits the key itself to be absent.
+
+00:02:59.423 --> 00:03:00.974 line:2% position:50% align:center
+The slash makes a choice.
+
+00:03:00.974 --> 00:03:02.760 line:2% position:50% align:center
+Parent can be text or null.
+
+00:03:02.760 --> 00:03:08.023 line:2% position:50% align:center
+The examples with a digest label and with null both pass; the integer seven does not.
+
+00:03:08.023 --> 00:03:09.853 line:2% position:50% align:center
+The field is still required.
+
+00:03:09.853 --> 00:03:14.433 line:2% position:50% align:center
+A type choice does not make it optional and does not permit arbitrary other values.
+
+00:03:16.514 --> 00:03:18.683 line:2% position:50% align:center
+An array can have fixed positions.
+
+00:03:18.683 --> 00:03:22.644 line:2% position:50% align:center
+This teaching command has a text route first and a byte body second.
+
+00:03:22.644 --> 00:03:26.058 line:2% position:50% align:center
+Swapping the items changes their roles and fails the rule.
+
+00:03:26.058 --> 00:03:28.326 line:2% position:50% align:center
+Omitting the body also fails.
+
+00:03:28.326 --> 00:03:34.011 line:2% position:50% align:center
+Read the actual command tuple in order; the notation does not label its values with map
+field names.
+
+00:03:36.138 --> 00:03:39.432 line:2% position:50% align:center
+A list of edge names may be empty or contain several names.
+
+00:03:39.432 --> 00:03:43.639 line:2% position:50% align:center
+Star allows zero or more entries, each of the declared type.
+
+00:03:43.639 --> 00:03:47.147 line:2% position:50% align:center
+The empty array passes, and the two-name array passes.
+
+00:03:47.147 --> 00:03:50.039 line:2% position:50% align:center
+A numeric item fails this text-only example.
+
+00:03:50.039 --> 00:03:53.900 line:2% position:50% align:center
+The shape rule does not verify whether those node names actually exist.
+
+00:03:55.921 --> 00:03:58.216 line:2% position:50% align:center
+Dot size constrains the length of a value.
+
+00:03:58.216 --> 00:04:00.856 line:2% position:50% align:center
+This teaching header must contain four bytes.
+
+00:04:00.856 --> 00:04:03.324 line:2% position:50% align:center
+DATA supplies four bytes and passes.
+
+00:04:03.324 --> 00:04:04.524 line:2% position:50% align:center
+Three bytes fail.
+
+00:04:04.524 --> 00:04:09.787 line:2% position:50% align:center
+The real schema may specify a different length, such as fifty-six for a Turso header.
+
+00:04:09.787 --> 00:04:14.347 line:2% position:50% align:center
+A length check does not inspect a checksum or prove the contents are meaningful.
+
+00:04:16.558 --> 00:04:20.588 line:2% position:50% align:center
+A Turso delta has logical and physical views of the same change.
+
+00:04:20.588 --> 00:04:27.540 line:2% position:50% align:center
+Logical base may be bytes or null, the header must be fifty-six bytes, and frames contains
+exactly one byte
+
+00:04:27.540 --> 00:04:28.083 line:2% position:50% align:center
+string.
+
+00:04:28.083 --> 00:04:34.685 line:2% position:50% align:center
+The physical record fixes the WAL format, base and Milestone, nullable parent and base
+digest, and a list of
+
+00:04:34.685 --> 00:04:35.460 line:2% position:50% align:center
+segments.
+
+00:04:35.460 --> 00:04:41.201 line:2% position:50% align:center
+These lists have different cardinality rules; do not infer that every starred list contains
+an element.
+
+00:04:43.397 --> 00:04:49.181 line:2% position:50% align:center
+Square brackets around a single byte-string type mean an array containing exactly one byte
+string.
+
+00:04:49.181 --> 00:04:51.117 line:2% position:50% align:center
+It is not an arbitrary list.
+
+00:04:51.117 --> 00:04:54.901 line:2% position:50% align:center
+No frame fails; one frame passes; two frames fail.
+
+00:04:54.901 --> 00:05:00.578 line:2% position:50% align:center
+This exact count matters for Turso’s logical frame schema and for the checker workaround
+that must enforce
+
+00:05:00.578 --> 00:05:01.351 line:2% position:50% align:center
+the same count.
+
+00:05:03.558 --> 00:05:07.588 line:2% position:50% align:center
+A Turso delta has logical and physical views of the same change.
+
+00:05:07.588 --> 00:05:14.540 line:2% position:50% align:center
+Logical base may be bytes or null, the header must be fifty-six bytes, and frames contains
+exactly one byte
+
+00:05:14.540 --> 00:05:15.083 line:2% position:50% align:center
+string.
+
+00:05:15.083 --> 00:05:21.685 line:2% position:50% align:center
+The physical record fixes the WAL format, base and Milestone, nullable parent and base
+digest, and a list of
+
+00:05:21.685 --> 00:05:22.460 line:2% position:50% align:center
+segments.
+
+00:05:22.460 --> 00:05:28.201 line:2% position:50% align:center
+These lists have different cardinality rules; do not infer that every starred list contains
+an element.
+
+00:05:30.357 --> 00:05:36.125 line:2% position:50% align:center
+The coverage index links each schema occurrence and variant to its slides, including the
+authored teaching
+
+00:05:36.125 --> 00:05:36.987 line:2% position:50% align:center
+projections.
+
+00:05:36.987 --> 00:05:43.401 line:2% position:50% align:center
+Use the complete upstream rules for stored messages and keep validator rewrites local to
+their adapters.
+
+00:05:43.401 --> 00:05:50.589 line:2% position:50% align:center
+Then review the semantic checks: digest identity, canonical keys, ordered ends, event
+boundaries, database
+
+00:05:50.589 --> 00:05:53.026 line:2% position:50% align:center
+consistency, and durable publication.
+
+00:05:53.026 --> 00:05:56.060 line:2% position:50% align:center
+A schema alone does not establish those relationships.

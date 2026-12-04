@@ -1,0 +1,62 @@
+:root { --background: #f7f8fb; --foreground: #252a35; --muted-foreground: #596476; --border: #b5bfce; --chart-1: #315fa8; --accent-surface: #e9eef7; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--background); color: var(--foreground); font-family: system-ui, sans-serif; }
+#film-header { position: absolute; left: 120px; right: 120px; top: 42px; display: flex; align-items: baseline; justify-content: space-between; gap: 24px; font-size: 21px; color: var(--muted-foreground); }
+#film-header > span:first-child { font-size: 18px; letter-spacing: 2px; }
+#film-header small { font-size: 16px; }
+h1 { position: absolute; left: 120px; top: 124px; width: 1680px; height: 124px; margin: 0; font-size: 50px; line-height: 1.2; font-weight: 500; }
+#term { position: absolute; left: 120px; top: 275px; font-size: 24px; font-weight: 500; color: var(--chart-1); }
+#definition { position: absolute; left: 120px; top: 317px; width: 1680px; height: 76px; font-size: 30px; line-height: 1.25; margin: 0; }
+#diagram { position: absolute; left: 120px; right: 120px; top: 427px; }
+.panels { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 40px; }
+.panel { border-top: 3px solid var(--border); padding-top: 20px; }
+.panel h2 { font-size: 26px; line-height: 1.3; font-weight: 400; color: var(--muted-foreground); margin: 0 0 18px; }
+.panel-value { height: 136px; font-size: 34px; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
+.route { display: flex; align-items: center; gap: 24px; height: 48px; margin-top: 18px; font-size: 24px; }
+.route-track { flex: 1; position: relative; height: 2px; background: var(--border); margin-right: 4px; }
+.packet { position: absolute; top: -9px; left: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--chart-1); }
+.arrowhead { position: absolute; right: -4px; top: -23px; font-size: 36px; color: var(--muted-foreground); }
+#film-call { position: absolute; left: 120px; right: 120px; top: 760px; height: 104px; display: flex; align-items: center; border-left: 5px solid var(--chart-1); padding: 12px 24px; background: var(--accent-surface); font-family: ui-monospace, monospace; font-size: 26px; line-height: 1.4; overflow-wrap: anywhere; }
+#takeaway { position: absolute; left: 120px; top: 884px; width: 1680px; height: 40px; margin: 0; font-size: 25px; line-height: 1.3; color: var(--muted-foreground); }
+footer { position: absolute; left: 120px; right: 120px; top: 936px; display: flex; justify-content: space-between; font-size: 17px; color: var(--muted-foreground); }
+.byte-view { margin-bottom: 20px; }
+.byte-strip { display: flex; gap: 3px; height: 68px; }
+.byte-part { background: var(--accent-surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 23px; min-width: 0; }
+.byte-part small { font-size: 19px; }
+.byte-part.selected { color: var(--background); background: var(--chart-1); }
+.byte-caption { font-size: 22px; margin: 9px 0 0; color: var(--muted-foreground); }
+#diagram:has(.byte-view) .panel { padding-top: 10px; }
+#diagram:has(.byte-view) .panel h2 { font-size: 23px; margin-bottom: 10px; }
+#diagram:has(.byte-view) .panel-value { font-size: 27px; height: 85px; }
+#diagram:has(.byte-view) .route { margin-top: 5px; height: 30px; font-size: 22px; }
+
+.panel-value {font-size:32px;height:140px;}
+.key-rows {display:grid;gap:14px;}
+.key-row {display:grid;grid-template-columns:220px minmax(0,1fr) 140px;gap:18px;align-items:center;min-height:63px;border-bottom:1px solid var(--border);padding-bottom:10px;}
+.key-label,.key-state {font-size:23px;line-height:1.3;color:var(--muted-foreground);}
+.key-name {font-family:ui-monospace,monospace;font-size:25px;line-height:1.4;overflow-wrap:anywhere;}
+
+/* Code slides reserve a larger reading area and keep a caption lane above the slide. */
+.code-scene h1{top:110px;height:104px;font-size:44px;}
+.code-scene #term{top:226px;font-size:23px;}
+.code-scene #definition{top:266px;height:68px;font-size:27px;}
+.code-scene #diagram{top:350px;}
+.code-panels{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:36px;}
+.code-panel{min-width:0;}
+.code-label{font-size:23px;line-height:1.3;font-weight:400;margin:0 0 12px;color:var(--muted-foreground);}
+.schema-code{margin:0;padding:12px 18px;background:var(--accent-surface);color:var(--foreground);font:25px/1.22 ui-monospace,monospace;white-space:pre;overflow:hidden;height:auto;max-height:423px;}
+.code-scene #film-call{top:837px;height:72px;font-size:23px;line-height:1.3;padding:8px 18px;}
+.code-scene #takeaway{top:922px;height:30px;font-size:21px;}
+.code-scene footer{display:none;}
+.code-scene #diagram:has(.code-panel:nth-child(2)) .schema-code{font-size:25px;}
+
+#film-number{position:absolute;right:120px;top:82px;height:24px;font:18px/24px Arial,sans-serif;color:var(--muted-foreground);white-space:nowrap;}
+
+/* Top caption lane: y=13..105; slide content starts below it. */
+#film-header{top:142px;} h1{top:224px;}
+#term{top:375px;} #definition{top:417px;} #diagram{top:527px;}
+#film-call{top:860px;} #takeaway{top:984px;} footer{top:1036px;}
+#film-number{top:182px;}
+.code-scene h1{top:210px;} .code-scene #term{top:326px;}
+.code-scene #definition{top:366px;} .code-scene #diagram{top:450px;}
+.code-scene #film-call{top:937px;} .code-scene #takeaway{top:1022px;}

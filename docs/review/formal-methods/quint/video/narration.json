@@ -1,0 +1,1619 @@
+{
+  "id": "quint",
+  "title": "Quint: exploring basinsync protocol steps",
+  "description": "Learn state, actions, invariants, witnesses, simulation, and bounded verification through a small runnable model and the archived cleanroom specifications.",
+  "strapline": "BASINSYNC · REVIEW PR #5",
+  "voice": "Zonos3 Mini · Savannah",
+  "words_per_minute": 150,
+  "narration_type": "Local Zonos3 Mini narration; whole slide passages with separately aligned top captions and per-passage loudness mastering.",
+  "audience": "Knows basinsync; no prior formal-methods or notation knowledge.",
+  "sources": [
+    {
+      "repository": "memoremix-ing/basinsync",
+      "pr": 5,
+      "head": "a1c5027e2eb99673053595cd0efc13b3f12f9bb2"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261124-claude-r6",
+      "head": "936affd1ed6c616cc0124fc124500d9c186e3756"
+    },
+    {
+      "repository": "memoremix-ing/basinsync-cleanrooms",
+      "branch": "261123-claude-codec1",
+      "head": "470717377de796dc81c185ef45e5f7bb3827f998"
+    }
+  ],
+  "scope": [
+    "Teaching excerpts are labeled separately from upstream definitions.",
+    "The miniature Quint model omits sentinels, ETags, retries, crashes, and compaction.",
+    "Archived Kani and Apalache reports are not new proof runs in this PR."
+  ],
+  "scenes": [
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Which sequence of protocol steps could break a promise?",
+      "term": "Protocol model",
+      "definition": "A model keeps selected facts and allowed changes, rather than executing the whole server.",
+      "items": [
+        [
+          "Familiar promise",
+          "Success follows durable publication"
+        ],
+        [
+          "Question",
+          "Can an allowed sequence violate it?"
+        ]
+      ],
+      "call": "Model the order of steps before inspecting a trace",
+      "takeaway": "This lesson assumes basinsync, not prior model-checking knowledge.",
+      "narration": "You know the rule that a server must publish before acknowledging a commit. The difficult cases involve several steps and racing servers. Quint lets us write a small model of those possibilities. We will first use one object position and two writers, then connect the notation to the larger Epilogue, Timeline, and Heap models in the cleanroom archive.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Keep only the facts needed for the first question.",
+      "term": "Abstraction",
+      "definition": "An abstraction keeps selected details and deliberately leaves others out.",
+      "items": [
+        [
+          "owner",
+          "none, A, or B"
+        ],
+        [
+          "acked",
+          "Set of acknowledged writers"
+        ]
+      ],
+      "call": "One position · two writers · atomic publication",
+      "takeaway": "The abstraction boundary is part of the model.",
+      "narration": "Our teaching model tracks the owner of one stored position and the writers already acknowledged. It omits byte encodings, ETags, sentinels, retries, crashes, and compaction. Owner represents the result of an atomic conditional publication. This is a deliberate simplification, not a replacement for the full Epilogue model. Those missing mechanisms return when we inspect the archive.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "title": "A map pairs each key with one value.",
+      "term": "Map",
+      "definition": "A map is a lookup table.",
+      "narration": "Read this as a table. The left column identifies a position; the right column gives its message. At position zero the message is x, and at position one it is y. A map associates each key with one value. The name table refers to the whole collection, not one stored message.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching map: table",
+          "language": "text",
+          "text": "KEY    VALUE\n0      \"x\"\n1      \"y\""
+        }
+      ],
+      "call": "A map is a lookup table.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-map",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "keys gives a set of distinct keys.",
+      "term": "Set",
+      "definition": "A set contains members without duplicate entries.",
+      "narration": "Sometimes we need only the positions, without their messages. Keys gives the set zero and one. Set is the Quint constructor for this collection. Its members are distinct, so adding zero again would not create a second zero. Compare the map on the left with the keys alone on the right.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Map",
+          "language": "text",
+          "text": "0 → \"x\"\n1 → \"y\""
+        },
+        {
+          "label": "Set of its keys",
+          "language": "text",
+          "text": "table.keys()\n\nResult: Set(0, 1)"
+        }
+      ],
+      "call": "A set contains members without duplicate entries.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-set",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A type names the kind of value allowed.",
+      "term": "Type",
+      "definition": "int is an integer, str is text, and bool is true or false.",
+      "narration": "A type describes which kind of value belongs in a place. Int permits integers such as zero. Str permits text such as x. Bool permits true or false. These names describe shapes of values; they do not write anything. The real declarations combine those pieces into object, server, and collection types.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Concrete values and types",
+          "language": "text",
+          "text": "0       : int\n\"x\"     : str\ntrue    : bool"
+        },
+        {
+          "label": "Reading a declaration",
+          "language": "text",
+          "text": "value: type\n\nName the value, then its allowed kind."
+        }
+      ],
+      "call": "int is an integer, str is text, and bool is true or false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-types",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "var declares a fact that may change.",
+      "term": "var · map type",
+      "definition": "int -> str means integer keys paired with text values.",
+      "narration": "Var declares changing model state. Here table is a map from integer keys to text values. Int names the integer type, and str names text. This type arrow describes the allowed key and value shapes. After a modeled write, table can contain a different set of entries while keeping that same type.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint declaration",
+          "language": "text",
+          "text": "var table: int -> str"
+        },
+        {
+          "label": "One possible value",
+          "language": "text",
+          "text": "0 → \"x\"\n1 → \"y\""
+        }
+      ],
+      "call": "int -> str means integer keys paired with text values.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-var",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "A state is one snapshot of the modeled facts.",
+      "term": "var · Set",
+      "definition": "var declares changing state. A set is a collection without duplicate elements.",
+      "items": [
+        [
+          "Snapshot",
+          "owner = A; acked = {A}"
+        ]
+      ],
+      "call": "Declarations describe state; actions describe changes",
+      "takeaway": "The local example contains the complete miniature model.",
+      "narration": "These two declarations name the model's changing state. Owner is text, and acked is a set of text names. A snapshot might say owner A and acked containing A. The program is not yet doing anything: declarations say which facts a state contains.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "var owner: str\nvar acked: Set[str]",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "title": "An action describes a before-and-after pair.",
+      "term": "action",
+      "definition": "It states which changes are allowed in one model step.",
+      "narration": "An action relates the current situation to a next situation. Picture an absent position zero before a write, and message x at that position afterward. The action defines which such pairs are allowed. It does not automatically expand into real request and response phases; the actual source chooses where those boundaries occur.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Before",
+          "language": "text",
+          "text": "Position 0: absent"
+        },
+        {
+          "label": "After",
+          "language": "text",
+          "text": "Position 0: \"x\""
+        }
+      ],
+      "call": "It states which changes are allowed in one model step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-action",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A model step may combine several real events.",
+      "term": "Atomic step",
+      "definition": "Other modeled actions cannot interrupt inside one action.",
+      "narration": "Atomic means treated as one indivisible step in this model. A combined write-and-reply action has no intermediate state for another writer to interrupt. A model with separate write and reply actions can explore that interval. This difference limits which races the model can express; compare the genuine action boundaries with real requests.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Combined model step",
+          "language": "text",
+          "text": "Before → [write + record reply] → after"
+        },
+        {
+          "label": "Separated model steps",
+          "language": "text",
+          "text": "Before → write → intermediate state\n                 → reply → after"
+        }
+      ],
+      "call": "Other modeled actions cannot interrupt inside one action.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-atomic",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A guard must permit the step.",
+      "term": "Guard",
+      "definition": "A false guard disables that action in the current state.",
+      "narration": "This teaching guard requires a position below four. At zero it is true, so the bound permits the step. At four it is false, so this action cannot produce a next state. The real model can add other guards, such as a running server or an unchanged revision. Every required guard must permit the operation.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching guard",
+          "language": "text",
+          "text": "position < 4"
+        },
+        {
+          "label": "Two before-states",
+          "language": "text",
+          "text": "position = 0 → true  → permitted\nposition = 4 → false → disabled"
+        }
+      ],
+      "call": "A false guard disables that action in the current state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-guard",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A prime names the next value.",
+      "term": "Prime",
+      "definition": "table is current; table' is after this step.",
+      "narration": "The small mark after table is a prime. Table without it is the current map. Table prime is the map after the step. Put computes a table containing x at zero, and the equality requires the next table to have that value. This map operation is not itself an HTTP PUT request.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching next-state equation",
+          "language": "text",
+          "text": "table' = table.put(0, \"x\")"
+        },
+        {
+          "label": "Concrete change",
+          "language": "text",
+          "text": "Before: position 0 absent\nAfter:  position 0 → \"x\""
+        }
+      ],
+      "call": "table is current; table' is after this step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-prime",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "all requires the group to hold together.",
+      "term": "all",
+      "definition": "Every listed requirement must hold in the same step.",
+      "narration": "A modeled step can require a storage change and a reply record together. All joins the requirements. In this teaching excerpt, the next table has x at zero, and a confirmation flag becomes true. Satisfying only one line is insufficient. All is not a sequence of separate requests in time.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching excerpt",
+          "language": "text",
+          "text": "all {\n  table' = table.put(0, \"x\"),\n  confirmed' = true,\n}"
+        },
+        {
+          "label": "Both required",
+          "language": "text",
+          "text": "Next table: 0 → \"x\"\nNext confirmed flag: true"
+        }
+      ],
+      "call": "Every listed requirement must hold in the same step.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-all",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Initialization chooses the starting snapshot.",
+      "term": "Prime · all",
+      "definition": "A prime marks a next-state value. all combines conditions that must hold together.",
+      "items": [
+        [
+          "Start",
+          "No owner and no acknowledgement"
+        ]
+      ],
+      "call": "owner' means the next value of owner",
+      "takeaway": "Read each assignment as a statement about the next snapshot.",
+      "narration": "Initialization says the next owner is none and the next acknowledged set is empty. The prime is read as next, not as a derivative or a database quotation mark. All joins the assignments into one starting-state condition. An action describes an allowed relationship between the current snapshot and the next one; it is not a network call by itself.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "action init = all {\n  owner' = \"none\",\n  acked' = Set()\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "title": "Equality asks whether the values match.",
+      "term": "== · !=",
+      "definition": "== means equal; != means not equal.",
+      "narration": "Double equals tests equality. Message x equals message x, but does not equal message y. Exclamation-mark equals tests the opposite relationship. These operators return Boolean answers. They do not assign a new value; next-state equations using a prime describe the state relation separately.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching comparisons",
+          "language": "text",
+          "text": "\"x\" == \"x\" → true\n\"x\" == \"y\" → false\n\"x\" != \"y\" → true"
+        },
+        {
+          "label": "A content check",
+          "language": "text",
+          "text": "Stored message == acknowledged message"
+        }
+      ],
+      "call": "== means equal; != means not equal.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-equality",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "title": "A self-equation preserves one component.",
+      "term": "Unchanged state",
+      "definition": "table' = table keeps the same table in the next state.",
+      "narration": "An action must say what stays unchanged as well as what changes. Table prime equals table requires the next map to equal the current map. A separate flag may change during the same action. A failed attempt can therefore record that a race was lost while preserving all saved message entries.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching equations",
+          "language": "text",
+          "text": "table' = table\nlostRace' = true"
+        },
+        {
+          "label": "Outcome",
+          "language": "text",
+          "text": "Saved messages unchanged.\nLost-race observation recorded."
+        }
+      ],
+      "call": "table' = table keeps the same table in the next state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-preserve",
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question"
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "A guarded action models a conditional publication.",
+      "term": "Guard",
+      "definition": "A guard is a condition that must be true before an action is allowed.",
+      "items": [
+        [
+          "Guard",
+          "Position is unclaimed"
+        ],
+        [
+          "Update",
+          "Record the winning writer"
+        ]
+      ],
+      "call": "publish(\"A\") models a successful conditional publication",
+      "takeaway": "An occupied position disables this action.",
+      "narration": "Publish A can occur only when owner is none. That first line is the guard. The remaining lines make A the next owner and preserve the acknowledged set. In this miniature model the conditional storage operation is atomic: either this step is allowed or it is not. The full archived model expands the more detailed request and ETag sequence.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "action publish(s: str): bool = all {\n  owner == \"none\",\n  owner' = s,\n  acked' = acked,\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "1",
+      "chapter": "1 · Start with a familiar question",
+      "title": "Unchanged state must be stated as well.",
+      "term": "Frame condition",
+      "definition": "A frame condition specifies which state stays unchanged during an action.",
+      "items": [
+        [
+          "Changed",
+          "owner"
+        ],
+        [
+          "Preserved",
+          "acked"
+        ]
+      ],
+      "call": "acked' = acked",
+      "takeaway": "A state transition includes both changes and preserved facts.",
+      "narration": "The assignment acked next equals acked says publication does not acknowledge anyone yet. It is an explicit statement about what stays unchanged. When reading a larger action, account for every state variable: some change and some remain the same. An accidentally unconstrained or incorrectly updated variable can change what the model permits.",
+      "code": [
+        {
+          "label": "The frame condition in put",
+          "text": "acked' = acked",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "title": "union combines set members without duplicates.",
+      "term": "union",
+      "definition": "Keep a member if it belongs to either input set.",
+      "narration": "Union combines set members without duplicates. Suppose A has already been acknowledged and the next update includes A and B. The union contains A and B, with A still appearing only once. This is a calculated collection of observations; it is not an additional object-storage namespace.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(\"A\").union(Set(\"A\", \"B\"))"
+        },
+        {
+          "label": "Result",
+          "language": "text",
+          "text": "Set(\"A\", \"B\")"
+        }
+      ],
+      "call": "Keep a member if it belongs to either input set.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-union",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Acknowledgement is a separate guarded step.",
+      "term": "Union",
+      "definition": "Union adds the elements of one set to another set.",
+      "items": [
+        [
+          "Before",
+          "owner = A; acked = {}"
+        ],
+        [
+          "After ack A",
+          "owner = A; acked = {A}"
+        ]
+      ],
+      "call": "Publish first, then enable acknowledgement",
+      "takeaway": "The guard is a reviewable statement of the required ordering.",
+      "narration": "The acknowledgement action requires owner to equal the writer being confirmed. It preserves owner and adds that writer to the acknowledged set. Separating publication and acknowledgement lets us ask about their order. The guard expresses the promise in this abstraction: a writer cannot be acknowledged merely because it requested a write or prepared a response.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "action ack(s: str): bool = all {\n  owner == s,\n  owner' = owner,\n  acked' = acked.union(Set(s)),\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "title": "nondet leaves an allowed choice open.",
+      "term": "nondet · oneOf",
+      "definition": "Different paths may choose different allowed members.",
+      "narration": "Nondet means nondeterministic choice. One Of selects an allowed member of a set. Here a path may choose writer A or writer B. Other explored paths can make the other choice. The expression does not give probabilities and does not guarantee that each writer will eventually get a turn.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint choice",
+          "language": "text",
+          "text": "nondet writer = Set(\"A\", \"B\").oneOf()"
+        },
+        {
+          "label": "Alternative paths",
+          "language": "text",
+          "text": "Path 1: writer = \"A\"\nPath 2: writer = \"B\""
+        }
+      ],
+      "call": "Different paths may choose different allowed members.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-nondet",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "any permits an enabled alternative.",
+      "term": "any",
+      "definition": "At least one alternative must hold; all need not occur.",
+      "narration": "Any offers alternative actions. One step can be a commit, and a later step can be a recovery. A disabled action cannot supply a next state. Compare this with all: all requires the entire group together, whereas any leaves alternatives open. The real step definition supplies the actual action names and inputs.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching alternatives",
+          "language": "text",
+          "text": "any {\n  commit(writer, message),\n  recover(writer),\n}"
+        },
+        {
+          "label": "One possible path",
+          "language": "text",
+          "text": "Start → commit A → recover B"
+        }
+      ],
+      "call": "At least one alternative must hold; all need not occur.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-any",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Nondeterminism describes the choices we allow.",
+      "term": "nondet · any",
+      "definition": "nondet chooses a permitted value; any chooses an enabled alternative action.",
+      "items": [
+        [
+          "Choice",
+          "Writer A or B"
+        ],
+        [
+          "Alternative",
+          "put or ack, if its guard allows it"
+        ]
+      ],
+      "call": "Explore choices of writer and next enabled action",
+      "takeaway": "Scheduling choices are part of the modeled behavior.",
+      "narration": "The step rule allows either writer to try a publication or an acknowledgement. Nondeterminism means the model leaves the choice open so a simulator or checker can explore it. It does not mean the server must use randomness. A disabled action cannot advance the model. Different allowed choices create different interleavings of the writers' steps.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "action step = any {\n  nondet s = SERVERS.oneOf()\n  publish(s),\n  nondet s = SERVERS.oneOf()\n  ack(s),\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "A trace is a sequence of state snapshots.",
+      "term": "Trace",
+      "definition": "A trace records one allowed execution, step by step.",
+      "items": [
+        [
+          "0 · init",
+          "owner none; acked {}"
+        ],
+        [
+          "1 · publish A",
+          "owner A; acked {}"
+        ],
+        [
+          "2 · ack A",
+          "owner A; acked {A}"
+        ]
+      ],
+      "call": "The state after each step should follow from its guard and assignments",
+      "takeaway": "A trace demonstrates a path, not every path.",
+      "narration": "Follow one trace. Initialization leaves the position empty. A publishes, so owner becomes A. B's successful-put action is now disabled. A can then be acknowledged. In the small model, failed network requests are not separate actions, so a disabled B put does not itself record a 412 or 503. The archived model contains those protocol details.",
+      "route": [
+        "Conditional publication",
+        "Acknowledgement"
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "title": "Give each candidate a temporary name.",
+      "term": "=>",
+      "definition": "The name before => is used in the calculation after it.",
+      "narration": "This arrow connects one candidate to a calculation. Read p equals-greater-than p smaller than two as: for a candidate named p, ask whether p is smaller than two. Try zero and the result is true. Try two and the result is false. Collection operations use that same small calculation for each member.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching predicate",
+          "language": "text",
+          "text": "p => p < 2"
+        },
+        {
+          "label": "Try concrete candidates",
+          "language": "text",
+          "text": "p = 0 → 0 < 2 → true\np = 2 → 2 < 2 → false"
+        }
+      ],
+      "call": "The name before => is used in the calculation after it.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-lambda",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "forall requires every member to pass.",
+      "term": "forall",
+      "definition": "One failing member makes the whole answer false.",
+      "narration": "For All asks the same question of every member. For the set zero and one, ask whether each is smaller than two. Both pass, so the result is true. Replacing one with two introduces a failing member and makes the result false. We will use this pattern to read a promise about all acknowledged messages or all live nodes.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching expression",
+          "language": "text",
+          "text": "Set(0, 1).forall(p => p < 2)"
+        },
+        {
+          "label": "Evaluate",
+          "language": "text",
+          "text": "0 < 2 → true\n1 < 2 → true\n\nEvery member passes → true"
+        }
+      ],
+      "call": "One failing member makes the whole answer false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-forall",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "An invariant should survive every allowed step.",
+      "term": "Invariant",
+      "definition": "An acknowledged message must remain stored at its position.",
+      "narration": "An invariant is a promise about all states the model can reach. If a client has been told that x was saved at zero, the required stored content must agree with that promise. A state where the acknowledged x has become a different saved message breaks it. We will now read the edition’s exact formulas and assumptions.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Promise holds",
+          "language": "text",
+          "text": "Acknowledged: position 0 → \"x\"\nStored:       position 0 → \"x\""
+        },
+        {
+          "label": "Promise fails",
+          "language": "text",
+          "text": "Acknowledged: position 0 → \"x\"\nStored:       position 0 → \"y\""
+        }
+      ],
+      "call": "A promise intended to hold in every reachable state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-invariant",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "An invariant is a condition required in every reachable state.",
+      "term": "Invariant · forall",
+      "definition": "An invariant must keep holding. forall means every element must satisfy the condition.",
+      "items": [
+        [
+          "Invariant",
+          "Every acknowledged writer owns the stored position"
+        ]
+      ],
+      "call": "durable = acked.forall(s => owner == s)",
+      "takeaway": "Safety and eventual progress are different questions.",
+      "narration": "Our invariant says every acknowledged writer is the stored owner. Forall reads as for every writer in the acknowledged set. The condition is checked after initialization and along explored steps. It is a safety property: it forbids a bad state. It does not promise that any writer will eventually succeed, which would be a different kind of requirement.",
+      "code": [
+        {
+          "label": "From the local teaching model",
+          "text": "val durable = acked.forall(s => owner == s)",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "An empty acknowledged set makes the condition trivially true.",
+      "term": "Vacuity",
+      "definition": "A statement can pass because the interesting situation never occurs.",
+      "items": [
+        [
+          "Safety question",
+          "Can an acknowledged writer be wrong?"
+        ],
+        [
+          "Reachability question",
+          "Can any writer be acknowledged?"
+        ]
+      ],
+      "call": "Check that the intended behavior can actually happen",
+      "takeaway": "A useful model needs meaningful reachable behaviors.",
+      "narration": "At initialization nobody has been acknowledged, so the condition holds without testing a successful acknowledgement. A broken model that never enables ack could keep the invariant true forever. We therefore also ask whether an acknowledged state can be reached. This is a reachability question, and it prevents a reassuring result from coming only from an uninteresting model.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        },
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "title": "run specifies one concrete test path.",
+      "term": "run · then",
+      "definition": "then puts the actions in the shown order.",
+      "narration": "A run block describes a particular test, rather than every possible execution. Then sequences its steps. This teaching path initializes, saves x with writer A, and recovers writer B. The genuine tests use their actual action names and parameters. One successful run does not establish the invariant for every allowed path.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching path",
+          "language": "text",
+          "text": "init\n  .then(commit(\"A\", \"x\"))\n  .then(recover(\"B\"))"
+        },
+        {
+          "label": "Order",
+          "language": "text",
+          "text": "Initialize → A writes → B recovers"
+        }
+      ],
+      "call": "then puts the actions in the shown order.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-run",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "expect checks an observation at that point.",
+      "term": "expect",
+      "definition": "The test fails if the stated observation is false.",
+      "narration": "Expect attaches an observation to a concrete path. After saving a message, this teaching test asks whether position zero is present. The question must be true at that point for the test to pass. It does not silently add a missing action or change storage to make the observation true.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching test ending",
+          "language": "text",
+          "text": ".expect(table.keys().contains(0))"
+        },
+        {
+          "label": "Concrete observation",
+          "language": "text",
+          "text": "Position 0 present → pass\nPosition 0 absent  → fail"
+        }
+      ],
+      "call": "The test fails if the stated observation is false.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-expect",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "A witness seeks an interesting reachable scenario.",
+      "term": "Witness",
+      "definition": "Seek a concrete path that reaches a lost race.",
+      "narration": "A witness asks whether an interesting scenario is reachable. To find a lost race, the model can claim that no race has been lost, then seek a path making that claim false. A failure of that intentionally restrictive claim supplies the wanted example. It is different from breaking the safety promise protecting acknowledged work.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Safety question",
+          "language": "text",
+          "text": "Safety: acknowledged work is durable.\n\nWant that promise to remain true."
+        },
+        {
+          "label": "Witness question",
+          "language": "text",
+          "text": "Witness: no race has been lost.\n\nSeek a race making this false."
+        }
+      ],
+      "call": "Here we try to falsify an intentionally restrictive claim.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-witness",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "A witness answers whether a desired state is reachable.",
+      "term": "Witness",
+      "definition": "A witness is a trace that reaches the condition being sought.",
+      "items": [
+        [
+          "Local witness",
+          "init → put A → ack A"
+        ],
+        [
+          "Archive convention",
+          "Violate a no-event-yet condition to show reachability"
+        ]
+      ],
+      "call": "A witness trace and a safety counterexample serve different purposes",
+      "takeaway": "Expected violations must be labeled.",
+      "narration": "The local success test explicitly publishes and acknowledges A, then checks the invariant. The archived specs also use inverted witness conditions: for example, no lost race yet. A reported violation of that particular condition demonstrates a lost race was reached. That is expected witness success, not necessarily a protocol bug. Read the condition before interpreting a failure banner.",
+      "code": [
+        {
+          "label": "Executable local trace test",
+          "text": "run success = init\n  .then(publish(\"A\"))\n  .then(ack(\"A\"))\n  .expect(durable)",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        },
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "title": "Simulation samples concrete paths.",
+      "term": "Simulation",
+      "definition": "A sampled safe path does not cover paths that were not sampled.",
+      "narration": "Simulation runs concrete allowed paths through the model. One sample may let writer A publish first; another may let B go first. A sampled bad state can reveal a problem. Finding no bad state in those samples does not establish every possible path. These two paths are illustrations of the method, not newly reported checker runs.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Illustrative sample 1",
+          "language": "text",
+          "text": "A publishes → A is acknowledged"
+        },
+        {
+          "label": "Illustrative sample 2",
+          "language": "text",
+          "text": "B publishes → B is acknowledged"
+        }
+      ],
+      "call": "A sampled safe path does not cover paths that were not sampled.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-simulation",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "Bounded verification checks a stated horizon.",
+      "term": "Bounded verification",
+      "definition": "Keep the model domains, property, and step limit attached.",
+      "narration": "A model checker analyzes permitted transitions rather than only the paths a simulation happened to sample. Bounded verification asks the stated question through a chosen number of steps. A finished no-violation result at depth two does not make a claim about step three. The actual report must also name the model revision and its input domains.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Illustrative horizon",
+          "language": "text",
+          "text": "Initial state → step 1 → step 2"
+        },
+        {
+          "label": "Outside this horizon",
+          "language": "text",
+          "text": "Step 3 and later\nneed separate evidence."
+        }
+      ],
+      "call": "Keep the model domains, property, and step limit attached.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-boundedcheck",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "title": "Type checking checks the notation’s value kinds.",
+      "term": "Type checking",
+      "definition": "A well-typed model can still permit a bad protocol behavior.",
+      "narration": "Type checking checks whether expressions use compatible kinds of value. A text owner can hold writer A, but assigning the integer seven is a type mismatch. Passing that check does not establish the ordering promise. A perfectly well-typed action could still acknowledge a writer before storage, which requires a behavioral check to detect.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching declaration",
+          "language": "text",
+          "text": "var owner: str"
+        },
+        {
+          "label": "Type examples",
+          "language": "text",
+          "text": "owner' = \"A\"  → compatible type\nowner' = 7    → type mismatch"
+        }
+      ],
+      "call": "A well-typed model can still permit a bad protocol behavior.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-typecheck",
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules"
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Simulation samples paths; bounded verification checks a horizon.",
+      "term": "Simulation · bounded verification",
+      "definition": "Simulation chooses executions. Bounded verification checks possible executions within stated bounds.",
+      "items": [
+        [
+          "typecheck",
+          "Check notation and types"
+        ],
+        [
+          "run",
+          "Sample executions"
+        ],
+        [
+          "verify",
+          "Check a stated bounded horizon"
+        ]
+      ],
+      "call": "Report the method, domains, depth, seed, and result",
+      "takeaway": "A sampled no-violation result is not exhaustive verification.",
+      "narration": "Quint run samples traces and can find an invariant violation quickly. No violation in those samples is useful evidence, not proof about every path. Quint verify uses a model checker to check the stated model over a bounded number of steps. Record both the finite domains and the depth. Type checking only establishes that the specification is well formed and typed.",
+      "links": [
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "2",
+      "chapter": "2 · Read and execute the rules",
+      "title": "Remove the acknowledgement guard to create a deliberate bug.",
+      "term": "Mutation",
+      "definition": "A mutation deliberately changes a rule to test whether the property notices.",
+      "items": [
+        [
+          "Changed rule",
+          "The owner-equals-writer guard is gone"
+        ]
+      ],
+      "call": "init → badAck A → invariant violation",
+      "takeaway": "This is an intentional bad rule, not a new basinsync finding.",
+      "narration": "This bad acknowledgement action preserves the stored owner but adds a writer without checking publication. It is a deliberate mutation of the teaching model. From initialization it can acknowledge A while owner is still none. Our invariant should reject that state. This checks whether the property can detect the exact ordering error we intended to forbid.",
+      "code": [
+        {
+          "label": "Deliberate mutation in the local model",
+          "text": "action badAck(s: str): bool = all {\n  owner' = owner,\n  acked' = acked.union(Set(s)),\n}",
+          "language": "quint"
+        }
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "Read a counterexample as a concrete broken story.",
+      "term": "Counterexample",
+      "definition": "A counterexample is an allowed trace that violates the selected property.",
+      "items": [
+        [
+          "State 0",
+          "owner none; acked {}"
+        ],
+        [
+          "State 1",
+          "owner none; acked {A}"
+        ],
+        [
+          "Why false",
+          "owner is not A"
+        ]
+      ],
+      "call": "The trace explains how the invariant becomes false",
+      "takeaway": "Keep the seed and trace beside a reported simulation failure.",
+      "narration": "For the mutation, the broken story is short: the position starts empty, then A is acknowledged anyway. Compare that with the good trace. The important fact is the state change, not the length of the tool's output. The included commands reproduce a simulator counterexample and the deterministic mutation test; their recorded results are separate from the archived model-checking reports.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "The full Epilogue model restores the omitted mechanisms.",
+      "term": "Refinement of detail",
+      "definition": "A richer model represents more protocol facts and more possible steps.",
+      "items": [
+        [
+          "Small model",
+          "One atomic successful publication"
+        ],
+        [
+          "Archived model",
+          "The detailed request and recovery sequence"
+        ]
+      ],
+      "call": "Inspect state variables, action guards, and inv_ackedDurable together",
+      "takeaway": "The richer abstraction still has explicit limits and assumptions.",
+      "narration": "The r6 Epilogue model has object kinds, per-server phases, observed ETags, and counter margins. It models conditional writes, reads after 412, retries, crashes, restart, and compaction. Its acknowledged-durable invariant checks the writer, bytes, and ETag, with a tombstone case. Follow that exact rule instead of transferring the tiny owner invariant directly to the full protocol.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "A reachable surprise need not violate the main safety claim.",
+      "term": "In-progress state",
+      "definition": "An in-progress publication has not yet earned a successful acknowledgement.",
+      "items": [
+        [
+          "Read",
+          "B observes empty ETag"
+        ],
+        [
+          "Interleave",
+          "A writes with the same ETag"
+        ],
+        [
+          "Conditional write",
+          "B can still match that ETag"
+        ]
+      ],
+      "call": "r6 gap SG-E1: in-progress overwrite differs from acknowledged overwrite",
+      "takeaway": "This is the archive's observation, not a newly rerun proof.",
+      "narration": "The archived gap log records a subtle ETag interleaving. A writer reads an empty sentinel, another publishes bytes with the same empty-reference ETag, and the first writer's If Match can overwrite that in-progress object. The archive distinguishes this witness from its acknowledged-commit invariant. Treat it as a revision-specific modeling observation and inspect the stated assumptions before making a broader protocol claim.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "The Timeline model separates prepared work from durable answers.",
+      "term": "Prepared prefix",
+      "definition": "A prepared prefix can include earlier accepted work that is not yet durable.",
+      "items": [
+        [
+          "Preparation",
+          "Use the prepared prefix"
+        ],
+        [
+          "Acknowledgement",
+          "Wait for the required durable history"
+        ]
+      ],
+      "call": "Small domains + stated depth + named invariant",
+      "takeaway": "Read the Timeline abstractions before interpreting the result.",
+      "narration": "The Timeline model represents two servers, two Flows, small request domains, and a two-batch non-durable pipeline. It checks viewpoint preparation, ordered publication, answers, crash, and recovery at that abstraction level. Its acknowledgement invariant relates reported success to published history. The archived bounded check reaches five steps; longer sampled traces exercise deeper behavior. Neither result should silently become an unbounded server guarantee.",
+      "links": [
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "The Heap model makes destructive ordering visible.",
+      "term": "Reclamation safety",
+      "definition": "A reclamation invariant protects allocations that are still retained or reachable.",
+      "items": [
+        [
+          "Required order",
+          "Confirm old presence before deleting young"
+        ],
+        [
+          "Forbidden state",
+          "Needed revision absent from both generations"
+        ]
+      ],
+      "call": "Inspect inv_reclamationSafety and the destructive actions",
+      "takeaway": "A mutation check shows the property is sensitive to this error.",
+      "narration": "The Heap model keeps a small fixed graph and tracks reservations, revisions, retention, sweeping, promotion, and signs. The archived mutation checks include deleting young before an old copy exists. That breaks a safety condition because a still-needed allocation can disappear from both generations. The model makes the ordering explicit, while its assumptions and unmodeled reclamation work remain part of the review.",
+      "links": [
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "A trace adapter connects model actions to implementation behavior.",
+      "term": "Model-based testing",
+      "definition": "Model-based testing executes model-generated steps against code and compares corresponding observations.",
+      "items": [
+        [
+          "Model trace",
+          "Chosen actions and parameters"
+        ],
+        [
+          "Adapter",
+          "Drive Rust and map observations"
+        ],
+        [
+          "Comparison",
+          "State after each step"
+        ]
+      ],
+      "call": "Quint trace → adapter → Rust protocol machine → compare",
+      "takeaway": "This driver is not a live S3 integration test.",
+      "narration": "Quint Connect does not automatically prove the server implements the model. The r6 adapter maps each Epilogue action to the Rust sequence-write machine and compares modeled object and server state, acknowledgements, and responses after each step. The driver simulates bucket responses. Review that mapping and simulation boundary, because the adapter decides which implementation behavior is actually exercised.",
+      "route": [
+        "Quint actions",
+        "Rust state machine"
+      ],
+      "links": [
+        {
+          "label": "r6 Epilogue trace adapter",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/crates/mbt/tests/epilogue.rs"
+        },
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "Keep archived verification claims beside their bounds.",
+      "term": "Evidence scope",
+      "definition": "A result names the model revision, toolchain, input domains, horizon, and property.",
+      "items": [
+        [
+          "Archive",
+          "Pinned r6 models and recorded commands"
+        ],
+        [
+          "This PR",
+          "A small executable teaching example"
+        ]
+      ],
+      "call": "Do not merge sampled, bounded, and implementation evidence into one claim",
+      "takeaway": "The guide links the exact reports and local reproduction commands.",
+      "narration": "The r6 report records Quint zero point thirty-three point one and Apalache zero point sixty-two point four. Its bounded no-violation horizons are six steps for Epilogue, five for Timeline, and six for Heap. It separately reports longer simulations and expected witness violations. These are archived results. Our new miniature example has its own local type checks, trace tests, and simulator runs.",
+      "links": [
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        }
+      ]
+    },
+    {
+      "chapter_id": "3",
+      "chapter": "3 · Review the evidence and its limits",
+      "title": "Review the promise, the allowed steps, and the bridge to code.",
+      "term": "Review checklist",
+      "definition": "Check model assumptions, reachable behaviors, invariants, bounds, and implementation mapping.",
+      "items": [
+        [
+          "CDDL",
+          "Message shapes"
+        ],
+        [
+          "Kani",
+          "Selected Rust-code properties"
+        ],
+        [
+          "Quint",
+          "Modeled protocol transitions"
+        ]
+      ],
+      "call": "Use each result for the question it actually checked",
+      "takeaway": "The review guide links every example and its pinned source.",
+      "narration": "Start with one promise you recognize from basinsync. Find the state that represents it, the actions that can change that state, and the invariant that should protect it. Check witnesses, mutation results, and the limits of the exploration. Finally inspect the adapter. Together, CDDL, Kani, Quint, and integration tests answer different questions about the same system.",
+      "links": [
+        {
+          "label": "r6 Epilogue model",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/epilogue.qnt"
+        },
+        {
+          "label": "r6 assumptions and gaps",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/GAPS-specs.md"
+        },
+        {
+          "label": "Archived Quint commands and results",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/specs/README.md"
+        },
+        {
+          "label": "r6 Epilogue trace adapter",
+          "url": "https://github.com/memoremix-ing/basinsync-cleanrooms/blob/936affd1ed6c616cc0124fc124500d9c186e3756/crates/mbt/tests/epilogue.rs"
+        }
+      ]
+    },
+    {
+      "title": "pure val names a fixed value.",
+      "term": "pure val",
+      "definition": "The named value does not depend on changing state.",
+      "narration": "Pure val gives a name to a fixed value. In this small example, ACTORS contains two names, A and B. The set does not change when a message is saved or a server restarts. The real model chooses its own actor names and limits; a small actor set is a modeling choice, not a limit on the production service.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching Quint declaration",
+          "language": "text",
+          "text": "pure val ACTORS = Set(\"A\", \"B\")"
+        },
+        {
+          "label": "Meaning",
+          "language": "text",
+          "text": "ACTORS always contains A and B."
+        }
+      ],
+      "call": "The named value does not depend on changing state.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-pure",
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model"
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model",
+      "title": "Complete publication teaching model · 1/3",
+      "term": "",
+      "definition": "Actual source · teaching · Quint",
+      "narration": "This is the complete runnable teaching model used earlier. Publish requires an empty owner, ack requires the same owner, and durable quantifies over every acknowledged writer. The deliberately bad acknowledgment drops the owner guard. The two run tests exercise the successful path and the expected mutation failure. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Complete publication teaching model · teaching",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "teaching · lines 2–13",
+          "language": "quint",
+          "text": "module publication {\n  pure val SERVERS = Set(\"A\", \"B\")\n  var owner: str\n  var acked: Set[str]\n  action init = all { owner' = \"none\", acked' = Set() }\n  action publish(s: str): bool = all {\n    owner == \"none\",\n    owner' = s,\n    acked' = acked,\n  }\n  action ack(s: str): bool = all {\n    owner == s,"
+        }
+      ],
+      "links": [
+        {
+          "label": "examples/publication.qnt · teaching",
+          "url": "../../source-text/teaching/examples/publication.qnt.txt"
+        }
+      ]
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model",
+      "title": "Complete publication teaching model · 2/3",
+      "term": "",
+      "definition": "Actual source · teaching · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update owner, acked. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Complete publication teaching model · teaching",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "teaching · lines 14–27",
+          "language": "quint",
+          "text": "    owner' = owner,\n    acked' = acked.union(Set(s)),\n  }\n  action step = any {\n    nondet s = SERVERS.oneOf()\n    publish(s),\n    nondet s = SERVERS.oneOf()\n    ack(s),\n  }\n  val durable = acked.forall(s => owner == s)\n  val noAck = acked == Set()\n  action badAck(s: str): bool = all {"
+        }
+      ],
+      "links": [
+        {
+          "label": "examples/publication.qnt · teaching",
+          "url": "../../source-text/teaching/examples/publication.qnt.txt"
+        }
+      ]
+    },
+    {
+      "title": "not reverses a Boolean answer.",
+      "term": "not",
+      "definition": "true becomes false; false becomes true.",
+      "narration": "Not reverses a yes-or-no answer. If the key is present, not present is false. If the key is missing, not present is true. A create-only condition can use this to demand an unused key. The actual action still needs to express how the modeled write changes the store.",
+      "items": [
+        [
+          "Example",
+          "One small calculation"
+        ]
+      ],
+      "code": [
+        {
+          "label": "Teaching calculation",
+          "language": "text",
+          "text": "present = true  → not(present) = false\npresent = false → not(present) = true"
+        },
+        {
+          "label": "Storage question",
+          "language": "text",
+          "text": "not(keys.contains(position))\n\nRequire the key to be absent."
+        }
+      ],
+      "call": "true becomes false; false becomes true.",
+      "takeaway": "Follow the concrete value before reading the full definition.",
+      "teaching_concept": "q-not",
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model"
+    },
+    {
+      "chapter_id": "4",
+      "chapter": "4 · Complete teaching model",
+      "title": "Complete publication teaching model · 3/3",
+      "term": "",
+      "definition": "Actual source · teaching · Quint",
+      "narration": "Continue the same definition. The next-state assignments here update owner, acked. A prime means the value after this step; an assignment back to the unprimed name preserves that part of state. Follow these assignments together with the guard on the preceding slide. The full r6 models in the other lessons add the real sentinel, ETag, crash, and recovery machinery.",
+      "items": [
+        [
+          "Source",
+          "Actual pinned definition"
+        ],
+        [
+          "Review question",
+          "What behavior does this permit?"
+        ]
+      ],
+      "call": "Quint: Complete publication teaching model · teaching",
+      "takeaway": "Inspect guards, accepted values, and the exact claim—not just the name.",
+      "code": [
+        {
+          "label": "teaching · lines 28–39",
+          "language": "quint",
+          "text": "    owner' = owner,\n    acked' = acked.union(Set(s)),\n  }\n  action unsafeStep = any {\n    nondet s = SERVERS.oneOf()\n    publish(s),\n    nondet s = SERVERS.oneOf()\n    badAck(s),\n  }\n  run success = init.then(publish(\"A\")).then(ack(\"A\")).expect(durable)\n  run mutation = init.then(badAck(\"A\")).expect(not(durable))\n}"
+        }
+      ],
+      "links": [
+        {
+          "label": "examples/publication.qnt · teaching",
+          "url": "../../source-text/teaching/examples/publication.qnt.txt"
+        }
+      ]
+    }
+  ],
+  "output_fps": 10,
+  "teaching_revision": {
+    "approach": "One unfamiliar concept per example slide; notation introduced at first use before the genuine source.",
+    "reference": "quint-epilogue-core",
+    "preserved": "Genuine source text, edition provenance, and evidence boundaries retained."
+  },
+  "narration_backend": "zonos3",
+  "narrator": {
+    "settings": {
+      "model": "Zyphra/ZONOS3-Mini",
+      "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+      "runtime": "a50e14117d99181ba7f28047b451ba03ba1a09a9",
+      "voice": "Savannah_en-American_F_1",
+      "decoder": "full_mr",
+      "condition_values": {
+        "speaking_rate": 16.0
+      }
+    },
+    "alignment": {
+      "repository": "Zyphra/fusealign",
+      "revision": "a4d58de4f0c6aff1e00f36e27bc58c901a39c359",
+      "file": "fusealign-multilingual-cjkft-step2500.safetensors"
+    },
+    "utterance": "complete slide passage"
+  },
+  "review_guide": "../README.md",
+  "audio_mastering": "Per-passage −16 LUFS; local speech-window and decoded-slide loudness checks."
+}

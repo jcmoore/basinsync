@@ -1,0 +1,118 @@
+; API schemas authored from PR #5 route contracts and tutorial milestones.
+; Values are decoded JSON0, mapped to the same CDDL data model as stored messages.
+; big, decimal, hex384, and command are defined in pr5-stored.cddl.
+; Stage 0/1 are explicit historical teaching contracts, not the complete PR API.
+api-context = { * tstr => tstr }
+api-prefix = { basin: { milestone: big } }
+input-index = tstr .regexp "0|[1-9][0-9]*"
+api-auth = [height: uint, version: 0, token: bstr]
+leaf-auth = [height: 0, version: 0, token: bstr]
+api-edge = { auth: api-auth }
+stage0-details = {
+  viewpoint: big,
+  sha384: bstr .size 48,
+  ? context: api-context,
+}
+stage1-details = {
+  flow: tstr,
+  viewpoint: big,
+  sha384: bstr .size 48,
+  ? context: api-context,
+}
+commit-details = {
+  flow: tstr,
+  viewpoint: big,
+  sha384: bstr .size 48,
+  ? context: api-context,
+  edges: [* api-edge],
+}
+stage0-ok = { viewpoint: big }
+stage0-mismatch = { next: { viewpoint: big } }
+commit-ok = {
+  viewpoint: big,
+  timelines: api-prefix,
+}
+commit-mismatch = {
+  next: { viewpoint: big },
+  timelines: api-prefix,
+}
+api-error = {
+  error: tstr,
+  message: tstr,
+  timelines: api-prefix,
+}
+read-headers = {
+  "If-Match": "*",
+  "Range": tstr,
+  * tstr => tstr,
+}
+latest-data = {
+  viewpoint: big,
+  length: uint .gt 0,
+  url: tstr,
+  headers: read-headers,
+}
+latest-empty = { viewpoint: big, length: 0 }
+stage0-status = { latest: latest-data / latest-empty / null }
+api-status = {
+  latest: latest-data / latest-empty / null,
+  timelines: api-prefix,
+}
+leaf-reservation = {
+  auth: leaf-auth,
+  length: uint,
+  ? context: api-context,
+  edges: [],
+}
+node-reservation = {
+  auth: api-auth,
+  length: uint,
+  ? context: api-context,
+  edges: [* api-edge],
+}
+reserve-leaves = {
+  flow: tstr,
+  viewpoint: big,
+  nodes: [* leaf-reservation],
+}
+reserve-nodes = {
+  flow: tstr,
+  viewpoint: big,
+  nodes: [* node-reservation],
+}
+action = { url: tstr, headers: api-context }
+node-actions = {
+  write: action / null,
+  preview: action / null,
+  read: action,
+}
+node-result = { actions: node-actions }
+entry-error = { code: tstr, message: tstr }
+reserve-response = {
+  errors: { * input-index => entry-error } / null,
+  results: { * input-index => node-result } / null,
+  timelines: api-prefix,
+}
+; Earlier tutorial projections do not introduce marker-to-node edges.
+stage1-marker = {
+  viewpoint: decimal,
+  sha384: hex384,
+  blob: bstr,
+  context: api-context,
+}
+stage1-commitflow = command<
+  "sts/0/databasin/commitflow",
+  { markers: { * tstr => stage1-marker } }
+>
+; A raw database image is a byte string, not the later paired root map.
+single-image-message = bstr
+; Only application metadata is modeled, not all provider response headers.
+backup-metadata = {
+  "x-amz-meta-milestone": decimal,
+  "x-amz-meta-coordinate": decimal,
+  "x-amz-meta-crc32c": hex-crc32c,
+  "x-amz-meta-event-sha384": hex384,
+  "x-amz-meta-sha384": hex384,
+  "x-amz-meta-turso-version": tstr,
+}
+promotion-metadata = { "x-amz-meta-upstream": decimal }
