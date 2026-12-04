@@ -37,18 +37,6 @@ uncomplemented positions in those same namespaces. *Basin*[~][basin]
 *Viewpoints*[~][viewpoint] count backups independently of *Milestones*[~][milestone].
 A *Basin*[~][basin] root is a *FlexBuffers*[~][flexbuffers] message:
 
-```cddl
-basin-root = {
-  version: tstr,           ; Turso release and revision
-  milestone: decimal,      ; covered Milestone M
-  coordinate: decimal,     ; exclusive coordinate
-  crc32c: hex-crc32c,      ; cumulative CRC32C
-  parent: hex384,          ; event SHA-384 at M
-  databases: { "default.turso": backup-node, "kernel.turso": backup-node },
-}
-backup-node = { id: tstr, revision: tstr, length: uint, sha384: hex384 }
-```
-
 ```ts
 type BasinRoot = {
   version: string;         // Turso release and revision
@@ -59,6 +47,18 @@ type BasinRoot = {
   databases: Record<"default.turso" | "kernel.turso", BackupNode>;
 };
 type BackupNode = { id: string; revision: string; length: number; sha384: Hex384 };
+```
+
+```cddl
+basin-root = {
+  version: tstr,           ; Turso release and revision
+  milestone: decimal,      ; covered Milestone M
+  coordinate: decimal,     ; exclusive coordinate
+  crc32c: hex-crc32c,      ; cumulative CRC32C
+  parent: hex384,          ; event SHA-384 at M
+  databases: { "default.turso": backup-node, "kernel.turso": backup-node },
+}
+backup-node = { id: tstr, revision: tstr, length: uint, sha384: hex384 }
 ```
 
 Shared definitions such as `command` and `decimal`, and TypeScript ones such as

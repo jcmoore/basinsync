@@ -13,19 +13,19 @@ The final *non-margin*[~][margin] *EnvBuf*[~][envbuf] in a command feed. Its
 exclusive end offset relative to the command feed's start, encoded as positive
 *Lexidecimal*[~][lexidecimal]:
 
-```cddl
-rangemanifest-command = command<domain, "sts/0/databasin/rangemanifest", {
-  coordinate: big, envelopes: range-envelopes,
-}>
-range-envelopes = { * tstr => (command-prefix<domain, tstr> / null) }  ; keys: positive Lexidecimal
-```
-
 ```ts
-type RangeManifestCommand = Command<Domain, "sts/0/databasin/rangemanifest", {
+type RangeManifestCommand = Command<"sync.memoremix.com", "sts/0/databasin/rangemanifest", {
   coordinate: Big;
   // Keys: positive Lexidecimal exclusive ends; null for envelopes that are not commands.
-  envelopes: { [end: PositiveLexidecimal]: CommandPrefix<Domain> | null };
+  envelopes: { [end: PositiveLexidecimal]: CommandPrefix<"sync.memoremix.com"> | null };
 }>;
+```
+
+```cddl
+rangemanifest-command = command<"sync.memoremix.com", "sts/0/databasin/rangemanifest", {
+  coordinate: big, envelopes: range-envelopes,
+}>
+range-envelopes = { * tstr => (command-prefix<"sync.memoremix.com", tstr> / null) }  ; keys: positive Lexidecimal
 ```
 
 Shared definitions such as `command` and `decimal`, and TypeScript ones such as

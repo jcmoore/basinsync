@@ -65,9 +65,14 @@ CREATE INDEX userspace_edges_retainer ON userspace_edges(retainer, node);
 For each valid *node*[~][node], insert its id, length, current reservation time,
 and empty etag/promotion values (server-written times are UTC RFC 3339 text;
 `''` means unset), then its staging *retainer*[~][retainer] edge.
-On collision, require matching length and *context*[~][context]; add the
-staging edge idempotently. Report errors by input index while retaining valid
-entries in the same transaction.
+On collision, require matching length, *context*[~][context], and edges, and add the
+staging edge idempotently; never report success for edges that differ from the
+reserved *node's*[~][node]. In this tutorial every edge list is empty: a request
+with edges fails validation, and a reserved *node*[~][node] that retains any `n-` *node*[~][node]
+fails with `edges_collision`. A later tutorial admits edges between *nodes*[~][node];
+then a *node*[~][node] may be reserved again with the same edges while other *nodes*[~][node] retain
+it, as the *Heap reference*[~][heap-protocol] allows. Report errors by input index
+while retaining valid entries in the same transaction.
 
 Derive ids before queuing work. Never persist *access tokens*[~][access-token],
 including in logs or the *Timeline*[~][timeline]. Persist reservation changes

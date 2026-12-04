@@ -109,18 +109,18 @@ transaction. Preserve every *CommitMarker*[~][commit-marker] in ordered
 tuple. Append one frame-ingestion command before the final
 *range manifest*[~][range-manifest]:
 
-```cddl
-; Each tuple has its own EnvBuf; append after the commitflow chunks.
-ingestturso-command = command<domain, "sts/0/databasin/ingestturso", {
-  turso: { * tstr => turso-delta }
-}>
-```
-
 ```ts
 // Each tuple has its own EnvBuf; append after the commitflow chunks.
-type IngestTursoCommand = Command<Domain, "sts/0/databasin/ingestturso", {
+type IngestTursoCommand = Command<"sync.memoremix.com", "sts/0/databasin/ingestturso", {
   turso: { [database: string]: TursoDelta };  // e.g. "default.turso"
 }>;
+```
+
+```cddl
+; Each tuple has its own EnvBuf; append after the commitflow chunks.
+ingestturso-command = command<"sync.memoremix.com", "sts/0/databasin/ingestturso", {
+  turso: { * tstr => turso-delta }
+}>
 ```
 
 Shared definitions such as `command` and `decimal`, and TypeScript ones such as
