@@ -50,8 +50,7 @@ local commits and checkpoints, without S3 recovery.
 
 In `kernel.turso`, create `kernelspace_nodes` and `kernelspace_edges` as
 *UserSpace's*[~][userspace] corresponding tables, with the same composite edge
-indexes and `retainer < node` constraint; new tables declare `CHECK (revision <> '')`
-in place of UserSpace's triggers. Add hexadecimal `sha384` to the
+indexes, revision column, and `retainer < node` constraint. Add hexadecimal `sha384` to the
 *node*[~][node] descriptor. Keep the shared applied-*Milestone*[~][milestone]
 row, plus:
 

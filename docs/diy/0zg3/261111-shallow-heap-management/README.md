@@ -18,6 +18,7 @@ prerequisites:
 [node-height]: <../../../glossary/node-height.md>
 [old-generation]: <../../../glossary/old-generation.md>
 [retainer]: <../../../glossary/retainer.md>
+[revision]: <../../../glossary/revision.md>
 [timeline]: <../../../glossary/timeline.md>
 [turso]: <../../../glossary/turso.md>
 [userspace]: <../../../glossary/userspace.md>
@@ -51,7 +52,8 @@ CREATE TABLE userspace_nodes (
   context TEXT NOT NULL DEFAULT '{}',
   reserved DATETIME NOT NULL,
   etag TEXT NOT NULL,
-  promoted DATETIME NOT NULL
+  promoted DATETIME NOT NULL,
+  revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK (revision <> '')
 );
 CREATE TABLE userspace_edges (
   node TEXT NOT NULL,
@@ -65,6 +67,10 @@ CREATE INDEX userspace_edges_retainer ON userspace_edges(retainer, node);
 For each valid *node*[~][node], insert its id, length, current reservation time,
 and empty etag/promotion values (server-written times are UTC RFC 3339 text;
 `''` means unset), then its staging *retainer*[~][retainer] edge.
+Each row draws a random UUIDv4 *revision*[~][revision] from Turso's `uuid` extension;
+nothing reads it until a later tutorial puts it in object keys. Create it with the
+table: `ADD COLUMN` accepts only a constant default, and adding a `CHECK` later
+means rebuilding the table.
 On collision, require matching length, *context*[~][context], and edges, and add the
 staging edge idempotently; never report success for edges that differ from the
 reserved *node's*[~][node]. In this tutorial every edge list is empty: a request
