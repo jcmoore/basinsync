@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
-description = "C ABI over the basinsync codec kit and Turso, for rebuilds in languages other than Rust"
+description = "C ABI over the basinsync codec kit, for rebuilds in languages other than Rust"
 
 # Standalone: neither the codec kit's nor Turso's workspace.
 [workspace]
@@ -20,7 +20,3 @@ serde_json = "1"
 
 [profile.release]
 panic = "unwind"
-
-[features]
-# The Turso bridge (src/turso.rs); see BINDINGS.md.
-turso = []

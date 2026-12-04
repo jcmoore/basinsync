@@ -60,6 +60,11 @@ bridge for engine work only. A second language separates what the docs require
 from what only Rust habits supply. Its Quint specs count toward spec
 convergence like any other room's.
 
+`scripts/cleanroom/kit/bindings` puts the codec kit behind a C ABI, with Bun and
+Go wrappers and an oracle CLI, so later rooms in other languages can call the
+Kani-checked codecs instead of rewriting them. A Turso bridge is still to come,
+and `setup.sh` does not yet give rooms either part.
+
 ## Spec kit and protocol-only rooms
 
 `scripts/cleanroom/kit/specs` holds Quint specs of the Epilogue, Basin Timeline,
@@ -67,6 +72,11 @@ and Heap, merged from r3–r6. Every room's specs had the same actions and
 invariants, but with different names, state, and step sizes, so none could be
 reused or compared. `spec-interface.md` now fixes those. It says nothing about
 behaviour, so rooms get it and not the kit.
+
+Kit v2 follows docs round 21: the margin retry limit and the takeover it allows,
+and backups that publish their own Timeline event before their anchor. Rooms on
+earlier docs, such as the Go and TypeScript rooms on round 19, model a backup as
+one step, so comparing them with v2 diverges on `backup` and `ack`.
 
 ```sh
 scripts/cleanroom/kit/specs/check.py                  # types, invariants, witnesses, mutants

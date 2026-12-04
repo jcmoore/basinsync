@@ -1,4 +1,4 @@
-//! C ABI over the basinsync codec kit (and, in [`turso`], the Turso engine),
+//! C ABI over the basinsync codec kit,
 //! so rebuilds in other languages call the Kani-checked codecs instead of
 //! rewriting them. `include/basinsync_native.h` declares every function.
 //!
@@ -134,20 +134,11 @@ pub unsafe extern "C" fn bsn_free(ptr: *mut u8, len: usize) {
     }
 }
 
-/// The kit's version and the Turso build its deltas name (when built with
-/// Turso), as JSON: `{"kit": "...", "turso": "..." | null}`.
+/// The kit's version as JSON: `{"kit": "...", "turso": null}`. `turso` will
+/// name the delta version once the kit carries a Turso bridge.
 #[no_mangle]
 pub unsafe extern "C" fn bsn_version(out: *mut BsnBuf) -> i32 {
-    answer(out, || Ok(json!({"kit": env!("CARGO_PKG_VERSION"), "turso": turso_version()}).to_string().into_bytes()))
-}
-
-#[cfg(feature = "turso")]
-fn turso_version() -> Option<&'static str> {
-    Some(turso::DELTA_VERSION)
-}
-#[cfg(not(feature = "turso"))]
-fn turso_version() -> Option<&'static str> {
-    None
+    answer(out, || Ok(json!({"kit": env!("CARGO_PKG_VERSION"), "turso": null}).to_string().into_bytes()))
 }
 
 // ------------------------------------------------------------------ JSON
@@ -551,9 +542,6 @@ pub unsafe extern "C" fn bsn_sha384(data: *const u8, len: usize, out: *mut u8) {
         slice::from_raw_parts_mut(out, sha384::DIGEST_LEN).copy_from_slice(&sha384::digest(input(data, len)));
     }
 }
-
-#[cfg(feature = "turso")]
-pub mod turso;
 
 #[cfg(test)]
 mod tests {

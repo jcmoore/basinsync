@@ -40,7 +40,7 @@ enum {
 };
 
 void bsn_free(uint8_t *ptr, size_t len);
-/* {"kit": "...", "turso": "<delta version>" | null} */
+/* {"kit": "...", "turso": null}; turso names the delta version once a Turso bridge lands */
 int32_t bsn_version(bsn_buf *out);
 
 /* One JSON request in, one JSON response out: the ORACLE-INTERFACE.md

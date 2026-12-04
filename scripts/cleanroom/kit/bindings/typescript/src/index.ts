@@ -1,9 +1,8 @@
 // Bun binding for the basinsync binding kit's C ABI
-// (../../include/basinsync_native.h): the Kani-checked codec kit and, when
-// the library is built with the turso feature, the Turso bridge.
+// (../../include/basinsync_native.h): the Kani-checked codec kit.
 //
-// Build the library first (see ../../BINDINGS.md). Set BASINSYNC_NATIVE_LIB to
-// load it from elsewhere than ../../target/release.
+// Build the library first: cargo build --release --manifest-path ../../native/Cargo.toml.
+// Set BASINSYNC_NATIVE_LIB to load it from elsewhere than ../../target/release.
 import { dlopen, FFIType, suffix, toArrayBuffer, type Pointer } from "bun:ffi";
 
 const { ptr: P, u64, i32, u32, u8, bool, void: V } = FFIType;

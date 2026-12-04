@@ -1,6 +1,5 @@
 // Package native calls the basinsync binding kit's C ABI
-// (../include/basinsync_native.h): the Kani-checked codec kit and, when the
-// library is built with the turso feature, the Turso bridge.
+// (../include/basinsync_native.h): the Kani-checked codec kit.
 //
 // Build the library first: cargo build --release --manifest-path ../native/Cargo.toml
 // (see ../BINDINGS.md). It links statically, so programs need no shared library.
