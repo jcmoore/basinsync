@@ -5,7 +5,7 @@ use axum::http::{HeaderMap, header};
 use s3::{Bucket, request::ResponseData};
 use std::{
     borrow::Cow,
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{Mutex, OnceLock},
 };
 
@@ -25,6 +25,15 @@ fn exhausted(key: &str) -> anyhow::Error {
         "publication of {key} still has the empty reference ETag after {} margin retries",
         margin_retry_limit()
     )
+}
+/// Positions whose republication spent the limit: this server's own next
+/// publication there may replace the entry still in progress.
+static ABANDONED: OnceLock<Mutex<BTreeSet<(String, String)>>> = OnceLock::new();
+fn abandoned() -> &'static Mutex<BTreeSet<(String, String)>> {
+    ABANDONED.get_or_init(Default::default)
+}
+fn position(bucket: &Bucket, key: &str) -> (String, String) {
+    (bucket.name(), key.to_owned())
 }
 #[derive(Clone)]
 struct References {
@@ -137,7 +146,8 @@ pub async fn initialize(bucket: &Bucket) -> Result<String> {
     Ok(empty)
 }
 
-/// Only zero-byte sentinels may be adopted by another writer; never tombstones.
+/// Zero-byte sentinels may be adopted by another writer, and so may an entry
+/// still in progress whose republication this server gave up on; never tombstones.
 pub async fn replacement(
     bucket: &Bucket,
     key: &str,
@@ -147,7 +157,13 @@ pub async fn replacement(
         .head_retrying(key)
         .await?;
     match status {
-        200 if head.content_length == Some(0) => {
+        200 if head.content_length == Some(0)
+            || (head.e_tag.as_deref() == Some(reference(bucket)?.as_str())
+                && abandoned()
+                    .lock()
+                    .map_err(|_| anyhow::anyhow!("abandoned positions are poisoned"))?
+                    .contains(&position(bucket, key))) =>
+        {
             headers.remove(header::IF_NONE_MATCH);
             headers.insert(
                 header::IF_MATCH,
@@ -327,7 +343,8 @@ fn advance_margin(bytes: &[u8]) -> Result<Vec<u8>> {
 /// so it is not safe to build on. Only the trailing margin changes. Losing that race
 /// means another writer republished or replaced it: read again and take what
 /// is there. After `BASINSYNC_MARGIN_RETRY_LIMIT` republications that still
-/// collide, the position counts as unpublished for now, without failing.
+/// collide, the position counts as unpublished, without failing, and this
+/// server's next publication there may replace the entry.
 pub async fn settle(bucket: &Bucket, key: &str) -> Result<bool> {
     let empty = reference(bucket)?;
     let reader = crate::object_read::if_present(bucket)?;
@@ -354,6 +371,10 @@ pub async fn settle(bucket: &Bucket, key: &str) -> Result<bool> {
         }
         if republished == margin_retry_limit() {
             tracing::warn!(key, republished, "left a publication in progress");
+            abandoned()
+                .lock()
+                .map_err(|_| anyhow::anyhow!("abandoned positions are poisoned"))?
+                .insert(position(bucket, key));
             return Ok(false);
         }
         republished += 1;

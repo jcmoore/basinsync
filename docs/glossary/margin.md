@@ -18,8 +18,9 @@ if that fails, another writer won. `BASINSYNC_MARGIN_RETRY_LIMIT` (15) bounds th
 retries for one publication, or one republication of another writer's entry. A writer
 whose own publication exhausts it has failed that publication, leaving the entry in
 progress; a server that exhausts it republishing another writer's entry treats that
-position as unpublished for now and continues, without stopping, so the writer or a
-later attempt can finish it.
+position as unpublished and continues without stopping. Its own next publication
+there may then replace that entry, with `If-Match` on the empty reference as for a
+sentinel, in case only that entry's bytes collide; other writers still lose to it.
 
 Standalone margins instead contain one `u8`, counting from 1 through 7.
 Probe these values at startup; terminate if none has a distinct *ETag*[~][etag].
