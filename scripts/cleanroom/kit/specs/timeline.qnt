@@ -7,7 +7,10 @@
  * Creating an event is atomic here; epilogue.qnt covers sentinels, ETag
  * postconditions and margins. A request names one commit, and the materialized
  * state is each Flow's next Viewpoint. Content checks (400, 422) happen before
- * queuing. An event's digest is its unique `id`.
+ * queuing. An event's digest is its unique `id`. A backup's reservation and
+ * `commitkernel` events are one `backup` event, which commits no Flow and is
+ * accepted only if its covered Milestone advances past the last committed
+ * backup's; its Basin marker, the anchor, is published once it is durable.
  */
 module timeline {
   pure val SERVERS = Set("s1", "s2")
@@ -24,12 +27,19 @@ module timeline {
   // `parent`: the commits of the event whose digest it names.
   type Event = { kind: str, writer: str, commits: Set[Commit], parent: Set[Commit] }
   type Reply = { status: int, milestone: int }
-  type Link = { id: int, parent: int }
+  // `covered`: the Milestone the last committed backup covers.
+  type View = { milestone: int, digest: int, commits: Set[Commit], flows: str -> int, covered: int }
+  // `backup`: the Milestone a backup event anchors, or -1.
+  type Link = { id: int, parent: int, backup: int }
+  // A backup batch has no requests; `image` is the state it pinned at `backup`.
   type Batch = { id: int, parent: int, follows: Set[Commit], milestone: int, commits: Set[Commit],
-                 accepted: Set[str], rejected: Set[str], durable: bool }
-  type View = { milestone: int, digest: int, commits: Set[Commit], flows: str -> int }
+                 accepted: Set[str], rejected: Set[str], durable: bool, backup: int, image: View }
 
-  pure val GENESIS: View = { milestone: 0, digest: 0, commits: Set(), flows: FLOWS.mapBy(_ => 0) }
+  pure val GENESIS: View = { milestone: 0, digest: 0, commits: Set(), flows: FLOWS.mapBy(_ => 0), covered: 0 }
+  // The view after an event or batch, given its commits and any backup's coverage.
+  pure def after(v: View, m: int, digest: int, cs: Set[Commit], backup: int): View =
+    { milestone: m, digest: digest, commits: cs, flows: commitsOn(v.flows, cs),
+      covered: if (backup >= 0) backup else v.covered }
   pure val NO_REPLY: Reply = { status: 0, milestone: 0 }
 
   // Observable. `replies`: 0 unanswered, -1 no reply (crash), else HTTP; the
@@ -51,13 +61,13 @@ module timeline {
   var happened: Set[str]
 
   // ----------------------------------------------------------------- helpers
-  pure def isEvent(tl: int -> Event, m: int): bool = tl.keys().contains(m) and tl.get(m).kind == "event"
+  pure def isEvent(tl: int -> Event, m: int): bool = tl.keys().contains(m) and tl.get(m).kind.in(Set("event", "backup"))
+  pure def writes(b: Batch): bool = b.accepted != Set() or b.backup >= 0
   pure def tailOf(tl: int -> Event): int =
     MILESTONES.fold(0, (a, m) => if (isEvent(tl, m) and m > a) m else a)
   pure def commitsOn(v: str -> int, cs: Set[Commit]): str -> int =
     FLOWS.mapBy(f => v.get(f) + cs.filter(c => c.flow == f).size())
-  def ingest(v: View, m: int): View =
-    { milestone: m, digest: links.get(m).id, commits: timeline.get(m).commits, flows: commitsOn(v.flows, timeline.get(m).commits) }
+  def ingest(v: View, m: int): View = after(v, m, links.get(m).id, timeline.get(m).commits, links.get(m).backup)
   def replay(base: View, upto: int): View =
     [1, 2, 3, 4].foldl(base, (v, m) =>
       if (m > base.milestone and m <= upto and isEvent(timeline, m)) ingest(v, m) else v)
@@ -71,8 +81,7 @@ module timeline {
   def occupied(s: str): int = pipeline.get(s).foldl({ behind: false, n: 0 }, (a, b) =>
     if (a.behind or not(b.durable)) { behind: true, n: a.n + 1 } else a).n
   // The view after everything prepared so far.
-  def prefix(s: str): View = open(s).foldl(view.get(s), (v, b) =>
-    { milestone: b.milestone, digest: b.id, commits: b.commits, flows: commitsOn(v.flows, b.commits) })
+  def prefix(s: str): View = open(s).foldl(view.get(s), (v, b) => after(v, b.milestone, b.id, b.commits, b.backup))
   def held(s: str): Set[str] = REQUESTS.filter(r => holder.get(r) == s)
 
   action init = all {
@@ -125,12 +134,14 @@ module timeline {
       else st)
     val writes = r.accepted != Set()
     val b: Batch = { id: ids, parent: before.digest, follows: before.commits, milestone: before.milestone + 1,
-      commits: r.commits, accepted: r.accepted, rejected: batch.exclude(r.accepted), durable: not(writes) }
+      commits: r.commits, accepted: r.accepted, rejected: batch.exclude(r.accepted), durable: not(writes),
+      backup: -1, image: GENESIS }
     all {
       up.get(s),
       batch != Set(), batch.size() <= BATCH_MAX, batch.size() <= queue.get(s).length(),
       taken.foldl(Set(), (a, q) => a.union(Set(q))) == batch,
       occupied(s) < PIPELINE,
+      writes implies MILESTONES.contains(b.milestone),  // backups also spend Milestones
       drained(s) implies not(isEvent(timeline, applied.get(s) + 1)),
       pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
       queue' = queue.set(s, queue.get(s).slice(batch.size(), queue.get(s).length())),
@@ -167,8 +178,9 @@ module timeline {
   }
 
   action write(s: str, b: Batch): bool = all {
-    timeline' = timeline.put(b.milestone, { kind: "event", writer: s, commits: b.commits, parent: b.follows }),
-    links' = links.put(b.milestone, { id: b.id, parent: b.parent }),
+    timeline' = timeline.put(b.milestone, { kind: if (b.backup >= 0) "backup" else "event", writer: s,
+      commits: b.commits, parent: b.follows }),
+    links' = links.put(b.milestone, { id: b.id, parent: b.parent, backup: b.backup }),
   }
 
   // Conditionally create the oldest open batch's event, one PUT at a time.
@@ -183,7 +195,7 @@ module timeline {
         pipeline' = pipeline.set(s, pipeline.get(s).foldl([], (a, x) =>
           a.append(if (x.id == b.id) { ...x, durable: true } else x))),
         applied' = applied.set(s, b.milestone),
-        view' = view.set(s, { milestone: b.milestone, digest: b.id, commits: b.commits, flows: commitsOn(view.get(s).flows, b.commits) }),
+        view' = view.set(s, after(view.get(s), b.milestone, b.id, b.commits, b.backup)),
         up' = up, replies' = replies, queue' = queue, holder' = holder, ids' = ids, probed' = probed,
         happened' = happened,
       } else all {
@@ -221,7 +233,8 @@ module timeline {
     happened' = happened.union(Set("probeFailed")),
   }
 
-  // Answer the oldest batch once it is durable.
+  // Answer the oldest batch once it is durable. For a backup, publish its
+  // anchor, perhaps after a later one: anchors are ordered by Basin Viewpoint.
   action ack(s: str): bool = all {
     up.get(s),
     pipeline.get(s).length() > 0,
@@ -229,6 +242,10 @@ module timeline {
     {
       val b = pipeline.get(s)[0]
       all {
+        anchors' = if (b.backup >= 0) anchors.put(b.backup, b.image.flows) else anchors,
+        images' = if (b.backup >= 0) images.put(b.backup, b.image) else images,
+        happened' = happened
+          .union(if (b.backup >= 0 and anchors.keys().exists(m => m > b.backup)) Set("lateAnchor") else Set()),
         replies' = REQUESTS.mapBy(r =>
           if (b.accepted.contains(r)) { status: 201, milestone: b.milestone }
           else if (b.rejected.contains(r)) { status: 409, milestone: 0 }
@@ -237,9 +254,8 @@ module timeline {
         pipeline' = pipeline.set(s, pipeline.get(s).slice(1, pipeline.get(s).length())),
       }
     },
-    sameStore, sameAnchors,
+    sameStore,
     up' = up, applied' = applied, view' = view, queue' = queue, ids' = ids, probed' = probed,
-    happened' = happened,
   }
 
   // Ingest the next event, only from a drained pipeline.
@@ -275,21 +291,34 @@ module timeline {
       view' = view.set(s, v), applied' = applied.set(s, v.milestone),
       sameStore, sameAnchors,
       replies' = replies, pipeline' = pipeline, queue' = queue, holder' = holder, ids' = ids,
-      probed' = probed, happened' = if (a > 0) happened.union(Set("fromAnchor")) else happened,
+      probed' = probed,
+      happened' = happened.union(if (a > 0) Set("fromAnchor") else Set())
+        .union(if (a > 0 and MILESTONES.exists(m => m > a and m <= v.milestone and timeline.get(m).kind == "backup"))
+          Set("replaysBackup") else Set()),
     }
   }
 
-  // A Basin backup anchors the server's applied Milestone, past every anchor.
-  action backup(s: str): bool = all {
-    up.get(s),
-    applied.get(s) > 0,
-    anchors.keys().forall(m => m < applied.get(s)),
-    anchors' = anchors.put(applied.get(s), view.get(s).flows),
-    images' = images.put(applied.get(s), view.get(s)),
-    sameStore,
-    up' = up, applied' = applied, replies' = replies, view' = view, pipeline' = pipeline,
-    queue' = queue, holder' = holder, ids' = ids, probed' = probed, 
-    happened' = if (anchors.keys().exists(m => m > applied.get(s))) happened.union(Set("backupBehind")) else happened,
+  // A Basin backup pins the server's applied Milestone M and queues its own
+  // event, which follows M like any batch; `commitkernel` requires M to advance
+  // past the prepared prefix's last backup. `ack` publishes the anchor.
+  action backup(s: str): bool = {
+    val before = prefix(s)
+    val b: Batch = { id: ids, parent: before.digest, follows: before.commits, milestone: before.milestone + 1,
+      commits: Set(), accepted: Set(), rejected: Set(), durable: false,
+      backup: applied.get(s), image: view.get(s) }
+    all {
+      up.get(s),
+      applied.get(s) > prefix(s).covered,
+      MILESTONES.contains(b.milestone),
+      occupied(s) < PIPELINE,
+      drained(s) implies not(isEvent(timeline, applied.get(s) + 1)),
+      pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
+      ids' = ids + 1,
+      probed' = if (drained(s)) probed.set(s, tailOf(timeline)) else probed,
+      sameStore, sameAnchors,
+      up' = up, applied' = applied, replies' = replies, view' = view, queue' = queue, holder' = holder,
+      happened' = happened,
+    }
   }
 
   action placeSentinel(m: int): bool = all {
@@ -347,7 +376,8 @@ module timeline {
         c.flow == d.flow implies c.viewpoint < d.viewpoint))))
   // Retries never commit a request twice, and no event is empty.
   val committedOnce = REQUESTS.forall(r => published.filter(c => c.req == r).size() <= 1)
-  val noEmptyEvents = MILESTONES.forall(m => isEvent(timeline, m) implies timeline.get(m).commits != Set())
+  val noEmptyEvents = MILESTONES.forall(m => (isEvent(timeline, m) and timeline.get(m).kind == "event") implies
+    timeline.get(m).commits != Set())
   // A 201 names the durable event holding its commit.
   val ackedDurable = REQUESTS.forall(r => replies.get(r).status == 201 implies
     (isEvent(timeline, replies.get(r).milestone) and
@@ -360,19 +390,25 @@ module timeline {
     view.get(s).milestone == applied.get(s),
   })
   // Durable batches are the events they say they are; the next PUT is next.
-  val durableIsPublished = SERVERS.forall(s => pipeline.get(s).select(b => b.durable and b.accepted != Set())
+  val durableIsPublished = SERVERS.forall(s => pipeline.get(s).select(b => b.durable and writes(b))
     .foldl(true, (a, b) => a and isEvent(timeline, b.milestone) and links.get(b.milestone).id == b.id))
   val publishesNext = SERVERS.forall(s => (up.get(s) and not(drained(s))) implies
     open(s)[0].milestone == applied.get(s) + 1)
   val anchorsAreReplay = anchors.keys().forall(m => m <= tailOf(timeline) and images.get(m) == replay(GENESIS, m))
-  val anchorsAdvance = not(happened.contains("backupBehind"))
+  // Committed backups cover strictly increasing Milestones.
+  val backupsAdvance = MILESTONES.forall(m => MILESTONES.forall(n =>
+    (m < n and isEvent(timeline, m) and isEvent(timeline, n) and timeline.get(m).kind == "backup"
+      and timeline.get(n).kind == "backup") implies links.get(m).backup < links.get(n).backup))
+  // An anchor at M is published only after its own backup event, past M, is durable.
+  val anchorsFollowTheirEvents = anchors.keys().forall(a => MILESTONES.exists(m =>
+    m > a and isEvent(timeline, m) and timeline.get(m).kind == "backup" and links.get(m).backup == a))
   // A drained server probes first, so it loses only races that begin later.
   val losesOnlyLaterRaces = not(happened.contains("staleLoss"))
 
   val safety = and {
     pipelineBound, gapless, sentinelsTrail, parentChain, flowsGapless, flowsOrdered, committedOnce,
     noEmptyEvents, ackedDurable, repliesDurable, viewIsReplay, durableIsPublished, publishesNext,
-    anchorsAreReplay, anchorsAdvance, losesOnlyLaterRaces,
+    anchorsAreReplay, backupsAdvance, anchorsFollowTheirEvents, losesOnlyLaterRaces,
   }
 
   // ------------------------------------------- witnesses, each reachable
@@ -383,6 +419,8 @@ module timeline {
   val witness_probeFailed = not(happened.contains("probeFailed"))
   val witness_caughtUp = not(happened.contains("caughtUp"))
   val witness_fromAnchor = not(happened.contains("fromAnchor"))
+  val witness_replaysBackup = not(happened.contains("replaysBackup"))
+  val witness_lateAnchor = not(happened.contains("lateAnchor"))
   val witness_batchOfTwo = not(MILESTONES.exists(m => isEvent(timeline, m) and timeline.get(m).commits.size() == 2))
   val witness_twoWriters = not(MILESTONES.exists(m => MILESTONES.exists(n => isEvent(timeline, m) and isEvent(timeline, n)
     and timeline.get(m).writer != timeline.get(n).writer)))

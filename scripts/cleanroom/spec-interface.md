@@ -31,18 +31,18 @@ reports zero for its numbers.
 Servers `"s1"`, `"s2"`; Viewpoints `0.to(2)`; bodies `"x"`, `"y"`. Both servers
 start running on an empty bucket. A PUT that stores an object may `collide`
 with the empty-reference ETag only if the margin counter it stores is below 2; a
-PUT that stores nothing has `collide` false. Each server writes one commit at a
-time.
+PUT that stores nothing has `collide` false. `BASINSYNC_MARGIN_RETRY_LIMIT` is 1.
+Each server writes one commit at a time.
 
 | Action | Step |
 | --- | --- |
 | `submit(s, vp, body, valid)` | a client commit arrives; `valid` is false when its content fails validation. Rejections reply in this step |
 | `putNew(s, collide)` | `PutObject` with `If-None-Match: *` |
 | `inspect(s)` | read the key after 412 |
-| `putOver(s, collide)` | `If-Match` on the sentinel's ETag |
+| `putOver(s, collide)` | `If-Match` on the sentinel's ETag, or on an entry in progress the server gave up republishing |
 | `rewrite(s, collide)` | the ETag postcondition failed: bump the margin and PUT with `If-Match` |
 | `crash(s)` | the process dies, serving or recovering |
-| `restart(s)` | it starts and recovers, or reads what it must republish first; it is up once it has recovered. Repeated after losing a republication |
+| `restart(s)` | it starts and recovers, or reads what it must republish first; it is up once it has recovered, or has given up republishing. Repeated after losing a republication |
 | `republish(s, collide)` | recovery republishes a publication in progress |
 | `placeSentinel(vp)` | an operator places a trailing sentinel |
 | `compact(vp)` | Epilogue compaction replaces a retired marker |
@@ -65,7 +65,8 @@ Flows `"f1"`, `"f2"`. Requests may be admitted in any order: `"r1"` commits `f1`
 Viewpoint 0, `"r2"` `f1` at 1, `"r3"` `f2` at 0, and `"r4"` `f1` at 0 again.
 Requests pass content checks before they are queued. A client may resubmit a
 request after 503 or after no reply. Creating an event is one step: `epilogue`
-covers how. Both servers start running on an empty Timeline.
+covers how. A backup's own reservation and commit events are one `"backup"`
+event, which commits nothing. Both servers start running on an empty Timeline.
 
 | Action | Step |
 | --- | --- |
@@ -74,17 +75,17 @@ covers how. Both servers start running on an empty Timeline.
 | `publish(s)` | complete the next conditional PUT, won or lost |
 | `publishFail(s, written)` | the next PUT fails with its outcome unknown; `written`: it was stored if it could be |
 | `probeFail(s)` | a write's probe, for queued requests, fails |
-| `ack(s)` | answer the oldest batch |
+| `ack(s)` | answer the oldest batch; for a backup, publish its anchor |
 | `catchUp(s)` | ingest the next event |
 | `crash(s)`, `restart(s)` | the process dies; it starts and recovers |
-| `backup(s)` | anchor a Basin backup at the server's applied Milestone, unless one is there |
+| `backup(s)` | pin the server's applied Milestone and queue the backup's event, probing first where required |
 | `placeSentinel(m)` | an operator places a trailing sentinel |
 
 ```quint
 var timeline: int -> { kind: str, writer: str,
   commits: Set[{ req: str, flow: str, viewpoint: int }],
   parent: Set[{ req: str, flow: str, viewpoint: int }] }
-  // partial: only Milestones holding an object. kind "event" | "sentinel".
+  // partial: only Milestones holding an object. kind "event" | "backup" | "sentinel".
   // parent: the commits of the event whose digest this one names as its
   // predecessor, empty for none
 var up: str -> bool

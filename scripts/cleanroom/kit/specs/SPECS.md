@@ -21,9 +21,18 @@ invariant sees; `../../compare-specs.py --mutants` requires another spec to
 reject their traces.
 
 `quint verify` (Apalache) finds no violation of `safety` in any behaviour of up to
-5 steps of `epilogue` and `timeline` and 6 of `heap`; `timeline` at 6 steps
-exceeds 15 minutes. Deeper behaviour is only simulated.
+5 steps of `epilogue` and `timeline` and 6 of `heap` (for kit v2, `epilogue` takes
+about 9 minutes and `timeline` about 14); `timeline` at 6 steps exceeds 15 minutes. Deeper behaviour is only simulated.
 
 The kit found that a recovering server could materialize a publication in
 progress that another writer then replaced. Docs round 13 makes recovery
 republish it first: `republish`, `recoveredNeverReplaced`, and the scripted tests.
+
+Kit v2 (docs round 21) models two later protocol changes. In `epilogue`,
+`BASINSYNC_MARGIN_RETRY_LIMIT` is 1: a writer that spends it fails and stops; a
+recovering server that spends it republishing serves below the entry, and its own
+next publication there may replace it (`takeoverTest`). In `timeline`, a backup is
+no longer one atomic step. It queues its own event, which follows the Milestone
+it covers and must advance past the last committed backup's; its anchor is
+published once that event is durable (`anchorsFollowTheirEvents`, `backupsAdvance`),
+and recovery from it replays that event (`witness_replaysBackup`).

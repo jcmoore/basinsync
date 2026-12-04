@@ -8,9 +8,10 @@
  *
  * Positions are Viewpoints. An ETag is an integer, EMPTY for the bucket's
  * empty-reference ETag. A PUT returns a fresh ETag, or `collide`s with EMPTY
- * while its margin is below MAX_MARGIN; the docs set no retry limit, so the
- * bound only keeps the model finite. `store` holds what S3 holds; `bucket`,
- * `up`, `expected` and `reply` are the observable state of spec-interface.md.
+ * while its margin is below MAX_MARGIN. RETRY_LIMIT is
+ * BASINSYNC_MARGIN_RETRY_LIMIT, kept below MAX_MARGIN so that spending it is
+ * reachable. `store` holds what S3 holds; `bucket`, `up`, `expected` and
+ * `reply` are the observable state of spec-interface.md.
  */
 module epilogue {
   pure val SERVERS = Set("s1", "s2")
@@ -18,15 +19,17 @@ module epilogue {
   pure val VIEWPOINTS = 0.to(2)
   pure val END = 3
   pure val MAX_MARGIN = 2
+  pure val RETRY_LIMIT = 1
   pure val EMPTY = 0
 
   type Object = { kind: str, body: str, etag: int, margin: int }
-  type Write = { phase: str, vp: int, body: str, margin: int }
+  // `tries`: margin retries of this publication, or PUTs of this republication.
+  type Write = { phase: str, vp: int, body: str, margin: int, tries: int }
   type Entry = { kind: str, body: str, pending: bool }
   type Reply = { server: str, status: int, viewpoint: int }
 
   pure val ABSENT: Object = { kind: "absent", body: "", etag: -1, margin: 0 }
-  pure val NONE: Write = { phase: "idle", vp: -1, body: "", margin: 0 }
+  pure val NONE: Write = { phase: "idle", vp: -1, body: "", margin: 0, tries: 0 }
 
   // Observable.
   var bucket: int -> Entry
@@ -40,6 +43,9 @@ module epilogue {
   var etags: int
   var acks: Set[{ vp: int, body: str, server: str }]
   var recovered: Set[{ vp: int, body: str }]
+  // Positions whose republication a running server gave up on: its own next
+  // publication there may replace the entry in progress.
+  var abandoned: Set[(str, int)]
   var events: Set[str]
 
   pure def published(o: Object): bool = o.kind == "data" or o.kind == "tombstone"
@@ -62,14 +68,23 @@ module epilogue {
     etags' = 1,
     acks' = Set(),
     recovered' = Set(),
+    abandoned' = Set(),
     events' = Set(),
   }
 
   action sameServers = all { up' = up, expected' = expected, reply' = reply, write' = write, acks' = acks }
 
-  // S3 accepted the bytes. Acknowledge only if the ETag postcondition holds.
+  // S3 accepted the bytes. Acknowledge only if the ETag postcondition holds;
+  // otherwise retry the margin, or fail the publication once the limit is
+  // spent, leaving the entry in progress, and stop like any failed publication.
   action accepted(s: str, w: Write, etag: int): bool =
-    if (etag == EMPTY) all {
+    if (etag == EMPTY and w.tries == RETRY_LIMIT) all {
+      write' = write.set(s, NONE),
+      up' = up.set(s, false),
+      expected' = expected.set(s, 0),
+      reply' = { server: s, status: 503, viewpoint: 0 },
+      acks' = acks,
+    } else if (etag == EMPTY) all {
       write' = write.set(s, { ...w, phase: "rewrite" }),
       up' = up, expected' = expected, reply' = reply, acks' = acks,
     } else all {
@@ -99,10 +114,10 @@ module epilogue {
     } else if (vp != expected.get(s)) all {
       reply' = { server: s, status: 409, viewpoint: expected.get(s) }, write' = write,
     } else all {
-      reply' = reply, write' = write.set(s, { phase: "new", vp: vp, body: body, margin: 0 }),
+      reply' = reply, write' = write.set(s, { phase: "new", vp: vp, body: body, margin: 0, tries: 0 }),
     },
     stores(store),
-    up' = up, expected' = expected, etags' = etags, acks' = acks, recovered' = recovered,
+    up' = up, expected' = expected, etags' = etags, acks' = acks, recovered' = recovered, abandoned' = abandoned,
     events' = if (valid and vp != expected.get(s)) events.union(Set("conflict")) else events,
   }
 
@@ -124,24 +139,27 @@ module epilogue {
         write' = write.set(s, { ...w, phase: "inspect" }),
         up' = up, expected' = expected, reply' = reply, acks' = acks,
       },
-      recovered' = recovered, events' = events,
+      recovered' = recovered, abandoned' = abandoned,
+      events' = if (collide and w.tries == RETRY_LIMIT) events.union(Set("exhausted")) else events,
     }
   }
 
-  // Read the key after 412. Zero length is a sentinel; anything else won.
+  // Read the key after 412. Zero length is a sentinel; anything else won, unless
+  // it is an entry still in progress whose republication this server gave up on.
   action inspect(s: str): bool = {
     val w = write.get(s)
+    val o = store.get(w.vp)
     all {
       w.phase == "inspect",
-      if (store.get(w.vp).kind == "sentinel") all {
+      if (o.kind == "sentinel" or (o.kind == "data" and o.etag == EMPTY and abandoned.contains((s, w.vp)))) all {
         write' = write.set(s, { ...w, phase: "over" }),
         up' = up, expected' = expected, reply' = reply, acks' = acks,
-        events' = events,
+        events' = if (o.kind == "data") events.union(Set("takeover")) else events,
       } else all {
         lost(s),
         events' = events.union(Set("raceLost")),
       },
-      stores(store), etags' = etags, recovered' = recovered,
+      stores(store), etags' = etags, recovered' = recovered, abandoned' = abandoned,
     }
   }
 
@@ -157,14 +175,15 @@ module epilogue {
         etags' = etags + 1,
         accepted(s, w, etag),
         events' = events.union(if (o.kind == "sentinel") Set("sentinelReplaced")
-          else if (o.body != w.body) Set("inProgressReplaced") else Set("marginBumped")),
+          else if (o.body != w.body) Set("inProgressReplaced") else Set("marginBumped"))
+          .union(if (collide and w.tries == RETRY_LIMIT) Set("exhausted") else Set()),
       } else all {
         not(collide),
         stores(store), etags' = etags,
         lost(s),
         events' = events.union(Set("raceLost")),
       },
-      recovered' = recovered,
+      recovered' = recovered, abandoned' = abandoned,
     }
   }
 
@@ -176,7 +195,7 @@ module epilogue {
   // ETag postcondition failed: bump the trailing margin and PUT If-Match.
   action rewrite(s: str, collide: bool): bool = all {
     write.get(s).phase == "rewrite",
-    replaceEmpty(s, { ...write.get(s), margin: write.get(s).margin + 1 }, collide),
+    replaceEmpty(s, { ...write.get(s), margin: write.get(s).margin + 1, tries: write.get(s).tries + 1 }, collide),
   }
 
   action crash(s: str): bool = all {
@@ -184,6 +203,7 @@ module epilogue {
     up' = up.set(s, false), expected' = expected.set(s, 0), write' = write.set(s, NONE),
     reply' = reply, acks' = acks,
     stores(store), etags' = etags, recovered' = recovered, events' = events,
+    abandoned' = abandoned.filter(a => a._1 != s),
   }
 
   // Serve from the published tail, or, while its last entry is still in
@@ -192,7 +212,7 @@ module epilogue {
     val t = tailOf(store)
     if (t > 0 and store.get(t - 1).kind == "data" and store.get(t - 1).etag == EMPTY) all {
       write' = write.set(s, { phase: "settle", vp: t - 1, body: store.get(t - 1).body,
-                            margin: store.get(t - 1).margin }),
+                            margin: store.get(t - 1).margin, tries: 0 }),
       up' = up, expected' = expected, recovered' = recovered, events' = events,
     } else all {
       write' = write.set(s, NONE),
@@ -206,13 +226,14 @@ module epilogue {
   action restart(s: str): bool = all {
     not(up.get(s)), write.get(s).phase == "idle",
     recover(s),
-    stores(store), etags' = etags, reply' = reply, acks' = acks,
+    stores(store), etags' = etags, reply' = reply, acks' = acks, abandoned' = abandoned,
   }
 
   // PUT the bytes read, with a later margin, If-Match: EMPTY. A writer that
-  // replaced the entry meanwhile with a distinct ETag wins: read again.
+  // replaced the entry meanwhile with a distinct ETag wins: read again. After
+  // RETRY_LIMIT PUTs that collide, serve below the entry, without stopping.
   action republish(s: str, collide: bool): bool = {
-    val w = { ...write.get(s), margin: write.get(s).margin + 1 }
+    val w = { ...write.get(s), margin: write.get(s).margin + 1, tries: write.get(s).tries + 1 }
     val o = store.get(w.vp)
     all {
       w.phase == "settle",
@@ -224,20 +245,30 @@ module epilogue {
           stores(stored),
           etags' = etags + 1,
           events' = events.union(Set("republished"))
-            .union(if (o.body != w.body) Set("republishedOver") else Set()),
-          if (collide) all {
+            .union(if (o.body != w.body) Set("republishedOver") else Set())
+            .union(if (collide and w.tries == RETRY_LIMIT) Set("abandoned") else Set()),
+          if (collide and w.tries == RETRY_LIMIT) all {
+            write' = write.set(s, NONE),
+            up' = up.set(s, true), expected' = expected.set(s, w.vp),
+            recovered' = recovered.union(VIEWPOINTS.filter(v => v < w.vp and stored.get(v).kind == "data")
+              .map(v => { vp: v, body: stored.get(v).body })),
+            abandoned' = abandoned.union(Set((s, w.vp))),
+          } else if (collide) all {
             write' = write.set(s, w), up' = up, expected' = expected, recovered' = recovered,
+            abandoned' = abandoned,
           } else all {
             write' = write.set(s, NONE),
             up' = up.set(s, true), expected' = expected.set(s, tailOf(stored)),
             recovered' = recovered.union(VIEWPOINTS.filter(v => stored.get(v).kind == "data")
               .map(v => { vp: v, body: stored.get(v).body })),
+            abandoned' = abandoned,
           },
         },
       } else all {
         not(collide),
         stores(store), etags' = etags,
         write' = write.set(s, NONE), up' = up, expected' = expected, recovered' = recovered,
+        abandoned' = abandoned,
         events' = events.union(Set("republishLost")),
       },
     }
@@ -246,7 +277,7 @@ module epilogue {
   action placeSentinel(vp: int): bool = all {
     store.get(vp).kind == "absent",
     stores(store.set(vp, { kind: "sentinel", body: "", etag: EMPTY, margin: 0 })),
-    sameServers, etags' = etags, recovered' = recovered, events' = events,
+    sameServers, etags' = etags, recovered' = recovered, abandoned' = abandoned, events' = events,
   }
 
   // Epilogue compaction replaces the oldest marker, below a retained one.
@@ -256,7 +287,7 @@ module epilogue {
     VIEWPOINTS.exists(v => v > vp and store.get(v).kind == "data" and store.get(v).etag != EMPTY),
     stores(store.set(vp, { kind: "tombstone", body: "", etag: etags, margin: 0 })),
     etags' = etags + 1,
-    sameServers, recovered' = recovered, events' = events.union(Set("compacted")),
+    sameServers, recovered' = recovered, abandoned' = abandoned, events' = events.union(Set("compacted")),
   }
 
   action step = any {
@@ -331,6 +362,9 @@ module epilogue {
   val witness_republishLost = not(events.contains("republishLost"))
   val witness_republishedOver = not(events.contains("republishedOver"))
   val witness_compacted = not(events.contains("compacted"))
+  val witness_exhausted = not(events.contains("exhausted"))
+  val witness_abandoned = not(events.contains("abandoned"))
+  val witness_takeover = not(events.contains("takeover"))
   val witness_twoWriters = not(acks.exists(a => acks.exists(b => a.server != b.server)))
   val witness_full = tailOf(store) < END
 
@@ -359,4 +393,22 @@ module epilogue {
     .then(republish("s2", false))
     .then(rewrite("s1", false))
     .expect(safety and not(up.get("s1")) and acks == Set() and store.get(0).body == "y")
+  // s1's publication collided and s1 died; s2's one republication collides too,
+  // so it serves below the entry, and its own next commit there replaces it.
+  run takeoverTest = init
+    .then(submit("s1", 0, "x", true)).then(putNew("s1", true)).then(crash("s1"))
+    .then(crash("s2")).then(restart("s2"))
+    .then(republish("s2", true)).expect(up.get("s2") and expected.get("s2") == 0 and bucket.get(0).pending)
+    .then(submit("s2", 0, "y", true)).then(putNew("s2", false)).then(inspect("s2"))
+    .then(putOver("s2", false))
+    .expect(safety and reply.status == 201 and store.get(0).body == "y" and not(bucket.get(0).pending))
+  // A server that never gave up on the entry still loses to it.
+  run noTakeoverTest = init
+    .then(submit("s1", 0, "x", true)).then(putNew("s1", true))
+    .then(submit("s2", 0, "y", true)).then(putNew("s2", false)).then(inspect("s2"))
+    .expect(safety and not(up.get("s2")) and reply.status == 503)
+  // A writer whose own margin retries spend the limit fails and stops.
+  run exhaustedTest = init
+    .then(submit("s1", 0, "x", true)).then(putNew("s1", true)).then(rewrite("s1", true))
+    .expect(safety and not(up.get("s1")) and reply.status == 503 and bucket.get(0).pending)
 }
