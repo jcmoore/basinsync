@@ -1,4 +1,5 @@
 //! A coalescing background consumer: replicate Flow markers before backing up a Basin.
+use crate::object_read::Retrying;
 use crate::{
     epilogue, event,
     lexidecimal::Viewpoint,
@@ -25,7 +26,7 @@ async fn replicate_flows(bucket: &Bucket, snapshot: &Snapshot) -> Result<()> {
     while milestone < *snapshot.prefix.milestone() {
         let next = &milestone + 1u8;
         let response = crate::object_read::if_present(bucket)?
-            .get_object(timeline::key(&next)?)
+            .get_retrying(timeline::key(&next)?)
             .await?;
         ensure!(
             response.status_code() == 200,
@@ -120,8 +121,12 @@ async fn publish_roots(
         match result {
             Ok(response) if (200..300).contains(&response.status_code()) => {}
             result => {
+                ensure!(
+                    crate::sequence::settle(bucket, &key).await?,
+                    "Basin graph marker not published: {result:?}"
+                );
                 let existing = crate::object_read::if_present(bucket)?
-                    .get_object(&key)
+                    .get_retrying(&key)
                     .await?;
                 ensure!(
                     existing.status_code() == 200
@@ -196,18 +201,9 @@ async fn backup_graph(
         .await?;
     }
     let etags = crate::kernel::verify(bucket, &graph).await?;
-    let blob = graph.encode()?;
-    internal(
-        queue,
-        crate::kernel::Operation::Commit {
-            command: crate::kernel::Commit {
-                viewpoint: viewpoint.decimal(),
-                graph,
-            },
-            etags,
-        },
-    )
-    .await?;
+    let command = crate::kernel::Commit::new(viewpoint.decimal(), graph)?;
+    let blob = command.blob.clone();
+    internal(queue, crate::kernel::Operation::Commit { command, etags }).await?;
     cache.remember(blob);
     // The watch target now includes the acknowledged commitkernel event.
     Ok(())

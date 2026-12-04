@@ -11,6 +11,7 @@
 [kernelspace]: <glossary/kernelspace.md>
 [lexidecimal]: <glossary/lexidecimal.md>
 [marking-task]: <glossary/marking-task.md>
+[message-schemas]: <message-schemas.md>
 [milestone]: <glossary/milestone.md>
 [node]: <glossary/node.md>
 [node-promotion]: <glossary/node-promotion.md>
@@ -37,34 +38,57 @@ uncomplemented positions in those same namespaces. *Basin*[~][basin]
 A *Basin*[~][basin] root is a *FlexBuffers*[~][flexbuffers] message:
 
 ```ts
-{
-  version: string;             // Turso release and revision
-  milestone: string;           // covered decimal Milestone M
-  coordinate: string;          // exclusive decimal coordinate
-  crc32c: string;              // cumulative CRC32C, eight lowercase hex digits
-  parent: string;              // event SHA-384 at M
-  databases: Record<"default.turso" | "kernel.turso", {
-    id: string; revision: string; length: number; sha384: string;
-  }>;
-}
+type BasinRoot = {
+  version: string;         // Turso release and revision
+  milestone: Decimal;      // covered Milestone M
+  coordinate: Decimal;     // exclusive coordinate
+  crc32c: HexCrc32c;       // cumulative CRC32C
+  parent: Hex384;          // event SHA-384 at M
+  databases: Record<"default.turso" | "kernel.turso", BackupNode>;
+};
+type BackupNode = { id: string; revision: string; length: number; sha384: Hex384 };
 ```
 
+```cddl
+basin-root = {
+  version: tstr,           ; Turso release and revision
+  milestone: decimal,      ; covered Milestone M
+  coordinate: decimal,     ; exclusive coordinate
+  crc32c: hex-crc32c,      ; cumulative CRC32C
+  parent: hex384,          ; event SHA-384 at M
+  databases: { "default.turso": backup-node, "kernel.turso": backup-node },
+}
+backup-node = { id: tstr, revision: tstr, length: uint, sha384: hex384 }
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
+
 Both database images are height-zero *KernelSpace*[~][kernelspace] *nodes*[~][node]
-at the same prefix. Verify their lengths, checksums, and recorded
-*Milestones*[~][milestone] before exposing either. Restore both, then replay
+at the same prefix. Their bytes decide which objects the server keeps, so verify
+their checksums and recorded *Milestones*[~][milestone] before exposing either; when one
+generation's object does not match, use the other's. The root's *SHA-384*[~][sha384]
+decides, not the length. When both generations answered and an image still does not
+match, discard that pair and try the next older anchor, or the *Timeline*[~][timeline]
+alone once none is left: either recovers the same state while the events it needs
+remain, and otherwise the server refuses to start. Never do so after a read that
+failed, or for an image that is absent, which a concurrent promotion can make
+momentary: a reader can miss the old object before promotion's COPY lands, then the
+young one after its DELETE. Read the old generation, then the young, then the old
+again before calling an image absent. Restore both, then replay
 from `M + 1`; the *marker's*[~][commit-marker] own reservation and commit events
 follow `M`. Fetch immutable revisions from either generation using the
 *object-key patterns*[~][object-keys].
-A backup's S3 metadata
-binds its image to the recovery prefix:
+The *Basin*[~][basin] marker's S3 metadata
+binds its images to the recovery prefix; each image carries only `x-amz-meta-sha384`:
 
 ```text
 x-amz-meta-milestone: <canonical decimal>
 x-amz-meta-coordinate: <exclusive Timeline byte coordinate, canonical decimal>
 x-amz-meta-crc32c: <cumulative coordinate-run CRC32C, eight lowercase hex digits>
 x-amz-meta-event-sha384: <digest of DifferentialEvent at that Milestone>
-x-amz-meta-sha384: <digest of CommitMarker bytes>
-x-amz-meta-turso-version: <engine release and revision>
+x-amz-meta-sha384: <digest of the root message, the marker's blob>
+x-amz-meta-turso-version: <Turso release and revision>
 ```
 
 Retain the *CRC32C*[~][crc32c] as the recovered prefix's accumulator.
@@ -74,9 +98,11 @@ then validate the root's *Turso*[~][turso] version and recovery prefix.
 Before publishing a *Basin*[~][basin] *CommitMarker*[~][commit-marker], replicate
 all *Flow*[~][flow] *markers*[~][commit-marker] through its
 *Milestone*[~][milestone] into their *Epilogues*[~][epilogue]. Use
-*conditional creation*[~][conditional-write]; preserve *context*[~][context] metadata and verify existing bytes and context on retry.
+*conditional creation*[~][conditional-write]; preserve *context*[~][context] metadata, add
+`x-amz-meta-sha384` with the blob's hexadecimal *SHA-384*[~][sha384], and verify existing bytes and context on retry.
 Competing backup workers adopt the winning *Viewpoint*[~][viewpoint], keeping
-backed-up *Milestones*[~][milestone] increasing.
+backed-up *Milestones*[~][milestone] increasing: a backup at or before the latest anchor
+is not published.
 
 Queue *marking tasks*[~][marking-task] with `commitkernel`; retain them through
 *promotion*[~][node-promotion] of both database images and S3 confirmation of the

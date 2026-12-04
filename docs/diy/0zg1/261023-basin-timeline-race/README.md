@@ -20,6 +20,7 @@ prerequisites:
 [flow]: <../../../glossary/flow.md>
 [lexidecimal]: <../../../glossary/lexidecimal.md>
 [margin]: <../../../glossary/margin.md>
+[message-schemas]: <../../../message-schemas.md>
 [milestone]: <../../../glossary/milestone.md>
 [range-get]: <../../../glossary/range-get.md>
 [range-manifest]: <../../../glossary/range-manifest.md>
@@ -57,12 +58,27 @@ Wrap each *DifferentialEvent's*[~][differential-event] command feed in one neste
 *commitflow tuple*[~][basin-timeline]:
 
 ```ts
-[Symbol.species, "sync.memoremix.com", "sts/0/databasin/commitflow", {
-  markers: { [flow: string]: {
-    viewpoint: string; sha384: string; blob: Uint8Array; context: Record<string, string>
-  } }
-}]
+type CommitflowCommand = Command<"sync.memoremix.com", "sts/0/databasin/commitflow", {
+  markers: { [flow: string]: CommitMarker };
+}>;
+type CommitMarker = {
+  viewpoint: Decimal; sha384: Hex384; blob: Uint8Array;
+  context: Record<string, string>; edges: string[];
+};
 ```
+
+```cddl
+commitflow-command = command<"sync.memoremix.com", "sts/0/databasin/commitflow", {
+  markers: { * tstr => commit-marker }
+}>
+commit-marker = {
+  viewpoint: decimal, sha384: hex384, blob: bstr,
+  context: { * tstr => tstr }, edges: [* tstr],
+}
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 Preserve *context*[~][context] for later *CommitMarker*[~][commit-marker] replication.
 

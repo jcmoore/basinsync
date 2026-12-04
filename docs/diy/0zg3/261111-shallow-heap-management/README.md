@@ -18,6 +18,7 @@ prerequisites:
 [node-height]: <../../../glossary/node-height.md>
 [old-generation]: <../../../glossary/old-generation.md>
 [retainer]: <../../../glossary/retainer.md>
+[revision]: <../../../glossary/revision.md>
 [timeline]: <../../../glossary/timeline.md>
 [turso]: <../../../glossary/turso.md>
 [userspace]: <../../../glossary/userspace.md>
@@ -34,7 +35,7 @@ counts incoming edges for eventual collection in *UserSpace*[~][userspace].
 Implement the *staging endpoint*[~][heap-protocol]. Require the *Flow's*[~][flow]
 singular expected next *Viewpoint*[~][viewpoint]. Accept only *height*[~][node-height]
 zero, version zero, and empty edge lists. Configure `BASINSYNC_HEAP_MAX_HEIGHT`
-(128) and `BASINSYNC_HEAP_MAX_TOKEN_BYTES` (64).
+(128) and `BASINSYNC_HEAP_MAX_TOKEN_BYTES` (64); empty tokens are valid.
 
 Each submitted *node*[~][node] may include `context: Record<string, string>`
 (default `{}`). Validate its *context*[~][context] and bind `x-amz-meta-ctx-` headers
@@ -51,7 +52,8 @@ CREATE TABLE userspace_nodes (
   context TEXT NOT NULL DEFAULT '{}',
   reserved DATETIME NOT NULL,
   etag TEXT NOT NULL,
-  promoted DATETIME NOT NULL
+  promoted DATETIME NOT NULL,
+  revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK (revision <> '')
 );
 CREATE TABLE userspace_edges (
   node TEXT NOT NULL,
@@ -63,10 +65,20 @@ CREATE INDEX userspace_edges_retainer ON userspace_edges(retainer, node);
 ```
 
 For each valid *node*[~][node], insert its id, length, current reservation time,
-and empty etag/promotion values, then its staging *retainer*[~][retainer] edge.
-On collision, require matching length and *context*[~][context], and no incoming `n-` edges; add the
-staging edge idempotently. Report errors by input index while retaining valid
-entries in the same transaction.
+and empty etag/promotion values (server-written times are UTC RFC 3339 text;
+`''` means unset), then its staging *retainer*[~][retainer] edge.
+Each row draws a random UUIDv4 *revision*[~][revision] from Turso's `uuid` extension;
+nothing reads it until a later tutorial puts it in object keys. Create it with the
+table: `ADD COLUMN` accepts only a constant default, and adding a `CHECK` later
+means rebuilding the table.
+On collision, require matching length, *context*[~][context], and edges, and add the
+staging edge idempotently; never report success for edges that differ from the
+reserved *node's*[~][node]. In this tutorial every edge list is empty: a request
+with edges fails validation, and a reserved *node*[~][node] that retains any `n-` *node*[~][node]
+fails with `edges_collision`. A later tutorial admits edges between *nodes*[~][node];
+then a *node*[~][node] may be reserved again with the same edges while other *nodes*[~][node] retain
+it, as the *Heap reference*[~][heap-protocol] allows. Report errors by input index
+while retaining valid entries in the same transaction.
 
 Derive ids before queuing work. Never persist *access tokens*[~][access-token],
 including in logs or the *Timeline*[~][timeline]. Persist reservation changes

@@ -1,4 +1,5 @@
 //! Reservoir object namespaces and durable Basin recovery anchors.
+use crate::object_read::Retrying;
 use crate::{event, lexidecimal::Viewpoint, turso};
 use anyhow::{Context, Result, ensure};
 use axum::http::{HeaderMap, HeaderValue};
@@ -64,7 +65,7 @@ pub async fn confirm_promotion_sign(bucket: &Bucket, key: &str, upstream: &BigUi
 }
 async fn promotion_sign_matches(bucket: &Bucket, key: &str, upstream: &BigUint) -> Result<bool> {
     let (head, status) = crate::object_read::if_present(bucket)?
-        .head_object(key)
+        .head_retrying(key)
         .await?;
     match status {
         200 if head.content_length.is_some_and(|length| length < 16) => Ok(false),
@@ -72,6 +73,7 @@ async fn promotion_sign_matches(bucket: &Bucket, key: &str, upstream: &BigUint) 
             if head.e_tag.as_deref().context("PromotionSign has no ETag")?
                 == crate::sequence::reference(bucket)?
             {
+                crate::sequence::settle(bucket, key).await?;
                 return Ok(false);
             }
             ensure!(
@@ -99,7 +101,14 @@ pub fn conditional_headers() -> HeaderMap {
 }
 
 pub async fn latest_key(bucket: &Bucket, prefix: &str) -> Result<Option<(String, Viewpoint)>> {
-    let mut after = None;
+    key_after(bucket, prefix, None).await
+}
+/// The latest marker whose key follows `after`: one older than that key's.
+async fn key_after(
+    bucket: &Bucket,
+    prefix: &str,
+    mut after: Option<String>,
+) -> Result<Option<(String, Viewpoint)>> {
     loop {
         let (page, status) = bucket
             .list_page(prefix.into(), None, None, after.clone(), Some(1))
@@ -127,7 +136,7 @@ pub async fn latest_key(bucket: &Bucket, prefix: &str) -> Result<Option<(String,
         }
         if object.size > 0 {
             let existing = crate::object_read::if_present(bucket)?
-                .get_object(&object.key)
+                .get_retrying(&object.key)
                 .await?;
             ensure!(
                 existing.status_code() == 200
@@ -217,7 +226,7 @@ impl Checkpoint {
     }
     pub async fn load(&self, bucket: &Bucket) -> Result<crate::timeline::Basin> {
         let response = crate::object_read::if_present(bucket)?
-            .get_object(self.viewpoint.key()?)
+            .get_retrying(self.viewpoint.key()?)
             .await?;
         ensure!(
             response.status_code() == 200,
@@ -286,15 +295,32 @@ impl Checkpoint {
 }
 
 pub async fn latest_checkpoint(bucket: &Bucket) -> Result<Option<Checkpoint>> {
+    checkpoint_before(bucket, None).await
+}
+/// The latest recovery anchor older than `newer`.
+pub async fn checkpoint_before(
+    bucket: &Bucket,
+    newer: Option<&Checkpoint>,
+) -> Result<Option<Checkpoint>> {
+    let mut after = newer.map(|cp| cp.viewpoint.key()).transpose()?;
     loop {
-        let Some((key, viewpoint)) = latest_key(bucket, BASIN_PREFIX).await? else {
+        let Some((key, viewpoint)) = key_after(bucket, BASIN_PREFIX, after.clone()).await? else {
             return Ok(None);
         };
         let (head, status) = crate::object_read::if_present(bucket)?
-            .head_object(key)
+            .head_retrying(&key)
             .await?;
         ensure!(status == 200, "backup HEAD returned HTTP {status}");
         if head.content_length.is_some_and(|length| length < 16) {
+            after = Some(key);
+            continue;
+        }
+        // A marker in progress is no anchor yet: read it again once republished,
+        // or else try the next older one.
+        if head.e_tag == Some(crate::sequence::reference(bucket)?) {
+            if !crate::sequence::settle(bucket, &key).await? {
+                after = Some(key);
+            }
             continue;
         }
         let headers = head
@@ -324,8 +350,12 @@ pub async fn replicate(
         Ok(response) if (200..300).contains(&response.status_code()) => return Ok(()),
         // Resolve conflicts and ambiguous replies by verifying the immutable object.
         result => {
+            ensure!(
+                crate::sequence::settle(bucket, &key).await?,
+                "Flow replication failed: {result:?}"
+            );
             let existing = crate::object_read::if_present(bucket)?
-                .get_object(&key)
+                .get_retrying(&key)
                 .await?;
             ensure!(
                 existing.status_code() == 200,
@@ -371,7 +401,7 @@ pub async fn matches_marker(
     location: &turso::Location,
 ) -> Result<bool> {
     let (head, status) = crate::object_read::if_present(bucket)?
-        .head_object(flow_key(flow, revision, viewpoint)?)
+        .head_retrying(flow_key(flow, revision, viewpoint)?)
         .await?;
     ensure!(
         matches!(status, 200 | 404 | 412),

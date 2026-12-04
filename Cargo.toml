@@ -11,7 +11,7 @@ url = "2"
 uuid = { version = "1", features = ["v4"] }
 time = { version = "0.3", features = ["parsing", "formatting", "macros"] }
 tempfile = "3"
-turso_core = { path = "vendor/turso/core", default-features = false, features = ["fs", "conn_raw_api"] }
+turso_core = { path = "vendor/turso/core", default-features = false, features = ["fs", "conn_raw_api", "uuid"] }
 base64 = "0.22"
 flexbuffers = "25.12.19"
 serde_bytes = "0.11"
@@ -30,6 +30,8 @@ metrics-exporter-prometheus = { version = "0.18", default-features = false }
 
 [dev-dependencies]
 proptest = "1"
+cddl = "0.10.7"
+ciborium = "0.2"
 
 # Tests spend most of their time inside Turso; optimize dependencies only.
 [profile.dev.package."*"]

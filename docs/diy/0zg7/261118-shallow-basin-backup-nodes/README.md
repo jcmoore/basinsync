@@ -50,7 +50,7 @@ local commits and checkpoints, without S3 recovery.
 
 In `kernel.turso`, create `kernelspace_nodes` and `kernelspace_edges` as
 *UserSpace's*[~][userspace] corresponding tables, with the same composite edge
-indexes and `retainer < node` constraint. Add hexadecimal `sha384` to the
+indexes, revision column, and `retainer < node` constraint. Add hexadecimal `sha384` to the
 *node*[~][node] descriptor. Keep the shared applied-*Milestone*[~][milestone]
 row, plus:
 
@@ -72,7 +72,10 @@ CREATE TABLE kernel_commits (
 `next_viewpoint` and `activity` are decimal; `viewpoint`, `upstream`, and `covered` use
 positive *Lexidecimal*[~][lexidecimal]. `kernel_state` tracks the next *Basin*[~][basin] *Viewpoint*[~][viewpoint]
 and the last non-backup mutation's *Milestone*[~][milestone] (`activity`), so
-backup bookkeeping cannot continually trigger new backups. `kernel_commits`
+backup bookkeeping cannot continually trigger new backups. A backup runs when
+`activity` passes the latest anchor's covered *Milestone*[~][milestone]; every event advances it
+except one of kernel reservations, `commitkernel`, or `KernelSpace` marking,
+promotion, and task removal. `kernel_commits`
 indexes each *Viewpoint*[~][viewpoint] by its committing *Milestone*[~][milestone],
 covered prefix, and hexadecimal root digest. Keep root messages only in a bounded
 memory cache; recover misses from `commitkernel` on the *Timeline*[~][timeline]
@@ -81,15 +84,19 @@ Database images remain in *Heap*[~][heap] *nodes*[~][node].
 
 The backup worker pins both images at durable *Milestone*[~][milestone] `M`,
 replicates covered *Flow*[~][flow] *markers*[~][commit-marker] as before, and exports the images outside the
-request handler. Generate height-zero *node*[~][node] ids and UUIDv4
+request handler. Generate height-zero *node*[~][node] ids, from random tokens that are
+then discarded, and UUIDv4
 *revisions*[~][revision], then reserve them through the handler's internal queue.
 Persist descriptors and `_a_` staging *retainers*[~][retainer] in
 *KernelSpace*[~][kernelspace]; never persist *access tokens*[~][access-token].
 
 Await reservation durability before uploading both images to the
 *Heap's young generation*[~][young-generation], using the *KernelSpace keys*[~][object-keys]
-and single *conditional PUTs*[~][conditional-write]. HEAD the uploaded revisions,
-then request `commitkernel`: recheck their descriptors and staging edges,
+and single *conditional PUTs*[~][conditional-write]. HEAD the uploaded revisions: a
+young object must have the reserved length and checksum, but any object in the
+*old generation*[~][old-generation] counts as present, whatever young holds. Then
+request `commitkernel`: recheck their descriptors, staging edges, and the next
+*Viewpoint*[~][viewpoint] (another worker's commit there means retrying next interval),
 require the covered prefix to advance, cache *ETags*[~][etag], replace staging edges with `_m_` *retainers*[~][retainer], advance
 the *Viewpoint*[~][viewpoint], and index the root in one transaction.
 Journal both database changes and the command through the *Basin Timeline*[~][basin-timeline].

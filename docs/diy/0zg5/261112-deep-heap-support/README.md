@@ -32,9 +32,10 @@ For an existing parent, require identical content length, *context*[~][context],
 including when other *nodes*[~][node] already retain it. For a new parent,
 require every child to have a live `userspace_nodes` allocation. Use its cached *etag*[~][etag];
 otherwise perform a *conditional HEAD*[~][conditional-read] on its
-*young-generation*[~][young-generation] key, trying the *old generation*[~][old-generation]
-if absent. Verify content length and a nonempty *ETag*[~][etag]; report per-parent errors
-when presence cannot be verified.
+*young-generation*[~][young-generation] key and verify its content length. If that object is
+absent or its length differs, HEAD the *old-generation*[~][old-generation] key: any object there
+counts as present, whatever its length. Either needs a nonempty *ETag*[~][etag]; report
+per-parent errors when presence cannot be verified.
 
 Run HEADs outside the serialized writer. Recheck each child's live *revision*[~][revision]
 in the transaction that caches *etags*[~][etag], inserts the parent, adds its staging
@@ -43,7 +44,8 @@ in the transaction that caches *etags*[~][etag], inserts the parent, adds its st
 Extend sweeping: a freed parent first releases its outgoing edges in bounded
 transactions, marking children freed when their last *retainer*[~][retainer] disappears.
 Use the existing `(retainer, node)` index and indexed freed queue for recursive work.
-Match the parent's *revision*[~][revision] in every batch. Only after all outbound edges are durably
+Recheck in every batch's transaction that the parent's row is still freed with
+the same *revision*[~][revision]. Only after all outbound edges are durably
 gone may its exact *young-generation*[~][young-generation] object be deleted;
 remove `userspace_nodes` only after confirmed deletion and no remaining edges in either direction.
 Persist changes through *Timeline*[~][timeline] ingestion frames.

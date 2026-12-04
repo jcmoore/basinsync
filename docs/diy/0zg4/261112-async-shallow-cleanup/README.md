@@ -25,14 +25,12 @@ Queue reclamation when committing a *Flow*[~][flow] *Viewpoint*[~][viewpoint],
 leaving object deletion outside the request path. No *CommitMarker*[~][commit-marker]
 edges exist yet, so every staged *node*[~][node] eventually becomes unretained.
 
-Add a random UUIDv4 *revision*[~][revision] to each new `userspace_nodes` row;
-existing allocations retain theirs. Include it in both generations'
+Include each `userspace_nodes` row's *revision*[~][revision] in both generations'
 *object-key patterns*[~][object-keys]. Reusing a reclaimed id creates a fresh
 revision: delayed DELETEs and acknowledgments must target the old *revision*[~][revision] only.
 These keys disclose neither *Flow*[~][flow], *Viewpoint*[~][viewpoint], nor *Timeline*[~][timeline] position.
 
 ```sql
-ALTER TABLE userspace_nodes ADD COLUMN revision TEXT NOT NULL;
 ALTER TABLE userspace_nodes ADD COLUMN freed DATETIME NOT NULL DEFAULT '';
 CREATE INDEX userspace_nodes_freed ON userspace_nodes(freed, id);
 CREATE TABLE sweeping_tasks (
@@ -45,6 +43,7 @@ CREATE INDEX sweeping_tasks_prioritized
   ON sweeping_tasks(prioritized, flow, viewpoint);
 ```
 
+Flow task `viewpoint` values are decimal, like `flows.viewpoint`.
 Every commit transaction inserts a *sweeping task*[~][sweeping-task] alongside
 its *Viewpoint*[~][viewpoint] advancement, including intermediate commits in a batch.
 
@@ -57,9 +56,11 @@ Reject *reservations*[~][heap-reservation] of freed *nodes*[~][node] until recla
 Journal these *Turso*[~][turso] mutations as captured frames in `ingestturso`
 through the ordered *Timeline*[~][timeline].
 Only after freeing is durable,
-DELETE a bounded batch of exact young-generation keys. Remove their database rows
-in another durable transaction only on confirmed deletion and matching *revision*[~][revision];
-failures remain queued. Neither slow nor failed DELETEs should block client requests.
+DELETE a bounded batch of exact young-generation keys; a promoted node's old object
+stays for later reclamation. Remove their database rows
+in another durable transaction only on confirmed deletion (including of an object
+that was never uploaded) and matching *revision*[~][revision];
+failures remain queued, and a repeated or stale acknowledgment changes nothing. Neither slow nor failed DELETEs should block client requests.
 
 Tune `BASINSYNC_CLEANUP_INTERVAL_MS` (1000; zero disables),
 `BASINSYNC_SWEEP_BATCH_SIZE` (16), `BASINSYNC_SWEEP_EDGE_BATCH_SIZE` (256),

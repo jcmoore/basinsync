@@ -185,12 +185,14 @@ impl Commit {
             edges,
         } = serde_json::from_slice(&details.ok_or_else(|| Failure::bad("missing details"))?)
             .map_err(|_| Failure::bad("invalid commit details"))?;
-        basinsync::details::context_headers(&context).map_err(Failure::bad)?;
-        let edges = heap::authenticate_edges(edges, limits, None)
-            .map_err(|e| Failure::new(StatusCode::UNPROCESSABLE_ENTITY, e.code, e.message))?;
         let flow = event::normalize_flow(&flow).map_err(Failure::bad)?;
         basinsync::epilogue::check_flow_key(&flow, &viewpoint).map_err(Failure::bad)?;
         let blob = blob.ok_or_else(|| Failure::bad("missing blob"))?;
+        // Structure (400) is settled above; content failures below are 422.
+        basinsync::details::context_headers(&context)
+            .map_err(|e| Failure::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_context", e))?;
+        let edges = heap::authenticate_edges(edges, limits, None)
+            .map_err(|e| Failure::new(StatusCode::UNPROCESSABLE_ENTITY, e.code, e.message))?;
         let digest = Sha384::digest(&blob);
         if sha384.as_slice() != &digest[..] {
             return Err(Failure::new(
@@ -509,6 +511,18 @@ async fn shutdown_signal() -> std::io::Result<()> {
 async fn main() -> Result<()> {
     let metrics = obs::init()?;
     s3::set_retries(0);
+    basinsync::sequence::set_margin_retry_limit(
+        env::var("BASINSYNC_MARGIN_RETRY_LIMIT")
+            .unwrap_or_else(|_| "15".into())
+            .parse()
+            .context("BASINSYNC_MARGIN_RETRY_LIMIT")?,
+    );
+    basinsync::object_read::set_read_retry_limit(
+        env::var("BASINSYNC_READ_RETRY_LIMIT")
+            .unwrap_or_else(|_| "3".into())
+            .parse()
+            .context("BASINSYNC_READ_RETRY_LIMIT")?,
+    );
     let region = Region::Custom {
         region: env::var("AWS_REGION").unwrap_or_else(|_| "us-east-1".into()),
         endpoint: required("S3_ENDPOINT")?,

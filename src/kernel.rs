@@ -1,4 +1,5 @@
 //! Internal, shallow KernelSpace reservations and Basin backup roots.
+use crate::object_read::Retrying;
 use crate::{event, heap, lexidecimal::Viewpoint, timeline, turso};
 use anyhow::{Context, Result, ensure};
 use num_bigint::BigUint;
@@ -12,7 +13,7 @@ pub(crate) mod roots;
 pub const ID: &str = "kernel.turso";
 pub const YOUNG: &str = "kernelspace/basin/heap/young/";
 pub const OLD: &str = "kernelspace/basin/heap/old/";
-pub const SCHEMA: &str = "CREATE TABLE basin (id INTEGER PRIMARY KEY CHECK(id=1), milestone TEXT NOT NULL); INSERT INTO basin VALUES(1,'0'); CREATE TABLE kernel_state (id INTEGER PRIMARY KEY CHECK(id=1), next_viewpoint TEXT NOT NULL, activity TEXT NOT NULL); INSERT INTO kernel_state VALUES(1,'0','0'); CREATE TABLE kernelspace_nodes (id TEXT PRIMARY KEY NOT NULL, content_length INTEGER NOT NULL CHECK(content_length>=0), reserved DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, etag TEXT NOT NULL DEFAULT '', promoted DATETIME NOT NULL DEFAULT '', revision TEXT NOT NULL, freed DATETIME NOT NULL DEFAULT '', marked DATETIME NOT NULL DEFAULT '', context TEXT NOT NULL DEFAULT '{}', sha384 TEXT NOT NULL); CREATE INDEX kernelspace_nodes_freed ON kernelspace_nodes(freed,id); CREATE INDEX kernelspace_nodes_promotion ON kernelspace_nodes(promoted,marked); CREATE TABLE kernelspace_edges (node TEXT NOT NULL, retainer TEXT NOT NULL, PRIMARY KEY(node,retainer), CHECK(retainer<node)); CREATE INDEX kernelspace_edges_retainer ON kernelspace_edges(retainer,node); CREATE TABLE marking_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, upstream TEXT NOT NULL, prioritized DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(flow,viewpoint)); CREATE INDEX marking_tasks_prioritized ON marking_tasks(prioritized,flow,viewpoint); CREATE TABLE kernel_commits (viewpoint TEXT PRIMARY KEY NOT NULL, upstream TEXT NOT NULL, covered TEXT NOT NULL, sha384 TEXT NOT NULL);";
+pub const SCHEMA: &str = "CREATE TABLE basin (id INTEGER PRIMARY KEY CHECK(id=1), milestone TEXT NOT NULL); INSERT INTO basin VALUES(1,'0'); CREATE TABLE kernel_state (id INTEGER PRIMARY KEY CHECK(id=1), next_viewpoint TEXT NOT NULL, activity TEXT NOT NULL); INSERT INTO kernel_state VALUES(1,'0','0'); CREATE TABLE kernelspace_nodes (id TEXT PRIMARY KEY NOT NULL, content_length INTEGER NOT NULL CHECK(content_length>=0), reserved DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, etag TEXT NOT NULL DEFAULT '', promoted DATETIME NOT NULL DEFAULT '', revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK(revision<>''), freed DATETIME NOT NULL DEFAULT '', marked DATETIME NOT NULL DEFAULT '', context TEXT NOT NULL DEFAULT '{}', sha384 TEXT NOT NULL); CREATE INDEX kernelspace_nodes_freed ON kernelspace_nodes(freed,id); CREATE INDEX kernelspace_nodes_promotion ON kernelspace_nodes(promoted,marked); CREATE TABLE kernelspace_edges (node TEXT NOT NULL, retainer TEXT NOT NULL, PRIMARY KEY(node,retainer), CHECK(retainer<node)); CREATE INDEX kernelspace_edges_retainer ON kernelspace_edges(retainer,node); CREATE TABLE marking_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, upstream TEXT NOT NULL, prioritized DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(flow,viewpoint)); CREATE INDEX marking_tasks_prioritized ON marking_tasks(prioritized,flow,viewpoint); CREATE TABLE kernel_commits (viewpoint TEXT PRIMARY KEY NOT NULL, upstream TEXT NOT NULL, covered TEXT NOT NULL, sha384 TEXT NOT NULL);";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -134,6 +135,7 @@ impl Graph {
         Ok(flexbuffers::to_vec(self)?)
     }
     pub fn decode(bytes: &[u8]) -> Result<Self> {
+        crate::flexbuffer::check_layout(bytes)?;
         let graph: Self = flexbuffers::from_slice(bytes)?;
         graph.validate()?;
         Ok(graph)
@@ -158,11 +160,59 @@ impl Graph {
         })
     }
 }
+/// A `commitkernel` command. Like a Commitflow marker it carries the root
+/// message's exact bytes, so its digest never depends on re-encoding: other
+/// writers may lay out the same FlexBuffers map differently.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "CommitWire", into = "CommitWire")]
 pub struct Commit {
     pub viewpoint: String,
     pub graph: Graph,
+    pub blob: Vec<u8>,
+}
+impl Commit {
+    pub fn new(viewpoint: String, graph: Graph) -> Result<Self> {
+        let blob = graph.encode()?;
+        Ok(Self {
+            viewpoint,
+            graph,
+            blob,
+        })
+    }
+    pub fn from_blob(viewpoint: String, blob: Vec<u8>) -> Result<Self> {
+        Ok(Self {
+            viewpoint,
+            graph: Graph::decode(&blob)?,
+            blob,
+        })
+    }
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommitWire {
+    viewpoint: String,
+    sha384: String,
+    #[serde(with = "serde_bytes")]
+    blob: Vec<u8>,
+}
+impl TryFrom<CommitWire> for Commit {
+    type Error = anyhow::Error;
+    fn try_from(wire: CommitWire) -> Result<Self> {
+        ensure!(
+            wire.sha384 == event::digest(&wire.blob),
+            "commitkernel digest mismatch"
+        );
+        Self::from_blob(wire.viewpoint, wire.blob)
+    }
+}
+impl From<Commit> for CommitWire {
+    fn from(commit: Commit) -> Self {
+        Self {
+            viewpoint: commit.viewpoint,
+            sha384: event::digest(&commit.blob),
+            blob: commit.blob,
+        }
+    }
 }
 #[derive(Clone)]
 pub enum Operation {
@@ -349,26 +399,28 @@ pub(crate) fn committed(view: &std::sync::Arc<turso::cow::View>) -> Result<Vec<r
     Ok(result)
 }
 
-/// Read the immutable revision outside the writer; the transaction rechecks its descriptor.
+/// Read the immutable revision outside the writer; the transaction rechecks its
+/// descriptor. Young counts only with the reserved length and checksum, but any
+/// object in the old generation is present, whatever young holds.
 pub async fn verify(bucket: &s3::Bucket, graph: &Graph) -> Result<BTreeMap<String, String>> {
     graph.validate()?;
     let mut etags = BTreeMap::new();
     for node in graph.databases.values() {
         let mut found = None;
+        let mut failure = "kernel node is not uploaded";
         for generation in [YOUNG, OLD] {
             let (head, status) = crate::object_read::if_present(bucket)?
-                .head_object(node.key(generation)?)
+                .head_retrying(node.key(generation)?)
                 .await?;
             match status {
+                200 if generation == YOUNG
+                    && (head.content_length != Some(i64::try_from(node.length)?)
+                        || head.metadata.as_ref().and_then(|m| m.get("sha384"))
+                            != Some(&node.sha384)) =>
+                {
+                    failure = "kernel node length or checksum metadata mismatch";
+                }
                 200 => {
-                    ensure!(
-                        head.content_length == Some(i64::try_from(node.length)?),
-                        "kernel node length mismatch"
-                    );
-                    ensure!(
-                        head.metadata.as_ref().and_then(|m| m.get("sha384")) == Some(&node.sha384),
-                        "kernel node checksum metadata mismatch"
-                    );
                     found = Some(head.e_tag.context("kernel node has no ETag")?);
                     break;
                 }
@@ -376,30 +428,46 @@ pub async fn verify(bucket: &s3::Bucket, graph: &Graph) -> Result<BTreeMap<Strin
                 _ => anyhow::bail!("kernel node HEAD returned HTTP {status}"),
             }
         }
-        etags.insert(
-            node.id.clone(),
-            found.context("kernel node is not uploaded")?,
-        );
+        etags.insert(node.id.clone(), found.context(failure)?);
     }
     Ok(etags)
 }
+/// Both generations answered, and what they hold is not the image the root's
+/// checksum names. A failed or ambiguous read is never reported this way, and
+/// neither is absence, which a concurrent promotion can make transient.
+#[derive(Debug)]
+pub struct CorruptImage;
+impl std::fmt::Display for CorruptImage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("kernel database node checksum mismatch")
+    }
+}
+impl std::error::Error for CorruptImage {}
+
+/// The image whose bytes the root names, from whichever generation holds it.
+/// The server reclaims objects by this state, so other bytes are never used.
 pub async fn image(bucket: &s3::Bucket, node: &Node) -> Result<Vec<u8>> {
-    for generation in [OLD, YOUNG] {
+    let mut corrupt = false;
+    // Old first, then young, then old again: promotion DELETEs the young object
+    // only after its COPY lands, so a reader that missed both can find the old.
+    for generation in [OLD, YOUNG, OLD] {
         let response = crate::object_read::if_present(bucket)?
-            .get_object(node.key(generation)?)
+            .get_retrying(node.key(generation)?)
             .await?;
         match response.status_code() {
             200 => {
                 let bytes = response.as_slice();
-                ensure!(
-                    bytes.len() as u64 == node.length && event::digest(bytes) == node.sha384,
-                    "kernel database node checksum/length mismatch"
-                );
-                return Ok(bytes.to_vec());
+                if event::digest(bytes) == node.sha384 {
+                    return Ok(bytes.to_vec());
+                }
+                corrupt = true;
             }
             404 | 412 => {}
             status => anyhow::bail!("kernel node GET returned HTTP {status}"),
         }
+    }
+    if corrupt {
+        return Err(CorruptImage.into());
     }
     anyhow::bail!("missing kernel database node")
 }
@@ -436,4 +504,106 @@ pub async fn upload(
         response.status()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn graph() -> Graph {
+        let digest = "ab".repeat(48);
+        let databases = [turso::ID, ID]
+            .map(|id| {
+                (
+                    id.to_string(),
+                    Node::new(turso::PAGE_SIZE as u64, digest.clone()),
+                )
+            })
+            .into();
+        Graph {
+            version: turso::VERSION.into(),
+            milestone: "3".into(),
+            coordinate: "4096".into(),
+            crc32c: "00000000".into(),
+            parent: digest,
+            databases,
+        }
+    }
+
+    /// The same map as another FlexBuffers writer might lay it out: fields
+    /// and databases are written in the opposite order.
+    fn foreign(graph: &Graph) -> Vec<u8> {
+        let mut builder = flexbuffers::Builder::default();
+        let mut root = builder.start_map();
+        root.push("version", graph.version.as_str());
+        root.push("parent", graph.parent.as_str());
+        root.push("milestone", graph.milestone.as_str());
+        let mut databases = root.start_map("databases");
+        for (id, node) in graph.databases.iter().rev() {
+            let mut entry = databases.start_map(id.as_str());
+            entry.push("sha384", node.sha384.as_str());
+            entry.push("revision", node.revision.as_str());
+            entry.push("length", node.length);
+            entry.push("id", node.id.as_str());
+            entry.end_map();
+        }
+        databases.end_map();
+        root.push("crc32c", graph.crc32c.as_str());
+        root.push("coordinate", graph.coordinate.as_str());
+        root.end_map();
+        builder.take_buffer()
+    }
+
+    #[test]
+    fn commitkernel_keeps_another_writers_layout() -> Result<()> {
+        let graph = graph();
+        let blob = foreign(&graph);
+        assert_ne!(
+            blob,
+            graph.encode()?,
+            "the layouts must differ to test anything"
+        );
+        let command = Commit::from_blob("0".into(), blob.clone())?;
+        assert_eq!(command.graph, graph);
+
+        // A round trip through the wire form keeps the bytes and their digest.
+        let wire = flexbuffers::to_vec(&command)?;
+        let decoded: Commit = flexbuffers::from_slice(&wire)?;
+        assert_eq!((&decoded.graph, &decoded.blob), (&graph, &blob));
+
+        // So does replay: the recovered index matches the writer's, and its
+        // checkpoint covers the writer's bytes.
+        let index = roots::Index::from_command(&decoded, &5u8.into())?;
+        assert_eq!(index.sha384, event::digest(&blob));
+        assert_eq!(index.graph(&blob)?, graph);
+        let checkpoint = graph.checkpoint(index.viewpoint.clone(), &blob)?;
+        assert_eq!(checkpoint.sha384, event::digest(&blob));
+        assert!(index.graph(&graph.encode()?).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn commitkernel_rejects_wrong_digests_and_unknown_fields() -> Result<()> {
+        let blob = graph().encode()?;
+        let wire = |sha384: String, extra: bool| {
+            let mut builder = flexbuffers::Builder::default();
+            let mut map = builder.start_map();
+            map.push("viewpoint", "0");
+            map.push("sha384", sha384.as_str());
+            map.push("blob", flexbuffers::Blob(&blob[..]));
+            if extra {
+                map.push("graph", "");
+            }
+            map.end_map();
+            builder.take_buffer()
+        };
+        let decode = |bytes: Vec<u8>| flexbuffers::from_slice::<Commit>(&bytes);
+        decode(wire(event::digest(&blob), false))?;
+        let error = decode(wire("ab".repeat(48), false))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("commitkernel digest mismatch"), "{error}");
+        assert!(decode(wire(event::digest(&blob), true)).is_err());
+        Ok(())
+    }
 }

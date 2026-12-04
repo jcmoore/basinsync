@@ -4,6 +4,7 @@
 [flexbuffers]: <flexbuffers.md>
 [lexidecimal]: <lexidecimal.md>
 [margin]: <margin.md>
+[message-schemas]: <../message-schemas.md>
 
 # Range manifest
 
@@ -13,11 +14,22 @@ exclusive end offset relative to the command feed's start, encoded as positive
 *Lexidecimal*[~][lexidecimal]:
 
 ```ts
-[Symbol.species, "sync.memoremix.com", "sts/0/databasin/rangemanifest", {
-  coordinate: 0n,
-  envelopes: { [lex_exclusive: string]: [Symbol.species, host, path] | null }
-}]
+type RangeManifestCommand = Command<"sync.memoremix.com", "sts/0/databasin/rangemanifest", {
+  coordinate: Big;
+  // Keys: positive Lexidecimal exclusive ends; null for envelopes that are not commands.
+  envelopes: { [end: PositiveLexidecimal]: CommandPrefix<"sync.memoremix.com"> | null };
+}>;
 ```
+
+```cddl
+rangemanifest-command = command<"sync.memoremix.com", "sts/0/databasin/rangemanifest", {
+  coordinate: big, envelopes: range-envelopes,
+}>
+range-envelopes = { * tstr => (command-prefix<"sync.memoremix.com", tstr> / null) }  ; keys: positive Lexidecimal
+```
+
+Shared definitions such as `command` and `decimal`, and TypeScript ones such as
+`Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 Command values are prefixes without query payloads. A consecutive run of *margin
 envelopes*[~][margin] has one `null` entry at the last envelope's exclusive end.

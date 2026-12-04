@@ -1,5 +1,6 @@
 //! Local indexes and disposable memory caching; root messages live in S3.
 use super::*;
+use crate::object_read::Retrying;
 use std::{collections::VecDeque, sync::Arc};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -15,7 +16,7 @@ impl Index {
             viewpoint: Viewpoint::parse(&command.viewpoint)?,
             upstream: upstream.clone(),
             covered: command.graph.milestone.parse()?,
-            sha384: event::digest(&command.graph.encode()?),
+            sha384: event::digest(&command.blob),
         };
         result.validate()?;
         Ok(result)
@@ -91,7 +92,7 @@ impl Index {
             Self::from_command(&command, &self.upstream)? == *self,
             "commitkernel index mismatch"
         );
-        command.graph.encode()
+        Ok(command.blob)
     }
 }
 
@@ -123,7 +124,7 @@ impl Cache {
             None => {
                 let reader = crate::object_read::if_present(bucket)?;
                 // Prefer a stored marker: its source Timeline event may already be evicted.
-                let marker = reader.get_object(index.viewpoint.key()?).await?;
+                let marker = reader.get_retrying(index.viewpoint.key()?).await?;
                 let blob = match marker.status_code() {
                     200 if marker.as_slice().len() >= 16 => {
                         let blob = crate::envbuf::message(marker.as_slice())?.to_vec();
@@ -141,7 +142,7 @@ impl Cache {
                                 "invalid kernel marker tombstone"
                             );
                         }
-                        let event = reader.get_object(timeline::key(&index.upstream)?).await?;
+                        let event = reader.get_retrying(timeline::key(&index.upstream)?).await?;
                         ensure!(
                             event.status_code() == 200,
                             "kernel root Timeline GET returned HTTP {}",
@@ -155,12 +156,9 @@ impl Cache {
                 blob
             }
         };
-        let graph = index.graph(&blob)?;
+        index.graph(&blob)?;
         Ok((
-            Commit {
-                viewpoint: index.viewpoint.decimal(),
-                graph,
-            },
+            Commit::from_blob(index.viewpoint.decimal(), blob.clone())?,
             blob,
         ))
     }

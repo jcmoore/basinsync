@@ -565,7 +565,8 @@ impl Prepared {
         bucket: &Bucket,
         prefix: &Prefix,
     ) -> Result<(Prefix, Vec<u8>)> {
-        check_write_base(bucket, prefix).await?;
+        // The conditional PUT is the race guard; the preparer already probed for
+        // successors when it last settled.
         ensure!(
             self.milestone == &prefix.milestone + 1u8
                 && self.crc32c_base == prefix.crc32c
@@ -944,30 +945,6 @@ async fn replay(bucket: &Bucket, state: &mut Basin, tail: BigUint) -> Result<()>
     Ok(())
 }
 
-/// Before a conditional publication, read the latest recovery anchor and ensure
-/// the locally ingested prefix covers it and has no unseen successor.
-pub async fn check_write_base(bucket: &Bucket, prefix: &Prefix) -> Result<()> {
-    if let Some(checkpoint) = crate::epilogue::latest_checkpoint(bucket).await? {
-        ensure!(
-            checkpoint.milestone <= prefix.milestone,
-            "Basin backup advanced beyond writer"
-        );
-        if checkpoint.milestone == prefix.milestone {
-            ensure!(
-                Some(checkpoint.digest.as_str()) == prefix.digest()
-                    && checkpoint.coordinate == prefix.coordinate
-                    && checkpoint.crc32c == prefix.crc32c,
-                "backup prefix mismatch"
-            );
-        }
-    }
-    ensure!(
-        !exists(bucket, &(&prefix.milestone + 1u8)).await?,
-        "Timeline advanced beyond writer"
-    );
-    Ok(())
-}
-
 pub async fn recover(bucket: &Bucket) -> Result<Basin> {
     recover_with(bucket, crate::recovery::Config::default()).await
 }
@@ -978,24 +955,40 @@ pub async fn recover_with(bucket: &Bucket, config: crate::recovery::Config) -> R
         recovery: config,
         ..Default::default()
     };
-    refresh(bucket, &mut state).await?;
+    advance(bucket, &mut state, true).await?;
     Ok(state)
 }
 
 /// Avoid snapshot discovery when a read's settled prefix is still current.
+/// Probe the next Milestone first; read the recovery anchor and search for the
+/// tail only when another writer has published past this state.
 pub async fn refresh_if_advanced(bucket: &Bucket, state: &mut Basin) -> Result<()> {
     let next = &state.milestone + 1u8;
     if exists(bucket, &next).await? {
-        refresh(bucket, state).await?;
+        advance(bucket, state, false).await?;
     }
     Ok(())
 }
 
-pub async fn refresh(bucket: &Bucket, state: &mut Basin) -> Result<()> {
-    if let Some(checkpoint) = crate::epilogue::latest_checkpoint(bucket).await? {
+async fn advance(bucket: &Bucket, state: &mut Basin, recovering: bool) -> Result<()> {
+    let mut anchor = crate::epilogue::latest_checkpoint(bucket).await?;
+    while let Some(checkpoint) = anchor {
         if checkpoint.milestone > state.milestone {
+            let loaded = match checkpoint.load(bucket).await {
+                Ok(loaded) => loaded,
+                // These images are certainly not the ones the root names. An
+                // older anchor, or the Timeline alone, recovers the same state
+                // while the events it needs remain.
+                Err(error) if error.is::<crate::kernel::CorruptImage>() => {
+                    tracing::error!(viewpoint = %checkpoint.viewpoint.decimal(),
+                        milestone = %checkpoint.milestone, %error, "skipping corrupt backup");
+                    anchor = crate::epilogue::checkpoint_before(bucket, Some(&checkpoint)).await?;
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
             let config = state.recovery.clone();
-            *state = checkpoint.load(bucket).await?;
+            *state = loaded;
             state.recovery = config;
         } else if checkpoint.milestone == state.milestone {
             ensure!(
@@ -1005,6 +998,7 @@ pub async fn refresh(bucket: &Bucket, state: &mut Basin) -> Result<()> {
                 "backup prefix mismatch"
             );
         }
+        break;
     }
 
     let tail = if state.milestone == 0u8.into() {
@@ -1023,17 +1017,24 @@ pub async fn refresh(bucket: &Bucket, state: &mut Basin) -> Result<()> {
                 "Timeline LIST did not advance"
             );
             let milestone = from_key(&object.key)?;
-            if object.size > 0 {
+            if object.size > 0 && crate::sequence::settle(bucket, &object.key).await? {
                 break milestone;
             }
             after = Some(object.key.clone());
         }
     } else {
         // A Basin Epilogue supplies the seed; no Timeline listing is needed.
-        last_existing(state.milestone.clone(), |m| async move {
-            exists(bucket, &m).await
-        })
-        .await?
+        let mut tail = state.milestone.clone();
+        loop {
+            tail = last_existing(tail, |m| async move { exists(bucket, &m).await }).await?;
+            // Probes take a publication in progress for an exclusive bound. A
+            // recovering server cannot wait for its writer, which may be gone.
+            let next = &tail + 1u8;
+            if !recovering || !crate::sequence::settle(bucket, &key(&next)?).await? {
+                break tail;
+            }
+            tail = next;
+        }
     };
     replay(bucket, state, tail).await?;
     Ok(())
@@ -1446,10 +1447,7 @@ mod group_tests {
         )?;
         let (reserved, vp) =
             stager.prepare_kernel(crate::kernel::Operation::Reserve(graph.clone()))?;
-        let command = crate::kernel::Commit {
-            viewpoint: vp.decimal(),
-            graph: graph.clone(),
-        };
+        let command = crate::kernel::Commit::new(vp.decimal(), graph.clone())?;
         let before = stager.prefix();
         assert!(
             stager

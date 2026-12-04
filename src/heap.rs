@@ -1,4 +1,5 @@
 //! Token-free heap reservations. Raw authentication material stops at this boundary.
+use crate::object_read::Retrying;
 use crate::{
     event,
     lexidecimal::{self, Viewpoint},
@@ -228,21 +229,32 @@ pub async fn verify_children(
     }
 }
 
+/// Young counts only with the reserved length. Any object in the old generation
+/// counts: something was promoted there, so it overrides young's absence or
+/// wrong length.
 async fn child_etag(bucket: &s3::Bucket, id: &str, child: &Child) -> Result<String, NodeError> {
     let reader = crate::object_read::if_present(bucket)
         .map_err(|_| invalid("child_unavailable", "child object verification failed"))?;
+    let mut failure = invalid(
+        "child_missing",
+        "child object is absent from both generations",
+    );
     for generation in [YOUNG, OLD] {
         let result = reader
-            .head_object(key(generation, id, &child.revision))
+            .head_retrying(key(generation, id, &child.revision))
             .await;
         match result {
+            Ok((head, 200))
+                if generation == YOUNG
+                    && head.content_length.and_then(|n| u64::try_from(n).ok())
+                        != Some(child.length) =>
+            {
+                failure = invalid(
+                    "child_length_mismatch",
+                    "child object length differs from its reservation",
+                );
+            }
             Ok((head, 200)) => {
-                if head.content_length.and_then(|n| u64::try_from(n).ok()) != Some(child.length) {
-                    return Err(invalid(
-                        "child_length_mismatch",
-                        "child object length differs from its reservation",
-                    ));
-                }
                 return head
                     .e_tag
                     .filter(|s| !s.is_empty())
@@ -257,10 +269,7 @@ async fn child_etag(bucket: &s3::Bucket, id: &str, child: &Child) -> Result<Stri
             }
         }
     }
-    Err(invalid(
-        "child_missing",
-        "child object is absent from both generations",
-    ))
+    Err(failure)
 }
 
 pub fn node_id(height: u64, version: u64, token: &[u8]) -> String {
