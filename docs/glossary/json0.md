@@ -18,6 +18,9 @@ unchanged. A lone `"0"` is therefore invalid.
 | `0%` | `Uint8Array`, standard base64 |
 | `0#` | Well-known symbol: `asyncIterator`, `iterator`, `species`, or `unscopables` |
 | `0$` | Global symbol name |
+| `0=` | Reserved for linking: followed by a URI |
+| `0<` | Reserved for an opening: optionally followed by a unique ID |
+| `0>` | Reserved for a closing: optionally followed by the same unique ID |
 | `0w` | Reserved to avoid confusion with *Diffuse16*[~][diffuse16] |
 | `0y`, `0z` | Reserved to avoid confusion with *Lexidecimal*[~][lexidecimal] |
 | `0[A-Z]` | All uppercase letters reserved to avoid case-insensitive filesystem clashes |
