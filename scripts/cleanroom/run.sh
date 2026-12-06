@@ -226,7 +226,10 @@ case "$agent" in
     CLAUDE_CODE_OAUTH_TOKEN="${CLAUDE_CODE_OAUTH_TOKEN//[[:space:]]/}"
     [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}${ANTHROPIC_API_KEY:-}" ] ||
       { echo "set CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) or ANTHROPIC_API_KEY" >&2; exit 1; }
-    extra=("CLAUDE_CONFIG_DIR=$run/agent/claude" "CLAUDE_CODE_TMPDIR=$run/tmp")
+    # Rooms on a 1M-token window never compacted and re-read ~400k tokens of
+    # context on every call; compacting at 200k keeps each call cheap.
+    extra=("CLAUDE_CONFIG_DIR=$run/agent/claude" "CLAUDE_CODE_TMPDIR=$run/tmp"
+      "CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLEANROOM_COMPACT_WINDOW:-200000}")
     [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || extra+=("CLAUDE_CODE_OAUTH_TOKEN=$CLAUDE_CODE_OAUTH_TOKEN")
     [ -z "${ANTHROPIC_API_KEY:-}" ] || extra+=("ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY")
     flags=(-p "$prompt" --model "${model:-opus}" --dangerously-skip-permissions --output-format stream-json --verbose)

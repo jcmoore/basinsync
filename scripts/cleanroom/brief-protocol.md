@@ -58,6 +58,11 @@ blockers, commit, and stop rather than looping.
 
 ## Resources
 
+Usage is metered by the context each call re-reads, and a rebuild runs on a
+usage allowance. Keep your own context lean: have subagents read and summarize
+large parts of `docs/` and `vendor/` instead of reading them yourself, and run
+at most two subagents at a time.
+
 Everything you start shares one memory cap, `$CLEANROOM_MEMORY_MAX`; exceeding
 it kills the largest process. Run one Apalache job at a time, each under
 `timeout`, starting with small bounds. Killing `quint` can leave its
