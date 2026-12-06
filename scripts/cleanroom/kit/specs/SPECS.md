@@ -33,6 +33,14 @@ Kit v2 (docs round 21) models two later protocol changes. In `epilogue`,
 recovering server that spends it republishing serves below the entry, and its own
 next publication there may replace it (`takeoverTest`). In `timeline`, a backup is
 no longer one atomic step. It queues its own event, which follows the Milestone
-it covers and must advance past the last committed backup's; its anchor is
-published once that event is durable (`anchorsFollowTheirEvents`, `backupsAdvance`),
-and recovery from it replays that event (`witness_replaysBackup`).
+it covers; its anchor is published once that event is durable
+(`anchorsFollowTheirEvents`, `backupsAdvance`), and recovery from it replays that
+event (`witness_replaysBackup`).
+
+Protocol room 3 (docs round 22) agreed with v2 after three kit fixes. A server
+whose republication is refused stays recovering (phase `reread`) and may crash
+there. A server runs one backup at a time, and only once activity, the last
+non-backup event it has applied, passes the latest anchor it knows: from recovery,
+from every catch-up, or by publishing one itself. Mutants marked `internal`, such
+as one that materializes an entry it gave up on, show only in private state;
+`compare-specs.py` skips them.

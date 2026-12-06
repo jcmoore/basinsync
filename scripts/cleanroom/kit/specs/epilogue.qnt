@@ -199,7 +199,7 @@ module epilogue {
   }
 
   action crash(s: str): bool = all {
-    up.get(s) or write.get(s).phase == "settle",
+    up.get(s) or write.get(s).phase.in(Set("settle", "reread")),
     up' = up.set(s, false), expected' = expected.set(s, 0), write' = write.set(s, NONE),
     reply' = reply, acks' = acks,
     stores(store), etags' = etags, recovered' = recovered, events' = events,
@@ -224,7 +224,7 @@ module epilogue {
   }
 
   action restart(s: str): bool = all {
-    not(up.get(s)), write.get(s).phase == "idle",
+    not(up.get(s)), write.get(s).phase.in(Set("idle", "reread")),
     recover(s),
     stores(store), etags' = etags, reply' = reply, acks' = acks, abandoned' = abandoned,
   }
@@ -267,7 +267,8 @@ module epilogue {
       } else all {
         not(collide),
         stores(store), etags' = etags,
-        write' = write.set(s, NONE), up' = up, expected' = expected, recovered' = recovered,
+        // Another writer won: still recovering, read again.
+        write' = write.set(s, { ...NONE, phase: "reread" }), up' = up, expected' = expected, recovered' = recovered,
         abandoned' = abandoned,
         events' = events.union(Set("republishLost")),
       },
@@ -337,11 +338,11 @@ module epilogue {
   // A running server never expects a Viewpoint past the published tail, and
   // writes only at the one it expects.
   val nextPublished = SERVERS.forall(s => up.get(s) implies expected.get(s) <= tailOf(store))
-  val writesAtNext = SERVERS.forall(s => write.get(s).phase != "idle" implies
-    (write.get(s).phase == "settle" or write.get(s).vp == expected.get(s)))
+  val writesAtNext = SERVERS.forall(s => write.get(s).phase.in(Set("new", "inspect", "over", "rewrite")) implies
+    write.get(s).vp == expected.get(s))
   val conflictNamesNext = reply.status == 409 implies reply.viewpoint <= tailOf(store)
   val downIdle = SERVERS.forall(s => not(up.get(s)) implies
-    (write.get(s).phase.in(Set("idle", "settle")) and expected.get(s) == 0))
+    (write.get(s).phase.in(Set("idle", "settle", "reread")) and expected.get(s) == 0))
   // Bytes a server materialized are never replaced, except by a tombstone.
   val recoveredNeverReplaced = recovered.forall(r =>
     store.get(r.vp).kind == "tombstone" or store.get(r.vp).body == r.body)

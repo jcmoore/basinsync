@@ -9,7 +9,8 @@ enabled and leave the same observable state. The first divergence of each
 trace is reported, for a person to classify as a spec error or a documentation
 gap. With --mutants, behaviour of A's mutants (A/mutants.json) is replayed through
 B, which must reject it: for a safety mutant the trace that breaks A's
-invariants, or failing that at least one of 200 random traces.
+invariants, or failing that at least one of 200 random traces. Mutants marked
+"internal" break only A's private state and are skipped.
 """
 import argparse, collections, concurrent.futures, importlib.util, json, pathlib, subprocess, sys, tempfile
 
@@ -187,7 +188,8 @@ if __name__ == "__main__":
         loader.loader.exec_module(check)
         sys.argv = argv
         survived = []
-        mutants = json.loads((args.a / "mutants.json").read_text())[name]
+        # "internal" mutants break only private state, which another spec cannot observe.
+        mutants = [m for m in json.loads((args.a / "mutants.json").read_text())[name] if m[3:4] != ["internal"]]
         for mutant in mutants:
             with tempfile.TemporaryDirectory() as directory:
                 copy = pathlib.Path(directory) / f"{name}.qnt"

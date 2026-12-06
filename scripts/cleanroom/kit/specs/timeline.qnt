@@ -58,11 +58,15 @@ module timeline {
   var images: int -> View              // what each anchor holds
   var ids: int
   var probed: str -> int               // tail when the pipeline last drained and probed
+  var known: str -> int                // latest anchor the server has discovered or published
   var happened: Set[str]
 
   // ----------------------------------------------------------------- helpers
   pure def isEvent(tl: int -> Event, m: int): bool = tl.keys().contains(m) and tl.get(m).kind.in(Set("event", "backup"))
   pure def writes(b: Batch): bool = b.accepted != Set() or b.backup >= 0
+  // Activity: the last Milestone through m whose event is not a backup's.
+  pure def activity(tl: int -> Event, m: int): int =
+    MILESTONES.fold(0, (a, k) => if (k <= m and k > a and tl.keys().contains(k) and tl.get(k).kind == "event") k else a)
   pure def tailOf(tl: int -> Event): int =
     MILESTONES.fold(0, (a, m) => if (isEvent(tl, m) and m > a) m else a)
   pure def commitsOn(v: str -> int, cs: Set[Commit]): str -> int =
@@ -98,11 +102,13 @@ module timeline {
     images' = Map(),
     ids' = 1,
     probed' = SERVERS.mapBy(_ => 0),
+    known' = SERVERS.mapBy(_ => 0),
     happened' = Set(),
   }
 
   action sameStore = all { timeline' = timeline, links' = links }
-  action sameAnchors = all { anchors' = anchors, images' = images }
+  action sameAnchors = all { anchors' = anchors, images' = images, known' = known }
+  val latestAnchor = anchors.keys().fold(0, (x, m) => if (m > x) m else x)
 
   // ----------------------------------------------------------------- actions
   // Admission holds at most two full batches. Requests are retried after 503
@@ -244,6 +250,7 @@ module timeline {
       all {
         anchors' = if (b.backup >= 0) anchors.put(b.backup, b.image.flows) else anchors,
         images' = if (b.backup >= 0) images.put(b.backup, b.image) else images,
+        known' = if (b.backup > known.get(s)) known.set(s, b.backup) else known,
         happened' = happened
           .union(if (b.backup >= 0 and anchors.keys().exists(m => m > b.backup)) Set("lateAnchor") else Set()),
         replies' = REQUESTS.mapBy(r =>
@@ -265,7 +272,8 @@ module timeline {
     isEvent(timeline, applied.get(s) + 1),
     applied' = applied.set(s, applied.get(s) + 1),
     view' = view.set(s, ingest(view.get(s), applied.get(s) + 1)),
-    sameStore, sameAnchors,
+    // Every catch-up looks for the latest anchor.
+    sameStore, anchors' = anchors, images' = images, known' = known.set(s, latestAnchor),
     up' = up, replies' = replies, pipeline' = pipeline, queue' = queue, holder' = holder, ids' = ids,
     probed' = probed, happened' = happened.union(Set("caughtUp")),
   }
@@ -283,13 +291,13 @@ module timeline {
 
   // Recover from the latest anchor, then replay to the lowest published key.
   action restart(s: str): bool = {
-    val a = anchors.keys().fold(0, (x, m) => if (m > x) m else x)
+    val a = latestAnchor
     val v = replay(if (a > 0) images.get(a) else GENESIS, tailOf(timeline))
     all {
       not(up.get(s)),
       up' = up.set(s, true),
       view' = view.set(s, v), applied' = applied.set(s, v.milestone),
-      sameStore, sameAnchors,
+      sameStore, anchors' = anchors, images' = images, known' = known.set(s, a),
       replies' = replies, pipeline' = pipeline, queue' = queue, holder' = holder, ids' = ids,
       probed' = probed,
       happened' = happened.union(if (a > 0) Set("fromAnchor") else Set())
@@ -308,7 +316,9 @@ module timeline {
       backup: applied.get(s), image: view.get(s) }
     all {
       up.get(s),
-      applied.get(s) > prefix(s).covered,
+      // One backup at a time, and only once activity passes the latest anchor it knows.
+      pipeline.get(s).foldl(true, (none, p) => none and p.backup < 0),
+      activity(timeline, applied.get(s)) > known.get(s),
       MILESTONES.contains(b.milestone),
       occupied(s) < PIPELINE,
       drained(s) implies not(isEvent(timeline, applied.get(s) + 1)),

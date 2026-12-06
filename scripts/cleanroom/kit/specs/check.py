@@ -6,7 +6,9 @@ every witness, and that the invariants catch every mutant in mutants.json.
 
 `--verify` also runs Apalache to that many steps (one spec at a time; it can
 take minutes and several GB). Mutants marked "trace" break behaviour rather
-than safety; compare.py checks that another spec rejects their traces.
+than safety; compare.py checks that another spec rejects their traces. Mutants
+marked "internal" are safety mutants whose effect only private state shows, so
+compare.py skips them.
 """
 import argparse, json, pathlib, re, subprocess, sys, tempfile
 
