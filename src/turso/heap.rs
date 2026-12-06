@@ -166,6 +166,9 @@ impl State {
         let mut planned = BTreeMap::<String, (HeapNode, std::collections::BTreeSet<String>)>::new();
         let mut nodes = BTreeMap::<String, Allocation>::new();
         let mut children = BTreeMap::new();
+        // A repeat of a durable reservation changes nothing and publishes no event.
+        let owner = retainer(&request.flow, &request.viewpoint);
+        let mut changed = false;
         for (index, node) in request.nodes.iter().enumerate() {
             let node = match node {
                 Ok(node) => node,
@@ -248,6 +251,12 @@ impl State {
                 outcome.errors.insert(index, error);
                 continue;
             }
+            let staged = match &current {
+                Some(_) if planned.contains_key(&node.id) => true,
+                Some(_) => self.heap_edge(&node.id, &owner)?,
+                None => false,
+            };
+            changed |= !staged || !verified.is_empty();
             let current = current.map(|(row, _)| row).unwrap_or_else(|| HeapNode {
                 context: node.context.clone(),
                 revision: uuid::Uuid::new_v4().to_string(),
@@ -288,7 +297,7 @@ impl State {
                 result.write = false;
             }
         }
-        let command = (!nodes.is_empty()).then(|| Command {
+        let command = changed.then(|| Command {
             flow: request.flow.clone(),
             viewpoint: request.viewpoint.decimal(),
             reserved,
@@ -506,9 +515,14 @@ mod tests {
         state.transact_heap("1", &command.unwrap())?;
         let id = &request.nodes[0].as_ref().unwrap().id;
         let original = state.heap_node(id)?.unwrap();
-        let (command, _) = state.plan_heap(&request)?;
+        // A repeat changes nothing, so it plans no transaction; another Flow adds its staging edge.
+        assert!(state.plan_heap(&request)?.0.is_none());
+        let elsewhere = super::tests::request("f-rain", b"node-access-token", 4);
+        let (command, outcome) = state.plan_heap(&elsewhere)?;
+        assert!(outcome.errors.is_empty());
         state.transact_heap("2", &command.unwrap())?;
         assert_eq!(state.heap_node(id)?.unwrap(), original);
+        assert!(state.plan_heap(&elsewhere)?.0.is_none());
         let wrong = super::tests::request("g", b"node-access-token", 5);
         let (command, outcome) = state.plan_heap(&wrong)?;
         assert!(command.is_none());
@@ -528,7 +542,7 @@ mod tests {
             "INSERT INTO userspace_edges VALUES('{id}','{parent}')"
         ))?;
         let (command, outcome) = state.plan_heap(&request)?;
-        assert!(command.is_some());
+        assert!(command.is_none());
         assert!(outcome.errors.is_empty());
         assert!(
             state

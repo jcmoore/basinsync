@@ -33,9 +33,9 @@ without gaps; *Milestone*[~][milestone] zero has no *Timeline*[~][timeline] key.
 a positive write or status probe, first discover the latest *Basin*[~][basin] *recovery anchor*[~][basin-backup]
 and ingest every subsequent *DifferentialEvent*[~][differential-event]. Its
 recorded *Milestone*[~][milestone] seeds exponential search for the tail. A running server
-looks for the anchor too, since events it covers may be evicted; when its prefix
-is older than the anchor it may load the anchor's snapshot instead of ingesting
-each event up to it, with the same result.
+looks for the anchor too, on every catch-up, even where no server evicts yet: events
+it covers may already be evicted. When its prefix is older than the anchor it may
+load the anchor's snapshot instead of ingesting each event up to it, with the same result.
 Encode complemented *Milestones*[~][milestone] as *Lexidecimal*[~][lexidecimal],
 so newer entries sort first. Without a *CommitMarker*[~][commit-marker], LIST the
 lowest published key, skipping zero-byte *sentinels*[~][empty-sentinel], and

@@ -88,12 +88,12 @@ try{
     const proxy=f.relay(async(request,next)=>{
       const path=new URL(request.url).pathname;if(request.method==="PUT"&&path.includes(`/${objectKeys.kernelHeap}old/`))copies++;
       if(path===`/${bucket}/${sign}`){
-        if(request.method==="HEAD"){signReads++;if(stored&&!confirm)return new Response(null,{status:500});}
+        if(["GET","HEAD"].includes(request.method)){signReads++;if(stored&&!confirm)return new Response(null,{status:500});}
         const response=await next();if(request.method==="PUT"&&response.ok){stored=true;attempt.resolve();await response.arrayBuffer();return new Response("lost sign reply",{status:503});}return response;
       }return next();
     });
     const app=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30"},proxy);assert.equal((await commit(app.url,"sign-fault",new Uint8Array([5]),0n)).status,201);await within(attempt.promise,"attempt");await f.stop(app.process);
-    const before=copies;confirm=true;const restarted=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30"},proxy);await eventually(async()=>signReads,n=>n>1);await Bun.sleep(150);await f.stop(restarted.process);assert.equal(copies,before);
+    const before=copies;confirm=true;const restarted=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30"},proxy);const unconfirmed=signReads;await eventually(async()=>signReads,n=>n>unconfirmed);await Bun.sleep(300);await f.stop(restarted.process);assert.equal(copies,before);
     const remaining=signReads;const settled=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30"},proxy);await Bun.sleep(120);await f.stop(settled.process);assert.equal(signReads,remaining,"confirmed task removal survives replay");
     const roots=await f.s3.send(new ListObjectsV2Command({Bucket:bucket,Prefix:objectKeys.basinEpilogue}));assert.equal(roots.Contents!.filter(o=>o.Key!.startsWith(`${objectKeys.basinEpilogue}0y`)).length,1,"promotion must not recursively schedule backups");
   }

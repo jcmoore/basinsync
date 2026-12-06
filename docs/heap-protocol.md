@@ -1,6 +1,7 @@
 [conditional-read]: <glossary/conditional-read.md>
 [conditional-write]: <glossary/conditional-write.md>
 [context]: <glossary/context.md>
+[differential-event]: <glossary/differential-event.md>
 [epilogue-protocol]: <epilogue-protocol.md>
 [etag]: <glossary/etag.md>
 [flow]: <glossary/flow.md>
@@ -56,7 +57,10 @@ type Action = { url: string; headers: Record<string, string> };
 }
 ```
 
-Successful *reservations*[~][heap-reservation] are durable before returning.
+Successful *reservations*[~][heap-reservation] are durable before returning. One
+that changes nothing, such as a repeat of a durable one, publishes no
+*DifferentialEvent*[~][differential-event], like a batch with none accepted, and still
+waits for every earlier batch.
 `write` is a *conditional PUT*[~][conditional-write] to the
 *young generation*[~][young-generation], signing `If-None-Match: *` and the
 specified `Content-Length` plus every `x-amz-meta-ctx-${key}` header from that

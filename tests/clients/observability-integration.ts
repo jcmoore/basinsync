@@ -63,7 +63,7 @@ try {
   const telemetry=after+sampled;
   for(const identifier of ["observed-a","observed-b",requestId,String(batchIds[0])])assert(!telemetry.includes(identifier),"identifiers belong in traces, not metric labels");
   const restarted=await f.server(bucket,{BASINSYNC_LOG_FORMAT:"text",RUST_LOG:"basinsync=debug"});
-  const readyLine=readFileSync(restarted.log,"utf8").split("\n").find(line=>line.includes("ready"));assert(readyLine&&!readyLine.startsWith("{"),"explicit text logging remains supported");
+  const textLines=readFileSync(restarted.log,"utf8").split("\n").filter(line=>line.trim());assert(textLines.length>0&&textLines.every(line=>!line.trimStart().startsWith("{")),"explicit text logging remains supported");
   assert.equal(value(await scrape(restarted.url),"basinsync_submissions_total",{operation:"commit",outcome:"ok"}),0,"counters are process-local");
   await eventually(()=>scrape(restarted.url),text=>value(text,"basinsync_background_pending",{space:"userspace",queue:"sweeping"})===2&&value(text,"basinsync_background_sample_timestamp_seconds")>0);
   assert.equal((await epilogueStatus(restarted.url,"observed-a")).latest!.viewpoint,0n);await f.stop(restarted.process);

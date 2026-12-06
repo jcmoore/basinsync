@@ -71,9 +71,10 @@ generation's object does not match, use the other's. The root's *SHA-384*[~][sha
 decides, not the length. When both generations answered and an image still does not
 match, discard that pair and try the next older anchor, or the *Timeline*[~][timeline]
 alone once none is left: either recovers the same state while the events it needs
-remain, and otherwise the server refuses to start. Never do so after a read that
-failed, or for an image that is absent, which a concurrent promotion can make
-momentary: a reader can miss the old object before promotion's COPY lands, then the
+remain, and otherwise the server refuses to start. An image found in one generation
+with the wrong bytes and absent from the other does not match. Never fall back after
+a read that failed, or for an image absent from both, which a concurrent promotion
+can make momentary: a reader can miss the old object before promotion's COPY lands, then the
 young one after its DELETE. Read the old generation, then the young, then the old
 again before calling an image absent. Restore both, then replay
 from `M + 1`; the *marker's*[~][commit-marker] own reservation and commit events
@@ -97,7 +98,12 @@ then validate the root's *Turso*[~][turso] version and recovery prefix.
 
 Before publishing a *Basin*[~][basin] *CommitMarker*[~][commit-marker], replicate
 all *Flow*[~][flow] *markers*[~][commit-marker] through its
-*Milestone*[~][milestone] into their *Epilogues*[~][epilogue]. Use
+*Milestone*[~][milestone] into their *Epilogues*[~][epilogue]. Every
+*Flow*[~][flow] *marker*[~][commit-marker] through a published anchor's
+*Milestone*[~][milestone] is therefore already in its *Epilogue*[~][epilogue], so a
+server that recovers from an anchor, or falls back to an older one, replicates only
+the *markers*[~][commit-marker] after it, and serves the covered ones from their
+*Epilogues*[~][epilogue], since the events that carried them may be gone. Use
 *conditional creation*[~][conditional-write]; preserve *context*[~][context] metadata, add
 `x-amz-meta-sha384` with the blob's hexadecimal *SHA-384*[~][sha384], and verify existing bytes and context on retry.
 Competing backup workers adopt the winning *Viewpoint*[~][viewpoint], keeping

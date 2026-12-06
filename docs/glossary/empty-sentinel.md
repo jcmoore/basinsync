@@ -4,6 +4,7 @@
 [margin]: <margin.md>
 [object-keys]: <../object-keys.md>
 [promotion-sign]: <promotion-sign.md>
+[timeline]: <timeline.md>
 [tombstone]: <tombstone.md>
 
 # Empty sentinel
@@ -26,7 +27,9 @@ competing metadata revisions.
 Require every successful sequence write to return an *ETag*[~][etag] distinct
 from the empty reference before acknowledging publication. A match fails the
 postcondition: increment the feed's trailing *counter margin*[~][margin] and retry with
-`If-Match` on that observed validator.
+`If-Match` on that observed validator. A success without an *ETag*[~][etag] proves
+nothing and fails that publication; a *Timeline*[~][timeline] writer then stops as
+after a lost race.
 
 Identify sentinels by zero length, never by *ETag*[~][etag] alone. A nonempty
 object whose *ETag*[~][etag] matches the empty reference is a publication in

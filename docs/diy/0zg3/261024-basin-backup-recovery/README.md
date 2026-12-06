@@ -59,7 +59,8 @@ copying the next. Client success still waits only for durable *Timeline*[~][time
 publication. For status `latest`, HEAD its known *Flow*[~][flow]
 *Epilogue*[~][epilogue] key and verify length and *digest*[~][sha384] before using its
 message-range URL; otherwise retain the *Timeline*[~][timeline]
-*Range GET*[~][range-get]. Test URL selection and copied contents directly.
+*Range GET*[~][range-get]. A *marker's*[~][commit-marker] key is known once this server
+copied it or recovered from a backup covering it. Test URL selection and copied contents directly.
 
 To catch up before writing the *Timeline*[~][timeline], read the latest
 *Basin*[~][basin] *Viewpoint*[~][viewpoint] and corresponding
@@ -69,8 +70,9 @@ all subsequent *DifferentialEvents*[~][differential-event]. Use that
 from the beginning. Preserve ordered publication across the two-batch pipeline.
 Writes from a drained pipeline always probe; for status, honor the
 *probe freshness window*[~][basin-timeline]. Either way, probe the next
-*Milestone*[~][milestone] first. Discover a newer
-*Basin*[~][basin] backup and refresh only when that successor exists.
+*Milestone*[~][milestone] first. Only when that successor exists, discover the latest
+*Basin*[~][basin] backup and refresh, every time: catch-up must not rely on covered
+events surviving, though *Timeline eviction*[~][timeline-eviction] comes later.
 
 Test pinned-image equality against full frame replay, snapshot-plus-suffix
 recovery, large and delayed uploads, concurrent backup workers, interrupted copies, lost
