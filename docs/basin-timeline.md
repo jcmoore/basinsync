@@ -133,5 +133,7 @@ every queued request, including 409s and status requests still awaiting their
 prefix, with 503 `stopped`, answers them, then exits unsuccessfully; batches already durable keep
 their success, and are answered with it before the exit (a batch with none
 accepted is durable once every earlier batch is); restarting recovers it from
-the *Timeline*[~][timeline]. A drained server probes first, so it loses only
+the *Timeline*[~][timeline]. A publication PUT that fails, or whose outcome is
+unknown, fails the server the same way; its event may have been stored, and
+restarting recovers it if so. A drained server probes first, so it loses only
 races that begin between that probe and its PUT.

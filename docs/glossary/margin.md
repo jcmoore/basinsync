@@ -15,7 +15,8 @@ If publication returns the *empty sentinel's*[~][empty-sentinel] *ETag*[~][etag]
 increment and replace that same margin until distinct; never wrap the counter.
 Preserve the feed prefix and retry with `If-Match` on the observed validator;
 if that fails, another writer won. `BASINSYNC_MARGIN_RETRY_LIMIT` (15) bounds the
-retries for one publication, or one republication of another writer's entry. A writer
+retries for one publication, or one republication of another writer's entry, where
+every PUT counts, the first included, since each advances the margin. A writer
 whose own publication exhausts it has failed that publication, leaving the entry in
 progress; a server that exhausts it republishing another writer's entry treats that
 position as unpublished and continues without stopping. Its own next publication

@@ -50,7 +50,9 @@ it treats the position as unpublished, as a running server does, but its own nex
 publication there, after 412, may replace the entry with `If-Match` on that
 validator, as for a sentinel. If that *ETag*[~][etag] is distinct, it has won; if it
 collides, it retries its own margin within the limit. Bytes that another collided writer stored after that read are
-simply overwritten; that writer's retry is refused. An entry should end in a
+simply overwritten. That writer's retry is refused once the replacement's
+*ETag*[~][etag] is distinct; while both have collided, whichever retry first
+gets a distinct *ETag*[~][etag] wins. An entry should end in a
 margin; if it does not, append a *counter margin*[~][margin] rather than change one
 elsewhere in the object. If that PUT fails its
 precondition, another writer won: read the position again and recover what is
