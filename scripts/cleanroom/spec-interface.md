@@ -103,13 +103,16 @@ Nodes `"a"`, `"b"` (height 0), `"c"` (height 1, children a, b), `"d"` (height 2,
 children b, c). Viewpoints `0.to(1)`. Revisions are `1.to(7)`, taken in order
 by new allocations. A retainer is a parent's node id, `"_a_0"`/`"_a_1"` for
 staging at a Viewpoint, or `"_m_0"`/`"_m_1"` for its CommitMarker. Each
-database transaction is one step and so is each object operation.
+database transaction is one step and so is each object operation, except that
+`reserve` and `commit` include their own child checks: HEADs of children
+without a cached ETag, whose ETags the step caches. Those reads change nothing
+else, so a child uploaded but not yet verified may be referenced at once.
 
 | Action | Step |
 | --- | --- |
 | `reserve(n)` | reserve a node at the Flow's next Viewpoint |
 | `upload(n, rev)` | a client PUTs through a write URL it was ever given |
-| `verify(n)` | observe the upload and cache its ETag, when not yet cached |
+| `verify(n)` | cache the ETag of an observed upload in a request that does not use it, as one may when another of its checks fails |
 | `commit(roots)` | commit at the next Viewpoint with these edges |
 | `sweepEdge(vp, n)` | remove one staging edge |
 | `finishSweep(vp)` | remove the sweeping task |

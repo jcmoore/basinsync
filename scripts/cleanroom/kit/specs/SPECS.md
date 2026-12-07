@@ -44,3 +44,7 @@ non-backup event it has applied, passes the latest anchor it knows: from recover
 from every catch-up, or by publishing one itself. Mutants marked `internal`, such
 as one that materializes an entry it gave up on, show only in private state;
 `compare-specs.py` skips them.
+Room 3's Heap required a separate `verify` before a child could be referenced,
+following the interface's rule that each object operation is a step. The docs
+check children inside the reservation or commit, so the interface now says
+those steps include their own child HEADs.
