@@ -48,3 +48,10 @@ Room 3's Heap required a separate `verify` before a child could be referenced,
 following the interface's rule that each object operation is a step. The docs
 check children inside the reservation or commit, so the interface now says
 those steps include their own child HEADs.
+
+Protocol room 4 (docs round 23) showed that a restart must repair anchor
+publication: every durable backup event without an anchor gets one, as a late
+anchor if need be (`witness_repairsAnchor`). `compare-specs.py` now accepts a step
+that changes nothing observable and that the other spec cannot take, such as a
+rejected reservation modelled as a no-op, and records action names itself when
+Quint reports none.

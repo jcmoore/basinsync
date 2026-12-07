@@ -72,8 +72,9 @@ CREATE TABLE kernel_commits (
 `next_viewpoint` and `activity` are decimal; `viewpoint`, `upstream`, and `covered` use
 positive *Lexidecimal*[~][lexidecimal]. `kernel_state` tracks the next *Basin*[~][basin] *Viewpoint*[~][viewpoint]
 and the last non-backup mutation's *Milestone*[~][milestone] (`activity`), so
-backup bookkeeping cannot continually trigger new backups. A backup runs when
-`activity` passes the latest anchor's covered *Milestone*[~][milestone]; every event advances it
+backup bookkeeping cannot continually trigger new backups. Each server runs one
+backup at a time, when `activity` passes the covered *Milestone*[~][milestone] of the
+latest published anchor it knows; every event advances it
 except one of kernel reservations, `commitkernel`, or `KernelSpace` marking,
 promotion, and task removal. `kernel_commits`
 indexes each *Viewpoint*[~][viewpoint] by its committing *Milestone*[~][milestone],

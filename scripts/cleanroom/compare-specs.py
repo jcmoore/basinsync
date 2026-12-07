@@ -5,14 +5,15 @@
 
 A and B are directories holding epilogue.qnt, timeline.qnt, heap.qnt. Random
 traces of A are replayed through B, then the reverse: every step must be
-enabled and leave the same observable state. The first divergence of each
+enabled and leave the same observable state, except that a step leaving the
+observable state unchanged may be dropped when B cannot take it. The first divergence of each
 trace is reported, for a person to classify as a spec error or a documentation
 gap. With --mutants, behaviour of A's mutants (A/mutants.json) is replayed through
 B, which must reject it: for a safety mutant the trace that breaks A's
 invariants, or failing that at least one of 200 random traces. Mutants marked
 "internal" break only A's private state and are skipped.
 """
-import argparse, collections, concurrent.futures, importlib.util, json, pathlib, subprocess, sys, tempfile
+import argparse, collections, concurrent.futures, importlib.util, json, pathlib, re, subprocess, sys, tempfile
 
 INTERFACE = {
     "epilogue": ("bucket up expected reply", {
@@ -93,6 +94,22 @@ def simulate(path, name, *options):
         return [json.loads(f.read_text())["states"] for f in files]
 
 
+def instrument(path, name):
+    """A copy of the spec whose interface actions record their names in `cmpTaken`.
+
+    Quint reports an empty mbt::actionTaken for an action whose body holds an
+    `any` of unnamed branches."""
+    source = path.read_text()
+    for action in [*INTERFACE[name][1], "init"]:
+        head = (rf"\baction\s+{action}\s*\([^)]*\)\s*:\s*bool\s*=\s*all\s*\{{" if action != "init" else
+                r"\baction\s+init\s*=\s*all\s*\{")
+        recorded = "" if action == "init" else action
+        source, n = re.subn(head, lambda m: f'{m.group(0)} cmpTaken\' = "{recorded}",', source)
+        if n != 1:
+            sys.exit(f"{path}: {action} is not a single `action ... = all {{` to record its name in")
+    return source[:source.rindex("}")] + "  var cmpTaken: str\n}\n"
+
+
 def traces(path, name, count, steps, seed, violating=False):
     """Traces of a spec: [(call, observable state), ...], starting at init.
 
@@ -101,10 +118,16 @@ def traces(path, name, count, steps, seed, violating=False):
     result = []
     options = (["--invariant", "safety", "--max-samples", 400000, "--max-steps", 80] if violating else
                ["--n-traces", count, "--max-samples", count, "--max-steps", steps])
-    for states in simulate(path, name, "--mbt", "--seed", seed, *options)[:1 if violating else None]:
+    found = simulate(path, name, "--mbt", "--seed", seed, *options)[:1 if violating else None]
+    if any(s["mbt::actionTaken"] == "" for states in found for s in states[1:]):
+        with tempfile.TemporaryDirectory() as directory:
+            copy = pathlib.Path(directory) / f"{name}.qnt"
+            copy.write_text(instrument(path, name))
+            found = simulate(copy, name, "--mbt", "--seed", seed, *options)[:1 if violating else None]
+    for states in found:
         trace = []
         for i, state in enumerate(states):
-            action, picks = state["mbt::actionTaken"], state["mbt::nondetPicks"]
+            action, picks = state.get("cmpTaken", state["mbt::actionTaken"]), state["mbt::nondetPicks"]
             if i == 0:
                 call = "init"
             elif action not in actions:
@@ -138,6 +161,9 @@ def replay_one(path, name, trace):
     for i, (call, expected) in enumerate(trace):
         done = {"step": i, "call": call, "steps": [c for c, _ in trace[:i + 1]]}
         if i >= len(states):
+            if expected == trace[i - 1][1] and replay_one(path, name, trace[:i] + trace[i + 1:]) is None:
+                # A step that changes nothing observable may be missing from B.
+                return None
             return {**done, "kind": "disabled", "variables": []}
         actual = observe(path, name, states[i])
         different = [v for v in expected if actual[v] != expected[v]]

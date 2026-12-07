@@ -290,17 +290,25 @@ module timeline {
   }
 
   // Recover from the latest anchor, then replay to the lowest published key.
+  // Restarting repairs interrupted anchor publication: every durable backup
+  // event whose anchor is missing is published, as a late anchor if need be.
   action restart(s: str): bool = {
-    val a = latestAnchor
-    val v = replay(if (a > 0) images.get(a) else GENESIS, tailOf(timeline))
+    val missing = MILESTONES.filter(m => isEvent(timeline, m) and timeline.get(m).kind == "backup")
+      .map(m => links.get(m).backup).filter(b => not(anchors.keys().contains(b)))
+    val repaired = missing.fold(anchors, (x, b) => x.put(b, replay(GENESIS, b).flows))
+    val pinned = missing.fold(images, (x, b) => x.put(b, replay(GENESIS, b)))
+    val a = repaired.keys().fold(0, (x, m) => if (m > x) m else x)
+    val v = replay(if (a > 0) pinned.get(a) else GENESIS, tailOf(timeline))
     all {
       not(up.get(s)),
       up' = up.set(s, true),
       view' = view.set(s, v), applied' = applied.set(s, v.milestone),
-      sameStore, anchors' = anchors, images' = images, known' = known.set(s, a),
+      sameStore, anchors' = repaired, images' = pinned,
+      known' = known.set(s, a),
       replies' = replies, pipeline' = pipeline, queue' = queue, holder' = holder, ids' = ids,
       probed' = probed,
       happened' = happened.union(if (a > 0) Set("fromAnchor") else Set())
+        .union(if (missing != Set()) Set("repairsAnchor") else Set())
         .union(if (a > 0 and MILESTONES.exists(m => m > a and m <= v.milestone and timeline.get(m).kind == "backup"))
           Set("replaysBackup") else Set()),
     }
@@ -431,6 +439,7 @@ module timeline {
   val witness_fromAnchor = not(happened.contains("fromAnchor"))
   val witness_replaysBackup = not(happened.contains("replaysBackup"))
   val witness_lateAnchor = not(happened.contains("lateAnchor"))
+  val witness_repairsAnchor = not(happened.contains("repairsAnchor"))
   val witness_batchOfTwo = not(MILESTONES.exists(m => isEvent(timeline, m) and timeline.get(m).commits.size() == 2))
   val witness_twoWriters = not(MILESTONES.exists(m => MILESTONES.exists(n => isEvent(timeline, m) and isEvent(timeline, n)
     and timeline.get(m).writer != timeline.get(n).writer)))
