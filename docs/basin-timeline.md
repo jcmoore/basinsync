@@ -18,7 +18,9 @@
 [milestone]: <glossary/milestone.md>
 [node]: <glossary/node.md>
 [object-keys]: <object-keys.md>
+[publication]: <glossary/publication.md>
 [range-manifest]: <glossary/range-manifest.md>
+[recovery-anchor]: <glossary/recovery-anchor.md>
 [sha384]: <glossary/sha384.md>
 [timeline]: <glossary/timeline.md>
 [tombstone]: <glossary/tombstone.md>
@@ -30,7 +32,7 @@
 The *Basin's*[~][basin] shared *Timeline*[~][timeline] records state changes using the
 *Timeline object-key pattern*[~][object-keys]. *Milestones*[~][milestone] start at one and increase
 without gaps; *Milestone*[~][milestone] zero has no *Timeline*[~][timeline] key. To catch up, including after
-a positive write or status probe, first discover the latest *Basin*[~][basin] *recovery anchor*[~][basin-backup]
+a positive write or status probe, first discover the latest *Basin*[~][basin] *recovery anchor*[~][recovery-anchor]
 and ingest every subsequent *DifferentialEvent*[~][differential-event]. Its
 recorded *Milestone*[~][milestone] seeds exponential search for the tail. A running server
 looks for the anchor too, on every catch-up, even where no server evicts yet: events
@@ -68,7 +70,7 @@ commitflow or `sts/0/databasin/commitkernel` tuples, one `sts/0/databasin/ingest
 *EnvBuf*[~][envbuf] (`100`), then append a separate *counter margin*[~][margin]. Each tuple is its own
 *FlexBuffers*[~][flexbuffers] document. The ingestion command's
 *state deltas*[~][turso-state] carry the Turso changes
-that materialize the recorded state; all requests wait for durable publication.
+that materialize the recorded state; all requests wait for publication.
 
 `commitkernel` carries the server-driven *Basin backup graph*[~][basin-backup]
 as a *CommitMarker*[~][commit-marker] does: `blob` is that backup's root message,
@@ -93,16 +95,16 @@ commitkernel-command = command<"sync.memoremix.com", "sts/0/databasin/commitkern
 Shared definitions such as `command` and `decimal`, and TypeScript ones such as
 `Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
-At most two batches sit between preparation and durable publication. A batch
+At most two batches sit between preparation and publication. A batch
 takes the oldest admitted requests in admission order, resubmissions included as
 new requests, and closes at `BASINSYNC_BATCH_MAX` requests, 8 MiB of request data, or the
 `BASINSYNC_BATCH_WAIT_MS` window, and its requests share one
-*DifferentialEvent*[~][differential-event]; admission holds at most two more full
-batches, and further requests wait to be admitted rather than being rejected. *Turso Reservoir VFS*[~][diy/0zg2/261023-turso-reservoir-vfs] gives the defaults.
-Regardless of in-flight limits, durable publication must follow
+*DifferentialEvent*[~][differential-event]; admission holds two more full
+batches, or 32 requests if that is more, and further requests wait to be admitted rather than being rejected. *Turso Reservoir VFS*[~][diy/0zg2/261023-turso-reservoir-vfs] gives the defaults.
+Regardless of in-flight limits, publication must follow
 *Milestone*[~][milestone] order to preserve *causal consistency*[~][causal-consistency].
 Complete one *conditional PUT*[~][conditional-write] before starting the next;
-acknowledge a batch only after it and all predecessors are durable.
+acknowledge a batch only after it and all predecessors are *published*[~][publication].
 Predecessor *digests*[~][sha384] cover the complete event *EnvBuf*[~][envbuf],
 including its header, message, alignment padding, and footer. Separate trailing
 retry *margins*[~][margin] are outside that identity.
@@ -118,9 +120,9 @@ Mismatches use the *common response*[~][epilogue-protocol].
 request. Reuse a successful probe or refresh across *Flows*[~][flow] within that
 window, without extending it on cache hits. Recovery at startup is not a probe:
 the first status request probes. Status still waits for pending local
-uploads: it waits until every batch prepared before it is durable. Servers
+uploads: it waits until every batch prepared before it is published. Servers
 ingest other writers' events only from a drained pipeline, one whose prepared
-batches are all durable, answered or not, so prepared batches always extend the
+batches are all published, answered or not, so prepared batches always extend the
 materialized prefix. A server's materialized prefix, which status reports, includes
 its own batch once that batch's PUT succeeds. Status takes no pipeline place. Writes always probe
 independently of this allowance: before
@@ -130,9 +132,9 @@ is the probe the batch relies on. Batches prepared behind an unpublished one nee
 the conditional PUT is the race guard. A server that loses
 a *conditional write*[~][conditional-write] race fails its unpublished batches and
 every queued request, including 409s and status requests still awaiting their
-prefix, with 503 `stopped`, answers them, then exits unsuccessfully; batches already durable keep
+prefix, with 503 `stopped`, answers them, then exits unsuccessfully; batches already published keep
 their success, and are answered with it before the exit (a batch with none
-accepted is durable once every earlier batch is); restarting recovers it from
+accepted counts as published once every earlier batch is); restarting recovers it from
 the *Timeline*[~][timeline]. A publication PUT that fails, or whose outcome is
 unknown, fails the server the same way; its event may have been stored, and
 restarting recovers it if so. A drained server probes first, so it loses only

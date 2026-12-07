@@ -8,8 +8,8 @@
 
 # Heap reservation
 
-A durable staging *retainer*[~][retainer] edge from a *Flow's*[~][flow] next
-*Viewpoint*[~][viewpoint] to a *node*[~][node], established before upload.
+A staging *retainer*[~][retainer] edge from a *Flow's*[~][flow] next
+*Viewpoint*[~][viewpoint] to a *node*[~][node], published before upload.
 It stages data in *UserSpace's*[~][userspace] *Heap*[~][heap].
 
 Only the commit at its *Viewpoint*[~][viewpoint] queues its release, so it lasts as long as

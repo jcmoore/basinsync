@@ -91,4 +91,4 @@ files per transaction.
 All participants in one group share the same base, resulting *Milestone*[~][milestone],
 and predecessor digest. Validate every candidate before advancing the visible
 prefix. Local rollback restores the whole group, including writers' engine state
-and sidecars; the *Timeline event*[~][differential-event] remains the durable boundary.
+and sidecars; the published *Timeline event*[~][differential-event] remains the boundary.

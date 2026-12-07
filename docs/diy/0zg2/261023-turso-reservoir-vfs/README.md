@@ -135,14 +135,15 @@ limits must preserve *causal publication order*[~][basin-timeline];
 acknowledge all successful requests only after their event's
 *conditional PUT*[~][conditional-write] succeeds. On failure or an ambiguous
 reply, reject queued work and terminate. Status requests wait behind outstanding
-uploads and report durable state. Defer mismatch replies until the prefix used
-to calculate their expected *Viewpoints*[~][viewpoint] is durable too.
+uploads and report published state. Defer mismatch replies until the prefix used
+to calculate their expected *Viewpoints*[~][viewpoint] is published too.
 
 Defaults: at most 32 requests, a 2 ms collection window, and 8 MiB of combined
-request data per batch. A larger individual request forms its own batch.
+request data per batch. A request that would take a batch past that starts the
+next one; a batch's first request always fits.
 `BASINSYNC_BATCH_MAX` and `BASINSYNC_BATCH_WAIT_MS` tune count and waiting;
-admission and the queue remain bounded, with room for two full batches
-(64 requests at the default size).
+admission and the queue remain bounded, with room for two full batches beyond
+the two pipeline places, and never fewer than 32 requests (64 at the default size).
 
 Recover the complete history as in *Basin Timeline race*[~][diy/0zg1/261023-basin-timeline-race], applying
 each event's deltas instead of rerunning commit SQL. Check Turso versions,

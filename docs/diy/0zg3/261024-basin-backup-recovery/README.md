@@ -46,7 +46,7 @@ continues. Use the entire `default.turso` database file as the raw
 *key and metadata contract*[~][basin-backup].
 
 A separate worker first copies every *Flow*[~][flow] *CommitMarker*[~][commit-marker]
-through that durable *Milestone*[~][milestone] into its
+through that published *Milestone*[~][milestone] into its
 *Epilogue*[~][epilogue], as in *Shallow epilogue commits*[~][diy/0zg0/261022-shallow-epilogue-commits]. Only then
 publish the pinned backup at the next *Basin*[~][basin]
 *Viewpoint*[~][viewpoint] using a single streamed *conditional PUT*[~][conditional-write]
@@ -55,7 +55,7 @@ one *message*[~][envbuf]; `u64` message-length support is pending work for the f
 Keep one active backup and coalesce pending targets. Bound independent
 *Flow*[~][flow] copies to eight concurrent workers, preserving each
 *Flow*[~][flow] sequence and completing each *Milestone*[~][milestone] before
-copying the next. Client success still waits only for durable *Timeline*[~][timeline]
+copying the next. Client success still waits only for *Timeline*[~][timeline]
 publication. For status `latest`, HEAD its known *Flow*[~][flow]
 *Epilogue*[~][epilogue] key and verify length and *digest*[~][sha384] before using its
 message-range URL; otherwise retain the *Timeline*[~][timeline]

@@ -12,7 +12,7 @@
 
 # Marking task
 
-A durably queued depth-first, postorder traversal of a *Reservoir*[~][reservoir] *Viewpoint's*[~][viewpoint]
+A queued depth-first, postorder traversal of a *Reservoir*[~][reservoir] *Viewpoint's*[~][viewpoint]
 *CommitMarker*[~][commit-marker] graph. Stored in `marking_tasks`, keyed by
 `(flow, viewpoint)` and indexed by `prioritized`. The owner is a *Flow*[~][flow]
 or the internal `basin` owner for *Basin*[~][basin] backups. Its `upstream` column records the

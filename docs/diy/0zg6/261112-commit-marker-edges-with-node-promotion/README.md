@@ -75,7 +75,7 @@ The `(promoted, marked)` index queues *promotion*[~][node-promotion] where
 *old generation*[~][old-generation]; if absent, COPY the exact
 *young-generation*[~][young-generation] *revision*[~][revision] with destination
 `If-None-Match: *` and source *ETag*[~][etag] matching. Verify the destination before
-deleting young, then durably record `promoted`. Require the storage endpoint to
+deleting young, then record `promoted`. Require the storage endpoint to
 COPY any object accepted by a single PUT; retry failures without relaying bytes.
 Keep object I/O outside the writer;
 journal mutations through *Timeline*[~][timeline] ingestion frames.

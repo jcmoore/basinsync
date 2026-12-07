@@ -157,5 +157,27 @@ try {
   const big=await f.server(large,{BASINSYNC_BACKUP_INTERVAL_MS:"30"},observing);
   const largeRoot=await eventually(()=>latest(large),Boolean);assert(largeRoot);assert(largeRoot.graph.databases["default.turso"].length>8*1024*1024);assert.equal(largePuts,1);assert.equal(posts,0);await f.stop(big.process);
   assert.equal((await f.recover(large,"sequential")).flows.large,"0");
-  passed("0zg7 backup nodes", `paired KernelSpace backup nodes, durable internal reservations, commitkernel, foreground progress, prefix-only eviction, and interrupted root repair; ${f.artifacts}`);
+  // A backup waits until catching up from the latest published one costs enough GETs or bytes.
+  {
+    const bucket=await f.bucket();
+    const app=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30",BASINSYNC_BACKUP_MIN_GETS:"3",BASINSYNC_BACKUP_MIN_BYTES:String(2**40)});
+    for(const v of [0n,1n])assert.equal((await commit(app.url,"gets",new Uint8Array([Number(v)]),v)).status,201);
+    await Bun.sleep(300);
+    assert.equal(await latest(bucket),null,"two events need fewer GETs than the threshold");
+    assert.equal((await commit(app.url,"gets",new Uint8Array([2]),2n)).status,201);
+    await eventually(()=>latest(bucket),cp=>!!cp&&BigInt(cp.graph.milestone)>=3n);
+    await f.stop(app.process);
+  }
+  {
+    const bucket=await f.bucket();
+    const app=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30",BASINSYNC_BACKUP_MIN_GETS:"1000",BASINSYNC_BACKUP_MIN_BYTES:String(2**20)});
+    assert.equal((await commit(app.url,"bytes",new Uint8Array([1]),0n)).status,201);
+    await Bun.sleep(300);
+    assert.equal(await latest(bucket),null,"a small event is fewer bytes than the threshold");
+    const large=new Uint8Array(3*2**19);for(let i=0;i<large.length;i++)large[i]=(i*2654435761)>>>24;
+    assert.equal((await commit(app.url,"bytes",large,1n)).status,201);
+    await eventually(()=>latest(bucket),cp=>!!cp&&BigInt(cp.graph.milestone)>=2n);
+    await f.stop(app.process);
+  }
+  passed("0zg7 backup nodes", `paired KernelSpace backup nodes, published internal reservations, commitkernel, foreground progress, prefix-only eviction, interrupted root repair, and catch-up cost thresholds; ${f.artifacts}`);
 }finally{await f.close();}

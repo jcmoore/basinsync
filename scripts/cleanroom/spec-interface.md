@@ -66,7 +66,9 @@ Viewpoint 0, `"r2"` `f1` at 1, `"r3"` `f2` at 0, and `"r4"` `f1` at 0 again.
 Requests pass content checks before they are queued. A client may resubmit a
 request after 503 or after no reply. Creating an event is one step: `epilogue`
 covers how. A backup's own reservation and commit events are one `"backup"`
-event, which commits nothing. Both servers start running on an empty Timeline.
+event, which commits nothing. Byte and GET thresholds are not modelled: a server
+may back up whenever the docs allow one, but never has to. Both servers start
+running on an empty Timeline.
 
 | Action | Step |
 | --- | --- |
@@ -77,7 +79,7 @@ event, which commits nothing. Both servers start running on an empty Timeline.
 | `probeFail(s)` | a write's probe, for queued requests, fails |
 | `ack(s)` | answer the oldest batch; for a backup, publish its anchor |
 | `catchUp(s)` | ingest the next event |
-| `crash(s)`, `restart(s)` | the process dies; it starts and recovers |
+| `crash(s)`, `restart(s)` | the process dies; it starts, recovers, and repairs missing anchors |
 | `backup(s)` | pin the server's applied Milestone and queue the backup's event, probing first where required |
 | `placeSentinel(m)` | an operator places a trailing sentinel |
 

@@ -781,12 +781,14 @@ impl Worker {
         self.state.enable_vfs()?;
         let (orders, events) = mpsc::channel(2);
         let analogue_enabled = !self.analogue.max_age.is_zero();
+        let coverage = basinsync::analogue::Coverage::default();
         let analogue_job = analogue_enabled.then(|| {
             tokio::spawn(basinsync::analogue::run(
                 self.bucket.clone(),
                 published.subscribe(),
                 self.analogue.clone(),
                 events,
+                coverage.clone(),
             ))
         });
         let (targets, snapshots) = watch::channel(self.state.snapshot()?);
@@ -809,7 +811,12 @@ impl Worker {
             Some(tokio::spawn(basinsync::backup::run(
                 self.bucket.clone(),
                 snapshots.clone(),
-                self.backup_interval,
+                basinsync::backup::Cadence {
+                    interval: self.backup_interval,
+                    bytes: self.backup_bytes.clone(),
+                    gets: self.backup_gets.clone(),
+                    coverage,
+                },
                 kernel_queue,
                 backup_shutdown,
                 backup_on_shutdown,

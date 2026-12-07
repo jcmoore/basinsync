@@ -30,4 +30,4 @@ the young object later; that copy is an orphan for *dusting*[~][dusting]. Copy w
 *context*[~][context] metadata and recording the original *ETag*[~][etag] as
 `x-amz-meta-basinsync-source-etag`; *KernelSpace*[~][kernelspace] copies also keep `x-amz-meta-sha384`.
 The `(promoted, marked)` index queues work with `promoted = '' AND marked > ''`;
-interrupted work resumes from these durable columns.
+interrupted work resumes from these columns.

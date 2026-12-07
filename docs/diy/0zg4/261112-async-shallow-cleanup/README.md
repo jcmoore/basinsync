@@ -55,10 +55,10 @@ Reject *reservations*[~][heap-reservation] of freed *nodes*[~][node] until recla
 
 Journal these *Turso*[~][turso] mutations as captured frames in `ingestturso`
 through the ordered *Timeline*[~][timeline].
-Only after freeing is durable,
+Only after freeing is published,
 DELETE a bounded batch of exact young-generation keys; a promoted node's old object
 stays for later reclamation. Remove their database rows
-in another durable transaction only on confirmed deletion (including of an object
+through the *Timeline*[~][timeline] again, only on confirmed deletion (including of an object
 that was never uploaded) and matching *revision*[~][revision];
 failures remain queued, and a repeated or stale acknowledgment changes nothing. Neither slow nor failed DELETEs should block client requests.
 
@@ -66,7 +66,7 @@ Tune `BASINSYNC_CLEANUP_INTERVAL_MS` (1000; zero disables),
 `BASINSYNC_SWEEP_BATCH_SIZE` (16), `BASINSYNC_SWEEP_EDGE_BATCH_SIZE` (256),
 `BASINSYNC_ERASE_BATCH_SIZE` (32), and `BASINSYNC_ERASE_CONCURRENCY` (4).
 
-Test shared retainers, bounded sweeps, durable queuing, replay and snapshot recovery,
+Test shared retainers, bounded sweeps, queuing, replay and snapshot recovery,
 failed/lost replies, competing workers, foreground progress during DELETE,
 and id reuse with a delayed old-revision DELETE. Run the *development checks*[~][development].
 

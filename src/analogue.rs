@@ -388,12 +388,34 @@ impl Default for Config {
     }
 }
 
+/// The contiguous chain of BulkOrders this server found or published, from
+/// Milestone 1, as `(lowest, highest)` intervals: what a catch-up could fetch
+/// in one GET each.
+pub type Coverage = std::sync::Arc<std::sync::Mutex<Vec<(BigUint, BigUint)>>>;
+
+/// GETs a catch-up from the state covering `covered` to `tail` would need:
+/// one per BulkOrder in `chain` past `covered`, then one per later event.
+pub fn gets_after(chain: &[(BigUint, BigUint)], covered: &BigUint, tail: &BigUint) -> BigUint {
+    let mut next = covered + 1u8;
+    let mut gets = BigUint::from(0u8);
+    for (lowest, highest) in chain {
+        if *highest > next && *lowest <= next && next <= *tail {
+            gets += 1u8;
+            next = highest.clone();
+        }
+    }
+    if *tail >= next {
+        gets += tail + 1u8 - next;
+    }
+    gets
+}
+
 pub struct DurableEvent {
     pub milestone: BigUint,
     pub bytes: Vec<u8>,
 }
 
-async fn resume(bucket: &Bucket, target: &BigUint) -> Result<(BigUint, u32)> {
+async fn resume(bucket: &Bucket, target: &BigUint, coverage: &Coverage) -> Result<(BigUint, u32)> {
     let mut crc32c = 0;
     let mut next = BigUint::from(1u8);
     while &next <= target {
@@ -464,6 +486,9 @@ async fn resume(bucket: &Bucket, target: &BigUint) -> Result<(BigUint, u32)> {
         let Some((highest, crc)) = found else {
             break;
         };
+        if let Ok(mut chain) = coverage.lock() {
+            chain.push((next.clone(), highest.clone()));
+        }
         next = highest.min(target + 1u8);
         crc32c = crc;
     }
@@ -476,12 +501,16 @@ pub async fn run(
     mut targets: watch::Receiver<timeline::Prefix>,
     config: Config,
     mut events: mpsc::Receiver<DurableEvent>,
+    coverage: Coverage,
 ) {
     let target = targets.borrow().milestone().clone();
-    let (mut next, mut crc32c) = match resume(&bucket, &target).await {
+    let (mut next, mut crc32c) = match resume(&bucket, &target, &coverage).await {
         Ok(next) => next,
         Err(error) => {
             tracing::warn!(%error, "Analogue resume failed; reconstructing from Timeline");
+            if let Ok(mut chain) = coverage.lock() {
+                chain.clear();
+            }
             (1u8.into(), 0)
         }
     };
@@ -561,6 +590,9 @@ pub async fn run(
             {
                 Ok(()) => {
                     tracing::info!(lowest=%order.lowest, highest=%order.highest, bytes=bytes.len(), "BulkOrder published");
+                    if let Ok(mut chain) = coverage.lock() {
+                        chain.push((order.lowest.clone(), order.highest.clone()));
+                    }
                     metrics::gauge!("basinsync_last_success_timestamp_seconds", "operation"=>"analogue").set(time::OffsetDateTime::now_utc().unix_timestamp() as f64);
                     pending = None;
                 }
@@ -588,5 +620,32 @@ pub async fn run(
         } else {
             closing = targets.changed().await.is_err();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::gets_after;
+    use num_bigint::BigUint;
+
+    fn chain(links: &[(u32, u32)]) -> Vec<(BigUint, BigUint)> {
+        links.iter().map(|&(l, h)| (l.into(), h.into())).collect()
+    }
+
+    #[test]
+    fn catch_up_gets_count_orders_then_loose_events() {
+        let n = |v: u32| BigUint::from(v);
+        // No orders: one GET per event past the covered Milestone.
+        assert_eq!(gets_after(&[], &n(0), &n(5)), n(5));
+        assert_eq!(gets_after(&[], &n(5), &n(5)), n(0));
+        // Orders [1,4) and [4,9) cover Milestones 1..=8; 9 and 10 are loose.
+        let links = chain(&[(1, 4), (4, 9)]);
+        assert_eq!(gets_after(&links, &n(0), &n(10)), n(4));
+        // Past Milestone 5, only the order reaching 9 still helps.
+        assert_eq!(gets_after(&links, &n(5), &n(10)), n(3));
+        // Past the chain, every event is loose.
+        assert_eq!(gets_after(&links, &n(8), &n(10)), n(2));
+        // A tail inside an order still costs that one GET.
+        assert_eq!(gets_after(&links, &n(5), &n(6)), n(1));
     }
 }
