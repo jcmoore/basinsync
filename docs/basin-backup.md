@@ -109,8 +109,10 @@ the *markers*[~][commit-marker] after it, and serves the covered ones from their
 `x-amz-meta-sha384` with the blob's hexadecimal *SHA-384*[~][sha384], and verify existing bytes and context on retry.
 Competing backup workers adopt the winning *Viewpoint*[~][viewpoint] and retry at
 their next interval, keeping
-backed-up *Milestones*[~][milestone] increasing: `commitkernel` refuses a backup whose
-covered prefix does not pass the latest accepted one's, so it takes no
+backed-up *Milestones*[~][milestone] increasing: `commitkernel` names the next
+*Basin*[~][basin] *Viewpoint*[~][viewpoint], chosen after repair, and is refused when
+prepared if another commit took it or if its covered prefix does not pass the latest
+accepted one's; a refused backup takes no
 *Viewpoint*[~][viewpoint] and is never published; every accepted one is published at its own, by its server or by
 *repair*[~][recovery-anchor] before any later backup or after a restart, so the
 *Basin's*[~][basin] *Epilogue*[~][epilogue] stays gapless.

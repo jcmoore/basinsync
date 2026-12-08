@@ -84,7 +84,7 @@ its `kernel_commits` indexes but the *Epilogue*[~][epilogue] lacks, in
 *Viewpoint*[~][viewpoint] order, whichever server made it. It then backs up only
 while `activity` exceeds the covered *Milestone*[~][milestone] `M` of the latest
 *recovery anchor*[~][recovery-anchor] it knows of: one it recovered from, found by a
-catch-up's anchor discovery, or published itself. A backup whose root is not yet
+catch-up's anchor discovery, or published itself, by repair too. A backup whose root is not yet
 published does not count.
 Recovery can always catch up from the *Timeline*[~][timeline], so a backup also
 waits until that would cost enough: `BASINSYNC_BACKUP_MIN_BYTES` (64 MiB) of
