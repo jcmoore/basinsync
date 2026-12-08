@@ -47,7 +47,7 @@ same bytes and user metadata it read, with the trailing margin incremented, and
 `If-Match` on that validator, reading again after each collision, until the
 *ETag*[~][etag] is distinct or the *margin's*[~][margin] retry limit is spent; then
 it treats the position as unpublished, as a running server does, but its own next
-publication there, after 412, may replace the entry with `If-Match` on that
+publication there, after 412, replaces the entry with `If-Match` on that
 validator, as for a sentinel. If that *ETag*[~][etag] is distinct, it has won; if it
 collides, it retries its own margin within the limit. Bytes that another collided writer stored after that read are
 simply overwritten. That writer's retry is refused once the replacement's

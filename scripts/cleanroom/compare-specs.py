@@ -6,7 +6,8 @@
 A and B are directories holding epilogue.qnt, timeline.qnt, heap.qnt. Random
 traces of A are replayed through B, then the reverse: every step must be
 enabled and leave the same observable state, except that a step leaving the
-observable state unchanged may be dropped when B cannot take it. The first divergence of each
+observable state unchanged may be dropped when B cannot take it, unless it is the step
+where a mutant breaks safety. The first divergence of each
 trace is reported, for a person to classify as a spec error or a documentation
 gap. With --mutants, behaviour of A's mutants (A/mutants.json) is replayed through
 B, which must reject it: for a safety mutant the trace that breaks A's
@@ -98,16 +99,41 @@ def instrument(path, name):
     """A copy of the spec whose interface actions record their names in `cmpTaken`.
 
     Quint reports an empty mbt::actionTaken for an action whose body holds an
-    `any` of unnamed branches."""
+    `any` of unnamed branches. Each interface action is renamed and wrapped by
+    one of its old name that also sets `cmpTaken`, whatever shape its body has."""
     source = path.read_text()
+    wrappers = []
     for action in [*INTERFACE[name][1], "init"]:
-        head = (rf"\baction\s+{action}\s*\([^)]*\)\s*:\s*bool\s*=\s*all\s*\{{" if action != "init" else
-                r"\baction\s+init\s*=\s*all\s*\{")
+        heads = list(re.finditer(rf"\baction\s+{action}\b(?=\s*[(:=])", source))
+        if len(heads) != 1:
+            sys.exit(f"{path}: expected one definition of action {action}")
+        start = heads[0].end()
+        params = []
+        if source[start:].lstrip().startswith("("):
+            open_ = source.index("(", start)
+            depth, i = 0, open_
+            while True:
+                depth += {"(": 1, ")": -1}.get(source[i], 0)
+                if depth == 0:
+                    break
+                i += 1
+            inner, part, depth = source[open_ + 1:i], "", 0
+            for c in inner + ",":
+                if c == "," and depth == 0:
+                    if part.strip():
+                        params.append(part.split(":")[0].strip())
+                    part = ""
+                    continue
+                depth += {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}.get(c, 0)
+                part += c
+            signature = source[open_:i + 1]
+        else:
+            signature = ""
+        source = source[:heads[0].start()] + f"action cmpOrig_{action}" + source[start:]
+        call = f"cmpOrig_{action}" + (f"({', '.join(params)})" if params else "")
         recorded = "" if action == "init" else action
-        source, n = re.subn(head, lambda m: f'{m.group(0)} cmpTaken\' = "{recorded}",', source)
-        if n != 1:
-            sys.exit(f"{path}: {action} is not a single `action ... = all {{` to record its name in")
-    return source[:source.rindex("}")] + "  var cmpTaken: str\n}\n"
+        wrappers.append(f"  action {action}{signature}: bool = all {{ {call}, cmpTaken' = \"{recorded}\" }}\n")
+    return source[:source.rindex("}")] + "  var cmpTaken: str\n" + "".join(wrappers) + "}\n"
 
 
 def traces(path, name, count, steps, seed, violating=False):
@@ -142,8 +168,10 @@ def traces(path, name, count, steps, seed, violating=False):
     return result
 
 
-def replay_one(path, name, trace):
-    """None if the spec accepts the trace, else where they diverge."""
+def replay_one(path, name, trace, final=False):
+    """None if the spec accepts the trace, else where they diverge.
+
+    With `final`, the last step must be taken: it is the one under test."""
     source = path.read_text()
     steps = "".join(f"    all {{ rpPos == {i}, rpPos' = {i + 1}, {call} }},\n" for i, (call, _) in enumerate(trace[1:]))
     source = source[:source.rindex("}")] + f"""
@@ -161,8 +189,10 @@ def replay_one(path, name, trace):
     for i, (call, expected) in enumerate(trace):
         done = {"step": i, "call": call, "steps": [c for c, _ in trace[:i + 1]]}
         if i >= len(states):
-            if expected == trace[i - 1][1] and replay_one(path, name, trace[:i] + trace[i + 1:]) is None:
-                # A step that changes nothing observable may be missing from B.
+            if (not (final and i == len(trace) - 1) and expected == trace[i - 1][1]
+                    and replay_one(path, name, trace[:i] + trace[i + 1:], final) is None):
+                # A step that changes nothing observable may be missing from B, unless it is
+                # the final step under test, such as the one where a mutant breaks safety.
                 return None
             return {**done, "kind": "disabled", "variables": []}
         actual = observe(path, name, states[i])
@@ -173,9 +203,9 @@ def replay_one(path, name, trace):
     return None
 
 
-def replay(path, name, trace_list):
+def replay(path, name, trace_list, final=False):
     with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
-        return list(pool.map(lambda t: replay_one(path, name, t), trace_list))
+        return list(pool.map(lambda t: replay_one(path, name, t, final), trace_list))
 
 
 def summarize(label, name, results, out):
@@ -221,10 +251,11 @@ if __name__ == "__main__":
                 copy = pathlib.Path(directory) / f"{name}.qnt"
                 copy.write_text(check.mutate(a.read_text(), mutant))
                 safety = mutant[3:4] != ["trace"]
-                found = (traces(copy, name, 1, args.steps, args.seed, True) if safety else []) + \
-                    traces(copy, name, max(args.traces, 200), args.steps, args.seed)
+                violating = traces(copy, name, 1, args.steps, args.seed, True) if safety else []
+                found = traces(copy, name, max(args.traces, 200), args.steps, args.seed)
             # Stop at the first rejection; only a surviving mutant replays everything.
-            if not any(any(replay(b, name, found[i:i + 8])) for i in range(0, len(found), 8)):
+            if not any(replay(b, name, violating, True)) and \
+                    not any(any(replay(b, name, found[i:i + 8])) for i in range(0, len(found), 8)):
                 survived.append(mutant[0])
         print(f"{name:9} mutants rejected by B: {len(mutants) - len(survived)}/{len(mutants)}", flush=True)
         for mutant in survived:

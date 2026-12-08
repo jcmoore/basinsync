@@ -50,8 +50,14 @@ check children inside the reservation or commit, so the interface now says
 those steps include their own child HEADs.
 
 Protocol room 4 (docs round 23) showed that a restart must repair anchor
-publication: every durable backup event without an anchor gets one, as a late
+publication: every published backup event without an anchor gets one, as a late
 anchor if need be (`witness_repairsAnchor`). `compare-specs.py` now accepts a step
 that changes nothing observable and that the other spec cannot take, such as a
 rejected reservation modelled as a no-op, and records action names itself when
 Quint reports none.
+
+Protocol room 6 (docs round 25) wrote `prepare` with its body under `val`s, so
+`compare-specs.py` now records action names by wrapping each interface action
+rather than editing its body. Its two pipeline-place mutants then passed because
+their violating step, a third prepare, changes nothing observable and was
+dropped; that step is now never dropped from a mutant's violating trace.

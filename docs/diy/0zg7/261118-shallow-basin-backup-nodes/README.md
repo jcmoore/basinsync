@@ -119,8 +119,9 @@ Journal both database changes and the command through the *Basin Timeline*[~][ba
 Publish the acknowledged root in the *Epilogue*[~][epilogue]; repair interrupted
 publication using `kernel_commits` to locate the published command on restart. The *backup root*[~][basin-backup]
 identifies both images and prefix `M`. Restore that pair and replay from `M + 1`,
-including its own reservations and `commitkernel`. Backup bookkeeping must not
-trigger another backup while otherwise idle.
+including its own reservations and `commitkernel`. Backup bookkeeping never
+advances `activity`, so it alone never triggers another backup; a server that does
+not yet know of a backup's root may still back up the same activity again.
 
 Queue a *marking task*[~][marking-task] for every `commitkernel` in the same
 transaction, using the internal `basin` owner:

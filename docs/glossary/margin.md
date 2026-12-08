@@ -21,9 +21,9 @@ those advances the margin. A PUT that fails its precondition stores nothing and
 does not count. With a limit of 1, a publication may retry its margin once, and a
 republication makes a single PUT. A writer
 whose own publication exhausts it has failed that publication, leaving the entry in
-progress; a server that exhausts it republishing another writer's entry treats that
+progress, and answers 503 `stopped` and terminates, as after a lost race; a server that exhausts it republishing another writer's entry treats that
 position as unpublished and continues without stopping. Its own next publication
-there may then replace that entry, with `If-Match` on the empty reference as for a
+there, after 412, then replaces that entry, with `If-Match` on the empty reference as for a
 sentinel, in case only that entry's bytes collide; other writers still lose to it.
 
 Standalone margins instead contain one `u8`, counting from 1 through 7.
