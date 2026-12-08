@@ -61,3 +61,10 @@ Protocol room 6 (docs round 25) wrote `prepare` with its body under `val`s, so
 rather than editing its body. Its two pipeline-place mutants then passed because
 their violating step, a third prepare, changes nothing observable and was
 dropped; that step is now never dropped from a mutant's violating trace.
+
+Protocol room 7 (docs round 26) found that the Basin's Epilogue could gain a hole:
+a server whose backup event was stored but whose PUT outcome was unknown stops
+without publishing the root, and another server backs up and anchors a later
+Milestone before any restart repairs it. Servers already publish every missing
+root before each backup, so `backup` now does that first (`witness_repairsBeforeBackup`),
+and `anchorsGapless` checks that no anchor lies past a backup still lacking one.

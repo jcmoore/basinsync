@@ -79,10 +79,13 @@ event advances it except one of kernel reservations, `commitkernel`, or
 `KernelSpace` marking, promotion, and task removal, so backup bookkeeping cannot
 continually trigger new backups.
 
-Each server runs one backup at a time, and only while `activity` exceeds the
-covered *Milestone*[~][milestone] `M` of the latest *recovery anchor*[~][recovery-anchor]
-it knows of: one it recovered from, found by a catch-up's anchor discovery, or
-published itself. A backup whose root is not yet published does not count.
+Each server runs one backup at a time. Before each, it publishes every root that
+its `kernel_commits` indexes but the *Epilogue*[~][epilogue] lacks, in
+*Viewpoint*[~][viewpoint] order, whichever server made it. It then backs up only
+while `activity` exceeds the covered *Milestone*[~][milestone] `M` of the latest
+*recovery anchor*[~][recovery-anchor] it knows of: one it recovered from, found by a
+catch-up's anchor discovery, or published itself. A backup whose root is not yet
+published does not count.
 Recovery can always catch up from the *Timeline*[~][timeline], so a backup also
 waits until that would cost enough: `BASINSYNC_BACKUP_MIN_BYTES` (64 MiB) of
 *Timeline*[~][timeline] past `M`, by *byte coordinate*[~][byte-coordinate], or
@@ -120,8 +123,7 @@ Publish the acknowledged root in the *Epilogue*[~][epilogue]; repair interrupted
 publication using `kernel_commits` to locate the published command on restart. The *backup root*[~][basin-backup]
 identifies both images and prefix `M`. Restore that pair and replay from `M + 1`,
 including its own reservations and `commitkernel`. Backup bookkeeping never
-advances `activity`, so it alone never triggers another backup; a server that does
-not yet know of a backup's root may still back up the same activity again.
+advances `activity`, so it alone never triggers another backup.
 
 Queue a *marking task*[~][marking-task] for every `commitkernel` in the same
 transaction, using the internal `basin` owner:

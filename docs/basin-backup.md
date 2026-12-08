@@ -107,11 +107,13 @@ the *markers*[~][commit-marker] after it, and serves the covered ones from their
 *Epilogues*[~][epilogue], since the events that carried them may be gone. Use
 *conditional creation*[~][conditional-write]; preserve *context*[~][context] metadata, add
 `x-amz-meta-sha384` with the blob's hexadecimal *SHA-384*[~][sha384], and verify existing bytes and context on retry.
-Competing backup workers adopt the winning *Viewpoint*[~][viewpoint], keeping
+Competing backup workers adopt the winning *Viewpoint*[~][viewpoint] and retry at
+their next interval, keeping
 backed-up *Milestones*[~][milestone] increasing: `commitkernel` refuses a backup whose
 covered prefix does not pass the latest accepted one's, so it takes no
-*Viewpoint*[~][viewpoint] and is never published; every accepted one is published at its own, after a crash
-by repair, so the *Basin's*[~][basin] *Epilogue*[~][epilogue] stays gapless.
+*Viewpoint*[~][viewpoint] and is never published; every accepted one is published at its own, by its server or by
+*repair*[~][recovery-anchor] before any later backup or after a restart, so the
+*Basin's*[~][basin] *Epilogue*[~][epilogue] stays gapless.
 
 Queue *marking tasks*[~][marking-task] with `commitkernel`; retain them through
 *promotion*[~][node-promotion] of both database images and S3 confirmation of the

@@ -46,7 +46,8 @@ as a gap, and keep going.
 Check with `quint typecheck`, `quint run --invariant=safety`, each witness, and,
 where the state space allows, `quint verify` (Apalache, bounded). A `quint run`
 that explores far fewer than a thousand traces per second usually means `step`
-is shaped wrongly; see `SPEC-INTERFACE.md`.
+is shaped wrongly; see `SPEC-INTERFACE.md`. A `fold` over a set visits its
+elements in no particular order, so fold a list when order matters.
 
 ## Status and blockers
 

@@ -314,28 +314,42 @@ module timeline {
     }
   }
 
-  // A Basin backup pins the server's applied Milestone M and queues its own
-  // event, which follows M like any batch; `commitkernel` requires M to advance
-  // past the prepared prefix's last backup. `ack` publishes the anchor.
+  // A Basin backup first publishes the anchor of every backup event in the
+  // server's applied prefix that lacks one, as a restart does. It then pins the
+  // applied Milestone M and queues its own event, which follows M like any
+  // batch, if activity still passes the latest anchor it knows; `commitkernel`
+  // requires M to advance past the prepared prefix's last backup. `ack`
+  // publishes the new anchor.
   action backup(s: str): bool = {
+    val missing = MILESTONES.filter(m => m <= applied.get(s) and isEvent(timeline, m) and timeline.get(m).kind == "backup")
+      .map(m => links.get(m).backup).filter(a => not(anchors.keys().contains(a)))
+    val k = missing.fold(known.get(s), (x, a) => if (a > x) a else x)
     val before = prefix(s)
     val b: Batch = { id: ids, parent: before.digest, follows: before.commits, milestone: before.milestone + 1,
       commits: Set(), accepted: Set(), rejected: Set(), durable: false,
       backup: applied.get(s), image: view.get(s) }
-    all {
-      up.get(s),
-      // One backup at a time, and only once activity passes the latest anchor it knows.
+    // One backup at a time, and only once activity passes the latest anchor it knows.
+    val starts = and {
       pipeline.get(s).foldl(true, (none, p) => none and p.backup < 0),
-      activity(timeline, applied.get(s)) > known.get(s),
+      activity(timeline, applied.get(s)) > k,
       MILESTONES.contains(b.milestone),
       occupied(s) < PIPELINE,
       drained(s) implies not(isEvent(timeline, applied.get(s) + 1)),
-      pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
-      ids' = ids + 1,
-      probed' = if (drained(s)) probed.set(s, tailOf(timeline)) else probed,
-      sameStore, sameAnchors,
+    }
+    all {
+      up.get(s),
+      missing != Set() or starts,
+      anchors' = missing.fold(anchors, (x, a) => x.put(a, replay(GENESIS, a).flows)),
+      images' = missing.fold(images, (x, a) => x.put(a, replay(GENESIS, a))),
+      known' = known.set(s, k),
+      if (starts) all {
+        pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
+        ids' = ids + 1,
+        probed' = if (drained(s)) probed.set(s, tailOf(timeline)) else probed,
+      } else all { pipeline' = pipeline, ids' = ids, probed' = probed },
+      sameStore,
       up' = up, applied' = applied, replies' = replies, view' = view, queue' = queue, holder' = holder,
-      happened' = happened,
+      happened' = happened.union(if (missing != Set()) Set("repairsBeforeBackup") else Set()),
     }
   }
 
@@ -420,13 +434,19 @@ module timeline {
   // An anchor at M is published only after its own backup event, past M, is durable.
   val anchorsFollowTheirEvents = anchors.keys().forall(a => MILESTONES.exists(m =>
     m > a and isEvent(timeline, m) and timeline.get(m).kind == "backup" and links.get(m).backup == a))
+  // No anchor is published past an accepted backup that still lacks one: the
+  // Basin's Epilogue stays gapless.
+  val anchorsGapless = MILESTONES.forall(m => MILESTONES.forall(n =>
+    (m < n and isEvent(timeline, m) and isEvent(timeline, n) and timeline.get(m).kind == "backup"
+      and timeline.get(n).kind == "backup" and anchors.keys().contains(links.get(n).backup))
+      implies anchors.keys().contains(links.get(m).backup)))
   // A drained server probes first, so it loses only races that begin later.
   val losesOnlyLaterRaces = not(happened.contains("staleLoss"))
 
   val safety = and {
     pipelineBound, gapless, sentinelsTrail, parentChain, flowsGapless, flowsOrdered, committedOnce,
     noEmptyEvents, ackedDurable, repliesDurable, viewIsReplay, durableIsPublished, publishesNext,
-    anchorsAreReplay, backupsAdvance, anchorsFollowTheirEvents, losesOnlyLaterRaces,
+    anchorsAreReplay, backupsAdvance, anchorsFollowTheirEvents, anchorsGapless, losesOnlyLaterRaces,
   }
 
   // ------------------------------------------- witnesses, each reachable
@@ -440,6 +460,7 @@ module timeline {
   val witness_replaysBackup = not(happened.contains("replaysBackup"))
   val witness_lateAnchor = not(happened.contains("lateAnchor"))
   val witness_repairsAnchor = not(happened.contains("repairsAnchor"))
+  val witness_repairsBeforeBackup = not(happened.contains("repairsBeforeBackup"))
   val witness_batchOfTwo = not(MILESTONES.exists(m => isEvent(timeline, m) and timeline.get(m).commits.size() == 2))
   val witness_twoWriters = not(MILESTONES.exists(m => MILESTONES.exists(n => isEvent(timeline, m) and isEvent(timeline, n)
     and timeline.get(m).writer != timeline.get(n).writer)))

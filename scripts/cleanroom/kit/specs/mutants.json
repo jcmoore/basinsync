@@ -27,6 +27,7 @@
     ["prepares a third batch", "occupied(s) < PIPELINE,\n      writes implies", "occupied(s) <= PIPELINE,\n      writes implies"],
     ["forgets all-rejected batches in the limit", "occupied(s) < PIPELINE,\n      writes implies", "open(s).length() < PIPELINE,\n      writes implies"],
     ["backs up behind an anchor", "backup: applied.get(s), image: view.get(s) }", "backup: prefix(s).covered, image: view.get(s) }"],
+    ["backs up without repairing anchors", "MILESTONES.filter(m => m <= applied.get(s) and isEvent", "MILESTONES.filter(m => false and isEvent"],
     ["catches up with batches open", "drained(s),\n    isEvent(timeline, applied.get(s) + 1),", "isEvent(timeline, applied.get(s) + 1),"],
     ["skips the event after the anchor", "if (m > base.milestone and m <=", "if (m > base.milestone + 1 and m <="],
     ["anchors unpublished state", "backup: applied.get(s), image: view.get(s) }", "backup: applied.get(s), image: prefix(s) }"],
