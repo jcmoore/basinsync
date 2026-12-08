@@ -648,7 +648,7 @@ async fn main() -> Result<()> {
             .parse()
             .context("BASINSYNC_BACKUP_MIN_BYTES must be a nonnegative integer")?,
         backup_gets: env::var("BASINSYNC_BACKUP_MIN_GETS")
-            .unwrap_or_else(|_| "256".into())
+            .unwrap_or_else(|_| "64".into())
             .parse()
             .context("BASINSYNC_BACKUP_MIN_GETS must be a nonnegative integer")?,
         status_probe_max_age: Duration::from_millis(

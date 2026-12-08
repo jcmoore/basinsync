@@ -86,7 +86,7 @@ published itself. A backup whose root is not yet published does not count.
 Recovery can always catch up from the *Timeline*[~][timeline], so a backup also
 waits until that would cost enough: `BASINSYNC_BACKUP_MIN_BYTES` (64 MiB) of
 *Timeline*[~][timeline] past `M`, by *byte coordinate*[~][byte-coordinate], or
-`BASINSYNC_BACKUP_MIN_GETS` (256) GETs, counting one per *BulkOrder*[~][bulk-order]
+`BASINSYNC_BACKUP_MIN_GETS` (64) GETs, counting one per *BulkOrder*[~][bulk-order]
 the server knows covers events past `M` and one per later event. Zero for both
 backs up on any activity. An opted-in final backup at shutdown ignores both.
 
