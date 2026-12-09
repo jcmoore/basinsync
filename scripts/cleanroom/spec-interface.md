@@ -75,7 +75,7 @@ running on an empty Timeline.
 | `submit(s, r)` | admit a request to the queue, which holds at most 4 |
 | `prepare(s, batch)` | close a batch holding this set of queued requests, probing first where required |
 | `publish(s)` | complete the next conditional PUT, won or lost |
-| `publishFail(s, written)` | the next PUT fails with its outcome unknown; `written`: it was stored if it could be |
+| `publishFail(s, written)` | the next PUT fails with its outcome unknown; `written`: it was stored if it could be; with the position already taken it could not, so `publishFail(s, true)` stores nothing and still stops the server |
 | `probeFail(s)` | a write's probe, for queued requests, fails |
 | `ack(s)` | answer the oldest batch; for a backup, publish its anchor |
 | `catchUp(s)` | ingest the next event |

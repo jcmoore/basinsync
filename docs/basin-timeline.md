@@ -134,7 +134,8 @@ a *conditional write*[~][conditional-write] race fails its unpublished batches a
 every queued request, including 409s and status requests still awaiting their
 prefix, with 503 `stopped`, answers them, then exits unsuccessfully; batches already published keep
 their success, and are answered with it before the exit (a batch with none
-accepted counts as published once every earlier batch is); restarting recovers it from
+accepted counts as published once every earlier batch is), though a published
+backup's root is left to *repair*[~][recovery-anchor]; restarting recovers it from
 the *Timeline*[~][timeline]. A publication PUT that fails, or whose outcome is
 unknown, fails the server the same way; its event may have been stored, and
 restarting recovers it if so. A drained server probes first, so it loses only

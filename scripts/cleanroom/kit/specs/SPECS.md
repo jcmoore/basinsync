@@ -74,3 +74,8 @@ pipeline before that server's next repair, as "one backup at a time" with repair
 "before each" says; the kit had let repair run while its own backup was still
 unacknowledged. `backup` now waits, and the trace mutant "repairs while its
 backup is open" keeps the earlier behaviour for comparison.
+
+Protocol room 10 (docs round 29) published a stopping server's backup roots as
+part of answering its published batches; rooms 6 to 9 and the kit leave them to
+repair, which round 30 now states. It also disabled `publishFail(s, true)` on a
+taken position, which the interface now says stores nothing instead.
