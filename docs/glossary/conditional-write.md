@@ -11,7 +11,9 @@ S3 `PutObject` with `If-None-Match: *` creates an object only when its key is
 absent. A zero-byte *sentinel*[~][empty-sentinel] can instead be replaced using
 its observed *ETag*[~][etag] in `If-Match`: try `If-None-Match: *` first, and on
 412 read the key; if it holds the empty sentinel, retry with `If-Match` on that
-validator, otherwise another writer won. If that `If-Match` also fails, another
+validator, otherwise another writer won, unless it holds a *publication in
+progress*[~][empty-sentinel] that this server spent the *margin's*[~][margin] retry
+limit republishing, which it replaces the same way. If that `If-Match` also fails, another
 writer won; if it or the read finds the key absent, start again with
 `If-None-Match: *`. Replacing a sentinel sends the same bytes: only a failed
 postcondition changes the *margin*[~][margin]. Entries with a distinct *ETag*[~][etag],

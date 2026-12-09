@@ -79,3 +79,10 @@ Protocol room 10 (docs round 29) published a stopping server's backup roots as
 part of answering its published batches; rooms 6 to 9 and the kit leave them to
 repair, which round 30 now states. It also disabled `publishFail(s, true)` on a
 taken position, which the interface now says stores nothing instead.
+
+Protocol rooms 11 and 12 (docs round 30) ran side by side. Room 12 matched the
+kit both ways on every spec and rejected every mutant. Room 11's `backup` could
+skip queuing a backup that its guard allowed, so replays sometimes found its
+`publish` disabled; with that choice made deterministic, as the interface now
+requires ("it must ... queue"), it matched both ways and rejected every mutant.
+Both found only wording conflicts, which round 31 resolves.
