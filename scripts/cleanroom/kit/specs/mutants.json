@@ -40,7 +40,8 @@
     ["fails durable batches when stopping", "if (a.on and b.durable)", "if (false)", "trace"],
     ["answers 409 without waiting", "holder' = holder.set(r, s),\n    replies' = replies.set(r, NO_REPLY),", "holder' = holder.set(r, s),\n    replies' = replies.set(r, { status: 409, milestone: 0 }),", "trace"],
     ["batches skip the oldest request", "val taken = queue.get(s).slice(0, batch.size())", "val taken = queue.get(s).slice(queue.get(s).length() - batch.size(), queue.get(s).length())", "trace"],
-    ["a failed probe is ignored", "sameStore, sameAnchors,\n    stopping(s),\n    happened' = happened.union(Set(\"probeFailed\")),", "sameStore, sameAnchors,\n    up' = up, applied' = applied, replies' = replies, view' = view, pipeline' = pipeline,\n    queue' = queue, holder' = holder, ids' = ids, probed' = probed, happened' = happened,", "trace"]
+    ["a failed probe is ignored", "sameStore, sameAnchors,\n    stopping(s),\n    happened' = happened.union(Set(\"probeFailed\")),", "sameStore, sameAnchors,\n    up' = up, applied' = applied, replies' = replies, view' = view, pipeline' = pipeline,\n    queue' = queue, holder' = holder, ids' = ids, probed' = probed, happened' = happened,", "trace"],
+    ["repairs while its backup is open", "      pipeline.get(s).foldl(true, (none, p) => none and p.backup < 0),\n      missing != Set() or starts,", "      missing != Set() or (starts and pipeline.get(s).foldl(true, (none, p) => none and p.backup < 0)),", "trace"]
   ],
   "heap": [
     ["frees nodes that are still retained", "if (es.exists(e => e._1 == n)) rs else", "if (false) rs else"],

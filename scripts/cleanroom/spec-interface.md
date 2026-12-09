@@ -80,7 +80,7 @@ running on an empty Timeline.
 | `ack(s)` | answer the oldest batch; for a backup, publish its anchor |
 | `catchUp(s)` | ingest the next event |
 | `crash(s)`, `restart(s)` | the process dies; it starts, recovers, and repairs missing anchors |
-| `backup(s)` | publish every missing anchor of a backup event in the server's applied prefix; then, if activity still passes the latest anchor it knows, pin its applied Milestone and queue the backup's event, probing first where required |
+| `backup(s)` | only while none of the server's own backups is in its pipeline: publish every missing anchor of a backup event in the server's applied prefix; then, if activity still passes the latest anchor it knows, pin its applied Milestone and queue the backup's event, probing first where required |
 | `placeSentinel(m)` | an operator places a trailing sentinel |
 
 ```quint

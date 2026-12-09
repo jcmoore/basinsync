@@ -79,7 +79,8 @@ event advances it except one of kernel reservations, `commitkernel`, or
 `KernelSpace` marking, promotion, and task removal, so backup bookkeeping cannot
 continually trigger new backups.
 
-Each server runs one backup at a time. Before each, it publishes every root that
+Each server runs one backup at a time, repair included: none runs while its last
+backup awaits its root. Before each, it publishes every root that
 its `kernel_commits` indexes but the *Epilogue*[~][epilogue] lacks, in
 *Viewpoint*[~][viewpoint] order, whichever server made it. It then backs up only
 while `activity` exceeds the covered *Milestone*[~][milestone] `M` of the latest

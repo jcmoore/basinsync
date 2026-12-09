@@ -328,9 +328,8 @@ module timeline {
     val b: Batch = { id: ids, parent: before.digest, follows: before.commits, milestone: before.milestone + 1,
       commits: Set(), accepted: Set(), rejected: Set(), durable: false,
       backup: applied.get(s), image: view.get(s) }
-    // One backup at a time, and only once activity passes the latest anchor it knows.
+    // Only once activity passes the latest anchor it knows.
     val starts = and {
-      pipeline.get(s).foldl(true, (none, p) => none and p.backup < 0),
       activity(timeline, applied.get(s)) > k,
       MILESTONES.contains(b.milestone),
       occupied(s) < PIPELINE,
@@ -338,6 +337,8 @@ module timeline {
     }
     all {
       up.get(s),
+      // One backup at a time, its repair included: none waits in the pipeline.
+      pipeline.get(s).foldl(true, (none, p) => none and p.backup < 0),
       missing != Set() or starts,
       anchors' = missing.fold(anchors, (x, a) => x.put(a, replay(GENESIS, a).flows)),
       images' = missing.fold(images, (x, a) => x.put(a, replay(GENESIS, a))),

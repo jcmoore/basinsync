@@ -68,3 +68,9 @@ without publishing the root, and another server backs up and anchors a later
 Milestone before any restart repairs it. Servers already publish every missing
 root before each backup, so `backup` now does that first (`witness_repairsBeforeBackup`),
 and `anchorsGapless` checks that no anchor lies past a backup still lacking one.
+
+Protocol room 9 (docs round 28) waited for a server's own backup to leave its
+pipeline before that server's next repair, as "one backup at a time" with repair
+"before each" says; the kit had let repair run while its own backup was still
+unacknowledged. `backup` now waits, and the trace mutant "repairs while its
+backup is open" keeps the earlier behaviour for comparison.
