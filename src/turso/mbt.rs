@@ -1,0 +1,459 @@
+//! Model-based tests: replay traces of `specs/heap_server.qnt` against the
+//! Heap's Turso transactions and compare state after every step.
+//!
+//! Database steps run the server's own planning and transactions through a
+//! `Stager`, and each published event is replayed into a second `Basin`, whose
+//! state is compared with the spec's. S3 is the driver's model: young and old
+//! objects, PromotionSigns, and the DELETEs it issued. A HEAD of a child or root
+//! without a cached ETag succeeds when the model stores that revision.
+//!
+//! `BASINSYNC_MBT_TRACES` (default 40) deepens a run; `QUINT_SEED` reproduces one.
+use super::*;
+use crate::{cleanup, event, heap, promotion, timeline};
+use quint_connect::{Driver, Result, State as SpecState, Step, switch};
+use serde::Deserialize;
+use std::collections::BTreeSet;
+
+const FLOW: &str = "mbt";
+const NAMES: [&str; 4] = ["a", "b", "c", "d"];
+
+fn height(name: &str) -> u64 {
+    match name {
+        "c" => 1,
+        "d" => 2,
+        _ => 0,
+    }
+}
+
+fn children(name: &str) -> &'static [&'static str] {
+    match name {
+        "c" => &["a", "b"],
+        "d" => &["b", "c"],
+        _ => &[],
+    }
+}
+
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+struct Row {
+    rev: i64,
+    verified: bool,
+    freed: bool,
+    marked: bool,
+    promoted: bool,
+}
+
+/// The spec's observable variables.
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+struct HeapState {
+    rows: BTreeMap<String, Row>,
+    edges: BTreeSet<(String, String)>,
+    young: BTreeSet<(String, i64)>,
+    old: BTreeSet<(String, i64)>,
+    viewpoint: i64,
+    sweeping: BTreeSet<i64>,
+    marking: BTreeSet<i64>,
+    signs: BTreeSet<i64>,
+}
+
+struct HeapDriver {
+    writer: timeline::Stager,
+    replay: timeline::Basin,
+    ids: BTreeMap<&'static str, String>,
+    /// Allocation revisions, numbered in order as the spec numbers them.
+    revs: BTreeMap<String, i64>,
+    young: BTreeSet<(String, i64)>,
+    old: BTreeSet<(String, i64)>,
+    signs: BTreeSet<i64>,
+    /// DELETEs issued, with the freed allocation each one names.
+    erasing: BTreeMap<(String, i64), cleanup::Freed>,
+}
+
+impl HeapDriver {
+    fn new() -> Self {
+        // Server ids sort complemented heights first (d, c, then a and b); pick
+        // leaf tokens that keep a before b, as heap_server.qnt's ORDER assumes.
+        let mut tokens = [b"a".to_vec(), b"b".to_vec()];
+        if heap::node_id(0, 0, &tokens[0]) > heap::node_id(0, 0, &tokens[1]) {
+            tokens.swap(0, 1);
+        }
+        let ids = NAMES
+            .into_iter()
+            .map(|name| {
+                let token = match name {
+                    "a" => tokens[0].clone(),
+                    "b" => tokens[1].clone(),
+                    other => other.as_bytes().to_vec(),
+                };
+                (name, heap::node_id(height(name), 0, &token))
+            })
+            .collect::<BTreeMap<_, _>>();
+        let order: Vec<_> = ["d", "c", "a", "b"].iter().map(|n| &ids[n]).collect();
+        assert!(order.is_sorted(), "node ids must sort as d, c, a, b");
+        Self {
+            writer: timeline::Basin::default().into_stager(),
+            replay: timeline::Basin::default(),
+            ids,
+            revs: BTreeMap::new(),
+            young: BTreeSet::new(),
+            old: BTreeSet::new(),
+            signs: BTreeSet::new(),
+            erasing: BTreeMap::new(),
+        }
+    }
+
+    fn id(&self, name: &str) -> String {
+        self.ids[name].clone()
+    }
+    fn name(&self, id: &str) -> Result<String> {
+        self.ids
+            .iter()
+            .find(|(_, v)| v.as_str() == id)
+            .map(|(k, _)| k.to_string())
+            .ok_or_else(|| anyhow::anyhow!("unknown node id {id}"))
+    }
+    fn db(&self) -> Option<&State> {
+        self.replay.database.as_ref()
+    }
+    fn row(&self, name: &str) -> Result<super::heap::HeapNode> {
+        self.db()
+            .and_then(|db| db.heap_node(&self.ids[name]).transpose())
+            .ok_or_else(|| anyhow::anyhow!("no row for {name}"))?
+    }
+    fn rev(&self, revision: &str) -> Result<i64> {
+        self.revs
+            .get(revision)
+            .copied()
+            .ok_or_else(|| anyhow::anyhow!("unnumbered revision {revision}"))
+    }
+    fn next_viewpoint(&self) -> Result<Viewpoint> {
+        Ok(
+            match self.db().map(|db| db.latest(FLOW)).transpose()?.flatten() {
+                Some(v) => v.next(),
+                None => Viewpoint::zero(),
+            },
+        )
+    }
+    /// A HEAD of `name`'s current allocation, young generation first.
+    fn head(&self, name: &str, revision: &str) -> Result<Option<String>> {
+        let key = (name.to_string(), self.rev(revision)?);
+        Ok((self.young.contains(&key) || self.old.contains(&key))
+            .then(|| format!("\"{name}-{}\"", key.1)))
+    }
+    fn apply(&mut self, prepared: Option<timeline::Prepared>) -> Result<()> {
+        if let Some(prepared) = prepared {
+            self.replay
+                .apply_entry(prepared.milestone().clone(), prepared.bytes())?;
+        }
+        Ok(())
+    }
+    fn tasks(&self, table: &str) -> Result<BTreeSet<i64>> {
+        let Some(db) = self.db() else {
+            return Ok(BTreeSet::new());
+        };
+        let rows = super::cleanup::strings(
+            &db.native.conn,
+            &format!("SELECT viewpoint FROM {table} WHERE flow=?1"),
+            &[FLOW],
+        )?;
+        rows.iter().map(|v| Ok(v.parse()?)).collect()
+    }
+
+    fn reserve(&mut self, n: &str) -> Result {
+        let node = heap::Node {
+            context: Default::default(),
+            id: self.id(n),
+            length: 1,
+            edges: children(n).iter().map(|c| self.id(c)).collect(),
+        };
+        let mut request = heap::Request {
+            flow: FLOW.into(),
+            viewpoint: self.next_viewpoint()?,
+            nodes: vec![Ok(node)],
+            proofs: BTreeMap::new(),
+        };
+        self.writer.inspect_heap(&mut request)?;
+        let mut proofs = std::mem::take(&mut request.proofs);
+        for (id, proof) in proofs.iter_mut() {
+            if let Ok(child) = proof
+                && child.etag.is_empty()
+                && let Some(etag) = self.head(&self.name(id)?, &child.revision)?
+            {
+                child.etag = etag;
+            }
+        }
+        request.proofs = proofs;
+        let (prepared, outcome) = self.writer.prepare_heap(&request)?;
+        ensure!(
+            outcome.errors.is_empty(),
+            "server refused reserve({n}): {:?}",
+            outcome.errors
+        );
+        self.apply(prepared)?;
+        let revision = outcome.results[&0].revision.clone();
+        if !self.revs.contains_key(&revision) {
+            let next = self.revs.len() as i64 + 1;
+            self.revs.insert(revision, next);
+        }
+        Ok(())
+    }
+
+    fn commit(&mut self, roots: BTreeSet<String>) -> Result {
+        let mut verified = BTreeMap::new();
+        for root in &roots {
+            let row = self.row(root)?;
+            let etag = if row.etag.is_empty() {
+                self.head(root, &row.revision)?
+                    .ok_or_else(|| anyhow::anyhow!("root {root} is not stored"))?
+            } else {
+                row.etag.clone()
+            };
+            verified.insert(
+                self.id(root),
+                heap::Child {
+                    revision: row.revision,
+                    length: row.length,
+                    etag,
+                },
+            );
+        }
+        let marker = event::Marker {
+            context: Default::default(),
+            edges: roots.iter().map(|r| self.id(r)).collect(),
+            verified,
+            viewpoint: self.next_viewpoint()?.decimal(),
+            sha384: event::digest(&[]),
+            blob: vec![],
+        };
+        let prepared = self.writer.prepare(vec![event::FlowCommand {
+            markers: BTreeMap::from([(FLOW.into(), marker)]),
+        }])?;
+        self.apply(Some(prepared))
+    }
+
+    fn cleanup(&mut self, command: cleanup::Command) -> Result {
+        let prepared = self.writer.prepare_cleanup(command)?;
+        self.apply(prepared)
+    }
+    fn cleanup_command() -> Result<cleanup::Command> {
+        Ok(cleanup::Command {
+            tasks: vec![],
+            erased: vec![],
+            detaching: vec![],
+            freed_at: cleanup::now()?,
+            edge_limit: 1,
+        })
+    }
+    fn freed(&self, name: &str) -> Result<cleanup::Freed> {
+        let row = self.row(name)?;
+        Ok(cleanup::Freed {
+            id: self.id(name),
+            revision: row.revision,
+            freed: row.freed,
+        })
+    }
+    fn sweep(&mut self, vp: i64) -> Result {
+        let mut command = Self::cleanup_command()?;
+        command.tasks.push(cleanup::Task {
+            flow: FLOW.into(),
+            viewpoint: vp.to_string(),
+        });
+        self.cleanup(command)
+    }
+    fn release(&mut self, p: &str) -> Result {
+        let mut command = Self::cleanup_command()?;
+        command.detaching.push(self.freed(p)?);
+        self.cleanup(command)
+    }
+    fn issue_erase(&mut self, n: &str) -> Result {
+        let freed = self.freed(n)?;
+        let rev = self.rev(&freed.revision)?;
+        self.erasing.insert((n.into(), rev), freed);
+        Ok(())
+    }
+    fn ack_erase(&mut self, n: String, rev: i64) -> Result {
+        let freed = self.erasing[&(n, rev)].clone();
+        let mut command = Self::cleanup_command()?;
+        command.erased.push(freed);
+        self.cleanup(command)
+    }
+
+    fn promotion(&mut self, command: promotion::Command) -> Result {
+        let prepared = self.writer.prepare_promotion(command)?;
+        self.apply(prepared)
+    }
+    fn promotion_node(&self, name: &str) -> Result<promotion::Node> {
+        let row = self.row(name)?;
+        Ok(promotion::Node {
+            id: self.id(name),
+            revision: row.revision,
+            etag: row.etag,
+            length: row.length,
+        })
+    }
+    fn promotion_command() -> Result<promotion::Command> {
+        Ok(promotion::Command {
+            at: cleanup::now()?,
+            ..Default::default()
+        })
+    }
+    fn mark(&mut self, vp: i64, n: &str) -> Result {
+        let mut command = Self::promotion_command()?;
+        command.tasks.push(self.marking_task(vp)?);
+        command.marked.push(self.promotion_node(n)?);
+        self.promotion(command)
+    }
+    fn record_promoted(&mut self, n: &str) -> Result {
+        let mut command = Self::promotion_command()?;
+        command.promoted.push(self.promotion_node(n)?);
+        self.promotion(command)
+    }
+    fn complete(&mut self, vp: i64) -> Result {
+        let task = self.marking_task(vp)?;
+        let mut command = Self::promotion_command()?;
+        command
+            .signed
+            .push(promotion::ConfirmedSign::simulated(task));
+        self.promotion(command)
+    }
+    /// The marking task queued for the commit at `vp`.
+    fn marking_task(&self, vp: i64) -> Result<promotion::Task> {
+        let db = self.db().ok_or_else(|| anyhow::anyhow!("no database"))?;
+        let upstream = super::cleanup::strings(
+            &db.native.conn,
+            "SELECT upstream FROM marking_tasks WHERE flow=?1 AND viewpoint=?2",
+            &[FLOW, &vp.to_string()],
+        )?;
+        let upstream = upstream
+            .first()
+            .ok_or_else(|| anyhow::anyhow!("no marking task at {vp}"))?;
+        Ok(promotion::Task {
+            flow: FLOW.into(),
+            revision: db
+                .flow_revision(FLOW)?
+                .ok_or_else(|| anyhow::anyhow!("Flow has no revision"))?,
+            viewpoint: vp.to_string(),
+            upstream: crate::lexidecimal::decode(upstream)?
+                .to_biguint()
+                .ok_or_else(|| anyhow::anyhow!("negative upstream"))?,
+        })
+    }
+    /// The young or old key of `name`'s current allocation.
+    fn key(&self, name: &str) -> Result<(String, i64)> {
+        Ok((name.into(), self.rev(&self.row(name)?.revision)?))
+    }
+}
+
+impl Driver for HeapDriver {
+    type State = HeapState;
+
+    fn step(&mut self, step: &Step) -> Result {
+        switch!(step {
+            init => *self = Self::new(),
+            reserve(n: String) => self.reserve(&n)?,
+            upload(n: String, rev: i64) => {
+                self.young.insert((n, rev));
+            },
+            commit(roots: BTreeSet<String>) => self.commit(roots)?,
+            serverSweep(vp: i64) => self.sweep(vp)?,
+            serverRelease(p: String) => self.release(&p)?,
+            issueErase(n: String) => self.issue_erase(&n)?,
+            landErase(n: String, rev: i64) => {
+                self.young.remove(&(n, rev));
+            },
+            ackErase(n: String, rev: i64) => self.ack_erase(n, rev)?,
+            markNode(vp: i64, n: String) => self.mark(vp, &n)?,
+            copyToOld(n: String) => {
+                let key = self.key(&n)?;
+                self.old.insert(key);
+            },
+            deleteYoung(n: String) => {
+                let key = self.key(&n)?;
+                self.young.remove(&key);
+            },
+            recordPromoted(n: String) => self.record_promoted(&n)?,
+            publishSign(vp: i64) => {
+                self.signs.insert(vp);
+            },
+            completeTask(vp: i64) => self.complete(vp)?,
+        })
+    }
+}
+
+impl SpecState<HeapDriver> for HeapState {
+    fn from_driver(driver: &HeapDriver) -> Result<Self> {
+        let mut rows = BTreeMap::new();
+        let mut edges = BTreeSet::new();
+        if let Some(db) = driver.db() {
+            for name in NAMES {
+                if let Some(row) = db.heap_node(&driver.ids[name])? {
+                    rows.insert(
+                        name.to_string(),
+                        Row {
+                            rev: driver.rev(&row.revision)?,
+                            verified: !row.etag.is_empty(),
+                            freed: !row.freed.is_empty(),
+                            marked: !row.marked.is_empty(),
+                            promoted: !row.promoted.is_empty(),
+                        },
+                    );
+                }
+            }
+            let mut retainers: Vec<(String, String)> = NAMES
+                .iter()
+                .map(|n| (driver.id(n), n.to_string()))
+                .collect();
+            for vp in 0..2u8 {
+                let viewpoint = Viewpoint::parse(&vp.to_string())?;
+                retainers.push((heap::retainer(FLOW, &viewpoint), format!("_a_{vp}")));
+                retainers.push((heap::marker_retainer(FLOW, &viewpoint), format!("_m_{vp}")));
+            }
+            for (retainer, label) in retainers {
+                for child in db.heap_children(&retainer)? {
+                    edges.insert((driver.name(&child)?, label.clone()));
+                }
+            }
+            let total = db.heap_counts()?["userspace_edges"];
+            ensure!(
+                total == edges.len() as u64,
+                "{total} edges, {} with known retainers",
+                edges.len()
+            );
+        }
+        let viewpoint = driver.next_viewpoint()?.decimal().parse()?;
+        Ok(Self {
+            rows,
+            edges,
+            young: driver.young.clone(),
+            old: driver.old.clone(),
+            viewpoint,
+            sweeping: driver.tasks("sweeping_tasks")?,
+            marking: driver.tasks("marking_tasks")?,
+            signs: driver.signs.clone(),
+        })
+    }
+}
+
+#[test]
+fn heap_traces() {
+    // The runner directly rather than #[quint_run], whose seed is fixed at compile time.
+    let env = |name: &str| std::env::var(name).ok();
+    let config = quint_connect::runner::Config {
+        test_name: "heap_traces".into(),
+        gen_config: quint_connect::runner::RunConfig {
+            spec: concat!(env!("CARGO_MANIFEST_DIR"), "/specs/heap_server.qnt").into(),
+            main: Some("heap_server".into()),
+            init: None,
+            step: Some("serverStep".into()),
+            max_samples: Some(
+                env("BASINSYNC_MBT_TRACES")
+                    .map_or(Ok(40), |n| n.parse())
+                    .unwrap(),
+            ),
+            max_steps: Some(60),
+            seed: env("QUINT_SEED").unwrap_or_else(quint_connect::runner::gen_random_seed),
+        },
+    };
+    if let Err(error) = quint_connect::runner::run_test(HeapDriver::new(), config) {
+        panic!("{error:#}");
+    }
+}

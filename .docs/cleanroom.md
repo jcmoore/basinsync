@@ -102,9 +102,11 @@ and Go rebuilds). Since then:
 
 1. the kit is `specs/`, `scripts/check.sh` runs `check.py`, and full rebuilds
    receive it instead of writing their own;
-2. write a `quint-connect` driver for this server against the same actions and
-   state: first the Heap's Turso transactions, then the sequence writer, then
-   the pipeline;
+2. `quint-connect` drivers replay the specs against this server, comparing the
+   same state: the Heap's Turso transactions (`src/turso/mbt.rs`, through
+   `specs/heap_server.qnt`, which pins the choices the server makes
+   deterministically) are done; the sequence writer and then the pipeline
+   come next;
 3. change protocols in the spec before the server, as
    [verification notes](verification.md) describe.
 

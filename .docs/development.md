@@ -17,3 +17,11 @@ git submodule update --init
 object-key prefixes live in `tests/vectors/`; the Rust and TypeScript tests
 both read them. Dependencies build optimized in the dev profile. Set
 `PROPTEST_CASES` to deepen the slowest property tests.
+
+`specs/` holds the protocols' Quint specs; change a protocol there before the
+server. The checks need the Quint CLI (`quint`, 0.33) on `PATH`: `specs/check.py`
+checks types, invariants, witnesses, and mutants (about ten minutes), and
+`src/turso/mbt.rs` replays traces of `specs/heap_server.qnt` against the
+Heap's Turso transactions, comparing state after every step.
+`BASINSYNC_MBT_TRACES` (default 40) deepens that run and `QUINT_SEED`
+reproduces one.

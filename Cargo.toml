@@ -32,6 +32,7 @@ metrics-exporter-prometheus = { version = "0.18", default-features = false }
 proptest = "1"
 cddl = "0.10.7"
 ciborium = "0.2"
+quint-connect = "=0.1.2"
 
 # Tests spend most of their time inside Turso; optimize dependencies only.
 [profile.dev.package."*"]
