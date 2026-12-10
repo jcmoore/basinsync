@@ -11,194 +11,20 @@
 //!
 //! `BASINSYNC_MBT_TRACES` (default 40) deepens a run; `QUINT_SEED` reproduces one.
 use super::*;
-use axum::{
-    Router,
-    body::Bytes,
-    extract::{Path, State as Shared},
-    http::{Method, StatusCode},
-    response::{IntoResponse, Response},
-    routing::any,
-};
+use crate::fake_s3::{EMPTY, Fake, Held, Kind};
 use quint_connect::{Driver, Result, State as SpecState, Step, switch};
-use s3::{Region, creds::Credentials};
 use serde::Deserialize;
-use std::{sync::Arc, time::Duration};
-use tokio::{
-    sync::{mpsc, oneshot},
-    task::JoinHandle,
-};
+use std::time::Duration;
+use tokio::{sync::mpsc, task::JoinHandle};
 
 const SERVERS: [&str; 2] = ["s1", "s2"];
 const VIEWPOINTS: i64 = 3;
 const PREFIX: &str = "mbt/epilogue/";
-/// The MD5 ETag of zero bytes, as S3 gives it.
-const EMPTY: &str = "\"d41d8cd98f00b204e9800998ecf8427e\"";
 /// The tombstone `initialize` chooses: the shortest probe with its own ETag.
 const TOMBSTONE: [u8; 2] = [0xde, 0xad];
 
 fn key(vp: i64) -> String {
     format!("{PREFIX}{vp}")
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
-    /// `PUT` with `If-None-Match: *`.
-    PutNew,
-    /// `PUT` with `If-Match`.
-    PutMatch,
-    Head,
-    Get,
-    Other,
-}
-
-/// A request on a sequence key, waiting for the driver: true makes a PUT collide.
-struct Held {
-    kind: Kind,
-    key: String,
-    release: oneshot::Sender<bool>,
-}
-
-struct Object {
-    bytes: Vec<u8>,
-    etag: String,
-    meta: Vec<(String, String)>,
-}
-
-#[derive(Default)]
-struct Store {
-    objects: BTreeMap<String, Object>,
-    etags: u64,
-    /// The status of each bucket's last released request.
-    last: BTreeMap<String, u16>,
-}
-
-struct Fake {
-    store: Mutex<Store>,
-    gates: BTreeMap<String, mpsc::UnboundedSender<Held>>,
-}
-
-impl Store {
-    fn fresh(&mut self) -> String {
-        self.etags += 1;
-        format!("\"e{}\"", self.etags)
-    }
-
-    fn serve(
-        &mut self,
-        method: &Method,
-        key: &str,
-        headers: &HeaderMap,
-        body: Bytes,
-        collide: bool,
-    ) -> Response {
-        let header = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
-        let current = self.objects.get(key);
-        if let Some(condition) = header("if-match") {
-            match current {
-                None => return StatusCode::NOT_FOUND.into_response(),
-                Some(object) if condition != "*" && condition != object.etag => {
-                    return StatusCode::PRECONDITION_FAILED.into_response();
-                }
-                _ => {}
-            }
-        }
-        if let (Some(condition), Some(object)) = (header("if-none-match"), current)
-            && (condition == "*" || condition == object.etag)
-        {
-            return if method == Method::PUT {
-                StatusCode::PRECONDITION_FAILED.into_response()
-            } else {
-                (StatusCode::NOT_MODIFIED, [("etag", object.etag.clone())]).into_response()
-            };
-        }
-        if method == Method::PUT {
-            let etag = if body.is_empty() || collide {
-                EMPTY.to_owned()
-            } else {
-                self.fresh()
-            };
-            let meta = headers
-                .iter()
-                .filter(|(name, _)| name.as_str().starts_with("x-amz-meta-"))
-                .filter_map(|(name, value)| {
-                    Some((name.to_string(), value.to_str().ok()?.to_owned()))
-                })
-                .collect();
-            self.objects.insert(
-                key.to_owned(),
-                Object {
-                    bytes: body.to_vec(),
-                    etag: etag.clone(),
-                    meta,
-                },
-            );
-            return (StatusCode::OK, [("etag", etag)]).into_response();
-        }
-        let Some(object) = current else {
-            return StatusCode::NOT_FOUND.into_response();
-        };
-        let mut response = if method == Method::HEAD {
-            StatusCode::OK.into_response()
-        } else {
-            (StatusCode::OK, object.bytes.clone()).into_response()
-        };
-        let headers = response.headers_mut();
-        headers.insert("etag", object.etag.parse().unwrap());
-        headers.insert(header::CONTENT_LENGTH, object.bytes.len().into());
-        for (name, value) in &object.meta {
-            headers.insert(
-                header::HeaderName::from_bytes(name.as_bytes()).unwrap(),
-                value.parse().unwrap(),
-            );
-        }
-        response
-    }
-}
-
-async fn handle(
-    Shared(fake): Shared<Arc<Fake>>,
-    method: Method,
-    Path((bucket, key)): Path<(String, String)>,
-    headers: HeaderMap,
-    body: Bytes,
-) -> Response {
-    let gated = key.starts_with(PREFIX);
-    let collide = if gated {
-        let kind = match method {
-            Method::PUT if headers.contains_key(header::IF_NONE_MATCH) => Kind::PutNew,
-            Method::PUT if headers.contains_key(header::IF_MATCH) => Kind::PutMatch,
-            Method::HEAD => Kind::Head,
-            Method::GET => Kind::Get,
-            _ => Kind::Other,
-        };
-        let (release, released) = oneshot::channel();
-        let Some(gate) = fake.gates.get(&bucket) else {
-            return StatusCode::NOT_FOUND.into_response();
-        };
-        if gate
-            .send(Held {
-                kind,
-                key: key.clone(),
-                release,
-            })
-            .is_err()
-        {
-            return StatusCode::SERVICE_UNAVAILABLE.into_response();
-        }
-        // A crashed server's request is dropped, never served.
-        match released.await {
-            Ok(collide) => collide,
-            Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
-        }
-    } else {
-        false
-    };
-    let mut store = fake.store.lock().unwrap();
-    let response = store.serve(&method, &key, &headers, body, collide);
-    if gated {
-        store.last.insert(bucket, response.status().as_u16());
-    }
-    response
 }
 
 /// What a server's task finished with.
@@ -268,7 +94,7 @@ struct EpilogueState {
 
 struct EpilogueDriver {
     runtime: tokio::runtime::Runtime,
-    fake: Arc<Fake>,
+    fake: Fake,
     servers: BTreeMap<String, Server>,
     reply: Reply,
     /// The remaining steps of an initial run, whose traces carry no arguments.
@@ -330,42 +156,12 @@ impl EpilogueDriver {
             .enable_all()
             .build()
             .unwrap();
-        let listener = runtime
-            .block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))
-            .unwrap();
-        let address = listener.local_addr().unwrap();
-        // Abandoned positions are keyed by bucket name: keep drivers apart.
-        let name = |s: &str| format!("{s}-{}", address.port());
-        let mut gates = BTreeMap::new();
-        let mut receivers = BTreeMap::new();
-        for s in SERVERS {
-            let (send, receive) = mpsc::unbounded_channel();
-            gates.insert(name(s), send);
-            receivers.insert(s, receive);
-        }
-        let fake = Arc::new(Fake {
-            store: Mutex::default(),
-            gates,
-        });
-        let endpoint = format!("http://{address}");
-        let app = Router::new()
-            .route("/{bucket}/{*key}", any(handle))
-            .with_state(fake.clone());
-        runtime.spawn(async move { axum::serve(listener, app).await });
-        let servers = receivers
+        let (fake, gates) = Fake::start(&runtime, PREFIX, &SERVERS);
+        let servers = gates
             .into_iter()
-            .map(|(s, gate)| {
-                let region = Region::Custom {
-                    region: "us-east-1".into(),
-                    endpoint: endpoint.clone(),
-                };
-                let credentials =
-                    Credentials::new(Some("mbt"), Some("mbt"), None, None, None).unwrap();
-                let bucket = *Bucket::new(&name(s), region, credentials)
-                    .unwrap()
-                    .with_path_style();
+            .map(|(s, (name, gate))| {
                 let server = Server {
-                    bucket,
+                    bucket: fake.bucket(&name),
                     gate,
                     task: None,
                     held: None,
@@ -376,7 +172,7 @@ impl EpilogueDriver {
                     phase: "idle",
                     vp: -1,
                 };
-                (s.to_owned(), server)
+                (s, server)
             })
             .collect();
         Self {
@@ -400,7 +196,7 @@ impl EpilogueDriver {
             server.up = true;
             server.expected = 0;
         }
-        *self.fake.store.lock().unwrap() = Store::default();
+        *self.fake.store() = Default::default();
         self.reply = Reply {
             server: String::new(),
             status: 0,
@@ -445,7 +241,7 @@ impl EpilogueDriver {
                 .await
             })?;
             if let Some(last) = &mut server.last {
-                last.1 = self.fake.store.lock().unwrap().last[&server.bucket.name()];
+                last.1 = self.fake.store().last[&server.bucket.name()];
             }
             match event {
                 Ok(held) => {
@@ -481,7 +277,7 @@ impl EpilogueDriver {
                     match phase {
                         None => {
                             server.last = Some((held.kind, 0));
-                            let _ = held.release.send(false);
+                            held.serve(false);
                         }
                         Some(phase) => {
                             server.phase = phase;
@@ -548,9 +344,7 @@ impl EpilogueDriver {
         );
         let held = server.held.take().context("no held request")?;
         server.last = Some((held.kind, 0));
-        held.release
-            .send(collide)
-            .map_err(|_| anyhow::anyhow!("request dropped"))?;
+        ensure!(held.serve(collide), "request dropped");
         self.advance(s)
     }
 
@@ -610,20 +404,7 @@ impl EpilogueDriver {
     }
 
     fn place(&mut self, vp: i64, bytes: Vec<u8>) {
-        let mut store = self.fake.store.lock().unwrap();
-        let etag = if bytes.is_empty() {
-            EMPTY.to_owned()
-        } else {
-            store.fresh()
-        };
-        store.objects.insert(
-            key(vp),
-            Object {
-                bytes,
-                etag,
-                meta: vec![],
-            },
-        );
+        self.fake.store().place(key(vp), bytes);
     }
 }
 
@@ -675,7 +456,8 @@ impl SpecState<EpilogueDriver> for EpilogueState {
     fn from_driver(driver: &EpilogueDriver) -> Result<Self> {
         let mut bucket = BTreeMap::new();
         let mut store = BTreeMap::new();
-        let objects = &driver.fake.store.lock().unwrap().objects;
+        let guard = driver.fake.store();
+        let objects = &guard.objects;
         for vp in 0..VIEWPOINTS {
             let (kind, body, pending, margin) = match objects.get(&key(vp)) {
                 None => ("absent", String::new(), false, 0),

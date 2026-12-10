@@ -1,0 +1,381 @@
+#![allow(dead_code)] // each includer uses part of it
+//! An in-process S3 for model-based tests. Several buckets, one per simulated
+//! server, share one store, and a gate holds every object request on keys under
+//! a prefix until the test releases it. Writes and conditions follow S3: a PUT
+//! honours `If-None-Match: *` and `If-Match`, reads honour `If-Match` and
+//! `If-None-Match`, zero bytes take the empty MD5 ETag, and a released PUT may
+//! `collide` to take it too.
+//!
+//! The library's sequence-writer driver and the server's pipeline driver both
+//! include this file.
+use axum::{
+    Router,
+    body::Bytes,
+    extract::{Path, Query, State},
+    http::{HeaderMap, Method, StatusCode, header},
+    response::{IntoResponse, Response},
+    routing::any,
+};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex, MutexGuard},
+};
+use tokio::sync::{mpsc, oneshot};
+
+/// The MD5 ETag of zero bytes, as S3 gives it.
+pub const EMPTY: &str = "\"d41d8cd98f00b204e9800998ecf8427e\"";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// `PUT` with `If-None-Match`.
+    PutNew,
+    /// `PUT` with `If-Match`.
+    PutMatch,
+    Head,
+    Get,
+    Other,
+}
+
+enum Verdict {
+    Serve {
+        collide: bool,
+    },
+    /// Answer 500; a PUT first stores its bytes if `store` and its condition holds.
+    Fail {
+        store: bool,
+    },
+}
+
+/// A request on a gated key, waiting for the test.
+pub struct Held {
+    pub kind: Kind,
+    pub key: String,
+    release: oneshot::Sender<Verdict>,
+}
+
+impl Held {
+    /// Serve the request; a stored object takes the empty ETag if `collide`.
+    pub fn serve(self, collide: bool) -> bool {
+        self.release.send(Verdict::Serve { collide }).is_ok()
+    }
+    /// Fail with 500, storing a PUT's bytes first if `store`.
+    pub fn fail(self, store: bool) -> bool {
+        self.release.send(Verdict::Fail { store }).is_ok()
+    }
+}
+
+pub struct Object {
+    pub bytes: Vec<u8>,
+    pub etag: String,
+    pub meta: Vec<(String, String)>,
+    /// The bucket that stored it, or empty for the test's own writes.
+    pub writer: String,
+}
+
+#[derive(Default)]
+pub struct Store {
+    pub objects: BTreeMap<String, Object>,
+    etags: u64,
+    /// The status of each bucket's last released gated request.
+    pub last: BTreeMap<String, u16>,
+}
+
+impl Store {
+    pub fn fresh(&mut self) -> String {
+        self.etags += 1;
+        format!("\"e{}\"", self.etags)
+    }
+
+    /// Store an object as an operator would, with no conditions.
+    pub fn place(&mut self, key: String, bytes: Vec<u8>) {
+        let etag = if bytes.is_empty() {
+            EMPTY.to_owned()
+        } else {
+            self.fresh()
+        };
+        let object = Object {
+            bytes,
+            etag,
+            meta: vec![],
+            writer: String::new(),
+        };
+        self.objects.insert(key, object);
+    }
+
+    fn serve(
+        &mut self,
+        bucket: &str,
+        method: &Method,
+        key: &str,
+        headers: &HeaderMap,
+        body: Bytes,
+        verdict: Verdict,
+    ) -> Response {
+        let header = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
+        let (collide, fail) = match verdict {
+            Verdict::Serve { collide } => (collide, None),
+            Verdict::Fail { store } => (false, Some(store)),
+        };
+        if method != Method::PUT && fail.is_some() {
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        }
+        // A failing request answers 500 whatever its conditions say.
+        let refuse = |status: StatusCode| {
+            if fail.is_some() {
+                StatusCode::INTERNAL_SERVER_ERROR.into_response()
+            } else {
+                status.into_response()
+            }
+        };
+        let current = self.objects.get(key);
+        if let Some(condition) = header("if-match") {
+            match current {
+                None => return refuse(StatusCode::NOT_FOUND),
+                Some(object) if condition != "*" && condition != object.etag => {
+                    return refuse(StatusCode::PRECONDITION_FAILED);
+                }
+                _ => {}
+            }
+        }
+        if let (Some(condition), Some(object)) = (header("if-none-match"), current)
+            && (condition == "*" || condition == object.etag)
+        {
+            return if method == Method::PUT {
+                refuse(StatusCode::PRECONDITION_FAILED)
+            } else {
+                (StatusCode::NOT_MODIFIED, [("etag", object.etag.clone())]).into_response()
+            };
+        }
+        if method == Method::PUT {
+            if fail == Some(false) {
+                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            }
+            let etag = if body.is_empty() || collide {
+                EMPTY.to_owned()
+            } else {
+                self.fresh()
+            };
+            let meta = headers
+                .iter()
+                .filter(|(name, _)| name.as_str().starts_with("x-amz-meta-"))
+                .filter_map(|(name, value)| {
+                    Some((name.to_string(), value.to_str().ok()?.to_owned()))
+                })
+                .collect();
+            let object = Object {
+                bytes: body.to_vec(),
+                etag: etag.clone(),
+                meta,
+                writer: bucket.to_owned(),
+            };
+            self.objects.insert(key.to_owned(), object);
+            return if fail.is_some() {
+                StatusCode::INTERNAL_SERVER_ERROR.into_response()
+            } else {
+                (StatusCode::OK, [("etag", etag)]).into_response()
+            };
+        }
+        let Some(object) = current else {
+            return StatusCode::NOT_FOUND.into_response();
+        };
+        let mut response = if method == Method::HEAD {
+            StatusCode::OK.into_response()
+        } else {
+            (StatusCode::OK, object.bytes.clone()).into_response()
+        };
+        let headers = response.headers_mut();
+        headers.insert("etag", object.etag.parse().unwrap());
+        headers.insert(header::CONTENT_LENGTH, object.bytes.len().into());
+        for (name, value) in &object.meta {
+            headers.insert(
+                header::HeaderName::from_bytes(name.as_bytes()).unwrap(),
+                value.parse().unwrap(),
+            );
+        }
+        response
+    }
+
+    /// `ListObjectsV2`, in key order.
+    fn list(&self, bucket: &str, query: &BTreeMap<String, String>) -> Response {
+        let prefix = query.get("prefix").map_or("", String::as_str);
+        let after = query
+            .get("continuation-token")
+            .or(query.get("start-after"))
+            .map_or("", String::as_str);
+        let max: usize = query
+            .get("max-keys")
+            .and_then(|max| max.parse().ok())
+            .unwrap_or(1000);
+        let matching: Vec<_> = self
+            .objects
+            .iter()
+            .filter(|(key, _)| key.starts_with(prefix) && key.as_str() > after)
+            .collect();
+        let page = &matching[..matching.len().min(max)];
+        let escape = |text: &str| {
+            text.replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;")
+                .replace('"', "&quot;")
+        };
+        let mut xml = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult \
+             xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>{}</Name>\
+             <Prefix>{}</Prefix><KeyCount>{}</KeyCount><MaxKeys>{max}</MaxKeys>\
+             <IsTruncated>{}</IsTruncated>",
+            escape(bucket),
+            escape(prefix),
+            page.len(),
+            page.len() < matching.len(),
+        );
+        for (key, object) in page {
+            xml += &format!(
+                "<Contents><Key>{}</Key><LastModified>2026-01-01T00:00:00.000Z</LastModified>\
+                 <ETag>{}</ETag><Size>{}</Size><StorageClass>STANDARD</StorageClass></Contents>",
+                escape(key),
+                escape(&object.etag),
+                object.bytes.len(),
+            );
+        }
+        if page.len() < matching.len()
+            && let Some((key, _)) = page.last()
+        {
+            xml += &format!(
+                "<NextContinuationToken>{}</NextContinuationToken>",
+                escape(key)
+            );
+        }
+        xml += "</ListBucketResult>";
+        (
+            StatusCode::OK,
+            [(header::CONTENT_TYPE, "application/xml")],
+            xml,
+        )
+            .into_response()
+    }
+}
+
+struct Shared {
+    store: Mutex<Store>,
+    gates: BTreeMap<String, mpsc::UnboundedSender<Held>>,
+    prefix: String,
+}
+
+async fn object(
+    State(shared): State<Arc<Shared>>,
+    method: Method,
+    Path((bucket, key)): Path<(String, String)>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let Some(gate) = shared.gates.get(&bucket) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let gated = key.starts_with(&shared.prefix);
+    let verdict = if gated {
+        let kind = match method {
+            Method::PUT if headers.contains_key(header::IF_NONE_MATCH) => Kind::PutNew,
+            Method::PUT if headers.contains_key(header::IF_MATCH) => Kind::PutMatch,
+            Method::HEAD => Kind::Head,
+            Method::GET => Kind::Get,
+            _ => Kind::Other,
+        };
+        let (release, released) = oneshot::channel();
+        let held = Held {
+            kind,
+            key: key.clone(),
+            release,
+        };
+        if gate.send(held).is_err() {
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        }
+        // A crashed server's request is dropped, never served.
+        match released.await {
+            Ok(verdict) => verdict,
+            Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        }
+    } else {
+        Verdict::Serve { collide: false }
+    };
+    let mut store = shared.store.lock().unwrap();
+    let response = store.serve(&bucket, &method, &key, &headers, body, verdict);
+    if gated {
+        store.last.insert(bucket, response.status().as_u16());
+    }
+    response
+}
+
+async fn listing(
+    State(shared): State<Arc<Shared>>,
+    Path(bucket): Path<String>,
+    Query(query): Query<BTreeMap<String, String>>,
+) -> Response {
+    if !shared.gates.contains_key(&bucket) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    shared.store.lock().unwrap().list(&bucket, &query)
+}
+
+pub struct Fake {
+    shared: Arc<Shared>,
+    endpoint: String,
+}
+
+/// A simulated server's bucket name and the requests its gate holds.
+pub type Gate = (String, mpsc::UnboundedReceiver<Held>);
+
+impl Fake {
+    /// Serve on `runtime`, holding object requests on keys under `prefix`. Each
+    /// server gets a bucket named after it and the port, so that state keyed
+    /// by bucket name stays apart between fakes.
+    pub fn start(
+        runtime: &tokio::runtime::Runtime,
+        prefix: &str,
+        servers: &[&str],
+    ) -> (Self, BTreeMap<String, Gate>) {
+        let listener = runtime
+            .block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))
+            .unwrap();
+        let address = listener.local_addr().unwrap();
+        let mut gates = BTreeMap::new();
+        let mut receivers = BTreeMap::new();
+        for s in servers {
+            let name = format!("{s}-{}", address.port());
+            let (send, receive) = mpsc::unbounded_channel();
+            gates.insert(name.clone(), send);
+            receivers.insert(s.to_string(), (name, receive));
+        }
+        let shared = Arc::new(Shared {
+            store: Mutex::default(),
+            gates,
+            prefix: prefix.to_owned(),
+        });
+        let app = Router::new()
+            .route("/{bucket}", any(listing))
+            .route("/{bucket}/", any(listing))
+            .route("/{bucket}/{*key}", any(object))
+            .with_state(shared.clone());
+        runtime.spawn(async move { axum::serve(listener, app).await });
+        let fake = Self {
+            shared,
+            endpoint: format!("http://{address}"),
+        };
+        (fake, receivers)
+    }
+
+    pub fn bucket(&self, name: &str) -> s3::Bucket {
+        let region = s3::Region::Custom {
+            region: "us-east-1".into(),
+            endpoint: self.endpoint.clone(),
+        };
+        let credentials =
+            s3::creds::Credentials::new(Some("mbt"), Some("mbt"), None, None, None).unwrap();
+        *s3::Bucket::new(name, region, credentials)
+            .unwrap()
+            .with_path_style()
+    }
+
+    pub fn store(&self) -> MutexGuard<'_, Store> {
+        self.shared.store.lock().unwrap()
+    }
+}

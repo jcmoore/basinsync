@@ -1,6 +1,90 @@
 use super::*;
 use basinsync::object_read::Retrying;
 use std::collections::BTreeMap;
+
+/// Test-only progress reports for the pipeline's model-based tests, which
+/// wait until the server can make no progress without them.
+#[cfg(test)]
+mod progress {
+    use std::{
+        collections::BTreeMap,
+        sync::{Mutex, OnceLock},
+    };
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub(super) enum Phase {
+        #[default]
+        Working,
+        /// Waiting for a message.
+        Waiting,
+        /// The preparer waits for a batch slot.
+        Slot,
+        /// The preparer holds a slot and waits for the test to close a batch.
+        Gate,
+    }
+    #[derive(Clone, Debug, Default)]
+    pub(super) struct Progress {
+        /// Messages the preparer received.
+        pub taken: usize,
+        pub preparer: Phase,
+        /// Publications the preparer sent.
+        pub sent: usize,
+        /// Publications the publisher received.
+        pub received: usize,
+        pub publisher: Phase,
+        /// Each commit batch's blobs, in the order the preparer closed them.
+        pub batches: Vec<Vec<Vec<u8>>>,
+        /// Batches the test lets the preparer close, if it gates them.
+        pub gate: Option<std::sync::Arc<tokio::sync::Semaphore>>,
+    }
+    static PROGRESS: OnceLock<Mutex<BTreeMap<String, Progress>>> = OnceLock::new();
+    fn all() -> std::sync::MutexGuard<'static, BTreeMap<String, Progress>> {
+        PROGRESS.get_or_init(Default::default).lock().unwrap()
+    }
+    pub(super) fn update(bucket: &str, report: impl FnOnce(&mut Progress)) {
+        report(all().entry(bucket.to_owned()).or_default());
+    }
+    pub(super) fn read(bucket: &str) -> Progress {
+        all().get(bucket).cloned().unwrap_or_default()
+    }
+    pub(super) fn reset(bucket: &str) {
+        all().remove(bucket);
+    }
+    /// Hold this bucket's preparer before it closes each batch.
+    pub(super) fn gate(bucket: &str) {
+        update(bucket, |p| {
+            p.gate = Some(std::sync::Arc::new(tokio::sync::Semaphore::new(0)))
+        });
+    }
+    /// Let the preparer close one batch. It counts as working from now.
+    pub(super) fn open(bucket: &str) {
+        update(bucket, |p| {
+            if let Some(gate) = &p.gate {
+                p.preparer = Phase::Working;
+                gate.add_permits(1);
+            }
+        });
+    }
+    /// Wait for the test, unless publication stops, as a closed slot would.
+    pub(super) async fn close(bucket: &str, mut halted: tokio::sync::watch::Receiver<bool>) {
+        let Some(gate) = read(bucket).gate else {
+            return;
+        };
+        update(bucket, |p| p.preparer = Phase::Gate);
+        tokio::select! {
+            permit = gate.acquire() => permit.unwrap().forget(),
+            _ = halted.wait_for(|halted| *halted) => {}
+        }
+        update(bucket, |p| p.preparer = Phase::Working);
+    }
+}
+macro_rules! progress {
+    ($bucket:expr, $report:expr) => {
+        #[cfg(test)]
+        progress::update(&$bucket.name(), $report);
+    };
+}
+#[cfg(test)]
+mod mbt;
 fn submission_outcome<T>(
     result: &std::result::Result<T, Failure>,
     published: bool,
@@ -141,12 +225,17 @@ async fn publish(
     let mut prefix = published.borrow().clone();
     let result = async {
         loop {
+            progress!(bucket, |p| p.publisher = progress::Phase::Waiting);
             let message = tokio::select! {
                 biased;
                 _ = halted.changed() => bail!("preparation stopped"),
                 message = queue.recv() => message,
             };
             let Some(message) = message else { return Ok(()); };
+            progress!(bucket, |p| {
+                p.received += 1;
+                p.publisher = progress::Phase::Working;
+            });
             if *halted.borrow() {
                 message.reject(&prefix);
                 bail!("preparation stopped");
@@ -248,6 +337,7 @@ impl Preparation {
             .send(Publication::Barrier(reply))
             .await
             .map_err(|_| anyhow::anyhow!("publication stopped"))?;
+        progress!(self.bucket, |p| p.sent += 1);
         let prefix = complete.await.context("publication barrier stopped")??;
         let mut basin = self
             .stager
@@ -271,6 +361,7 @@ impl Preparation {
             .send(Publication::Refresh(basin.prefix(), snapshot, reply))
             .await
             .map_err(|_| anyhow::anyhow!("publication stopped"))?;
+        progress!(self.bucket, |p| p.sent += 1);
         anyhow::ensure!(
             complete.await.context("publication refresh stopped")?? == basin.prefix(),
             "refresh acknowledgement mismatch"
@@ -300,7 +391,15 @@ impl Preparation {
             }
             let message = match pending.take() {
                 Some(message) => Some(message),
-                None => self.next(queue).await?,
+                None => {
+                    progress!(self.bucket, |p| p.preparer = progress::Phase::Waiting);
+                    let message = self.next(queue).await?;
+                    progress!(self.bucket, |p| {
+                        p.taken += 1;
+                        p.preparer = progress::Phase::Working;
+                    });
+                    message
+                }
             };
             let Some(message) = message else {
                 return Ok(());
@@ -541,12 +640,16 @@ impl Preparation {
                         let _ = reply.send(response);
                     }
                     Message::Commit(first) => {
+                        progress!(self.bucket, |p| p.preparer = progress::Phase::Slot);
                         let permit = self
                             .batches
                             .clone()
                             .acquire_owned()
                             .await
                             .context("publication stopped")?;
+                        progress!(self.bucket, |p| p.preparer = progress::Phase::Working);
+                        #[cfg(test)]
+                        progress::close(&self.bucket.name(), self.halted.clone()).await;
                         let mut size = first.size();
                         let mut batch = vec![first];
                         let deadline = tokio::time::Instant::now() + self.batch_wait;
@@ -561,6 +664,9 @@ impl Preparation {
                                         .unwrap_or(Ok(None))?
                                 }
                             };
+                            if message.is_some() {
+                                progress!(self.bucket, |p| p.taken += 1);
+                            }
                             match message {
                                 Some(Message::Commit(c)) if size + c.size() <= MAX_BODY => {
                                     size += c.size();
@@ -573,6 +679,12 @@ impl Preparation {
                                 None => break,
                             }
                         }
+                        progress!(self.bucket, |p| p.batches.push(
+                            batch
+                                .iter()
+                                .map(|c| c.request.marker.blob.clone())
+                                .collect()
+                        ));
                         let stager = self.write_stager().await?;
                         let (stager, batch) =
                             tokio::task::spawn_blocking(move || prepare(stager, batch, permit))
@@ -584,6 +696,7 @@ impl Preparation {
                             .send(Publication::Batch(batch))
                             .await
                             .map_err(|_| anyhow::anyhow!("publication stopped"))?;
+                        progress!(self.bucket, |p| p.sent += 1);
                     }
                 }
                 Ok::<_, anyhow::Error>(())
