@@ -148,7 +148,7 @@ try {
   assert.equal((await commit(present.url,"promoted",new Uint8Array([1]),0n)).status,201);
   const presentRoot=await eventually(()=>latest(promoted),Boolean);assert(presentRoot);await f.stop(present.process);
   assert.deepEqual(Object.values(presentRoot.graph.databases).map(n=>nodeKey(n)).sort(),[...swapped].sort(),"the first backup's root commits");
-  // A legacy application fixture supplies a large database, not a second server backup mode.
+  // A first event whose initial image is padded supplies a large database, not a second server backup mode.
   const large=await f.bucket(),fixture=Bun.spawn([`${f.root}/target/debug/examples/frame-fixture`,"--padded"],{stdin:"pipe",stdout:"pipe",stderr:"inherit"});
   fixture.stdin.write(JSON.stringify({large:{viewpoint:"0",blob:[1],sha384:sha384(new Uint8Array([1])),context:{},edges:[]}}));fixture.stdin.end();
   const payload=new Uint8Array(await new Response(fixture.stdout).arrayBuffer());assert.equal(await fixture.exited,0);await f.seed(large,[payload]);

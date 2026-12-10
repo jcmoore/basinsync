@@ -84,7 +84,7 @@ fn main() -> Result<()> {
     let mut json = String::new();
     io::stdin().read_to_string(&mut json)?;
     let markers: BTreeMap<String, Marker> = serde_json::from_str(&json)?;
-    let command = if args.get(1).is_some_and(|arg| arg == "--padded") {
+    if args.get(1).is_some_and(|arg| arg == "--padded") {
         use std::sync::Arc;
         use turso_core::{
             CheckpointMode, ConnectOpts, Database, OpenOptions, SqliteDialect, io::PlatformIO,
@@ -106,18 +106,17 @@ fn main() -> Result<()> {
                 upper_bound_inclusive: None,
             })?;
         }
+        // A documented first event: its WAL delta carries the padded image as
+        // the database's initial image, which readers adopt.
         let image = std::fs::read(path)?;
-        let state = basinsync::turso::State::from_image(image)?;
-        let (_, delta) = state.stage("1", &markers, true)?;
-        event::CommitFlow {
-            markers,
-            deltas: event::Deltas {
-                turso: BTreeMap::from([(basinsync::turso::ID.into(), delta)]),
-            },
-        }
-    } else {
-        Basin::default().prepare(markers)?.1
-    };
+        let commands = vec![event::FlowCommand { markers }];
+        let delta =
+            basinsync::turso::wal::Writer::open(&image)?.prepare(&0u8.into(), None, &commands)?;
+        io::stdout().write_all(&event::encode_wal(commands, delta)?)?;
+        return Ok(());
+    }
+    // Legacy single-tuple event, which only this repository's server reads.
+    let command = Basin::default().prepare(markers)?.1;
     io::stdout().write_all(&event::encode(command)?)?;
     Ok(())
 }
