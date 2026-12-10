@@ -106,13 +106,14 @@ fn main() -> Result<()> {
                 upper_bound_inclusive: None,
             })?;
         }
-        // A documented first event: its WAL delta carries the padded image as
-        // the database's initial image, which readers adopt.
-        let image = std::fs::read(path)?;
-        let commands = vec![event::FlowCommand { markers }];
-        let delta =
-            basinsync::turso::wal::Writer::open(&image)?.prepare(&0u8.into(), None, &commands)?;
-        io::stdout().write_all(&event::encode_wal(commands, delta)?)?;
+        // A documented first event: both databases' deltas, with the padded
+        // image as default.turso's initial image, which readers adopt.
+        let mut basin = Basin {
+            database: Some(basinsync::turso::State::from_image(std::fs::read(path)?)?),
+            ..Basin::default()
+        };
+        let prepared = basin.prepare_wal(vec![event::FlowCommand { markers }])?;
+        io::stdout().write_all(prepared.bytes())?;
         return Ok(());
     }
     // Legacy single-tuple event, which only this repository's server reads.
