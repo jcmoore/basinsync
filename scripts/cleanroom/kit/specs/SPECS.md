@@ -86,3 +86,11 @@ skip queuing a backup that its guard allowed, so replays sometimes found its
 `publish` disabled; with that choice made deterministic, as the interface now
 requires ("it must ... queue"), it matched both ways and rejected every mutant.
 Both found only wording conflicts, which round 31 resolves.
+
+TypeScript and Go full rebuilds (docs round 31) ran side by side. Both rooms'
+specs matched the kit both ways on every spec and rejected all 62 mutants, and
+neither found a protocol contradiction. With room 12, that met the convergence
+bar, and the specs were declared converged on 2026-12-10. Their integration
+failures exposed two gaps outside what the specs model, which round 32 closes:
+which writes are sequence writes (markers, backup roots, and PromotionSigns
+retry their margins too) and how logs tie a request to its batch.

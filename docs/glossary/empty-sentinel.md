@@ -24,9 +24,11 @@ empty reference are first-writer-wins.
 Metadata-only rewrites may retain the same *ETag*[~][etag], so this does not fence
 competing metadata revisions.
 
-Require every successful sequence write to return an *ETag*[~][etag] distinct
+Require every successful write of a *sequence object*[~][object-keys], whether
+an event, a *CommitMarker*[~][commit-marker] (a replicated one or a backup root
+included), or a *PromotionSign*[~][promotion-sign], to return an *ETag*[~][etag] distinct
 from the empty reference before acknowledging publication. A match fails the
-postcondition: increment the feed's trailing *counter margin*[~][margin] and retry with
+postcondition: increment the object's trailing *counter margin*[~][margin] and retry with
 `If-Match` on that observed validator. A success without an *ETag*[~][etag] proves
 nothing and fails that publication; a *Timeline*[~][timeline] writer then stops as
 after a lost race.

@@ -1,4 +1,5 @@
 [metric]: <glossary/metric.md>
+[milestone]: <glossary/milestone.md>
 [tracing]: <glossary/tracing.md>
 
 # Observability
@@ -6,7 +7,10 @@
 Use `RUST_LOG` to filter *tracing*[~][tracing] output; the default is
 `basinsync=info`. `BASINSYNC_LOG_FORMAT=text|json` selects the representation,
 defaulting to `json`. API responses include a generated `x-request-id`.
-Correlate it with `request_id`, `batch_id`, and the recorded positions.
+JSON logs carry it as `request_id`. At least one JSON line of each request that
+joins a batch carries both its `request_id` and that batch's `batch_id`, and
+one names the *Milestone*[~][milestone] it was published at as `milestone`, so a
+request can be traced to its batch and position without joining lines.
 
 `GET /metrics` on the server listener exposes process-local *Prometheus
 metrics*[~][metric]. Counters reset at restart; queue counts are

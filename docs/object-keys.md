@@ -91,7 +91,11 @@ Reserve `_r_` for future *retainers*[~][retainer].
 
 ## Object bodies
 
-Sequence objects reserve zero bytes for *empty sentinels*[~][empty-sentinel].
+Sequence objects are every *DifferentialEvent*[~][differential-event],
+*BulkOrder*[~][bulk-order], *CommitMarker*[~][commit-marker], and
+*PromotionSign*[~][promotion-sign] above, in *KernelSpace*[~][kernelspace] and
+*UserSpace*[~][userspace] alike, including *Basin*[~][basin] backup roots and
+replicated markers. They reserve zero bytes for *empty sentinels*[~][empty-sentinel].
 *DifferentialEvents*[~][differential-event] each wrap a command feed in one nested
 *EnvBuf*[~][envbuf] (`100`), followed by a separate *counter margin*[~][margin];
 *CommitMarkers*[~][commit-marker], including database backups, wrap their blob in

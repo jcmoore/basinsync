@@ -48,7 +48,8 @@ global ends 66024, 66896, and 67512.
 
 Encode `lowest` and `coordinate` with the *bigint extension*[~][flexbuffers],
 and `ends` as an ordinary signed-integer vector, keeping `VT_VECTOR_UINT`
-reserved for extensions. Verify indexed framing, lengths, and coordinates.
+reserved for extensions; the schema's `uint` constrains the values, not their
+*FlexBuffers*[~][flexbuffers] type. Verify indexed framing, lengths, and coordinates.
 
 The *object key's*[~][object-keys] `/v0/<bulkmanifest-start>/<coordinate>` suffix records the
 exclusive event end and starting *coordinate*[~][byte-coordinate], both canonical

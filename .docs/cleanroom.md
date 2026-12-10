@@ -94,7 +94,9 @@ readings. Fix the kit or the docs and repeat.
 
 The specs have converged when two consecutive rooms, protocol-only or full,
 accept and are accepted by every trace (200 of 40 steps per spec), reject every
-mutant, and report no new documentation gap about a protocol. Then:
+mutant, and report no new documentation gap about a protocol. The kit met
+this bar on 2026-12-10 (docs round 31: protocol room 12, then the TypeScript
+and Go rebuilds). Then:
 
 1. move the kit to `specs/`, run `check.py` in `scripts/check.sh`, and give it to
    full rebuilds, which stop writing their own;
