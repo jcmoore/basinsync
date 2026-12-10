@@ -28,8 +28,12 @@ every step:
   transactions;
 - `src/sequence/mbt.rs` runs `specs/epilogue.qnt` against the sequence writer;
 - `src/server_pipeline/mbt.rs` runs `specs/timeline_server.qnt` against the
-  commit pipeline, two `Worker`s with backups off, holding the preparer at a
-  test-only gate until each `prepare`.
+  commit pipeline and Basin backups, two `Worker`s with promotion off, holding
+  the preparer at a test-only gate until each `prepare` and starting each
+  backup pass at `backup` (`basinsync::backup::hold`). The spec folds a
+  backup's reservation into its `commitkernel` event, so the driver leaves
+  reservations out of the Timeline it compares and numbers Milestones as the
+  spec does.
 
 The last two share an in-process S3 (`src/fake_s3.rs`) that holds requests
 until the trace's step releases them. A `*_server.qnt` module pins the choices

@@ -1,10 +1,10 @@
 #![allow(dead_code)] // each includer uses part of it
 //! An in-process S3 for model-based tests. Several buckets, one per simulated
 //! server, share one store, and a gate holds every object request on keys under
-//! a prefix until the test releases it. Writes and conditions follow S3: a PUT
-//! honours `If-None-Match: *` and `If-Match`, reads honour `If-Match` and
-//! `If-None-Match`, zero bytes take the empty MD5 ETag, and a released PUT may
-//! `collide` to take it too.
+//! the given prefixes until the test releases it. Writes and conditions follow
+//! S3: a PUT honours `If-None-Match: *` and `If-Match`, reads honour `If-Match`
+//! and `If-None-Match`, zero bytes take the empty MD5 ETag, and a released PUT
+//! may `collide` to take it too.
 //!
 //! The library's sequence-writer driver and the server's pipeline driver both
 //! include this file.
@@ -50,6 +50,8 @@ enum Verdict {
 pub struct Held {
     pub kind: Kind,
     pub key: String,
+    /// What a PUT would store.
+    pub body: Bytes,
     release: oneshot::Sender<Verdict>,
 }
 
@@ -258,7 +260,7 @@ impl Store {
 struct Shared {
     store: Mutex<Store>,
     gates: BTreeMap<String, mpsc::UnboundedSender<Held>>,
-    prefix: String,
+    prefixes: Vec<String>,
 }
 
 async fn object(
@@ -271,7 +273,7 @@ async fn object(
     let Some(gate) = shared.gates.get(&bucket) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let gated = key.starts_with(&shared.prefix);
+    let gated = shared.prefixes.iter().any(|prefix| key.starts_with(prefix));
     let verdict = if gated {
         let kind = match method {
             Method::PUT if headers.contains_key(header::IF_NONE_MATCH) => Kind::PutNew,
@@ -284,6 +286,7 @@ async fn object(
         let held = Held {
             kind,
             key: key.clone(),
+            body: body.clone(),
             release,
         };
         if gate.send(held).is_err() {
@@ -325,12 +328,12 @@ pub struct Fake {
 pub type Gate = (String, mpsc::UnboundedReceiver<Held>);
 
 impl Fake {
-    /// Serve on `runtime`, holding object requests on keys under `prefix`. Each
+    /// Serve on `runtime`, holding object requests on keys under `prefixes`. Each
     /// server gets a bucket named after it and the port, so that state keyed
     /// by bucket name stays apart between fakes.
     pub fn start(
         runtime: &tokio::runtime::Runtime,
-        prefix: &str,
+        prefixes: &[&str],
         servers: &[&str],
     ) -> (Self, BTreeMap<String, Gate>) {
         let listener = runtime
@@ -348,7 +351,7 @@ impl Fake {
         let shared = Arc::new(Shared {
             store: Mutex::default(),
             gates,
-            prefix: prefix.to_owned(),
+            prefixes: prefixes.iter().map(|prefix| prefix.to_string()).collect(),
         });
         let app = Router::new()
             .route("/{bucket}", any(listing))

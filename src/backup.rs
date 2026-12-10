@@ -245,6 +245,19 @@ async fn backup_graph(
     Ok(())
 }
 
+/// A test's hold on backup workers, by bucket name.
+pub struct Hold {
+    /// Starts each pass, in place of the interval, if it gives one.
+    pub passes: fn(&str) -> Option<std::sync::Arc<tokio::sync::Notify>>,
+    /// Told each time the worker waits for its next pass.
+    pub waiting: fn(&str),
+}
+static HOLD: std::sync::OnceLock<Hold> = std::sync::OnceLock::new();
+/// Let a test drive backup passes one at a time.
+pub fn hold(hold: Hold) {
+    let _ = HOLD.set(hold);
+}
+
 /// One active snapshot and one replaceable pending target; errors never gate client acks.
 pub async fn run(
     bucket: Box<Bucket>,
@@ -256,9 +269,20 @@ pub async fn run(
     promotion: crate::kernel::promotion::Limits,
 ) {
     let interval = cadence.interval;
+    let driven = HOLD.get().and_then(|hold| (hold.passes)(&bucket.name()));
     let mut completed: BigUint = 0u8.into();
     let mut cache = crate::kernel::roots::Cache::default();
+    // After a restart, publish every root a stopped or crashed server left missing.
+    let start = targets.borrow().clone();
+    if let Some(snapshot) = start
+        && let Err(error) = publish_roots(&bucket, &snapshot, &mut cache).await
+    {
+        tracing::warn!(%error, "Basin graph publication will retry");
+    }
     loop {
+        if let Some(hold) = HOLD.get() {
+            (hold.waiting)(&bucket.name());
+        }
         let sleep = tokio::time::sleep(interval);
         tokio::pin!(sleep);
         let closing = loop {
@@ -268,7 +292,8 @@ pub async fn run(
             tokio::select! {
                 biased;
                 _ = shutdown.changed() => break true,
-                _ = &mut sleep, if !interval.is_zero() => break false,
+                _ = &mut sleep, if !interval.is_zero() && driven.is_none() => break false,
+                _ = async { if let Some(passes) = &driven { passes.notified().await } }, if driven.is_some() => break false,
                 changed = targets.changed() => if changed.is_err() { break true; },
             }
         };

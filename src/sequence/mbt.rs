@@ -156,7 +156,7 @@ impl EpilogueDriver {
             .enable_all()
             .build()
             .unwrap();
-        let (fake, gates) = Fake::start(&runtime, PREFIX, &SERVERS);
+        let (fake, gates) = Fake::start(&runtime, &[PREFIX], &SERVERS);
         let servers = gates
             .into_iter()
             .map(|(s, (name, gate))| {

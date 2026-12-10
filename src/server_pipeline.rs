@@ -31,11 +31,21 @@ mod progress {
         /// Publications the publisher received.
         pub received: usize,
         pub publisher: Phase,
-        /// Each commit batch's blobs, in the order the preparer closed them.
-        pub batches: Vec<Vec<Vec<u8>>>,
+        /// Each commit batch's blobs, or `None` for a backup's `commitkernel`,
+        /// in the order the preparer closed them.
+        pub batches: Vec<Option<Vec<Vec<u8>>>>,
         /// Batches the test lets the preparer close, if it gates them.
         pub gate: Option<std::sync::Arc<tokio::sync::Semaphore>>,
+        /// Kernel requests sent to the preparer, and those answered, counted
+        /// before the answer is sent.
+        pub kernel: usize,
+        pub answered: usize,
+        /// Times the backup worker waited for a pass.
+        pub backup_waits: usize,
+        /// Whether publication stopped.
+        pub halted: Option<tokio::sync::watch::Receiver<bool>>,
     }
+
     static PROGRESS: OnceLock<Mutex<BTreeMap<String, Progress>>> = OnceLock::new();
     fn all() -> std::sync::MutexGuard<'static, BTreeMap<String, Progress>> {
         PROGRESS.get_or_init(Default::default).lock().unwrap()
@@ -272,6 +282,11 @@ async fn publish(
                         metrics::gauge!("basinsync_last_success_timestamp_seconds", "operation"=>"timeline").set(time::OffsetDateTime::now_utc().unix_timestamp() as f64);
                         tracing::info!(milestone=%prefix.milestone(), requests=batch.replies.iter().filter(|r|matches!(r,Reply::Commit(CommitReply {result:Ok(_),..})|Reply::Reserve {result:Ok(_),..})).count(), "put of success");
                     }
+                    progress!(bucket, |p| p.answered += batch
+                        .replies
+                        .iter()
+                        .filter(|r| matches!(r, Reply::Kernel { .. }))
+                        .count());
                     batch.finish(true, &prefix);
                     Ok::<_, anyhow::Error>(())
                     }.instrument(span).await?;
@@ -427,6 +442,11 @@ impl Preparation {
                         let _ = reply.send(result);
                     }
                     Message::Kernel(request) => {
+                        #[cfg(test)]
+                        let backup = matches!(
+                            request.operation,
+                            basinsync::kernel::Operation::Commit { .. }
+                        );
                         let permit = self
                             .batches
                             .clone()
@@ -434,6 +454,8 @@ impl Preparation {
                             .await
                             .context("publication stopped")?;
                         let mut stager = self.write_stager().await?;
+                        #[cfg(test)]
+                        let name = self.bucket.name();
                         let (stager, batch) = tokio::task::spawn_blocking(move || {
                             let mut trace = obs::BatchTrace::new("kernel");
                             trace.span.follows_from(request.span.id());
@@ -455,6 +477,8 @@ impl Preparation {
                                 }
                                 Err(error) => {
                                     trace.finish(false);
+                                    #[cfg(test)]
+                                    progress::update(&name, |p| p.answered += 1);
                                     let _ = request.reply.send(Err(error));
                                     anyhow::ensure!(
                                         !stager.poisoned(),
@@ -468,10 +492,15 @@ impl Preparation {
                         .context("kernel preparation panicked")??;
                         self.stager = Some(stager);
                         if let Some(batch) = batch {
+                            #[cfg(test)]
+                            if backup {
+                                progress::update(&self.bucket.name(), |p| p.batches.push(None));
+                            }
                             self.output
                                 .send(Publication::Batch(batch))
                                 .await
                                 .map_err(|_| anyhow::anyhow!("publication stopped"))?;
+                            progress!(self.bucket, |p| p.sent += 1);
                         }
                     }
                     Message::InspectCommit { mut request, reply } => {
@@ -679,12 +708,12 @@ impl Preparation {
                                 None => break,
                             }
                         }
-                        progress!(self.bucket, |p| p.batches.push(
+                        progress!(self.bucket, |p| p.batches.push(Some(
                             batch
                                 .iter()
                                 .map(|c| c.request.marker.blob.clone())
                                 .collect()
-                        ));
+                        )));
                         let stager = self.write_stager().await?;
                         let (stager, batch) =
                             tokio::task::spawn_blocking(move || prepare(stager, batch, permit))
@@ -907,8 +936,12 @@ impl Worker {
         let (targets, snapshots) = watch::channel(self.state.snapshot()?);
         let (kernel_queue, mut kernel_requests) = mpsc::channel::<basinsync::kernel::Request>(2);
         let maintenance = self.maintenance.clone();
+        #[cfg(test)]
+        let name = self.bucket.name();
         let kernel_bridge = tokio::spawn(async move {
             while let Some(request) = kernel_requests.recv().await {
+                #[cfg(test)]
+                progress::update(&name, |p| p.kernel += 1);
                 if let Err(error) = maintenance.send(Message::Kernel(request)).await
                     && let Message::Kernel(request) = error.0
                 {
@@ -949,6 +982,8 @@ impl Worker {
         let (output, receiver) = mpsc::channel(PIPELINE_BATCHES - 1);
         let published_rx = published.subscribe();
         let (signal, halted) = watch::channel(false);
+        #[cfg(test)]
+        progress::update(&self.bucket.name(), |p| p.halted = Some(halted.clone()));
         let telemetry = tokio::spawn(obs::sample_loop(
             telemetry_snapshots,
             shutdown.clone(),

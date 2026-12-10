@@ -1,7 +1,7 @@
 //! Model-based tests: replay traces of `specs/timeline_server.qnt` against this
 //! server's commit pipeline and compare state after every step.
 //!
-//! Each simulated server runs the real `Worker`, with backups, cleanup and
+//! Each simulated server runs the real `Worker`, with cleanup, promotion and
 //! BulkOrders off, in a runtime of its own, so that a crash drops every task.
 //! Commits enter its queue as the HTTP handler queues them. The servers share
 //! an in-process S3 that holds each PUT on a Timeline key until `publish` or
@@ -11,18 +11,31 @@
 //! Replies wait, as if in the network, until `ack` delivers them, and a crash
 //! loses them.
 //!
+//! The backup worker runs a pass only at `backup`. The spec folds a backup's
+//! reservation event into its `commitkernel` event, so the driver publishes
+//! reservations as they come and leaves them out of the Timeline it compares,
+//! numbering Milestones as the spec does. The S3 holds the anchor that follows
+//! a published `commitkernel` until `ack`, and serves the roots a pass or a
+//! restart repairs. Once a server's publication stops, the S3 fails its
+//! requests, so a stopping server leaves its anchor to repair, as in the spec.
+//!
 //! `BASINSYNC_MBT_TRACES` (default 40) deepens a run; `QUINT_SEED` reproduces one.
 use super::*;
 #[path = "../fake_s3.rs"]
 mod fake_s3;
 use anyhow::ensure;
-use fake_s3::{Fake, Held, Kind};
+use basinsync::epilogue::BASIN_PREFIX;
+use fake_s3::{Fake, Held, Kind, Store};
 use progress::Phase;
 use quint_connect::{Driver, Result, State as SpecState, Step, switch};
 use serde::Deserialize;
 use std::{collections::BTreeSet, time::Instant};
 
 const SERVERS: [&str; 2] = ["s1", "s2"];
+
+/// What starts each bucket's backup passes.
+static PASSES: std::sync::LazyLock<std::sync::Mutex<BTreeMap<String, Arc<tokio::sync::Notify>>>> =
+    std::sync::LazyLock::new(Default::default);
 const REQUESTS: [(&str, &str, u8); 4] = [
     ("r1", "f1", 0),
     ("r2", "f1", 1),
@@ -42,12 +55,15 @@ struct Server {
     name: String,
     bucket: Bucket,
     gate: mpsc::UnboundedReceiver<Held>,
-    /// A write's probe and a PUT, at most one of each.
+    /// PUTs: a Timeline event's, and an anchor's.
     held: Vec<Held>,
     process: Option<Process>,
     /// Requests sent and not yet answered.
     open: BTreeMap<String, oneshot::Receiver<ApiReply<Position>>>,
-    submitted: usize,
+    /// Messages the driver queued: commits and status probes.
+    messages: usize,
+    /// Backup passes the driver started.
+    passes: usize,
     /// Batches whose replies `ack` delivered.
     acked: usize,
 }
@@ -67,6 +83,10 @@ enum Release {
         key: String,
         fail: Option<bool>,
     },
+    /// Reads, and the roots a backup pass or restart repairs.
+    Pass,
+    /// The anchor `ack` publishes.
+    Anchor,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -99,6 +119,7 @@ const NO_REPLY: Answer = Answer {
 struct SpecBatch {
     accepted: BTreeSet<String>,
     rejected: BTreeSet<String>,
+    backup: i64,
 }
 
 #[derive(Deserialize)]
@@ -106,17 +127,24 @@ struct SpecVars {
     timeline: BTreeMap<i64, Event>,
     up: BTreeMap<String, bool>,
     replies: BTreeMap<String, Answer>,
+    anchors: BTreeMap<i64, serde_json::Value>,
     pipeline: BTreeMap<String, Vec<SpecBatch>>,
 }
 
+/// A backup batch, among the requests of the others.
+const BACKUP: &str = "backup";
+
 /// The spec's observable variables, but `applied`, which the server reports
-/// only in replies, and the requests of each batch prepared and not answered.
+/// only in replies, and the Milestones anchors cover, whose images the
+/// anchors' recovery checks. Also the requests of each batch prepared and not
+/// answered, or `BACKUP`.
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(from = "SpecVars")]
 struct TimelineState {
     timeline: BTreeMap<i64, Event>,
     up: BTreeMap<String, bool>,
     replies: BTreeMap<String, Answer>,
+    anchors: BTreeSet<i64>,
     batches: BTreeMap<String, Vec<BTreeSet<String>>>,
 }
 
@@ -128,7 +156,13 @@ impl From<SpecVars> for TimelineState {
             .map(|(s, pipeline)| {
                 let batches = pipeline
                     .into_iter()
-                    .map(|b| b.accepted.union(&b.rejected).cloned().collect())
+                    .map(|b| {
+                        if b.backup >= 0 {
+                            BTreeSet::from([BACKUP.to_owned()])
+                        } else {
+                            b.accepted.union(&b.rejected).cloned().collect()
+                        }
+                    })
                     .collect();
                 (s, batches)
             })
@@ -137,6 +171,7 @@ impl From<SpecVars> for TimelineState {
             timeline: vars.timeline,
             up: vars.up,
             replies: vars.replies,
+            anchors: vars.anchors.into_keys().collect(),
             batches,
         }
     }
@@ -154,11 +189,20 @@ struct PipelineDriver {
 }
 
 /// `start_racing`, after its `init`: action, server, request.
-const RACING: [(&str, &str, &str); 4] = [
+const RACING: &[(&str, &str, &str)] = &[
     ("submit", "s1", "r1"),
     ("prepare", "s1", ""),
     ("submit", "s2", "r3"),
     ("prepare", "s2", ""),
+];
+
+/// `start_backedUp`, after its `init`.
+const BACKED_UP: &[(&str, &str, &str)] = &[
+    ("submit", "s1", "r1"),
+    ("prepare", "s1", ""),
+    ("publish", "s1", ""),
+    ("ack", "s1", ""),
+    ("backup", "s1", ""),
 ];
 
 fn answer(reply: ApiReply<Position>) -> Result<Answer> {
@@ -188,16 +232,157 @@ fn is_read(held: &Held) -> bool {
     matches!(held.kind, Kind::Head | Kind::Get)
 }
 
+fn is_put(held: &Held) -> bool {
+    matches!(held.kind, Kind::PutNew | Kind::PutMatch)
+}
+
+fn on_timeline(held: &Held) -> bool {
+    held.key.starts_with(timeline::PREFIX)
+}
+
+/// What a Timeline event is to the spec.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Class {
+    Event,
+    /// A backup's `commitkernel`.
+    Backup,
+    /// A backup's reservation, which the spec folds into its `commitkernel`.
+    Reservation,
+}
+
+/// Classify an event's bytes, and return its Flow commits and parent digest.
+fn classify(bytes: &[u8]) -> Result<(Class, BTreeSet<Commit>, Option<String>)> {
+    let event::Entry::Wal {
+        commands,
+        delta,
+        kernels,
+        ..
+    } = event::decode_entry(bytes)?
+    else {
+        anyhow::bail!("legacy event");
+    };
+    let mut commits = BTreeSet::new();
+    for command in commands {
+        for (flow, marker) in command.markers {
+            commits.insert(Commit {
+                req: String::from_utf8(marker.blob)?,
+                flow,
+                viewpoint: marker.viewpoint.parse()?,
+            });
+        }
+    }
+    let class = if !commits.is_empty() {
+        Class::Event
+    } else if !kernels.is_empty() {
+        Class::Backup
+    } else {
+        Class::Reservation
+    };
+    Ok((class, commits, delta.physical.parent.clone()))
+}
+
+/// A held reservation, which the driver publishes as it comes.
+fn is_reservation(held: &Held) -> bool {
+    is_put(held)
+        && on_timeline(held)
+        && !held.body.is_empty()
+        && classify(&held.body).is_ok_and(|(class, ..)| class == Class::Reservation)
+}
+
+struct Stored {
+    class: Class,
+    writer: String,
+    commits: BTreeSet<Commit>,
+    parent: Option<String>,
+}
+
+/// The stored Timeline, by the server's Milestones.
+struct Layout {
+    events: BTreeMap<u64, Stored>,
+    digests: BTreeMap<String, u64>,
+    sentinels: BTreeSet<u64>,
+}
+
+impl Layout {
+    fn read(store: &Store) -> Result<Self> {
+        let mut layout = Self {
+            events: BTreeMap::new(),
+            digests: BTreeMap::new(),
+            sentinels: BTreeSet::new(),
+        };
+        for (key, object) in store.objects.range(timeline::PREFIX.to_owned()..) {
+            if !key.starts_with(timeline::PREFIX) {
+                break;
+            }
+            let milestone = u64::try_from(&timeline::from_key(key)?)?;
+            if object.bytes.is_empty() {
+                layout.sentinels.insert(milestone);
+                continue;
+            }
+            let (class, commits, parent) = classify(&object.bytes)?;
+            layout
+                .digests
+                .insert(event::entry_digest(&object.bytes)?, milestone);
+            let stored = Stored {
+                class,
+                writer: object.writer.clone(),
+                commits,
+                parent,
+            };
+            layout.events.insert(milestone, stored);
+        }
+        Ok(layout)
+    }
+
+    fn tail(&self) -> u64 {
+        self.events.keys().next_back().copied().unwrap_or(0)
+    }
+
+    /// The spec's Milestone for the server's `m`: events through `m` that the
+    /// spec sees.
+    fn spec(&self, m: u64) -> i64 {
+        self.events
+            .range(..=m)
+            .filter(|(_, e)| e.class != Class::Reservation)
+            .count() as i64
+    }
+
+    /// The server's Milestone past its tail for the spec's `m` past its tail.
+    fn beyond(&self, m: i64) -> Result<u64> {
+        let tail = self.tail();
+        Ok(tail + u64::try_from(m - self.spec(tail))?)
+    }
+
+    /// The commits of the event a digest names, looking through reservations.
+    fn parent<'a>(&'a self, mut digest: Option<&'a String>) -> Result<BTreeSet<Commit>> {
+        while let Some(d) = digest {
+            let m = self.digests.get(d).context("unknown parent digest")?;
+            let stored = &self.events[m];
+            if stored.class != Class::Reservation {
+                return Ok(stored.commits.clone());
+            }
+            digest = stored.parent.as_ref();
+        }
+        Ok(BTreeSet::new())
+    }
+}
+
 impl PipelineDriver {
     fn new() -> Self {
-        // A failed probe stops the server at once.
+        // A failed probe stops the server at once. The S3 client never
+        // retries, as in `main`.
         basinsync::object_read::set_read_retry_limit(0);
+        s3::set_retries(0);
+        basinsync::backup::hold(basinsync::backup::Hold {
+            passes: |bucket| PASSES.lock().unwrap().get(bucket).cloned(),
+            waiting: |bucket| progress::update(bucket, |p| p.backup_waits += 1),
+        });
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
             .build()
             .unwrap();
-        let (fake, gates) = Fake::start(&runtime, timeline::PREFIX, &SERVERS);
+        let (fake, gates) = Fake::start(&runtime, &[timeline::PREFIX, BASIN_PREFIX], &SERVERS);
         let servers = gates
             .into_iter()
             .map(|(s, (name, gate))| {
@@ -208,7 +393,8 @@ impl PipelineDriver {
                     held: vec![],
                     process: None,
                     open: BTreeMap::new(),
-                    submitted: 0,
+                    messages: 0,
+                    passes: 0,
                     acked: 0,
                 };
                 (s, server)
@@ -251,7 +437,8 @@ impl PipelineDriver {
         }
         server.held.clear();
         while server.gate.try_recv().is_ok() {}
-        server.submitted = 0;
+        server.messages = 0;
+        server.passes = 0;
         server.acked = 0;
         progress::reset(&server.name);
     }
@@ -276,6 +463,11 @@ impl PipelineDriver {
         ensure!(server.process.is_none(), "{s} is running");
         progress::reset(&server.name);
         progress::gate(&server.name);
+        // A new process's worker, so that no pass started for the old one carries over.
+        PASSES
+            .lock()
+            .unwrap()
+            .insert(server.name.clone(), Default::default());
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
@@ -308,13 +500,15 @@ impl PipelineDriver {
                 edges: 256,
                 nodes: 32,
                 concurrency: 4,
-                marking: 256,
+                // Promotion off: a zero batch fails each cycle before any I/O.
+                marking: 0,
             },
             bucket: Box::new(server.bucket.clone()),
             state,
             batch_max: 2,
             batch_wait: Duration::ZERO,
-            backup_interval: Duration::ZERO,
+            // Any interval runs the worker; passes start only at `backup`.
+            backup_interval: Duration::from_secs(1),
             backup_on_shutdown: false,
             backup_bytes: 0u8.into(),
             backup_gets: 0u8.into(),
@@ -322,7 +516,8 @@ impl PipelineDriver {
                 target_bytes: 1 << 20,
                 max_age: Duration::ZERO,
             },
-            status_probe_max_age: Duration::from_secs(3),
+            // Every status request probes, so `backup` catches up first.
+            status_probe_max_age: Duration::ZERO,
         };
         let worker = runtime.spawn(worker.run(receiver, published, shutdown_rx));
         server.process = Some(Process {
@@ -331,24 +526,45 @@ impl PipelineDriver {
             worker,
             _shutdown: shutdown,
         });
-        self.settle(s, Release::None)
+        // The backup worker repairs missing roots as it starts.
+        self.settle(s, Release::Pass)
     }
 
     /// Wait until the server can go no further without the test: its preparer
     /// waits for a message it has not had, for a batch slot, or on a held read,
-    /// and its publisher waits for a publication or on a held PUT. A server
-    /// whose worker ends has stopped.
+    /// its publisher waits for a publication or on a held PUT, and its backup
+    /// worker waits for a pass or on a held PUT. A server whose worker ends has
+    /// stopped; once publication stops, every request fails.
     fn settle(&mut self, s: &str, release: Release) -> Result {
         let server = self.servers.get_mut(s).context("unknown server")?;
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
+            let p = progress::read(&server.name);
+            let halted = p.halted.as_ref().is_some_and(|halted| *halted.borrow());
+            if halted {
+                for held in server.held.drain(..) {
+                    held.fail(false);
+                }
+            }
             while let Ok(held) = server.gate.try_recv() {
+                let basin = held.key.starts_with(BASIN_PREFIX);
+                if halted {
+                    held.fail(false);
+                    continue;
+                }
+                if (basin && is_read(&held)) || is_reservation(&held) {
+                    held.serve(false);
+                    continue;
+                }
                 match &release {
-                    Release::Reads if is_read(&held) => {
+                    Release::Reads | Release::Pass if is_read(&held) => {
                         held.serve(false);
                     }
                     Release::FailProbe if is_read(&held) => {
                         held.fail(false);
+                    }
+                    Release::Pass | Release::Anchor if basin => {
+                        held.serve(false);
                     }
                     Release::Writing { key, fail } if held.key == *key => match (held.kind, fail) {
                         (Kind::Head, _) | (Kind::PutMatch, None) => {
@@ -369,11 +585,10 @@ impl PipelineDriver {
             if process.worker.is_finished() {
                 return self.stopped(s);
             }
-            let p = progress::read(&server.name);
             ensure!(!server.held.iter().any(is_read), "{s} holds a read");
-            let put = server.held.iter().any(|held| !is_read(held));
+            let put = server.held.iter().any(on_timeline);
             let preparer = match p.preparer {
-                Phase::Waiting => p.taken == server.submitted,
+                Phase::Waiting => p.taken == server.messages + p.kernel,
                 Phase::Slot | Phase::Gate => true,
                 Phase::Working => false,
             };
@@ -382,12 +597,16 @@ impl PipelineDriver {
                 Phase::Working => put,
                 Phase::Slot | Phase::Gate => false,
             };
-            if preparer && publisher {
+            let anchor = server.held.iter().any(|held| !on_timeline(held));
+            let backup = p.backup_waits == server.passes + 1 || anchor || p.kernel > p.answered;
+            // A halted server settles only once its worker ends.
+            if preparer && publisher && backup && !halted {
                 return Ok(());
             }
             ensure!(
                 Instant::now() < deadline,
-                "{s} did not settle: {p:?}, holding {:?}",
+                "{s} did not settle: {p:?}, {} passes, holding {:?}",
+                server.passes,
                 server
                     .held
                     .iter()
@@ -418,6 +637,21 @@ impl PipelineDriver {
         Ok(())
     }
 
+    /// Queue a message as the HTTP handler would.
+    fn send(&mut self, s: &str, message: Message) -> Result {
+        let server = self.server(s)?;
+        let process = server
+            .process
+            .as_ref()
+            .context("sending to a stopped server")?;
+        process
+            .queue
+            .try_send(message)
+            .map_err(|_| anyhow::anyhow!("{s}'s queue is full"))?;
+        server.messages += 1;
+        Ok(())
+    }
+
     fn submit(&mut self, s: &str, r: &str) -> Result {
         let (_, flow, viewpoint) = *REQUESTS
             .iter()
@@ -443,25 +677,20 @@ impl PipelineDriver {
             admission: self.admission.clone().try_acquire_owned()?,
             reply,
         });
-        let server = self.server(s)?;
-        let process = server
-            .process
-            .as_ref()
-            .context("submitting to a stopped server")?;
-        process
-            .queue
-            .try_send(message)
-            .map_err(|_| anyhow::anyhow!("{s}'s queue refused {r}"))?;
-        server.submitted += 1;
-        server.open.insert(r.into(), answer);
+        self.send(s, message)?;
+        self.server(s)?.open.insert(r.into(), answer);
         self.replies.insert(r.into(), NO_REPLY);
         self.settle(s, Release::None)
     }
 
+    /// The server's one held Timeline PUT.
     fn take_put(&mut self, s: &str) -> Result<Held> {
         let server = self.server(s)?;
-        ensure!(server.held.len() == 1, "{s} holds no PUT");
-        Ok(server.held.remove(0))
+        let puts: Vec<_> = (0..server.held.len())
+            .filter(|&i| on_timeline(&server.held[i]))
+            .collect();
+        ensure!(puts.len() == 1, "{s} holds {} Timeline PUTs", puts.len());
+        Ok(server.held.remove(puts[0]))
     }
 
     /// Let the preparer close a batch: from a drained pipeline, it probes first.
@@ -502,12 +731,36 @@ impl PipelineDriver {
         self.settle(s, Release::FailProbe)
     }
 
-    /// Deliver the replies of the oldest batch.
+    /// Run a backup pass, once a status request has caught the server up.
+    fn backup(&mut self, s: &str) -> Result {
+        let (reply, _) = oneshot::channel();
+        let status = Message::Status {
+            span: tracing::Span::none(),
+            flow: "f0".into(),
+            reply,
+        };
+        self.send(s, status)?;
+        self.settle(s, Release::Reads)?;
+        let server = self.server(s)?;
+        let passes = PASSES.lock().unwrap().get(&server.name).cloned();
+        server.passes += 1;
+        passes.context("no backup worker")?.notify_one();
+        self.settle(s, Release::Pass)
+    }
+
+    /// Answer the oldest batch: deliver its replies, or publish its anchor.
     fn ack(&mut self, s: &str) -> Result {
         let server = self.servers.get_mut(s).context("unknown server")?;
         let batches = progress::read(&server.name).batches;
         let batch = batches.get(server.acked).context("no batch to answer")?;
         server.acked += 1;
+        let Some(batch) = batch else {
+            let anchor = (0..server.held.len())
+                .find(|&i| !on_timeline(&server.held[i]))
+                .context("no anchor to publish")?;
+            server.held.remove(anchor).serve(false);
+            return self.settle(s, Release::Anchor);
+        };
         for blob in batch {
             let r = String::from_utf8(blob.clone())?;
             let mut reply = server.open.remove(&r).context("answered twice")?;
@@ -520,8 +773,9 @@ impl PipelineDriver {
     }
 
     fn place_sentinel(&mut self, m: i64) -> Result {
-        let key = timeline::key(&u64::try_from(m)?.into())?;
-        self.fake.store().place(key, vec![]);
+        let mut store = self.fake.store();
+        let m = Layout::read(&store)?.beyond(m)?;
+        store.place(timeline::key(&m.into())?, vec![]);
         Ok(())
     }
 }
@@ -539,6 +793,9 @@ impl Driver for PipelineDriver {
             return match action {
                 "submit" => self.submit(s, r),
                 "prepare" => self.prepare(s),
+                "publish" => self.publish(s),
+                "ack" => self.ack(s),
+                "backup" => self.backup(s),
                 _ => anyhow::bail!("unscripted {action}"),
             };
         }
@@ -546,7 +803,11 @@ impl Driver for PipelineDriver {
             init => self.init()?,
             start_racing => {
                 self.init()?;
-                self.script = RACING.into();
+                self.script = RACING.iter().copied().collect();
+            },
+            start_backedUp => {
+                self.init()?;
+                self.script = BACKED_UP.iter().copied().collect();
             },
             submit(s: String, r: String) => self.submit(&s, &r)?,
             prepare(s: String) => self.prepare(&s)?,
@@ -554,12 +815,14 @@ impl Driver for PipelineDriver {
             publishFail(s: String, written: bool) => self.publish_fail(&s, written)?,
             probeFail(s: String) => self.probe_fail(&s)?,
             ack(s: String) => self.ack(&s)?,
-            // The server catches up when it next probes, before preparing.
+            // The server catches up when it next probes, before preparing or
+            // backing up.
             catchUp(s: String) => {
                 let _ = s;
             },
             crash(s: String) => self.crash(&s)?,
             restart(s: String) => self.restart(&s)?,
+            backup(s: String) => self.backup(&s)?,
             placeSentinel(m: i64) => self.place_sentinel(m)?,
         })
     }
@@ -573,82 +836,83 @@ impl SpecState<PipelineDriver> for TimelineState {
             .map(|(s, server)| (server.name.clone(), s.clone()))
             .collect();
         let store = driver.fake.store();
-        let mut events = BTreeMap::new();
-        let mut digests = BTreeMap::new();
-        for (key, object) in store.objects.range(timeline::PREFIX.to_owned()..) {
-            if !key.starts_with(timeline::PREFIX) {
-                break;
-            }
-            let milestone = i64::try_from(u64::try_from(&timeline::from_key(key)?)?)?;
-            if object.bytes.is_empty() {
-                let sentinel = Event {
-                    kind: "sentinel".into(),
-                    writer: String::new(),
-                    commits: BTreeSet::new(),
-                    parent: BTreeSet::new(),
-                };
-                events.insert(milestone, (sentinel, None));
-                continue;
-            }
-            let event::Entry::Wal {
-                commands, delta, ..
-            } = event::decode_entry(&object.bytes)?
-            else {
-                anyhow::bail!("legacy event at {milestone}");
+        let layout = Layout::read(&store)?;
+        let mut timeline = BTreeMap::new();
+        for (&m, stored) in &layout.events {
+            let kind = match stored.class {
+                Class::Event => "event",
+                Class::Backup => "backup",
+                Class::Reservation => continue,
             };
-            let mut commits = BTreeSet::new();
-            for command in commands {
-                for (flow, marker) in command.markers {
-                    commits.insert(Commit {
-                        req: String::from_utf8(marker.blob)?,
-                        flow,
-                        viewpoint: marker.viewpoint.parse()?,
-                    });
-                }
-            }
-            digests.insert(event::entry_digest(&object.bytes)?, commits.clone());
-            let writer = names.get(&object.writer).context("unknown writer")?.clone();
             let event = Event {
-                kind: "event".into(),
-                writer,
-                commits,
+                kind: kind.into(),
+                writer: names.get(&stored.writer).context("unknown writer")?.clone(),
+                commits: stored.commits.clone(),
+                parent: layout.parent(stored.parent.as_ref())?,
+            };
+            timeline.insert(layout.spec(m), event);
+        }
+        let tail = layout.tail();
+        for &m in &layout.sentinels {
+            ensure!(m > tail, "sentinel at {m} behind the tail {tail}");
+            let sentinel = Event {
+                kind: "sentinel".into(),
+                writer: String::new(),
+                commits: BTreeSet::new(),
                 parent: BTreeSet::new(),
             };
-            events.insert(milestone, (event, delta.physical.parent.clone()));
+            timeline.insert(layout.spec(tail) + i64::try_from(m - tail)?, sentinel);
         }
-        let mut timeline = BTreeMap::new();
-        for (milestone, (mut event, parent)) in events {
-            if let Some(parent) = parent {
-                event.parent = digests
-                    .get(&parent)
-                    .context("unknown parent digest")?
-                    .clone();
+        let mut anchors = BTreeSet::new();
+        for (key, object) in store.objects.range(BASIN_PREFIX.to_owned()..) {
+            if !key.starts_with(BASIN_PREFIX) {
+                break;
             }
-            timeline.insert(milestone, event);
+            let covered = object
+                .meta
+                .iter()
+                .find(|(name, _)| name == "x-amz-meta-milestone");
+            if let Some((_, covered)) = covered
+                && !object.bytes.is_empty()
+            {
+                anchors.insert(layout.spec(covered.parse()?));
+            }
         }
+        let replies = driver
+            .replies
+            .iter()
+            .map(|(r, &reply)| {
+                let milestone = if reply.status == 201 {
+                    layout.spec(reply.milestone.try_into()?)
+                } else {
+                    reply.milestone
+                };
+                Ok((r.clone(), Answer { milestone, ..reply }))
+            })
+            .collect::<Result<_>>()?;
         let mut up = BTreeMap::new();
         let mut batches = BTreeMap::new();
         for (s, server) in &driver.servers {
             up.insert(s.clone(), server.process.is_some());
-            let closed = if server.process.is_some() {
-                progress::read(&server.name).batches[server.acked..]
-                    .iter()
-                    .map(|batch| {
-                        batch
+            let mut closed = vec![];
+            if server.process.is_some() {
+                for batch in &progress::read(&server.name).batches[server.acked..] {
+                    closed.push(match batch {
+                        None => BTreeSet::from([BACKUP.to_owned()]),
+                        Some(blobs) => blobs
                             .iter()
                             .map(|blob| String::from_utf8(blob.clone()))
-                            .collect::<std::result::Result<_, _>>()
-                    })
-                    .collect::<std::result::Result<_, _>>()?
-            } else {
-                vec![]
-            };
+                            .collect::<std::result::Result<_, _>>()?,
+                    });
+                }
+            }
             batches.insert(s.clone(), closed);
         }
         Ok(Self {
             timeline,
             up,
-            replies: driver.replies.clone(),
+            replies,
+            anchors,
             batches,
         })
     }
@@ -687,4 +951,10 @@ fn timeline_traces() {
 #[test]
 fn racing_traces() {
     traces("racing_traces", Some("start_racing"), 20);
+}
+
+/// From a backup queued behind the event it covers.
+#[test]
+fn backup_traces() {
+    traces("backup_traces", Some("start_backedUp"), 30);
 }

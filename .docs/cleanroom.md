@@ -106,9 +106,8 @@ and Go rebuilds). Since then:
    same state: the Heap's Turso transactions (`src/turso/mbt.rs`, through
    `specs/heap_server.qnt`, which pins the choices the server makes
    deterministically), the sequence writer (`src/sequence/mbt.rs`, against
-   `specs/epilogue.qnt`), and the commit pipeline without backups
-   (`src/server_pipeline/mbt.rs`, through `specs/timeline_server.qnt`) are
-   done; backups in the pipeline come next;
+   `specs/epilogue.qnt`), and the commit pipeline with Basin backups
+   (`src/server_pipeline/mbt.rs`, through `specs/timeline_server.qnt`);
 3. change protocols in the spec before the server, as
    [verification notes](verification.md) describe.
 
