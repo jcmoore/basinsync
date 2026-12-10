@@ -20,8 +20,10 @@ both read them. Dependencies build optimized in the dev profile. Set
 
 `specs/` holds the protocols' Quint specs; change a protocol there before the
 server. The checks need the Quint CLI (`quint`, 0.33) on `PATH`: `specs/check.py`
-checks types, invariants, witnesses, and mutants (about ten minutes), and
-`src/turso/mbt.rs` replays traces of `specs/heap_server.qnt` against the
-Heap's Turso transactions, comparing state after every step.
-`BASINSYNC_MBT_TRACES` (default 40) deepens that run and `QUINT_SEED`
-reproduces one.
+checks types, invariants, witnesses, and mutants (about ten minutes). Two
+drivers replay the specs' traces against this server, comparing state after
+every step: `src/turso/mbt.rs` runs `specs/heap_server.qnt` against the Heap's
+Turso transactions, and `src/sequence/mbt.rs` runs `specs/epilogue.qnt` against
+the sequence writer, through an in-process S3 that holds each request until
+the trace's step releases it. `BASINSYNC_MBT_TRACES` (default 40) deepens these
+runs and `QUINT_SEED` reproduces one.

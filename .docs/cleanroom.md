@@ -105,8 +105,8 @@ and Go rebuilds). Since then:
 2. `quint-connect` drivers replay the specs against this server, comparing the
    same state: the Heap's Turso transactions (`src/turso/mbt.rs`, through
    `specs/heap_server.qnt`, which pins the choices the server makes
-   deterministically) are done; the sequence writer and then the pipeline
-   come next;
+   deterministically) and the sequence writer (`src/sequence/mbt.rs`, against
+   `specs/epilogue.qnt`) are done; the pipeline comes next;
 3. change protocols in the spec before the server, as
    [verification notes](verification.md) describe.
 
