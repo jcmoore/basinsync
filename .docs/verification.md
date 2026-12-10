@@ -75,7 +75,7 @@ step is for the server to use the kit's codecs.
 ## Quint: converged in substance, not yet in form
 
 r3–r6 each specified the Epilogue, Timeline, and Heap from later docs, with
-nearly the same steps. The kit (`scripts/cleanroom/kit/specs`) merges their
+nearly the same steps. The kit (now `specs/`) merges their
 invariants:
 
 | Protocol | In every room (r3–r6) | In some, now in the kit |

@@ -67,11 +67,13 @@ and `setup.sh` does not yet give rooms either part.
 
 ## Spec kit and protocol-only rooms
 
-`scripts/cleanroom/kit/specs` holds Quint specs of the Epilogue, Basin Timeline,
-and Heap, merged from r3–r6. Every room's specs had the same actions and
+`specs/` holds Quint specs of the Epilogue, Basin Timeline, and Heap, merged
+from r3–r6 (until convergence, as `scripts/cleanroom/kit/specs`). Every room's specs had the same actions and
 invariants, but with different names, state, and step sizes, so none could be
 reused or compared. `spec-interface.md` now fixes those. It says nothing about
-behaviour, so rooms get it and not the kit.
+behaviour, so protocol-only rooms get it and not the specs. Full rebuilds get
+the specs read-only in `vendor/basinsync-specs` and drive their implementation
+against them instead of writing their own.
 
 Kit v2 follows docs round 21: the margin retry limit and the takeover it allows,
 and backups that publish their own Timeline event before their anchor. Rooms on
@@ -79,11 +81,11 @@ earlier docs, such as the Go and TypeScript rooms on round 19, model a backup as
 one step, so comparing them with v2 diverges on `backup` and `ack`.
 
 ```sh
-scripts/cleanroom/kit/specs/check.py                  # types, invariants, witnesses, mutants
+specs/check.py                                        # types, invariants, witnesses, mutants
 scripts/cleanroom/setup.sh --brief protocol NAME      # specs and gaps only; no server
 CLAUDE_CODE_OAUTH_TOKEN=... scripts/cleanroom/run.sh NAME
 scripts/cleanroom/compare-specs.py --mutants --out DIR \
-  scripts/cleanroom/kit/specs ~/cleanroom/NAME/workspace/specs
+  specs ~/cleanroom/NAME/workspace/specs
 ```
 
 `compare-specs.py` replays random traces of each side through the other; every
@@ -96,10 +98,10 @@ The specs have converged when two consecutive rooms, protocol-only or full,
 accept and are accepted by every trace (200 of 40 steps per spec), reject every
 mutant, and report no new documentation gap about a protocol. The kit met
 this bar on 2026-12-10 (docs round 31: protocol room 12, then the TypeScript
-and Go rebuilds). Then:
+and Go rebuilds). Since then:
 
-1. move the kit to `specs/`, run `check.py` in `scripts/check.sh`, and give it to
-   full rebuilds, which stop writing their own;
+1. the kit is `specs/`, `scripts/check.sh` runs `check.py`, and full rebuilds
+   receive it instead of writing their own;
 2. write a `quint-connect` driver for this server against the same actions and
    state: first the Heap's Turso transactions, then the sequence writer, then
    the pipeline;

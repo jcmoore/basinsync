@@ -10,7 +10,8 @@
 # codec: rebuild only the codecs, Kani proofs, and oracle CLI, from docs alone;
 #   a passing result can refresh the kit with kit-import.sh.
 # protocol: write only the Quint specs, from docs and spec-interface.md, without
-#   seeing the spec kit; compare-specs.py measures how far they agree with it.
+#   seeing specs/; compare-specs.py measures how far they agree with it.
+# Full rebuilds (any --lang) get specs/*.qnt read-only in vendor/basinsync-specs.
 #
 # The run lives in ${CLEANROOM_ROOT:-~/cleanroom}/NAME:
 #   workspace/  fresh git repository: docs/, AGENTS.md brief, CLAUDE.md pointer,
@@ -86,6 +87,10 @@ mkdir -p "$run/workspace/vendor/basinsync-codec"
 git -C "$repo" archive "$commit" scripts/cleanroom/kit/codec |
   tar -x -C "$run/workspace/vendor/basinsync-codec" --strip-components=4
 fi
+# The converged protocol specs from the same ref, read-only; rebuilds test against them.
+mkdir -p "$run/workspace/vendor/basinsync-specs"
+git -C "$repo" archive "$commit" specs | tar -x -C "$run/workspace/vendor/basinsync-specs" \
+  --strip-components=1 --wildcards 'specs/*.qnt'
 # The docs pin Turso to the revision this ref's submodule records.
 turso="$(git -C "$repo" ls-tree "$commit" vendor/turso | awk '$2 == "commit" {print $3}')"
 [ -n "$turso" ] || { echo "$commit has no vendor/turso submodule" >&2; exit 1; }

@@ -53,17 +53,12 @@ as a gap, and keep going.
    contradiction, or error), what is missing or unclear, the assumption you
    made, and what it affects. Also note documentation you found sufficient
    for tricky parts. Keep it current as you work.
-2. **Quint specifications** in `specs/`, written from the documentation and
-   following `SPEC-INTERFACE.md`, which fixes names and shapes but not
-   behaviour:
-   - Epilogue commits with conditional, first-writer-wins writes;
-   - the Basin Timeline: racing writers, ordering, and recovery;
-   - the Heap: reservations, staging, sweeping the young generation after
-     CommitMarkers publish, and reclamation safety (nothing deleted while
-     still retained).
-   State invariants and witnesses (reachability checks). Check them with
-   `quint typecheck`, `quint run --invariant=...`, and, where the state space
-   allows, `quint verify` (Apalache, bounded).
+2. **Quint specifications** are provided read-only in `vendor/basinsync-specs`
+   (`epilogue.qnt`, `timeline.qnt`, `heap.qnt`), following `SPEC-INTERFACE.md`;
+   do not write your own. They model the Epilogue, the Basin Timeline, and the
+   Heap from the same documentation. Where your reading of the documentation
+   disagrees with them, follow the documentation and log the disagreement in
+   `GAPS.md`: either may be wrong.
 3. **A @LANG@ implementation** of every tutorial (@RUNTIME@), with the
    documented HTTP API, S3 object layout, configuration, shutdown behavior, and
    metrics, runnable against an S3-compatible endpoint such as VersityGW as
@@ -78,7 +73,7 @@ as a gap, and keep going.
    (benchmarks, bake-offs, or alternative modes behind a setting), implement
    only the one it keeps, usually the default; the others are optional. Note in
    `STATUS.md` which you left out.
-4. **Model-based tests** that replay Quint traces (`quint run --mbt
+4. **Model-based tests** that replay traces of the provided specs (`quint run --mbt
    --out-itf=...`, in the ITF format) against the @LANG@ core, comparing
    state at every step. The `quint-connect` crate is Rust-only; write the
    small driver it would have provided.

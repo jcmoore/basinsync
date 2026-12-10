@@ -1,6 +1,8 @@
-# Spec kit
+# Protocol specs
 
-Quint specs of basinsync's protocols, following `../../spec-interface.md`:
+Quint specs of basinsync's protocols, following
+`../scripts/cleanroom/spec-interface.md`. They began as the clean rooms' spec kit
+and converged on 2026-12-10; change a protocol here before changing the server.
 
 - `epilogue.qnt`: one sequence of conditionally written objects, with sentinels,
   ETag postconditions, races, recovery, and compaction;
@@ -12,12 +14,13 @@ Kit v1 starts from clean room `261124-claude-r6` (docs round 9) and adds what r3
 modelled and r6 did not: the predecessor chain, failed probes, losing only later
 races, in-flight and late DELETEs, and staging release. Agents outside a clean
 room merged and extended it, so unlike the codec kit it is not a room's work;
-protocol-only rooms are what test it.
+protocol-only rooms are what test it. Full rebuilds now receive these specs
+read-only instead of writing their own.
 
 `check.py` type checks the specs, runs the scripted tests, simulates the
 invariants (from `init` and from each `start_…` state), reaches every witness, and requires the invariants to catch every
 safety mutant in `mutants.json`. Mutants marked `trace` break behaviour that no
-invariant sees; `../../compare-specs.py --mutants` requires another spec to
+invariant sees; `../scripts/cleanroom/compare-specs.py --mutants` requires another spec to
 reject their traces.
 
 `quint verify` (Apalache) finds no violation of `safety` in any behaviour of up to
