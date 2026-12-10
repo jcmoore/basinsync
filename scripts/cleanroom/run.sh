@@ -166,7 +166,7 @@ if [ "$foreground" -eq 0 ]; then
   systemctl --user stop "$unit.service" 2>/dev/null || true
   # Name-only --setenv copies values from this environment, keeping them out of argv.
   setenvs=(--setenv=CLEANROOM_ROOT="${CLEANROOM_ROOT:-$HOME/cleanroom}")
-  for variable in CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY OPENAI_API_KEY; do
+  for variable in CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY OPENAI_API_KEY CLEANROOM_PROMPT; do
     [ -z "${!variable:-}" ] || setenvs+=(--setenv="$variable")
   done
   systemd-run --user --quiet --unit="$unit" --description="basinsync clean room $name" \
@@ -207,7 +207,8 @@ if [ "$inside" -eq 1 ]; then
   watchdog & watchdog_pid=$!
 fi
 
-prompt="Read AGENTS.md and carry out the clean-room rebuild it describes. Work until every deliverable is done or blocked, committing as you go."
+# CLEANROOM_PROMPT overrides this, e.g. to steer a resumed (--continue) session.
+prompt="${CLEANROOM_PROMPT:-Read AGENTS.md and carry out the clean-room rebuild it describes. Work until every deliverable is done or blocked, committing as you go.}"
 log="$run/logs/$agent-$(date -u +%Y%m%dT%H%M%SZ).jsonl"
 # Builtins only: a stopping unit kills child processes such as date(1).
 status() {

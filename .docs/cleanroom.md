@@ -114,6 +114,12 @@ makes `wait.sh` exit 4; once the allowance resets, `run.sh --continue NAME`
 resumes the same agent session from its last state, with its uncommitted work
 still in the workspace.
 
+A headless run ends as soon as its main agent ends its turn, and any
+background subagents stop with it. If a run ends while its deliverables are
+unfinished, resume it with `CLEANROOM_PROMPT` set to say so, for example to
+finish in the foreground without background agents; that text replaces the
+opening prompt.
+
 ## Resources and observability
 
 Each run is a systemd user unit capped at `--memory` (default 40% of RAM),
