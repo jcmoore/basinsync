@@ -4,6 +4,7 @@
 [margin]: <margin.md>
 [object-keys]: <../object-keys.md>
 [promotion-sign]: <promotion-sign.md>
+[timeline]: <timeline.md>
 [tombstone]: <tombstone.md>
 
 # Empty sentinel
@@ -23,10 +24,14 @@ empty reference are first-writer-wins.
 Metadata-only rewrites may retain the same *ETag*[~][etag], so this does not fence
 competing metadata revisions.
 
-Require every successful sequence write to return an *ETag*[~][etag] distinct
+Require every successful write of a *sequence object*[~][object-keys], whether
+an event, a *CommitMarker*[~][commit-marker] (a replicated one or a backup root
+included), or a *PromotionSign*[~][promotion-sign], to return an *ETag*[~][etag] distinct
 from the empty reference before acknowledging publication. A match fails the
-postcondition: increment the feed's trailing *counter margin*[~][margin] and retry with
-`If-Match` on that observed validator.
+postcondition: increment the object's trailing *counter margin*[~][margin] and retry with
+`If-Match` on that observed validator. A success without an *ETag*[~][etag] proves
+nothing and fails that publication; a *Timeline*[~][timeline] writer then stops as
+after a lost race.
 
 Identify sentinels by zero length, never by *ETag*[~][etag] alone. A nonempty
 object whose *ETag*[~][etag] matches the empty reference is a publication in
@@ -44,10 +49,12 @@ same bytes and user metadata it read, with the trailing margin incremented, and
 `If-Match` on that validator, reading again after each collision, until the
 *ETag*[~][etag] is distinct or the *margin's*[~][margin] retry limit is spent; then
 it treats the position as unpublished, as a running server does, but its own next
-publication there, after 412, may replace the entry with `If-Match` on that
+publication there, after 412, replaces the entry with `If-Match` on that
 validator, as for a sentinel. If that *ETag*[~][etag] is distinct, it has won; if it
 collides, it retries its own margin within the limit. Bytes that another collided writer stored after that read are
-simply overwritten; that writer's retry is refused. An entry should end in a
+simply overwritten. That writer's retry is refused once the replacement's
+*ETag*[~][etag] is distinct; while both have collided, whichever retry first
+gets a distinct *ETag*[~][etag] wins. An entry should end in a
 margin; if it does not, append a *counter margin*[~][margin] rather than change one
 elsewhere in the object. If that PUT fails its
 precondition, another writer won: read the position again and recover what is

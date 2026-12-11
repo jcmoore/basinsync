@@ -43,15 +43,12 @@ as a gap, and keep going.
    contradiction, or error), what is missing or unclear, the assumption you
    made, and what it affects. Also note documentation you found sufficient
    for tricky parts. Keep it current as you work.
-2. **Quint specifications** in `specs/`, written from the documentation:
-   - Epilogue commits with conditional, first-writer-wins writes;
-   - the Basin Timeline: racing writers, ordering, and recovery;
-   - the Heap: reservations, staging, sweeping the young generation after
-     CommitMarkers publish, and reclamation safety (nothing deleted while
-     still retained).
-   State invariants and witnesses (reachability checks). Check them with
-   `quint typecheck`, `quint run --invariant=...`, and, where the state space
-   allows, `quint verify` (Apalache, bounded).
+2. **Quint specifications** are provided read-only in `vendor/basinsync-specs`
+   (`epilogue.qnt`, `timeline.qnt`, `heap.qnt`), following `SPEC-INTERFACE.md`;
+   do not write your own. They model the Epilogue, the Basin Timeline, and the
+   Heap from the same documentation. Where your reading of the documentation
+   disagrees with them, follow the documentation and log the disagreement in
+   `GAPS.md`: either may be wrong.
 3. **A Rust implementation** of every tutorial in a Cargo workspace, with the
    documented HTTP API, S3 object layout, configuration, shutdown behavior, and
    metrics, runnable against an S3-compatible endpoint such as VersityGW as
@@ -65,7 +62,7 @@ as a gap, and keep going.
    compares variants (benchmarks, bake-offs, or alternative modes behind a
    setting), implement only the one it keeps, usually the default; the others
    are optional. Note in `STATUS.md` which you left out.
-4. **Model-based tests** with the `quint-connect` crate, replaying Quint traces
+4. **Model-based tests** with the `quint-connect` crate, replaying traces of the provided specs
    against the Rust core and comparing state at every step.
 5. **`README.md`** explaining how to build, run, and test everything, and what
    is incomplete.
@@ -83,6 +80,11 @@ rebuild watch for those lines. If you cannot make further progress, write the
 blockers, commit, and stop rather than looping.
 
 ## Resources
+
+Usage is metered by the context each call re-reads, and a rebuild runs on a
+usage allowance. Keep your own context lean: have subagents read and summarize
+large parts of `docs/` and `vendor/` instead of reading them yourself, and run
+at most two subagents at a time.
 
 Everything you start shares one memory cap, `$CLEANROOM_MEMORY_MAX`; exceeding
 it kills the largest process. Model checkers can consume all of it:

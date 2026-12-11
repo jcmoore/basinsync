@@ -82,8 +82,9 @@ while retaining valid entries in the same transaction.
 
 Derive ids before queuing work. Never persist *access tokens*[~][access-token],
 including in logs or the *Timeline*[~][timeline]. Persist reservation changes
-through the existing *Turso*[~][turso] frame-ingestion command. Return actions
-only after durable, ordered publication; recover through captured frames.
+through the existing *Turso*[~][turso] frame-ingestion command; a repeated
+reservation that changes nothing publishes no event. Return actions
+only after ordered publication; recover through captured frames.
 
 Test indexed errors, collisions, duplicate retainers, signed lengths and headers,
 *context*[~][context] validation, collisions, recovery, and tampering,

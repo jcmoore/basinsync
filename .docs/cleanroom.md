@@ -12,7 +12,7 @@ repository's measures the rest. Rebuilds are meant to be repeated, by different
 agents and against later documentation.
 
 ```sh
-scripts/cleanroom/setup.sh [--ref REF] [--brief full|codec] NAME  # docs/ + brief at REF
+scripts/cleanroom/setup.sh [--ref REF] [--brief full|codec|protocol] [--lang rust|typescript|go] NAME  # docs/ + brief at REF
 scripts/cleanroom/run.sh --check NAME           # probe the sandbox only
 CLAUDE_CODE_OAUTH_TOKEN=... scripts/cleanroom/run.sh NAME   # starts unit cleanroom-NAME
 scripts/cleanroom/wait.sh NAME                  # block; repeat while it exits 3
@@ -50,6 +50,67 @@ scripts/cleanroom/oracle.sh vectors --cli 'cargo run -q --release --bin basinsyn
 scripts/cleanroom/kit-import.sh NAME
 ```
 
+## Rebuilds in other languages
+
+`--lang typescript` or `--lang go` runs a full rebuild from `brief-lang.md`
+instead: everything in that language, without the codec kit, so the codecs come
+from the docs again and the vectors oracle checks them. The docs pin Turso's
+Rust crate and APIs its other bindings lack, so the brief allows a thin Rust
+bridge for engine work only. A second language separates what the docs require
+from what only Rust habits supply. Its Quint specs count toward spec
+convergence like any other room's.
+
+`scripts/cleanroom/kit/bindings` puts the codec kit behind a C ABI, with Bun and
+Go wrappers and an oracle CLI, so later rooms in other languages can call the
+Kani-checked codecs instead of rewriting them. A Turso bridge is still to come,
+and `setup.sh` does not yet give rooms either part.
+
+## Spec kit and protocol-only rooms
+
+`specs/` holds Quint specs of the Epilogue, Basin Timeline, and Heap, merged
+from r3–r6 (until convergence, as `scripts/cleanroom/kit/specs`). Every room's specs had the same actions and
+invariants, but with different names, state, and step sizes, so none could be
+reused or compared. `spec-interface.md` now fixes those. It says nothing about
+behaviour, so protocol-only rooms get it and not the specs. Full rebuilds get
+the specs read-only in `vendor/basinsync-specs` and drive their implementation
+against them instead of writing their own.
+
+Kit v2 follows docs round 21: the margin retry limit and the takeover it allows,
+and backups that publish their own Timeline event before their anchor. Rooms on
+earlier docs, such as the Go and TypeScript rooms on round 19, model a backup as
+one step, so comparing them with v2 diverges on `backup` and `ack`.
+
+```sh
+specs/check.py                                        # types, invariants, witnesses, mutants
+scripts/cleanroom/setup.sh --brief protocol NAME      # specs and gaps only; no server
+CLAUDE_CODE_OAUTH_TOKEN=... scripts/cleanroom/run.sh NAME
+scripts/cleanroom/compare-specs.py --mutants --out DIR \
+  specs ~/cleanroom/NAME/workspace/specs
+```
+
+`compare-specs.py` replays random traces of each side through the other; every
+step must be enabled and leave the same observable state. It also replays
+behaviour of the kit's mutants, which the room's specs must reject. Classify
+each divergence: the kit is wrong, the room is wrong, or the docs allow both
+readings. Fix the kit or the docs and repeat.
+
+The specs have converged when two consecutive rooms, protocol-only or full,
+accept and are accepted by every trace (200 of 40 steps per spec), reject every
+mutant, and report no new documentation gap about a protocol. The kit met
+this bar on 2026-12-10 (docs round 31: protocol room 12, then the TypeScript
+and Go rebuilds). Since then:
+
+1. the kit is `specs/`, `scripts/check.sh` runs `check.py`, and full rebuilds
+   receive it instead of writing their own;
+2. `quint-connect` drivers replay the specs against this server, comparing the
+   same state: the Heap's Turso transactions (`src/turso/mbt.rs`, through
+   `specs/heap_server.qnt`, which pins the choices the server makes
+   deterministically), the sequence writer (`src/sequence/mbt.rs`, against
+   `specs/epilogue.qnt`), and the commit pipeline with Basin backups
+   (`src/server_pipeline/mbt.rs`, through `specs/timeline_server.qnt`);
+3. change protocols in the spec before the server, as
+   [verification notes](verification.md) describe.
+
 An agent that starts a run must not end its turn while the run is in flight:
 call `wait.sh` until it exits 0, 1, or 4, then report the outcome, `STATUS.md`
 blockers, and anything `status.sh` flags.
@@ -59,6 +120,12 @@ blockers, and anything `status.sh` flags.
 makes `wait.sh` exit 4; once the allowance resets, `run.sh --continue NAME`
 resumes the same agent session from its last state, with its uncommitted work
 still in the workspace.
+
+A headless run ends as soon as its main agent ends its turn, and any
+background subagents stop with it. If a run ends while its deliverables are
+unfinished, resume it with `CLEANROOM_PROMPT` set to say so, for example to
+finish in the foreground without background agents; that text replaces the
+opening prompt.
 
 ## Resources and observability
 

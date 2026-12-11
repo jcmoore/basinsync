@@ -42,7 +42,8 @@ and refresh.
    from *Flow*[~][flow] id to latest *Viewpoint*[~][viewpoint].
 3. Add `flow` to the multipart `details` field. Race to conditionally append the
    next *DifferentialEvent*[~][differential-event], then update that *Flow*[~][flow].
-   Return an error and terminate after append failure.
+   After an append failure, answer what is still unpublished with an error and
+   terminate, as the *Timeline protocol*[~][basin-timeline] describes.
 4. Refresh from subsequent *Timeline*[~][timeline] entries. In
    `GET /api/v0/epilogue/status?flow=<id>`, `latest` identifies the committed
    *marker*[~][commit-marker] and provides its *GET capability*[~][epilogue-protocol].

@@ -11,8 +11,8 @@
 # Materialized state deltas
 
 Materialize state in *Turso*[~][turso] at upstream *revision 032f5bb*[~][turso-source]
-(crate `turso_core`, release 0.9.0-pre.1), with default features off and `fs`
-and `conn_raw_api` enabled. Open each database with `PRAGMA page_size = 16384`
+(crate `turso_core`, release 0.9.0-pre.1), with default features off and `fs`,
+`conn_raw_api`, and `uuid` enabled. Open each database with `PRAGMA page_size = 16384`
 and `PRAGMA journal_mode = mvcc`, and enable portable logical changes on its
 connection (`connection.set_portable_logical_changes_enabled(true)`). Disable automatic checkpoints; checkpoint explicitly after each
 transaction, capturing its *physical WAL*[~][wal] writes before the checkpoint
@@ -91,4 +91,4 @@ files per transaction.
 All participants in one group share the same base, resulting *Milestone*[~][milestone],
 and predecessor digest. Validate every candidate before advancing the visible
 prefix. Local rollback restores the whole group, including writers' engine state
-and sidecars; the *Timeline event*[~][differential-event] remains the durable boundary.
+and sidecars; the published *Timeline event*[~][differential-event] remains the boundary.

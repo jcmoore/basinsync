@@ -4,8 +4,9 @@ import {within,fixture,eventually} from "./analogue-fixture";
 import {commit,epilogueStatus,sha384} from "./client";
 import {toObject} from "./flexbuffer";
 import {message} from "./envbuf";
-import {fromKey} from "./timeline";
-import {deltasAt,eventTuples,entriesAt,type WalDelta} from "./events";
+import {fromKey,key} from "./timeline";
+import {deltasAt,eventTuples,entriesAt,manifestRange,trimRetryMargins,type WalDelta} from "./events";
+import {append,hex} from "./crc32c";
 import {ingestWal} from "./wal";
 import { objectKeys } from "./object-keys";
 import { passed } from "./scenarios";
@@ -148,14 +149,36 @@ try {
   assert.equal((await commit(present.url,"promoted",new Uint8Array([1]),0n)).status,201);
   const presentRoot=await eventually(()=>latest(promoted),Boolean);assert(presentRoot);await f.stop(present.process);
   assert.deepEqual(Object.values(presentRoot.graph.databases).map(n=>nodeKey(n)).sort(),[...swapped].sort(),"the first backup's root commits");
-  // A legacy application fixture supplies a large database, not a second server backup mode.
+  // A first event whose initial image is padded supplies a large database, not a second server backup mode.
   const large=await f.bucket(),fixture=Bun.spawn([`${f.root}/target/debug/examples/frame-fixture`,"--padded"],{stdin:"pipe",stdout:"pipe",stderr:"inherit"});
   fixture.stdin.write(JSON.stringify({large:{viewpoint:"0",blob:[1],sha384:sha384(new Uint8Array([1])),context:{},edges:[]}}));fixture.stdin.end();
-  const payload=new Uint8Array(await new Response(fixture.stdout).arrayBuffer());assert.equal(await fixture.exited,0);await f.seed(large,[payload]);
+  const payload=new Uint8Array(await new Response(fixture.stdout).arrayBuffer());assert.equal(await fixture.exited,0);const range=manifestRange(payload)!;await f.s3.send(new PutObjectCommand({Bucket:large,Key:key(1n),Body:payload,IfNoneMatch:"*",Metadata:{coordinate:"0","base-crc32c":hex(0),crc32c:hex(append(0,trimRetryMargins(payload))),"manifest-range":`bytes=${range.start}-${range.end-1}`}}));
   let largePuts=0,posts=0;
-  const observing=f.relay(async(request,next)=>{const path=new URL(request.url).pathname;if(path.includes(`/${objectKeys.kernelHeap}young/`)){if(request.method==="POST")posts++;if(request.method==="PUT"&&Number(request.headers.get("content-length"))>8*1024*1024){largePuts++;assert.equal(request.headers.get("if-none-match"),"*");assert(new URL(request.url).searchParams.get("X-Amz-SignedHeaders")?.includes("content-length"));}}return next();});
+  const observing=f.relay(async(request,next)=>{const path=new URL(request.url).pathname;if(path.includes(`/${objectKeys.kernelHeap}young/`)){if(request.method==="POST")posts++;if(request.method==="PUT"&&Number(request.headers.get("content-length"))>8*1024*1024){largePuts++;assert.equal(request.headers.get("if-none-match"),"*");}}return next();});
   const big=await f.server(large,{BASINSYNC_BACKUP_INTERVAL_MS:"30"},observing);
   const largeRoot=await eventually(()=>latest(large),Boolean);assert(largeRoot);assert(largeRoot.graph.databases["default.turso"].length>8*1024*1024);assert.equal(largePuts,1);assert.equal(posts,0);await f.stop(big.process);
   assert.equal((await f.recover(large,"sequential")).flows.large,"0");
-  passed("0zg7 backup nodes", `paired KernelSpace backup nodes, durable internal reservations, commitkernel, foreground progress, prefix-only eviction, and interrupted root repair; ${f.artifacts}`);
+  // A backup waits until catching up from the latest published one costs enough GETs or bytes.
+  {
+    const bucket=await f.bucket();
+    const app=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30",BASINSYNC_BACKUP_MIN_GETS:"3",BASINSYNC_BACKUP_MIN_BYTES:String(2**40)});
+    for(const v of [0n,1n])assert.equal((await commit(app.url,"gets",new Uint8Array([Number(v)]),v)).status,201);
+    await Bun.sleep(300);
+    assert.equal(await latest(bucket),null,"two events need fewer GETs than the threshold");
+    assert.equal((await commit(app.url,"gets",new Uint8Array([2]),2n)).status,201);
+    await eventually(()=>latest(bucket),cp=>!!cp&&BigInt(cp.graph.milestone)>=3n);
+    await f.stop(app.process);
+  }
+  {
+    const bucket=await f.bucket();
+    const app=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30",BASINSYNC_BACKUP_MIN_GETS:"1000",BASINSYNC_BACKUP_MIN_BYTES:String(2**20)});
+    assert.equal((await commit(app.url,"bytes",new Uint8Array([1]),0n)).status,201);
+    await Bun.sleep(300);
+    assert.equal(await latest(bucket),null,"a small event is fewer bytes than the threshold");
+    const large=new Uint8Array(3*2**19);for(let i=0;i<large.length;i++)large[i]=(i*2654435761)>>>24;
+    assert.equal((await commit(app.url,"bytes",large,1n)).status,201);
+    await eventually(()=>latest(bucket),cp=>!!cp&&BigInt(cp.graph.milestone)>=2n);
+    await f.stop(app.process);
+  }
+  passed("0zg7 backup nodes", `paired KernelSpace backup nodes, published internal reservations, commitkernel, foreground progress, prefix-only eviction, interrupted root repair, and catch-up cost thresholds; ${f.artifacts}`);
 }finally{await f.close();}

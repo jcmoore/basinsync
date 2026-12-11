@@ -5,6 +5,8 @@ pub mod diffuse16;
 pub mod envbuf;
 pub mod epilogue;
 pub mod event;
+#[cfg(test)]
+mod fake_s3;
 pub mod flexbuffer;
 pub mod heap;
 pub mod json0;

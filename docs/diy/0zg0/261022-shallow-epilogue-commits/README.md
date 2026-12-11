@@ -48,7 +48,8 @@ it on each retry after a failed postcondition until distinct. Replacing a
    its *marker*[~][commit-marker], using `If-Match` with the observed *ETag*[~][etag]
    when replacing a *sentinel*[~][empty-sentinel]. Write one *marker*[~][commit-marker] at a time;
    reject content failures (422) at any time, and check the *viewpoint*[~][viewpoint] only
-   once the previous write finished. Advance after success. Losing a race, like
+   once the previous write finished, so the prefix the *wire protocol*[~][epilogue-protocol]
+   checks against holds no prepared batch. Advance after success. Losing a race, like
    any failed write, answers 503 `stopped` and terminates: this server does not
    catch up while running.
 3. Offer `GET /api/v0/epilogue/status`. Return `latest` with the committed

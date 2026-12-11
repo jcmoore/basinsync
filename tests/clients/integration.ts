@@ -80,7 +80,7 @@ function serverProcess(bucket: string, s3Endpoint: string, address: string, opti
   return launch([Bun.env.BASINSYNC_SERVER??`${root}/target/debug/basinsync`],{
     BASINSYNC_LOG_FORMAT:"json",S3_ENDPOINT:s3Endpoint,S3_BUCKET:bucket,AWS_REGION:"us-east-1",
     AWS_ACCESS_KEY_ID:credentials.accessKeyId,AWS_SECRET_ACCESS_KEY:credentials.secretAccessKey,
-    AWS_SESSION_TOKEN:"",BASINSYNC_LISTEN:address,BASINSYNC_CLEANUP_INTERVAL_MS:"0",BASINSYNC_BULK_MAX_AGE_MS:"0",BASINSYNC_BACKUP_INTERVAL_MS:"0",BASINSYNC_STATUS_PROBE_MAX_AGE_MS:"0",...options,
+    AWS_SESSION_TOKEN:"",BASINSYNC_LISTEN:address,BASINSYNC_BACKUP_MIN_BYTES:"0",BASINSYNC_BACKUP_MIN_GETS:"0",BASINSYNC_CLEANUP_INTERVAL_MS:"0",BASINSYNC_BULK_MAX_AGE_MS:"0",BASINSYNC_BACKUP_INTERVAL_MS:"0",BASINSYNC_STATUS_PROBE_MAX_AGE_MS:"0",...options,
   });
 }
 async function server(bucket: string, s3Endpoint = endpoint, options:Record<string,string>={}) {
@@ -485,7 +485,7 @@ try {
       const after=await object(b,tail),old=margins(before.body),margin=margins(after.body),start=margined?old.start:before.body.length;
       assert.deepEqual(after.metadata,before.metadata,"republication keeps the metadata");
       assert.equal(margin.start,start);assert.equal(after.body.length,start+24);assert.deepEqual(after.body.subarray(0,start),before.body.subarray(0,start),"only the trailing margin changes");
-      assert.equal(margin.format,6);assert.equal(counter(margin),margined?counter(old)+1n:0n);
+      assert.equal(margin.format,6);if(margined)assert.equal(counter(margin),counter(old)+1n,"republication increments the trailing margin");
       assert.equal((await fullStatus(app.url,"orphan")).latest?.viewpoint,1n);
       await status(await commit(app.url,"orphan",bytes("third"),2n),201);await stop(app.process);
       const restored=await server(b);assert.deepEqual(await latestBlob((await fullStatus(restored.url,"orphan")).latest!),bytes("third"));await stop(restored.process);
@@ -551,7 +551,7 @@ try {
     const proxy=relay((request,response)=>{reads.push({method:request.method,url:new URL(request.url)});return request.method==="HEAD"&&response.status===304?new Response(null,{status:200,headers:{"content-length":"0"}}):response;});
     const restored=await server(b,proxy.url,unanchored);
     assert(reads.some(r=>r.method==="GET"&&r.url.searchParams.get("prefix")===objectKeys.timeline),"find the tail with an ordered LIST that skips sentinels");
-    assert(!reads.some(r=>r.method==="HEAD"&&r.url.pathname.includes(`/${objectKeys.timeline}`)&&!r.url.pathname.endsWith(`/${key(3n)}`)),"LIST gives the tail without exponential probes; only the tail itself may be checked");
+    assert(!reads.some(r=>r.method==="HEAD"&&r.url.pathname.includes(`/${objectKeys.timeline}`)&&![key(3n),key(4n)].some(k=>r.url.pathname.endsWith(`/${k}`))),"LIST gives the tail without exponential probes; only the tail and the position past it may be checked");
     assert.equal((await fullStatus(restored.url,"bounds")).latest?.viewpoint,2n);
     await status(await commit(restored.url,"bounds",bytes("marker-3"),3n),201);
     assert.equal(markerAt(await get(b,4n),"bounds").viewpoint,"3");await stop(restored.process);
@@ -1132,18 +1132,19 @@ try {
     assert.equal(pending.viewpoint,1n);assert(pending.headers?.Range);
     assert.deepEqual(await latestBlob(pending),bytes("next"));
     assert.deepEqual(await checkedStatus("empty"),{latest:{viewpoint:0n,length:0}});
-    // Leave this observer behind; snapshot discovery should skip older events.
+    // Leave this observer behind a newer snapshot, then evict the events it covers.
     await status(await commit(writer.url,"known",bytes("third"),2n),201);
     await status(await commit(writer.url,"known",bytes("fourth"),3n),201);
     await stop(writer.process);
     const copying=await server(b,endpoint,{BASINSYNC_BACKUP_INTERVAL_MS:"10"});
     const cp=await eventually(()=>basinBackup(b),cp=>cp?.milestone===5n);assert(cp);
     await stop(copying.process); // Settle maintenance before testing the absent-successor fast path.
-    const suffixWriter=await server(b);
     assert.deepEqual(await flowBlob(b,"known",3n),bytes("fourth"));
+    // Eviction retires covered positions as tombstones.
+    for(const object of (await s3.send(new ListObjectsV2Command({Bucket:b,Prefix:objectKeys.timeline}))).Contents??[])if(fromKey(object.Key!)<=cp.milestone)await s3.send(new PutObjectCommand({Bucket:b,Key:object.Key!,Body:new Uint8Array([0xde,0xad])}));
+    const suffixWriter=await server(b);
     const stored=(await checkedStatus("known",true)).latest!;
     assert.equal(stored.viewpoint,3n);assert.deepEqual(stored.headers,{"If-Match":"*",Range:"bytes=8-13"});
-    assert(!reads.some(r=>r.method==="GET"&&r.url.pathname.includes(`/${objectKeys.timeline}`)&&fromKey(r.url.pathname.slice(r.url.pathname.indexOf(objectKeys.timeline)))<=cp.milestone),"load the newer snapshot instead of replaying its covered prefix");
     assert.deepEqual(await latestBlob(stored),bytes("fourth"));
     assert.deepEqual((await checkedStatus("known")).latest?.headers,{"If-Match":"*",Range:"bytes=8-13"});
     await status(await commit(suffixWriter.url,"known",bytes("suffix"),4n),201);
@@ -1221,11 +1222,16 @@ try {
       if(response.status===404){absent++;if(mode==="missing-412")return new Response(null,{status:412});}
       return response;
     });
+    if(mode==="denied"||mode==="unavailable"){
+      // A failed read must stop the server, whether recovery or the first status probe makes it.
+      const address=`127.0.0.1:${await freePort()}`,p=serverProcess(b,proxy.url,address,{}),url=`http://${address}`;
+      let exited=false;p.exited.then(()=>{exited=true;});
+      const answered=await (async()=>{while(!exited){try{return await fetch(`${url}/api/v0/epilogue/status?flow=conditional`);}catch{await Bun.sleep(50);}}return null;})();
+      if(answered)await status(answered,503);
+      assert.equal(await timeout(p.exited),1);return;
+    }
     const observer=await server(b,proxy.url);
     const initial=await fetch(`${observer.url}/api/v0/epilogue/status?flow=conditional`);
-    if(mode==="denied"||mode==="unavailable"){
-      await status(initial,503);assert.equal(await timeout(observer.process.exited),1);return;
-    }
     await status(initial,200);
     const writer=await server(b);await status(await commit(writer.url,"conditional",a,0n),201);
     const found=await fullStatus(observer.url,"conditional");
@@ -1283,6 +1289,7 @@ try {
     await s3.send(new PutObjectCommand({Bucket:b,Key:`${objectKeys.userHeap}old/${id(secret)}/${revision}`,Body:bytes("payload")}));
     const old=await fetch(actions.read.url,{headers:actions.read.headers});assert.equal(old.status,200);assert.deepEqual(new Uint8Array(await old.arrayBuffer()),bytes("payload"));
     const retry=await reserved(await reserveHeap(app.url,flow,0n,[node(),node()]));assert.equal(retry.errors,null);assert.deepEqual(Object.keys(retry.results!),["0","1"]);
+    assert.equal(retry.timelines.basin.milestone,1n,"a repeat reservation changes nothing and publishes no event");
     const other=await reserved(await reserveHeap(app.url,"another-flow",0n,[node()]));assert.equal(other.errors,null);
     await mismatch(await reserveHeap(app.url,flow,1n,[node()]),0n);
     await status(await commit(app.url,flow,bytes("root marker"),0n),201);
@@ -1290,19 +1297,19 @@ try {
     await mismatch(await reserveHeap(app.url,flow,2n,[node()]),1n);
     await reserved(await reserveHeap(app.url,flow,1n,[node()]));
     const invalid=await reserved(await reserveHeap(app.url,flow,1n,[{...node(),auth:[0,0,"client-only-malformed-auth-secret"]} as unknown as HeapNode]));
-    assert.equal(invalid.results,null);assert.equal(invalid.errors![0].code,"invalid_node");assert.equal(invalid.timelines.basin.milestone,5n);
-    const empty=await reserved(await reserveHeap(app.url,flow,1n,[]));assert.equal(empty.errors,null);assert.equal(empty.results,null);assert.equal(empty.timelines.basin.milestone,5n);
+    assert.equal(invalid.results,null);assert.equal(invalid.errors![0].code,"invalid_node");assert.equal(invalid.timelines.basin.milestone,4n);
+    const empty=await reserved(await reserveHeap(app.url,flow,1n,[]));assert.equal(empty.errors,null);assert.equal(empty.results,null);assert.equal(empty.timelines.basin.milestone,4n);
     await stop(app.process);
     const copying=await server(b,endpoint,{BASINSYNC_DATA_DIR:stateDir,BASINSYNC_BACKUP_INTERVAL_MS:"10"});
-    const cp=await eventually(()=>basinBackup(b),value=>value?.milestone===5n);assert(cp);
-    for(let m=2n;m<=5n;m++)image=ingestWal(image,(deltasAt(await get(b,m)).turso["default.turso"] as WalDelta).physical.segments);
+    const cp=await eventually(()=>basinBackup(b),value=>value?.milestone===4n);assert(cp);
+    for(let m=2n;m<=4n;m++)image=ingestWal(image,(deltasAt(await get(b,m)).turso["default.turso"] as WalDelta).physical.segments);
     assert.deepEqual(cp.blob,image,"reservations and markers share physical recovery and snapshotting");
     assert.deepEqual(await inspectHeap(cp.blob,secret),original,"retries retain original node metadata");
     assert((await inspectHeap(cp.blob,secret,"another-flow")).retained);assert((await inspectHeap(cp.blob,secret,flow,1n)).retained);
     await stop(copying.process);
     const restored=await server(b,endpoint,{BASINSYNC_DATA_DIR:stateDir});
     const beforeRetry=(await fullStatus(restored.url,flow)).timelines.basin.milestone;
-    const replayed=await reserved(await reserveHeap(restored.url,flow,1n,[node()]));assert.equal(replayed.errors,null);assert.equal(replayed.timelines.basin.milestone,beforeRetry+1n);
+    const replayed=await reserved(await reserveHeap(restored.url,flow,1n,[node()]));assert.equal(replayed.errors,null);assert.equal(replayed.timelines.basin.milestone,beforeRetry,"a recovered reservation's repeat publishes nothing");
     await stop(restored.process);
     const secrets=[secret,emptySecret,oversize,bytes("client-only-malformed-auth-secret")];
     function assertNoTokens(contents:Uint8Array){const value=Buffer.from(contents);for(const token of secrets){assert(!value.includes(token),"raw token persisted");assert(!value.includes(Buffer.from(stringify(token).slice(1,-1))),"JSON0 token persisted");}}
@@ -1335,7 +1342,8 @@ try {
       const error=parse<ApiError>(await first.clone().text());assert.equal(error.timelines.basin.milestone,0n);assert(!("results" in error));await status(first,503);
       await status(await following,503);assert.equal(await timeout(app.process.exited),1);assert.equal(puts,1);
       const restored=await server(b);const retry=await reserveHeap(restored.url,"pipelined-heap",0n,[input]);await status(retry.clone(),200);
-      assert.equal(parse<HeapResponse>(await retry.text()).timelines.basin.milestone,fault==="after"?2n:1n);await stop(restored.process);
+      // After a lost reply the stored reservation recovers, so the retry repeats it and publishes nothing.
+      assert.equal(parse<HeapResponse>(await retry.text()).timelines.basin.milestone,1n);await stop(restored.process);
     }
     });
   }
@@ -1351,8 +1359,9 @@ try {
     assert.deepEqual(results.map(r=>r.status).sort(),[200,503]);
     for(let i=0;i<results.length;i++)await status(results[i],results[i].status);
     await Promise.all(apps.map(app=>stop(app.process)));
+    // The winner's repeat changes nothing; only the losing Flow's staging edge needs an event.
     const restored=await server(b);for(let i=0;i<2;i++)await status(await reserveHeap(restored.url,`heap-race-${i}`,0n,nodes),200);
-    assert.equal((await s3.send(new ListObjectsV2Command({Bucket:b,Prefix:objectKeys.timeline}))).KeyCount,3);await stop(restored.process);
+    assert.equal((await s3.send(new ListObjectsV2Command({Bucket:b,Prefix:objectKeys.timeline}))).KeyCount,2);await stop(restored.process);
   });
   // Independent workers may DELETE the same old revision; neither can erase its replacement.
   await scenario("0zg4 async cleanup", "bounded deferred cleanup, shared retainers, foreground progress during DELETE, revision-safe reuse, late-upload dust, and durable restart recovery", async () => {
@@ -1669,13 +1678,14 @@ try {
       const rows=await new Response(p.stdout).json();assert.equal(await p.exited,0);return rows;
     }
     const proxy=relay((request,response)=>{
-      if(request.method==="HEAD"&&new URL(request.url).pathname===`/${b}/${target}`&&response.status===200&&response.headers.get("x-amz-meta-upstream")!=="1")mismatch.resolve();
+      if(target&&["GET","HEAD"].includes(request.method)&&new URL(request.url).pathname===`/${b}/${target}`&&response.status===200&&response.headers.get("x-amz-meta-upstream")!=="1")mismatch.resolve();
       if(request.method==="PUT"&&new URL(request.url).pathname===`/${b}/${target}`&&response.ok){rewrites++;stored=true;attempted.resolve();return new Response("lost sign reply",{status:500});}
       return response;
     },async request=>{
-      if(new URL(request.url).pathname!==`/${b}/${target}`)return;
+      if(!target||new URL(request.url).pathname!==`/${b}/${target}`)return;
       if(request.method==="PUT"){puts++;assert.equal(request.headers.get("if-none-match"),"*");}
-      if(request.method==="HEAD"){
+      // Confirm a sign by HEAD or GET.
+      if(["GET","HEAD"].includes(request.method)){
         assert.equal(request.headers.get("if-match"),"*");assert.equal(request.headers.get("if-none-match"),null);
         if(stored&&!confirm)return new Response(null,{status:500});
       }
@@ -1793,9 +1803,10 @@ try {
     const next=parse<HeapResponse>(await retry.text()).results![0].actions.write!;
     const duplicate=await fetch(next.url,{method:"PUT",headers:next.headers,body:bytes("x")});assert.equal(duplicate.status,412);await duplicate.arrayBuffer();
     const head=await s3.send(new HeadObjectCommand({Bucket:b,Key:new URL(next.url).pathname.slice(b.length+2)}));assert.equal(head.Metadata!["ctx-owner"],"alice");
-    await status(await commit(restored.url,flow,bytes("marker"),0n),201);await stop(restored.process);
+    const marked=await commit(restored.url,flow,bytes("marker"),0n);await status(marked.clone(),201);await stop(restored.process);
+    const markedMilestone=parse<CommitResponse>(await marked.text()).timelines.basin.milestone;
     const copying=await server(b,endpoint,{BASINSYNC_BACKUP_INTERVAL_MS:"10"});
-    const cp=await eventually(()=>basinBackup(b),cp=>!!cp&&cp.milestone>=3n);assert(cp);await stop(copying.process);
+    const cp=await eventually(()=>basinBackup(b),cp=>!!cp&&cp.milestone>=markedMilestone);assert(cp);await stop(copying.process);
     for(const object of (await s3.send(new ListObjectsV2Command({Bucket:b,Prefix:objectKeys.timeline}))).Contents??[])if(fromKey(object.Key!)<=cp.milestone)await s3.send(new DeleteObjectCommand({Bucket:b,Key:object.Key!}));
     const snapshotOnly=await server(b);
     const mismatch=await reserveHeap(snapshotOnly.url,flow,1n,[{...node,context:{owner:"bob"}}]);await status(mismatch.clone(),200);

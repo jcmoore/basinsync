@@ -12,6 +12,7 @@
 [milestone]: <glossary/milestone.md>
 [node]: <glossary/node.md>
 [object-keys]: <object-keys.md>
+[publication]: <glossary/publication.md>
 [range-get]: <glossary/range-get.md>
 [reservoir]: <glossary/reservoir.md>
 [sha384]: <glossary/sha384.md>
@@ -42,16 +43,16 @@ degree limit applies to the marker's distinct children) before queuing, and the 
 request is prepared, against the prefix that includes earlier prepared batches.
 After the *viewpoint*[~][viewpoint] matches, preparation rechecks each edge's live
 allocation, so a child that changed since can still return 422.
-Reply only once that prefix is durable. Rejected requests never enter a
+Reply only once that prefix is *published*[~][publication]. Rejected requests never enter a
 *DifferentialEvent*[~][differential-event]; a batch with none accepted publishes
 nothing, and its 409s still wait for every earlier batch. It occupies one of the
-two pipeline places until those batches are durable, but does not keep the pipeline
+two pipeline places until those batches are published, but does not keep the pipeline
 from being drained. Content
 failures are answered without waiting for writes in progress.
 
 Responses use *JSON0*[~][json0] with bigint *viewpoints*[~][viewpoint].
 All `/api/v0` responses include `timelines.basin.milestone`, malformed ones too, a bigint identifying
-their known durable *basin*[~][basin] *Milestone*[~][milestone] (zero before the first
+their known published *basin*[~][basin] *Milestone*[~][milestone] (zero before the first
 *DifferentialEvent*[~][differential-event]).
 Successful commits report their published batch; status reports its materialized
 prefix, including when cached. A lower value than a client has already observed
@@ -66,7 +67,7 @@ Other failures return `{"error": code, "message": text, "timelines": …}`: 400
 for a malformed request or multipart body, 422 for content that fails
 validation (such as `digest_mismatch` or a `sha384` of the wrong length, or
 invalid *context*[~][context] or edges), 503 `stopped` when the server stops
-before the request's batch is durable, including after a failed publication or
+before the request's batch is published, including after a failed publication or
 lost race (the outcome may be unknown: the commit may have been published, so a
 retry's 409 may report the client's own commit; read the marker back and compare,
 putting an identity in its blob or *context*[~][context] if bytes may repeat), and 500 when a transaction fails to prepare. An invalid *Flow*[~][flow] id is a malformed request (400)

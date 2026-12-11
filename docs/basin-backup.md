@@ -18,6 +18,7 @@
 [object-keys]: <object-keys.md>
 [prologue-vacuuming]: <glossary/prologue-vacuuming.md>
 [promotion-sign]: <glossary/promotion-sign.md>
+[recovery-anchor]: <glossary/recovery-anchor.md>
 [reservoir]: <glossary/reservoir.md>
 [sha384]: <glossary/sha384.md>
 [timeline]: <glossary/timeline.md>
@@ -71,9 +72,10 @@ generation's object does not match, use the other's. The root's *SHA-384*[~][sha
 decides, not the length. When both generations answered and an image still does not
 match, discard that pair and try the next older anchor, or the *Timeline*[~][timeline]
 alone once none is left: either recovers the same state while the events it needs
-remain, and otherwise the server refuses to start. Never do so after a read that
-failed, or for an image that is absent, which a concurrent promotion can make
-momentary: a reader can miss the old object before promotion's COPY lands, then the
+remain, and otherwise the server refuses to start. An image found in one generation
+with the wrong bytes and absent from the other does not match. Never fall back after
+a read that failed, or for an image absent from both, which a concurrent promotion
+can make momentary: a reader can miss the old object before promotion's COPY lands, then the
 young one after its DELETE. Read the old generation, then the young, then the old
 again before calling an image absent. Restore both, then replay
 from `M + 1`; the *marker's*[~][commit-marker] own reservation and commit events
@@ -97,12 +99,23 @@ then validate the root's *Turso*[~][turso] version and recovery prefix.
 
 Before publishing a *Basin*[~][basin] *CommitMarker*[~][commit-marker], replicate
 all *Flow*[~][flow] *markers*[~][commit-marker] through its
-*Milestone*[~][milestone] into their *Epilogues*[~][epilogue]. Use
+*Milestone*[~][milestone] into their *Epilogues*[~][epilogue]. Every
+*Flow*[~][flow] *marker*[~][commit-marker] through a published anchor's
+*Milestone*[~][milestone] is therefore already in its *Epilogue*[~][epilogue], so a
+server that recovers from an anchor, or falls back to an older one, replicates only
+the *markers*[~][commit-marker] after it, and serves the covered ones from their
+*Epilogues*[~][epilogue], since the events that carried them may be gone. Use
 *conditional creation*[~][conditional-write]; preserve *context*[~][context] metadata, add
 `x-amz-meta-sha384` with the blob's hexadecimal *SHA-384*[~][sha384], and verify existing bytes and context on retry.
-Competing backup workers adopt the winning *Viewpoint*[~][viewpoint], keeping
-backed-up *Milestones*[~][milestone] increasing: a backup at or before the latest anchor
-is not published.
+Competing backup workers adopt the winning *Viewpoint*[~][viewpoint] and retry at
+their next interval, keeping
+backed-up *Milestones*[~][milestone] increasing: `commitkernel` names the next
+*Basin*[~][basin] *Viewpoint*[~][viewpoint], chosen after repair, and is refused when
+prepared if another commit took it or if its covered prefix does not pass the latest
+accepted one's; a refused backup takes no
+*Viewpoint*[~][viewpoint] and is never published; every accepted one is published at its own, by its server or by
+*repair*[~][recovery-anchor] before any later backup or after a restart, so the
+*Basin's*[~][basin] *Epilogue*[~][epilogue] stays gapless.
 
 Queue *marking tasks*[~][marking-task] with `commitkernel`; retain them through
 *promotion*[~][node-promotion] of both database images and S3 confirmation of the
@@ -113,7 +126,7 @@ the root's covered prefix `M`.
 Plan future *Epilogue compaction*[~][epilogue-compaction] around a contiguous
 available prefix of stored *CommitMarker*[~][commit-marker]/*PromotionSign*[~][promotion-sign]
 pairs. *Markers*[~][commit-marker] must have reached their *Epilogues*[~][epilogue]
-from the *Basin*[~][basin] *Timeline*[~][timeline]; a recovery anchor alone
+from the *Basin*[~][basin] *Timeline*[~][timeline]; a *recovery anchor*[~][recovery-anchor] alone
 is insufficient. Compact up to, but not through, the retained *Viewpoint*[~][viewpoint].
 Replace compacted *markers*[~][commit-marker] with bucket-proven
 *tombstones*[~][tombstone],
@@ -122,7 +135,7 @@ retaining their keys and metadata, and DELETE their
 *marker*[~][commit-marker] metadata, deleting and skipping stale signs on demand
 before selecting the oldest available snapshot; see *compaction*[~][epilogue-compaction].
 
-A stored *Basin*[~][basin] recovery anchor permits *Timeline eviction*[~][timeline-eviction]
+A published *Basin*[~][basin] *recovery anchor*[~][recovery-anchor] permits *Timeline eviction*[~][timeline-eviction]
 through its *Milestone*[~][milestone] once the corresponding *Flow*[~][flow]
 *markers*[~][commit-marker] are replicated. Serialize cleanup requests through the
 *Basin*[~][basin] *Timeline*[~][timeline]. *Prologue vacuuming*[~][prologue-vacuuming]

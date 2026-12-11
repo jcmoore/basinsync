@@ -1,6 +1,7 @@
 [conditional-read]: <glossary/conditional-read.md>
 [conditional-write]: <glossary/conditional-write.md>
 [context]: <glossary/context.md>
+[differential-event]: <glossary/differential-event.md>
 [epilogue-protocol]: <epilogue-protocol.md>
 [etag]: <glossary/etag.md>
 [flow]: <glossary/flow.md>
@@ -11,6 +12,7 @@
 [node-promotion]: <glossary/node-promotion.md>
 [object-keys]: <object-keys.md>
 [old-generation]: <glossary/old-generation.md>
+[publication]: <glossary/publication.md>
 [revision]: <glossary/revision.md>
 [userspace]: <glossary/userspace.md>
 [viewpoint]: <glossary/viewpoint.md>
@@ -41,7 +43,8 @@ length, *context*[~][context], and child-id set, even when already referenced by
 their children are not checked again, and `write` repeats the same revision until
 its *etag*[~][etag] is cached. Only these child checks and commit edge checks cache *etags*[~][etag].
 
-A wrong *Viewpoint*[~][viewpoint] returns the *common 409 response*[~][epilogue-protocol].
+A wrong *Viewpoint*[~][viewpoint] returns the *common 409 response*[~][epilogue-protocol],
+decided when the reservation is prepared, as for a commit.
 Otherwise return HTTP 200 with maps indexed by input position, keyed by its decimal
 string and `null` when empty:
 
@@ -56,7 +59,10 @@ type Action = { url: string; headers: Record<string, string> };
 }
 ```
 
-Successful *reservations*[~][heap-reservation] are durable before returning.
+Successful *reservations*[~][heap-reservation] are *published*[~][publication] before returning. One
+that changes nothing, such as a repeat of a published one, publishes no
+*DifferentialEvent*[~][differential-event], like a batch with none accepted, and still
+waits for every earlier batch.
 `write` is a *conditional PUT*[~][conditional-write] to the
 *young generation*[~][young-generation], signing `If-None-Match: *` and the
 specified `Content-Length` plus every `x-amz-meta-ctx-${key}` header from that
@@ -93,7 +99,8 @@ Commit edges that fail the same checks return 422 with these `child_*` codes.
 A failed check caches no *etag*[~][etag], so the child's presence stays unverified.
 Once an *etag*[~][etag] is cached, its length is not checked again.
 
-A commit's edges may name any live node, of any height within the limits, whether or
+A commit's edges may name any live *node*[~][node], one with an allocation that is
+not freed, of any height within the limits, whether or
 not it was reserved at that *Viewpoint*[~][viewpoint].
 
 Presigned URLs, here and in status responses, expire in five minutes; request

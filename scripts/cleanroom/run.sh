@@ -166,7 +166,7 @@ if [ "$foreground" -eq 0 ]; then
   systemctl --user stop "$unit.service" 2>/dev/null || true
   # Name-only --setenv copies values from this environment, keeping them out of argv.
   setenvs=(--setenv=CLEANROOM_ROOT="${CLEANROOM_ROOT:-$HOME/cleanroom}")
-  for variable in CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY OPENAI_API_KEY; do
+  for variable in CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY OPENAI_API_KEY CLEANROOM_PROMPT; do
     [ -z "${!variable:-}" ] || setenvs+=(--setenv="$variable")
   done
   systemd-run --user --quiet --unit="$unit" --description="basinsync clean room $name" \
@@ -207,7 +207,8 @@ if [ "$inside" -eq 1 ]; then
   watchdog & watchdog_pid=$!
 fi
 
-prompt="Read AGENTS.md and carry out the clean-room rebuild it describes. Work until every deliverable is done or blocked, committing as you go."
+# CLEANROOM_PROMPT overrides this, e.g. to steer a resumed (--continue) session.
+prompt="${CLEANROOM_PROMPT:-Read AGENTS.md and carry out the clean-room rebuild it describes. Work until every deliverable is done or blocked, committing as you go.}"
 log="$run/logs/$agent-$(date -u +%Y%m%dT%H%M%SZ).jsonl"
 # Builtins only: a stopping unit kills child processes such as date(1).
 status() {
@@ -226,7 +227,10 @@ case "$agent" in
     CLAUDE_CODE_OAUTH_TOKEN="${CLAUDE_CODE_OAUTH_TOKEN//[[:space:]]/}"
     [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}${ANTHROPIC_API_KEY:-}" ] ||
       { echo "set CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) or ANTHROPIC_API_KEY" >&2; exit 1; }
-    extra=("CLAUDE_CONFIG_DIR=$run/agent/claude" "CLAUDE_CODE_TMPDIR=$run/tmp")
+    # Rooms on a 1M-token window never compacted and re-read ~400k tokens of
+    # context on every call; compacting at 200k keeps each call cheap.
+    extra=("CLAUDE_CONFIG_DIR=$run/agent/claude" "CLAUDE_CODE_TMPDIR=$run/tmp"
+      "CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLEANROOM_COMPACT_WINDOW:-200000}")
     [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || extra+=("CLAUDE_CODE_OAUTH_TOKEN=$CLAUDE_CODE_OAUTH_TOKEN")
     [ -z "${ANTHROPIC_API_KEY:-}" ] || extra+=("ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY")
     flags=(-p "$prompt" --model "${model:-opus}" --dangerously-skip-permissions --output-format stream-json --verbose)

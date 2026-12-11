@@ -24,6 +24,8 @@ pub mod cow;
 #[cfg(test)]
 mod deep;
 mod heap;
+#[cfg(test)]
+mod mbt;
 mod promotion;
 use cleanup::enqueue_sweeping;
 

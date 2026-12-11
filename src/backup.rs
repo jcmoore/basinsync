@@ -143,12 +143,44 @@ async fn publish_roots(
     Ok(())
 }
 
+/// When to back up: every `interval`, once catching up from the latest
+/// published backup would need this many bytes or GETs.
+#[derive(Clone)]
+pub struct Cadence {
+    pub interval: Duration,
+    pub bytes: BigUint,
+    pub gets: BigUint,
+    /// BulkOrders a catch-up could fetch instead of single events.
+    pub coverage: crate::analogue::Coverage,
+}
+impl Cadence {
+    /// Whether catching up from `previous` to `snapshot` costs enough to back up.
+    fn due(&self, previous: Option<&epilogue::Checkpoint>, snapshot: &Snapshot) -> bool {
+        let zero = BigUint::from(0u8);
+        let (milestone, coordinate) =
+            previous.map_or((&zero, &zero), |cp| (&cp.milestone, &cp.coordinate));
+        let tail = snapshot.prefix.milestone();
+        let end = snapshot.prefix.coordinate();
+        let bytes = if end > coordinate {
+            end - coordinate
+        } else {
+            zero.clone()
+        };
+        let gets = match self.coverage.lock() {
+            Ok(chain) => crate::analogue::gets_after(&chain, milestone, tail),
+            Err(_) => crate::analogue::gets_after(&[], milestone, tail),
+        };
+        bytes >= self.bytes || gets >= self.gets
+    }
+}
+
 #[tracing::instrument(skip_all, name = "basin.backup")]
 async fn backup_graph(
     bucket: &Bucket,
     snapshot: &Snapshot,
     queue: &tokio::sync::mpsc::Sender<crate::kernel::Request>,
     cache: &mut crate::kernel::roots::Cache,
+    thresholds: Option<&Cadence>,
 ) -> Result<()> {
     // Complete roots whose Timeline command survived a crash before Epilogue publication.
     publish_roots(bucket, snapshot, cache).await?;
@@ -157,6 +189,10 @@ async fn backup_graph(
         .as_ref()
         .is_some_and(|cp| cp.milestone >= snapshot.activity)
     {
+        return Ok(());
+    }
+    // Recovery can always catch up from the Timeline; back up only once that costs enough.
+    if thresholds.is_some_and(|t| !t.due(previous.as_ref(), snapshot)) {
         return Ok(());
     }
     replicate_flows(bucket, snapshot).await?; // replicate Flow markers through the pinned prefix
@@ -209,19 +245,44 @@ async fn backup_graph(
     Ok(())
 }
 
+/// A test's hold on backup workers, by bucket name.
+pub struct Hold {
+    /// Starts each pass, in place of the interval, if it gives one.
+    pub passes: fn(&str) -> Option<std::sync::Arc<tokio::sync::Notify>>,
+    /// Told each time the worker waits for its next pass.
+    pub waiting: fn(&str),
+}
+static HOLD: std::sync::OnceLock<Hold> = std::sync::OnceLock::new();
+/// Let a test drive backup passes one at a time.
+pub fn hold(hold: Hold) {
+    let _ = HOLD.set(hold);
+}
+
 /// One active snapshot and one replaceable pending target; errors never gate client acks.
 pub async fn run(
     bucket: Box<Bucket>,
     mut targets: watch::Receiver<Option<Snapshot>>,
-    interval: Duration,
+    cadence: Cadence,
     queue: tokio::sync::mpsc::Sender<crate::kernel::Request>,
     mut shutdown: watch::Receiver<bool>,
     backup_on_shutdown: bool,
     promotion: crate::kernel::promotion::Limits,
 ) {
+    let interval = cadence.interval;
+    let driven = HOLD.get().and_then(|hold| (hold.passes)(&bucket.name()));
     let mut completed: BigUint = 0u8.into();
     let mut cache = crate::kernel::roots::Cache::default();
+    // After a restart, publish every root a stopped or crashed server left missing.
+    let start = targets.borrow().clone();
+    if let Some(snapshot) = start
+        && let Err(error) = publish_roots(&bucket, &snapshot, &mut cache).await
+    {
+        tracing::warn!(%error, "Basin graph publication will retry");
+    }
     loop {
+        if let Some(hold) = HOLD.get() {
+            (hold.waiting)(&bucket.name());
+        }
         let sleep = tokio::time::sleep(interval);
         tokio::pin!(sleep);
         let closing = loop {
@@ -231,7 +292,8 @@ pub async fn run(
             tokio::select! {
                 biased;
                 _ = shutdown.changed() => break true,
-                _ = &mut sleep, if !interval.is_zero() => break false,
+                _ = &mut sleep, if !interval.is_zero() && driven.is_none() => break false,
+                _ = async { if let Some(passes) = &driven { passes.notified().await } }, if driven.is_some() => break false,
                 changed = targets.changed() => if changed.is_err() { break true; },
             }
         };
@@ -245,7 +307,14 @@ pub async fn run(
             match crate::observability::measured(
                 "backup",
                 "basin",
-                backup_graph(&bucket, &snapshot, &queue, &mut cache),
+                // An opted-in final backup runs whatever the Timeline's length.
+                backup_graph(
+                    &bucket,
+                    &snapshot,
+                    &queue,
+                    &mut cache,
+                    (!closing).then_some(&cadence),
+                ),
             )
             .await
             {

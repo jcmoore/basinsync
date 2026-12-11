@@ -28,12 +28,12 @@ concatenate complete *DifferentialEvents*[~][differential-event] from the
 the *key layout*[~][object-keys]: complemented lower bounds sort descending,
 then complemented exclusive upper bounds sort descending.
 
-For the *Basin*[~][basin], hand durably published bytes to a background
+For the *Basin*[~][basin], hand published bytes to a background
 worker through a bounded, nonblocking queue. Include the bytes actually accepted
 after any *margin retry*[~][margin]. Omit each *event's*[~][differential-event] separate
 storage *margins*[~][margin] and copy its outer *EnvBuf*[~][envbuf] unchanged before
 concatenation, preserving every event byte and digest. On overflow or restart, fetch missing events
-from the durable *Timeline*[~][timeline]; resume beyond contiguous existing orders.
+from the *Timeline*[~][timeline]; resume beyond contiguous existing orders.
 
 Accumulate in memory. Upload after reaching at least 5 MiB of whole events or
 30 seconds from the first buffered event; flush a partial order during shutdown.

@@ -488,6 +488,8 @@ pub async fn put_file(
 }
 
 #[cfg(test)]
+mod mbt;
+#[cfg(test)]
 mod tests {
     use super::*;
 

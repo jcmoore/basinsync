@@ -386,6 +386,8 @@ struct Worker {
     batch_wait: Duration,
     backup_interval: Duration,
     backup_on_shutdown: bool,
+    backup_bytes: num_bigint::BigUint,
+    backup_gets: num_bigint::BigUint,
     analogue: basinsync::analogue::Config,
     status_probe_max_age: Duration,
 }
@@ -641,6 +643,14 @@ async fn main() -> Result<()> {
                 .unwrap_or_else(|_| "1000".into())
                 .parse()?,
         ),
+        backup_bytes: env::var("BASINSYNC_BACKUP_MIN_BYTES")
+            .unwrap_or_else(|_| (64u64 << 20).to_string())
+            .parse()
+            .context("BASINSYNC_BACKUP_MIN_BYTES must be a nonnegative integer")?,
+        backup_gets: env::var("BASINSYNC_BACKUP_MIN_GETS")
+            .unwrap_or_else(|_| "64".into())
+            .parse()
+            .context("BASINSYNC_BACKUP_MIN_GETS must be a nonnegative integer")?,
         status_probe_max_age: Duration::from_millis(
             env::var("BASINSYNC_STATUS_PROBE_MAX_AGE_MS")
                 .unwrap_or_else(|_| "3000".into())
