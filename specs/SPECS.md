@@ -8,7 +8,27 @@ and converged on 2026-12-10; change a protocol here before changing the server.
   ETag postconditions, races, recovery, and compaction;
 - `timeline.qnt`: the Basin Timeline's pipeline, races, catch-up, anchors, and
   recovery;
-- `heap.qnt`: reservations, sweeping, reclamation, marking, promotion, and signs.
+- `heap.qnt`: reservations, sweeping, reclamation, marking, promotion, and signs;
+- `heap_server.qnt` and `timeline_server.qnt`: the Heap and Timeline narrowed to
+  the choices this server makes deterministically, for the `quint-connect`
+  drivers that replay them against it (`../.docs/development.md` lists them);
+- `mutants.json`: the safety and trace mutants `check.py` and `compare-specs.py`
+  apply.
+
+`check.py` type checks the specs, runs the scripted tests, simulates the
+invariants (from `init` and from each `start_…` state), reaches every witness,
+and requires the invariants to catch every safety mutant in `mutants.json`.
+Mutants marked `trace` break behaviour that no invariant sees;
+`../scripts/cleanroom/compare-specs.py --mutants` requires another spec to
+reject their traces. Mutants marked `internal` show only in private state, and
+`compare-specs.py` skips them.
+
+`quint verify` (Apalache) finds no violation of `safety` in any behaviour of up
+to 5 steps of `epilogue` and `timeline` and 6 of `heap` (for kit v2, `epilogue`
+takes about 9 minutes and `timeline` about 14); `timeline` at 6 steps exceeds 15
+minutes. Deeper behaviour is only simulated.
+
+## History
 
 Kit v1 starts from clean room `261124-claude-r6` (docs round 9) and adds what r3–r5
 modelled and r6 did not: the predecessor chain, failed probes, losing only later
@@ -16,16 +36,6 @@ races, in-flight and late DELETEs, and staging release. Agents outside a clean
 room merged and extended it, so unlike the codec kit it is not a room's work;
 protocol-only rooms are what test it. Full rebuilds now receive these specs
 read-only instead of writing their own.
-
-`check.py` type checks the specs, runs the scripted tests, simulates the
-invariants (from `init` and from each `start_…` state), reaches every witness, and requires the invariants to catch every
-safety mutant in `mutants.json`. Mutants marked `trace` break behaviour that no
-invariant sees; `../scripts/cleanroom/compare-specs.py --mutants` requires another spec to
-reject their traces.
-
-`quint verify` (Apalache) finds no violation of `safety` in any behaviour of up to
-5 steps of `epilogue` and `timeline` and 6 of `heap` (for kit v2, `epilogue` takes
-about 9 minutes and `timeline` about 14); `timeline` at 6 steps exceeds 15 minutes. Deeper behaviour is only simulated.
 
 The kit found that a recovering server could materialize a publication in
 progress that another writer then replaced. Docs round 13 makes recovery
@@ -44,9 +54,8 @@ Protocol room 3 (docs round 22) agreed with v2 after three kit fixes. A server
 whose republication is refused stays recovering (phase `reread`) and may crash
 there. A server runs one backup at a time, and only once activity, the last
 non-backup event it has applied, passes the latest anchor it knows: from recovery,
-from every catch-up, or by publishing one itself. Mutants marked `internal`, such
-as one that materializes an entry it gave up on, show only in private state;
-`compare-specs.py` skips them.
+from every catch-up, or by publishing one itself. The first `internal` mutant
+materializes an entry it gave up on.
 Room 3's Heap required a separate `verify` before a child could be referenced,
 following the interface's rule that each object operation is a step. The docs
 check children inside the reservation or commit, so the interface now says

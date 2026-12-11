@@ -5,8 +5,8 @@
 # Clean-room rebuilds
 
 A clean-room rebuild gives an agent the *documentation*[~][docs] alone and asks
-it to rebuild basinsync: Quint specifications for the protocols, a Rust server,
-and `quint-connect` model-based tests, starting from the codec kit. Its gap log
+it to rebuild basinsync: a Rust server, starting from the codec kit, and
+model-based tests that replay the provided protocol specs against it. Its gap log
 measures how complete and correct `docs/` is; comparing its build with this
 repository's measures the rest. Rebuilds are meant to be repeated, by different
 agents and against later documentation.
@@ -68,17 +68,15 @@ and `setup.sh` does not yet give rooms either part.
 ## Spec kit and protocol-only rooms
 
 `specs/` holds Quint specs of the Epilogue, Basin Timeline, and Heap, merged
-from r3–r6 (until convergence, as `scripts/cleanroom/kit/specs`). Every room's specs had the same actions and
+from r3–r6 as the spec kit. Every room's specs had the same actions and
 invariants, but with different names, state, and step sizes, so none could be
 reused or compared. `spec-interface.md` now fixes those. It says nothing about
 behaviour, so protocol-only rooms get it and not the specs. Full rebuilds get
 the specs read-only in `vendor/basinsync-specs` and drive their implementation
 against them instead of writing their own.
 
-Kit v2 follows docs round 21: the margin retry limit and the takeover it allows,
-and backups that publish their own Timeline event before their anchor. Rooms on
-earlier docs, such as the Go and TypeScript rooms on round 19, model a backup as
-one step, so comparing them with v2 diverges on `backup` and `ack`.
+Rooms archived from docs before round 21 model a backup as one step, so
+comparing their specs with `specs/` diverges on `backup` and `ack`.
 
 ```sh
 specs/check.py                                        # types, invariants, witnesses, mutants
@@ -108,8 +106,7 @@ and Go rebuilds). Since then:
    deterministically), the sequence writer (`src/sequence/mbt.rs`, against
    `specs/epilogue.qnt`), and the commit pipeline with Basin backups
    (`src/server_pipeline/mbt.rs`, through `specs/timeline_server.qnt`);
-3. change protocols in the spec before the server, as
-   [verification notes](verification.md) describe.
+3. protocols change in `specs/` before the server, as `specs/SPECS.md` says.
 
 An agent that starts a run must not end its turn while the run is in flight:
 call `wait.sh` until it exits 0, 1, or 4, then report the outcome, `STATUS.md`
@@ -191,5 +188,5 @@ Agents never see these; apply them to a collected branch:
 1. its `GAPS.md`, reviewed against `docs/`;
 2. the codec vectors in `tests/vectors/`;
 3. the TypeScript integration suites, pointed at the clean-room server;
-4. a `quint-connect` driver for this implementation, replaying the clean-room
-   specifications' traces.
+4. for a protocol-only room, `compare-specs.py`, replaying its specs through
+   `specs/` and back.
