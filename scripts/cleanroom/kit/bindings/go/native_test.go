@@ -62,7 +62,7 @@ func TestExtensionsJSON0Keys(t *testing.T) {
 	if s, _ := Json0Encode(KindText, []byte("0x")); s != "00x" {
 		t.Fatal(s)
 	}
-	if got := string(Call([]byte(`{"op":"keys.marginProbe","counter":3}`))); got != `{"ok":"kernelspace/sentinel/margin/3"}` {
+	if got := string(Call([]byte(`{"op":"keys.basinCommitMarker","viewpoint":"1"}`))); !strings.HasPrefix(got, `{"ok":"kernelspace/basin/epilogue/`) {
 		t.Fatal(got)
 	}
 }

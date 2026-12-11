@@ -174,12 +174,6 @@ fn string<'a>(req: &'a Map<String, Value>, name: &str) -> Result<&'a str, String
 fn integer(req: &Map<String, Value>, name: &str) -> Result<BigInt, String> {
     decimal(string(req, name)?)
 }
-fn small(req: &Map<String, Value>, name: &str) -> Result<u8, String> {
-    field(req, name)?
-        .as_u64()
-        .and_then(|n| u8::try_from(n).ok())
-        .ok_or_else(|| format!("`{name}` must be a small nonnegative integer"))
-}
 fn bytes(req: &Map<String, Value>, name: &str) -> Result<Vec<u8>, String> {
     field(req, name)?
         .as_array()
@@ -198,9 +192,7 @@ fn keys_op(req: &Map<String, Value>) -> Option<Result<Value, String>> {
             "kernelHeap": keys::KERNEL_HEAP,
             "userHeap": keys::USER_HEAP,
             "userFlows": keys::USER_FLOWS,
-            "emptySentinel": keys::EMPTY_SENTINEL,
-            "tombstoneProbes": keys::TOMBSTONE_PROBES,
-            "marginProbes": keys::MARGIN_PROBES,
+            "tombstone": keys::TOMBSTONE,
             "maxKeyLength": keys::MAX_KEY_LEN,
             "maxFlowIdLength": keys::MAX_FLOW_ID_LEN,
         })),
@@ -246,11 +238,6 @@ fn keys_op(req: &Map<String, Value>) -> Option<Result<Value, String>> {
                 _ => return Err("`owner` must be a Flow id or null".to_string()),
             };
             key(keys::retainer_id(kind, owner, &integer(req, "version")?, &integer(req, "viewpoint")?))
-        })(),
-        "keys.tombstoneProbe" => (|| key(keys::tombstone_probe_key(small(req, "length")?)))(),
-        "keys.marginProbe" => (|| key(keys::margin_probe_key(small(req, "counter")?)))(),
-        "keys.tombstoneCandidate" => (|| {
-            codec(keys::tombstone_candidate(small(req, "length")?)).map(|b| Value::Array(b.into_iter().map(Value::from).collect()))
         })(),
         "keys.isRevision" => string(req, "revision").map(|r| Value::from(keys::is_revision(r))),
         _ => return None,
@@ -572,7 +559,7 @@ mod tests {
 
     #[test]
     fn key_ops() {
-        assert_eq!(call(r#"{"op":"keys.marginProbe","counter":3}"#), r#"{"ok":"kernelspace/sentinel/margin/3"}"#);
+        assert!(call(r#"{"op":"keys.basinCommitMarker","viewpoint":"1"}"#).starts_with(r#"{"ok":"kernelspace/basin/epilogue/"#));
         assert!(call(r#"{"op":"keys.heap","space":"user","generation":"old","nodeId":"n","revision":"x"}"#)
             .starts_with(r#"{"#));
         assert_eq!(call(r#"{"op":"nope"}"#), r#"{"unsupported":true}"#);

@@ -36,7 +36,6 @@ test("FlexBuffers layout and extensions", () => {
 test("JSON0 and keys", () => {
   expect(n.json0Encode("text", "0x")).toBe("00x");
   expect(n.json0Decode("00x")).toEqual({ kind: "text", value: "0x" });
-  expect(JSON.parse(n.call(`{"op":"keys.marginProbe","counter":3}`))).toEqual({ ok: "kernelspace/sentinel/margin/3" });
   expect(JSON.parse(n.call(`{"op":"keys.basinCommitMarker","viewpoint":"1"}`)).ok).toStartWith("kernelspace/basin/epilogue/");
   expect(n.version().kit).toBe("0.1.0");
 });
