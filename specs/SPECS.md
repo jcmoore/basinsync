@@ -116,3 +116,9 @@ zero-byte object at a sequence key is an invalid entry that halts any server
 reading it. `epilogue` loses `collide`, the retry limit, republication, and
 `start_orphaned`, and `timeline` loses `placeSentinel`. Operators lose the
 sentinel as a way to fence writers.
+
+Protocol room 13 (docs round 33) matched the kit both ways on every spec and
+rejected every mutant once "counts tombstones as unpublished" was marked
+`internal`: it changes no step, since the latest entry is always a data marker,
+and only the kit's own `gapless` sees it. The room found no contradiction; its
+gaps are ambiguities earlier rooms also raised.
