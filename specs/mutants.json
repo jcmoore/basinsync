@@ -2,7 +2,7 @@
   "epilogue": [
     ["creates over an existing entry", "if (bucket.get(w.vp).kind == \"absent\") all {", "if (w.vp >= 0) all {"],
     ["answers 201 after 412", "lost(s),\n        events' = events.union(Set(\"raceLost\")),", "accepted(s, w),\n        events' = events.union(Set(\"raceLost\")),"],
-    ["counts tombstones as unpublished", "e.kind == \"data\" or e.kind == \"tombstone\"", "e.kind == \"data\""],
+    ["counts tombstones as unpublished", "e.kind == \"data\" or e.kind == \"tombstone\"", "e.kind == \"data\"", "internal"],
     ["compacts out of order", "VIEWPOINTS.forall(v => v < vp implies bucket.get(v).kind == \"tombstone\"),", "true,"],
     ["compacts the latest marker", "VIEWPOINTS.exists(v => v > vp and bucket.get(v).kind == \"data\"),", "true,"],
     ["writes at the requested Viewpoint", "} else if (vp != expected.get(s)) all {", "} else if (vp < expected.get(s)) all {"],
