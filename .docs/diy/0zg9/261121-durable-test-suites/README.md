@@ -47,6 +47,7 @@ atomic rejection survived with mechanical edits. So:
   let `PROPTEST_CASES` deepen a run.
 
 Move the TypeScript clients under `tests/clients/`; they are test drivers.
-Draft agent guidance beside the tests before adopting it. Record before/after
-counts, runtime, and coverage in the *measurements*[~][benchmark], prove new
-tests fail when behavior breaks, and run the *development checks*[~][development].
+Draft agent guidance beside the tests, then adopt it in `AGENTS.md` and remove
+the draft. Record before/after counts, runtime, and coverage in the
+*measurements*[~][benchmark], prove new tests fail when behavior breaks, and run
+the *development checks*[~][development].

@@ -1,3 +1,4 @@
+[development]: <development.md>
 [epilogue-compaction]: <../docs/glossary/epilogue-compaction.md>
 [promotion-sign]: <../docs/glossary/promotion-sign.md>
 [retainer]: <../docs/glossary/retainer.md>
@@ -30,8 +31,9 @@ testing it. Candidate invariants:
 
 Verus requires writing the verified core in its Rust dialect with proof
 annotations, so scope it to the sweeper or compaction planner behind a narrow
-interface to the rest of the server. Model the same protocol in Quint first;
-the Quint invariants become the Verus specification.
+interface to the rest of the server. `specs/heap.qnt` and `specs/epilogue.qnt`
+already model both operations; their invariants would become the Verus
+specification.
 
 ## Kani: converged
 
@@ -72,7 +74,7 @@ These proofs cover the kit's codecs, not `src/`. The server's codecs agree with
 the kit's on every vector in `tests/vectors/`, but nothing proves them. The next
 step is for the server to use the kit's codecs.
 
-## Quint: converged in substance, not yet in form
+## Quint: converged, and replayed against the server
 
 r3–r6 each specified the Epilogue, Timeline, and Heap from later docs, with
 nearly the same steps. The kit (now `specs/`) merges their
@@ -85,10 +87,19 @@ invariants:
 | Heap | nothing retained is reclaimed; freed iff unretained; edges well formed; children before parents in marking and promotion; signs only for promoted graphs; tasks until signed | late and repeated DELETEs after id reuse (r3–r5); staging released only by its sweep (r3, r4) |
 
 The kit leaves out status requests never reporting less than before (r3, r4),
-since it does not model them, and rejected or failed commits never becoming
-durable (r3–r5), which its structure makes trivial. What is left is agreement on
-details, which only replaying one spec through
-another can show; `cleanroom.md` gives the procedure and the criterion.
+since it does not model them, and rejected or failed commits never being
+published (r3–r5), which its structure makes trivial. Replaying each later
+room's specs through the kit's and back settled the details (`cleanroom.md`
+gives the procedure and the bar): the specs converged on 2026-12-10 and became
+`specs/`.
+
+Specs check a protocol, not `src/`. Three `quint-connect` drivers replay their
+traces against this server and compare state after every step; the
+*development notes*[~][development] list them. They sample traces rather than
+prove refinement, and each `*_server.qnt` module narrows a spec to the choices
+the server makes. The pipeline driver also runs with promotion off, and starts
+a backup only when every pipeline is drained, so it never races a reservation
+against another server's prepared batch.
 
 A finding from the kit: r4, r5, and r6 each reported that the docs could not both
 protect a publication in progress (a nonempty object with the empty-reference
