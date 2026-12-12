@@ -1,3 +1,4 @@
+[basinsync-cleanrooms]: <https://github.com/memoremix-ing/basinsync-cleanrooms>
 [development]: <development.md>
 [docs]: <../docs/README.md>
 [srt]: <https://github.com/anthropic-experimental/sandbox-runtime>
@@ -24,8 +25,7 @@ scripts/cleanroom/collect.sh NAME               # fetch as orphan branch cleanro
 ```
 
 Finished runs are archived as branches of the private
-[basinsync-cleanrooms](https://github.com/memoremix-ing/basinsync-cleanrooms)
-repository, one per run: the rebuild's history plus `cleanroom-run/` with its
+*basinsync-cleanrooms*[~][basinsync-cleanrooms] repository, one per run: the rebuild's history plus `cleanroom-run/` with its
 logs, oracle results and full transcript. Its `main` README lists the scores.
 
 ```sh
