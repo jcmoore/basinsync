@@ -48,7 +48,7 @@ on the same properties for the same reasons:
 | Lexidecimal: size prefixes | | ✓ | ✓ | | ✓ | ✓ |
 | Diffuse16: no panic, round trip, canonical | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | EnvBuf: no panic, round trip, canonical | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| EnvBuf: counter margins | | | ✓ | | ✓ | ✓ |
+| EnvBuf: margins | | | ✓ | | ✓ | ✓ |
 | FlexBuffers extensions: no panic, round trip, minimal magnitudes | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | FlexBuffers extensions: the minimal layout is unique | | ✓ | ✓ | | | ✓ |
 | CRC32C: appending is incremental | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -57,6 +57,10 @@ on the same properties for the same reasons:
 | JSON0: literals, reserved prefixes | ✓ | | ✓ | | | ✓ |
 | JSON0: base64 | | | | ✓ | ✓ | ✓ |
 | Flow ids | | | ✓ | | ✓ | ✓ |
+
+The rooms' margin proofs covered retry counter margins, which docs round 33
+removed; the kit now proves instead that a trailing margin of any content trims
+back to the margin-free prefix.
 
 A room's row may cover only part of a property, or a smaller bound. The kit
 (`scripts/cleanroom/kit/codec`, 28 harnesses) proves every row; `KANI.md` there

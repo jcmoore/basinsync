@@ -8,7 +8,6 @@ prerequisites:
 [commit-marker]: <../../../glossary/commit-marker.md>
 [conditional-read]: <../../../glossary/conditional-read.md>
 [development]: <../../../development.md>
-[envbuf]: <../../../glossary/envbuf.md>
 [epilogue]: <../../../glossary/epilogue.md>
 [epilogue-compaction]: <../../../glossary/epilogue-compaction.md>
 [epilogue-protocol]: <../../../epilogue-protocol.md>

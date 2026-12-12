@@ -15,7 +15,6 @@ prerequisites:
 [differential-event]: <../../../../../glossary/differential-event.md>
 [envbuf]: <../../../../../glossary/envbuf.md>
 [margin]: <../../../../../glossary/margin.md>
-[milestone]: <../../../../../glossary/milestone.md>
 [object-keys]: <../../../../../object-keys.md>
 [reservoir]: <../../../../../glossary/reservoir.md>
 [timeline]: <../../../../../glossary/timeline.md>
