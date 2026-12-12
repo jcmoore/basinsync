@@ -44,7 +44,9 @@ It checks every Markdown file for:
   prose outside `benchmark/` folders, which record past measurements.
 - **Object keys:** a `kernelspace/` or `userspace/` pattern in the public tree
   outside the *object-key reference*[~][object-keys] must be a prefix of one
-  of its layouts, with `${...}` placeholders matching any placeholder.
+  of its layouts, with `${...}` placeholders matching any placeholder, and the
+  page must link to the reference. Placeholders are not matched by position, so
+  a quote cannot show it uses the right component.
 
 It does not judge whether a term should be linked, whether a link's keyphrase
 is apt, or whether a page belongs in the public tree.

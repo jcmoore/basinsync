@@ -84,8 +84,11 @@ class Rules(unittest.TestCase):
         self.assertEqual(errors({"page.md": GLOSSARY}, {"notes.md": "# Notes\n\nSentinels were removed.\n"}), "")
 
     def test_key_patterns(self):
-        self.assertEqual(errors({"page.md": GLOSSARY + "Seek after `kernelspace/basin/analogue/${lex(~c)}/`.\n"}), "")
-        self.assertFires(GLOSSARY + "Write `kernelspace/basin/elsewhere/${x}`.\n", "not a prefix of a layout")
+        page = ("[object-keys]: <object-keys.md>\n[term]: <glossary/term.md>\n\n*term*[~][term], *keys*[~][object-keys]: ")
+        self.assertEqual(errors({"page.md": page + "seek after `kernelspace/basin/analogue/${lex(~c)}/`.\n"}), "")
+        self.assertFires(page + "write `kernelspace/basin/elsewhere/${x}`.\n", "not a prefix of a layout")
+        self.assertFires(GLOSSARY + "Seek after `kernelspace/basin/analogue/${lex(~c)}/`.\n",
+                         "without linking to object-keys.md")
 
     def test_cli(self):
         with trees({"page.md": GLOSSARY + "See [x](y).\n"}) as made:

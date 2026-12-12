@@ -206,13 +206,19 @@ def lint_file(path, tree, trees, allowed_roots, terms, layouts):
             for match in pattern.finditer(prose):
                 errors.append(f"{where(line_of(match.start()))}: retired term \"{match.group(0)}\"; {replacement}")
 
-    # Object-key patterns outside the reference must prefix one of its layouts.
+    # Object-key patterns outside the reference must prefix one of its layouts,
+    # and a page quoting one links to the reference.
     if tree == trees[0] and path.name != OBJECT_KEYS and layouts:
-        for span in code_spans(body):
-            if KEY_SPAN.match(span):
-                normal = PLACEHOLDER.sub("{}", span)
-                if not any(layout.startswith(normal) for layout in layouts):
-                    errors.append(f"{path}: key pattern `{span}` is not a prefix of a layout in {OBJECT_KEYS}")
+        reference = (tree / OBJECT_KEYS).resolve()
+        linked = any(not SCHEME.match(d) and (path.parent / d.split("#")[0]).resolve() == reference
+                     for d, _ in definitions.values())
+        quoted = [span for span in code_spans(body) if KEY_SPAN.match(span)]
+        for span in quoted:
+            normal = PLACEHOLDER.sub("{}", span)
+            if not any(layout.startswith(normal) for layout in layouts):
+                errors.append(f"{path}: key pattern `{span}` is not a prefix of a layout in {OBJECT_KEYS}")
+        if quoted and not linked:
+            errors.append(f"{path}: quotes key pattern `{quoted[0]}` without linking to {OBJECT_KEYS}")
     return errors
 
 
