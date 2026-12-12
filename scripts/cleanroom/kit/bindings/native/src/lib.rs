@@ -379,55 +379,12 @@ pub unsafe extern "C" fn bsn_envbuf_margin_free_len(feed: *const u8, len: usize,
     })
 }
 
-/// The 24-byte counter margin holding `counter`.
+/// The 16-byte empty margin (a PromotionSign's bytes).
 #[no_mangle]
-pub unsafe extern "C" fn bsn_envbuf_counter_margin(counter: u64, out: *mut u8) {
+pub unsafe extern "C" fn bsn_envbuf_empty_margin(out: *mut u8) {
     if !out.is_null() {
-        slice::from_raw_parts_mut(out, envbuf::MARGIN_LEN).copy_from_slice(&envbuf::counter_margin(counter));
+        slice::from_raw_parts_mut(out, envbuf::EMPTY_MARGIN_LEN).copy_from_slice(&envbuf::empty_margin());
     }
-}
-
-/// The 24-byte standalone margin holding `counter` (1–7).
-#[no_mangle]
-pub unsafe extern "C" fn bsn_envbuf_standalone_margin(counter: u8, out: *mut u8, err: *mut BsnBuf) -> i32 {
-    act(err, || {
-        let m = codec(envbuf::standalone_margin(counter))?;
-        if !out.is_null() {
-            slice::from_raw_parts_mut(out, envbuf::MARGIN_LEN).copy_from_slice(&m);
-        }
-        Ok(())
-    })
-}
-
-/// The counter of a 24-byte counter margin.
-#[no_mangle]
-pub unsafe extern "C" fn bsn_envbuf_counter_margin_value(wire: *const u8, len: usize, out: *mut u64, err: *mut BsnBuf) -> i32 {
-    act(err, || {
-        put(out, codec(envbuf::counter_margin_value(input(wire, len)))?);
-        Ok(())
-    })
-}
-
-/// The counter (1–7) of a 24-byte standalone margin.
-#[no_mangle]
-pub unsafe extern "C" fn bsn_envbuf_standalone_margin_value(wire: *const u8, len: usize, out: *mut u8, err: *mut BsnBuf) -> i32 {
-    act(err, || {
-        put(out, codec(envbuf::standalone_margin_value(input(wire, len)))?);
-        Ok(())
-    })
-}
-
-/// Increment the feed's trailing counter margin in place; `out` gets the
-/// new counter.
-#[no_mangle]
-pub unsafe extern "C" fn bsn_envbuf_bump_counter_margin(feed: *mut u8, len: usize, out: *mut u64, err: *mut BsnBuf) -> i32 {
-    act(err, || {
-        if feed.is_null() {
-            return Err("feed is null".into());
-        }
-        put(out, codec(envbuf::bump_counter_margin(slice::from_raw_parts_mut(feed, len)))?);
-        Ok(())
-    })
 }
 
 // ----------------------------------------------- FlexBuffers and JSON0
@@ -568,14 +525,17 @@ mod tests {
 
     #[test]
     fn margins_and_feeds() {
-        let mut m = [0u8; 24];
-        unsafe { bsn_envbuf_counter_margin(41, m.as_mut_ptr()) };
-        let mut next = 0u64;
+        let mut feed = envbuf::encode(envbuf::format::RAW, 3, b"x").unwrap();
+        let prefix = feed.len();
+        let mut m = [0u8; 16];
+        unsafe { bsn_envbuf_empty_margin(m.as_mut_ptr()) };
         let mut err = BsnBuf { ptr: std::ptr::null_mut(), len: 0 };
-        assert_eq!(unsafe { bsn_envbuf_bump_counter_margin(m.as_mut_ptr(), 24, &mut next, &mut err) }, OK);
-        assert_eq!(next, 42);
         let mut env = BsnEnvelope::default();
-        assert_eq!(unsafe { bsn_envbuf_decode_one(m.as_ptr(), 24, &mut env, &mut err) }, OK);
-        assert_eq!((env.format, env.message_len, env.message_offset), (6, 8, 8));
+        assert_eq!(unsafe { bsn_envbuf_decode_one(m.as_ptr(), 16, &mut env, &mut err) }, OK);
+        assert_eq!((env.format, env.message_len, env.message_offset), (6, 0, 8));
+        feed.extend_from_slice(&m);
+        let mut free = 0u64;
+        assert_eq!(unsafe { bsn_envbuf_margin_free_len(feed.as_ptr(), feed.len(), &mut free, &mut err) }, OK);
+        assert_eq!(free, prefix as u64);
     }
 }
