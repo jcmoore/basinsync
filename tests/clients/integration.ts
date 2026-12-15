@@ -11,7 +11,7 @@ import { parse, stringify } from "./json0";
 import { key, fromKey } from "./timeline";
 import { decodeBulkOrder } from "./bulkorder";
 import { key as epilogueKey, encode as lex, decode as unlex } from "./lexidecimal";
-import { encodeEvent, markerAt, deltasAt, legacyDeltasAt, entriesAt, rangesAt, eventTuples, encodeTuples, encodeWalEvent, entryDigest, commandFrames, trimMargins, type WalDelta, type Marker } from "./events";
+import { encodeEvent, markerAt, editsAt, legacyEditsAt, entriesAt, rangesAt, eventTuples, encodeTuples, encodeWalEvent, entryDigest, commandFrames, trimMargins, type WalEdit, type Marker } from "./events";
 import { ingestWal } from "./wal";
 import { all as envelopes, before as previousEnvelope, message as envelopeMessage, wrap as wrapEnvelope } from "./envbuf";
 import { stress } from "./stress";
@@ -183,7 +183,7 @@ async function badStartup(bucket: string) {
 function isBasinPut(request:Request){const path=new URL(request.url).pathname;return request.method==="PUT"&&path.includes("/epilogue/0y")&&!path.includes(`/${objectKeys.userFlows}`);}
 // A Flow's revision is observable through its Epilogue keys,
 // userspace/flows/<flow>/<revision>/epilogue/..., once markers or signs land there,
-// and from the documented Turso state deltas before any object exists; both
+// and from the documented Turso state edits before any object exists; both
 // sources must agree.
 async function flowRevisions(b:string):Promise<Record<string,string>> {
   const revisions:Record<string,string>={};
@@ -201,7 +201,7 @@ async function flowRevisions(b:string):Promise<Record<string,string>> {
 async function materializedRevisions(b:string):Promise<Record<string,string>> {
   let image:Uint8Array|undefined;
   for(const m of (await committedKeys(s3,b,objectKeys.timeline)).map(fromKey).sort((a,b)=>a<b?-1:1)){
-    const d=deltasAt(await get(b,m)).turso["default.turso"]!;
+    const d=editsAt(await get(b,m)).turso["default.turso"]!;
     image??=new Uint8Array(d.logical.base!);
     if("segments" in d.physical)image=ingestWal(image,d.physical.segments);
     else{const next=new Uint8Array(d.physical.size);next.set(image.subarray(0,next.length));for(const p of d.physical.pages)next.set(p.data,(p.number-1)*16384);image=next;}
@@ -340,7 +340,7 @@ try {
     const archived=await s3.send(new GetObjectCommand({Bucket:b,Key:archives[0].Key!})),body=await archived.Body!.transformToByteArray(),order=decodeBulkOrder(body);
     assert.deepEqual(order.events[0],payload,"archive handoff keeps the accepted event's bytes");
     assert.equal(archived.Metadata!["bulkmanifest-range"],`bytes=${order.range.start}-${order.range.end-1}`);
-    assert.equal((deltasAt(await get(b,2n)).turso["default.turso"] as WalDelta).physical.parent,entryDigest(payload));await assertManifestRange(b,1n,payload);await stop(app.process);
+    assert.equal((editsAt(await get(b,2n)).turso["default.turso"] as WalEdit).physical.parent,entryDigest(payload));await assertManifestRange(b,1n,payload);await stop(app.process);
     const replayed=await server(b);assert.equal((await fullStatus(replayed.url,"pipelined")).latest?.viewpoint,1n);await stop(replayed.process);
     const backed=await server(b,endpoint,{BASINSYNC_BACKUP_INTERVAL_MS:"10"});await eventually(()=>basinBackup(b),cp=>cp?.milestone===2n);await stop(backed.process);
     const restored=await server(b);assert.deepEqual(await latestBlob((await fullStatus(restored.url,"pipelined")).latest!),bytes("second"));await stop(restored.process);
@@ -486,29 +486,29 @@ try {
   assert.deepEqual(keys,Array.from({length:eventCount},(_,i)=>key(BigInt(eventCount-i))),"keys list newest Milestones first");
   assert.equal(fromKey(keys[0]),BigInt(eventCount),"lowest key is the latest Milestone");
   const replayed=new Map<string,bigint>();
-  const events=new Map<number,{payload:Uint8Array;delta:WalDelta;entries:ReturnType<typeof entriesAt>}>();
+  const events=new Map<number,{payload:Uint8Array;edit:WalEdit;entries:ReturnType<typeof entriesAt>}>();
   let read=1;
   await Promise.all(Array.from({length:16},async()=>{
     while(read<=eventCount){
       const m=read++,payload=await get(b,BigInt(m));
-      const delta=deltasAt(payload).turso["default.turso"] as WalDelta;
-      assert.equal(delta.version,"0.9.0-pre.1+032f5bb2c7e74107f7ef9b66d576312379000a88");
-      assert.equal(delta.physical.format,"sqlite-wal/1");
-      assert(delta.logical.header instanceof Uint8Array && delta.logical.header.length===56);
-      assert.equal(delta.logical.frames.length,1);assert(delta.logical.frames[0] instanceof Uint8Array);
-      assert.equal(delta.logical.base===null,m!==1);
+      const edit=editsAt(payload).turso["default.turso"] as WalEdit;
+      assert.equal(edit.version,"0.9.0-pre.1+032f5bb2c7e74107f7ef9b66d576312379000a88");
+      assert.equal(edit.physical.format,"sqlite-wal/1");
+      assert(edit.logical.header instanceof Uint8Array && edit.logical.header.length===56);
+      assert.equal(edit.logical.frames.length,1);assert(edit.logical.frames[0] instanceof Uint8Array);
+      assert.equal(edit.logical.base===null,m!==1);
       const entries=entriesAt(payload);assert(entries.length>0 && entries.length<=32);
       for(const {flow,marker} of entries){assert.equal(marker.sha384,sha384(marker.blob));assert.deepEqual(marker.blob,receipts.get(flow)?.get(BigInt(marker.viewpoint)));}
-      events.set(m,{payload,delta,entries});
+      events.set(m,{payload,edit,entries});
     }
   }));
   let parent:string|null=null;let image:Uint8Array=new Uint8Array();let seen=0;
   for(let m=1;m<=eventCount;m++){
-    const {payload,delta,entries}=events.get(m)!;
-    assert.equal(delta.physical.base,String(m-1));assert.equal(delta.physical.milestone,String(m));assert.equal(delta.physical.parent,parent);
-    if(m===1){assert(delta.logical.base instanceof Uint8Array);image=new Uint8Array(delta.logical.base);assert.equal(delta.physical.base_sha384,sha384(image));}
-    else assert.equal(delta.physical.base_sha384,null);
-    image=ingestWal(image,delta.physical.segments);
+    const {payload,edit,entries}=events.get(m)!;
+    assert.equal(edit.physical.base,String(m-1));assert.equal(edit.physical.milestone,String(m));assert.equal(edit.physical.parent,parent);
+    if(m===1){assert(edit.logical.base instanceof Uint8Array);image=new Uint8Array(edit.logical.base);assert.equal(edit.physical.base_sha384,sha384(image));}
+    else assert.equal(edit.physical.base_sha384,null);
+    image=ingestWal(image,edit.physical.segments);
     for(const {flow,marker} of entries){const vp=BigInt(marker.viewpoint);assert.equal(vp,(replayed.get(flow)??-1n)+1n);replayed.set(flow,vp);seen++;}
     parent=entryDigest(payload);
   }
@@ -742,20 +742,20 @@ try {
   for(const fault of ["version","format","parent","bootstrap","wal","logical","command-order"]){
     await scenario("0zg2 turso reservoir", `JS-to-Rust replay, malformed-event rejection, and ambiguous Timeline PUT recovery without retries (fault=${fault})`, async () => {
     const vector=eventTuples(await ensureModernRoot()) as any[];
-    const delta=vector.at(-1)[3].turso["default.turso"];
-    if(fault==="version")delta.version="incompatible";
-    if(fault==="format")delta.physical.format="unknown";
-    if(fault==="parent")delta.physical.parent="00".repeat(48);
-    if(fault==="bootstrap")delta.physical.base_sha384="00".repeat(48);
-    if(fault==="wal")delta.physical.segments[0][56]^=1;
-    if(fault==="logical")delta.logical.frames[0][0]^=1;
+    const edit=vector.at(-1)[3].turso["default.turso"];
+    if(fault==="version")edit.version="incompatible";
+    if(fault==="format")edit.physical.format="unknown";
+    if(fault==="parent")edit.physical.parent="00".repeat(48);
+    if(fault==="bootstrap")edit.physical.base_sha384="00".repeat(48);
+    if(fault==="wal")edit.physical.segments[0][56]^=1;
+    if(fault==="logical")edit.logical.frames[0][0]^=1;
     if(fault==="command-order")vector.reverse();
     const fixture=await bucket();await seed(fixture,1n,encodeTuples(vector));await badStartup(fixture);
     });
   }
 
   // Capture real Turso frames, then re-encode their event independently in JS.
-  // Legacy single-tuple events (`{markers, deltas}` with physical pages) predate
+  // Legacy single-tuple events (`{markers, updates}` with physical pages) predate
   // the documented layout, and only this repository's server reads them.
   if(!Bun.env.BASINSYNC_SERVER){
   await scenario("0zg2 turso reservoir", "legacy single-tuple event replay and malformed legacy events", async () => {
@@ -766,7 +766,7 @@ try {
   captured.stdin.end();
   const capturedBytes = new Uint8Array(await new Response(captured.stdout).arrayBuffer());
   assert.equal(await captured.exited, 0);
-  const validEvent = encodeEvent(markers, legacyDeltasAt(capturedBytes));
+  const validEvent = encodeEvent(markers, legacyEditsAt(capturedBytes));
   await seed(fixture,1n,validEvent);
   const restored=await server(fixture);
   assert.deepEqual(await epilogueStatus(restored.url,flowA),{latest:{viewpoint:0n}});
@@ -775,18 +775,18 @@ try {
   await status(await commit(restored.url,flowA,a,1n),201);
   await stop(restored.process);
   const invalid: (()=>Promise<string>)[] = [
-    ...["physical-byte", "base-hash", "missing-page", "missing-delta", "wrong-state", "logical-byte", "wrong-version", "missing-version"].map(fault=>async()=>{
+    ...["physical-byte", "base-hash", "missing-page", "missing-edit", "wrong-state", "logical-byte", "wrong-version", "missing-version"].map(fault=>async()=>{
       const event = toObject(validEvent) as any;
       const body = event[0][3];
-      const delta = body.deltas.turso["default.turso"];
-      if (fault === "wrong-version") delta.version = "incompatible";
-      if (fault === "missing-version") delete delta.version;
-      if (fault === "physical-byte") delta.physical.pages[0].data[0] ^= 1;
-      if (fault === "base-hash") delta.physical.before = "00".repeat(48);
-      if (fault === "missing-page") delta.physical.pages.pop();
-      if (fault === "missing-delta") delete body.deltas;
+      const edit = body.updates.turso["default.turso"];
+      if (fault === "wrong-version") edit.version = "incompatible";
+      if (fault === "missing-version") delete edit.version;
+      if (fault === "physical-byte") edit.physical.pages[0].data[0] ^= 1;
+      if (fault === "base-hash") edit.physical.before = "00".repeat(48);
+      if (fault === "missing-page") edit.physical.pages.pop();
+      if (fault === "missing-edit") delete body.updates;
       if (fault === "wrong-state") body.markers[flowA].viewpoint = "1";
-      if (fault === "logical-byte") delta.logical.frames[0][0] ^= 1;
+      if (fault === "logical-byte") edit.logical.frames[0][0] ^= 1;
       const b = await bucket(); await seed(b, 1n, extensionEncode(event)); return b;
     }),
   ];
@@ -1074,8 +1074,8 @@ try {
     const first=await get(b,1n),tuples=eventTuples(first);
     assert.equal(tuples.length,1);assert.equal(tuples[0][2],"sts/0/databasin/ingestturso");
     assert.equal(envelopes(first).length,1);assert.equal(commandFrames(first).length,2);assert.deepEqual(rangesAt(first),[]);
-    const delta=deltasAt(first).turso["default.turso"] as WalDelta;
-    let image=ingestWal(delta.logical.base!,delta.physical.segments);
+    const edit=editsAt(first).turso["default.turso"] as WalEdit;
+    let image=ingestWal(edit.logical.base!,edit.physical.segments);
     const original=await inspectHeap(image,secret);assert.equal(original.length,7);assert.equal(original.etag,"");assert.equal(original.promoted,"");assert(original.retained);assert(Number.isFinite(Date.parse(original.reserved)));
     const badWrites:[Record<string,string>,Uint8Array][]=[[{"Content-Length":"7"},bytes("payload")],[{...actions.write.headers,"Content-Length":"8"},bytes("payload!")]];
     for(const [headers,body] of badWrites){
@@ -1103,7 +1103,7 @@ try {
     await stop(app.process);
     const copying=await server(b,endpoint,{BASINSYNC_DATA_DIR:stateDir,BASINSYNC_BACKUP_INTERVAL_MS:"10"});
     const cp=await eventually(()=>basinBackup(b),value=>value?.milestone===4n);assert(cp);
-    for(let m=2n;m<=4n;m++)image=ingestWal(image,(deltasAt(await get(b,m)).turso["default.turso"] as WalDelta).physical.segments);
+    for(let m=2n;m<=4n;m++)image=ingestWal(image,(editsAt(await get(b,m)).turso["default.turso"] as WalEdit).physical.segments);
     assert.deepEqual(cp.blob,image,"reservations and markers share physical recovery and snapshotting");
     assert.deepEqual(await inspectHeap(cp.blob,secret),original,"retries retain original node metadata");
     assert((await inspectHeap(cp.blob,secret,"another-flow")).retained);assert((await inspectHeap(cp.blob,secret,flow,1n)).retained);
@@ -1201,7 +1201,7 @@ try {
     const target=again.timelines.basin.milestone;
     const cp=await eventually(()=>basinBackup(b),cp=>!!cp&&cp.milestone>=target);assert(cp);
     let image:Uint8Array|undefined;
-    for(let m=1n;m<=cp.milestone;m++){const delta=deltasAt(await get(b,m)).turso["default.turso"] as WalDelta;image=ingestWal(image??delta.logical.base!,delta.physical.segments);}
+    for(let m=1n;m<=cp.milestone;m++){const edit=editsAt(await get(b,m)).turso["default.turso"] as WalEdit;image=ingestWal(image??edit.logical.base!,edit.physical.segments);}
     assert.deepEqual(cp.blob,image,"cleanup and revision reuse survive physical replay and snapshot recovery");
     await stop(restored.process);
   });
@@ -1234,7 +1234,7 @@ try {
     async function image(){
       const moments=(await committedKeys(s3,b,objectKeys.timeline)).map(fromKey).sort((a,b)=>a<b?-1:1);
       let bytes:Uint8Array|undefined;
-      for(const m of moments){const d=deltasAt(await get(b,m)).turso["default.turso"] as WalDelta;bytes=ingestWal(bytes??d.logical.base!,d.physical.segments);}
+      for(const m of moments){const d=editsAt(await get(b,m)).turso["default.turso"] as WalEdit;bytes=ingestWal(bytes??d.logical.base!,d.physical.segments);}
       assert(bytes);return bytes;
     }
     async function inspect(bytes:Uint8Array,id?:string){
@@ -1332,7 +1332,7 @@ try {
     async function image(){
       let bytes:Uint8Array|undefined;
       for(const m of (await committedKeys(s3,b,objectKeys.timeline)).map(fromKey).sort((a,b)=>a<b?-1:1)){
-        const d=deltasAt(await get(b,m)).turso["default.turso"] as WalDelta;
+        const d=editsAt(await get(b,m)).turso["default.turso"] as WalEdit;
         bytes=ingestWal(bytes??d.logical.base!,d.physical.segments);
       }
       assert(bytes);return bytes;
@@ -1472,7 +1472,7 @@ try {
     let stored=false,confirm=false,puts=0,rewrites=0;let mismatch=Promise.withResolvers<void>();
     async function counts(image?:Uint8Array){
       if(!image){
-      for(const m of (await committedKeys(s3,b,objectKeys.timeline)).map(fromKey).sort((a,b)=>a<b?-1:1)){const d=deltasAt(await get(b,m)).turso["default.turso"] as WalDelta;image=ingestWal(image??d.logical.base!,d.physical.segments);}
+      for(const m of (await committedKeys(s3,b,objectKeys.timeline)).map(fromKey).sort((a,b)=>a<b?-1:1)){const d=editsAt(await get(b,m)).turso["default.turso"] as WalEdit;image=ingestWal(image??d.logical.base!,d.physical.segments);}
       }
       assert(image);const path=`${artifacts}/signs-${serial++}.turso`;writeFileSync(path,image);
       const p=spawn([`${root}/target/debug/examples/frame-fixture`,"--graph",path],{cwd:root,stdout:"pipe",stderr:"inherit"});

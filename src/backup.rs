@@ -38,12 +38,9 @@ async fn replicate_flows(bucket: &Bucket, snapshot: &Snapshot) -> Result<()> {
             event::Entry::Legacy(command) => vec![event::FlowCommand {
                 markers: command.markers,
             }],
-            event::Entry::Wal {
-                commands, delta, ..
-            } => {
-                delta.validate_version()?;
-                delta
-                    .physical
+            event::Entry::Wal { commands, edit, .. } => {
+                edit.validate_version()?;
+                edit.physical
                     .validate_binding(&milestone, parent.as_deref())?;
                 commands
             }

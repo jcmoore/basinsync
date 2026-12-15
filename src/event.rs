@@ -49,14 +49,14 @@ impl Marker {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommitFlow {
-    pub deltas: Deltas,
+    pub updates: Edits,
     pub markers: BTreeMap<String, Marker>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Deltas {
-    pub turso: BTreeMap<String, crate::turso::Delta>,
+pub struct Edits {
+    pub turso: BTreeMap<String, crate::turso::Edit>,
 }
 
 pub type Batch = Vec<(Vec<u8>, String, String, CommitFlow)>;
@@ -108,8 +108,8 @@ pub fn decode(bytes: &[u8]) -> Result<CommitFlow> {
     );
     let payload = CommitFlow::deserialize(tuple.index(3)?)?;
     ensure!(
-        payload.deltas.turso.len() == 1 && payload.deltas.turso.contains_key(crate::turso::ID),
-        "expected default.turso delta"
+        payload.updates.turso.len() == 1 && payload.updates.turso.contains_key(crate::turso::ID),
+        "expected default.turso edit"
     );
     ensure!(!payload.markers.is_empty(), "empty marker batch");
     for (flow, marker) in &payload.markers {
@@ -170,7 +170,7 @@ mod tests {
             NAMESPACE,
             "other",
             CommitFlow {
-                deltas: Deltas {
+                updates: Edits {
                     turso: BTreeMap::new(),
                 },
                 markers: BTreeMap::new(),
@@ -189,7 +189,7 @@ pub struct FlowCommand {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IngestTurso {
-    pub turso: BTreeMap<String, crate::turso::wal::Delta>,
+    pub turso: BTreeMap<String, crate::turso::wal::Edit>,
 }
 #[cfg(test)]
 #[derive(Serialize)]
@@ -202,17 +202,14 @@ pub enum Entry {
     Legacy(CommitFlow),
     Wal {
         commands: Vec<FlowCommand>,
-        delta: Box<crate::turso::wal::Delta>,
-        kernel: Option<Box<crate::turso::wal::Delta>>,
+        edit: Box<crate::turso::wal::Edit>,
+        kernel: Option<Box<crate::turso::wal::Edit>>,
         kernels: Vec<crate::kernel::Commit>,
     },
 }
 
 #[cfg(test)]
-fn encode_vector_wal(
-    commands: Vec<FlowCommand>,
-    delta: crate::turso::wal::Delta,
-) -> Result<Vec<u8>> {
+fn encode_vector_wal(commands: Vec<FlowCommand>, edit: crate::turso::wal::Edit) -> Result<Vec<u8>> {
     ensure!(!commands.is_empty(), "empty command vector");
     let species = Extension::WellKnownSymbol("species".into()).payload()?;
     let mut batch = Vec::with_capacity(commands.len() + 1);
@@ -229,7 +226,7 @@ fn encode_vector_wal(
         NAMESPACE,
         INGEST_TURSO,
         CommandBody::Ingest(IngestTurso {
-            turso: BTreeMap::from([(crate::turso::ID.into(), delta)]),
+            turso: BTreeMap::from([(crate::turso::ID.into(), edit)]),
         }),
     ));
     flexbuffers::to_vec(batch).context("encode DeltaEvent")
@@ -242,7 +239,7 @@ fn decode_vector_entry(bytes: &[u8]) -> Result<Entry> {
     }
     ensure!(root.len() >= 2, "empty command vector");
     let mut commands = Vec::new();
-    let mut delta = None;
+    let mut edit = None;
     for n in 0..root.len() {
         let tuple = root.index(n)?.get_vector()?;
         ensure!(
@@ -260,10 +257,10 @@ fn decode_vector_entry(bytes: &[u8]) -> Result<Entry> {
             ensure!(op == INGEST_TURSO, "last command must ingest Turso frames");
             let mut body = IngestTurso::deserialize(tuple.index(3)?)?;
             ensure!(body.turso.len() == 1, "expected one Turso database");
-            delta = Some(
+            edit = Some(
                 body.turso
                     .remove(crate::turso::ID)
-                    .context("missing default.turso delta")?,
+                    .context("missing default.turso edit")?,
             );
         } else {
             ensure!(op == COMMIT_FLOW, "expected commitflow command");
@@ -277,7 +274,7 @@ fn decode_vector_entry(bytes: &[u8]) -> Result<Entry> {
     }
     Ok(Entry::Wal {
         commands,
-        delta: Box::new(delta.unwrap()),
+        edit: Box::new(edit.unwrap()),
         kernel: None,
         kernels: vec![],
     })
@@ -369,10 +366,10 @@ pub fn trim_margins(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>> {
 
 pub fn encode_wal_at(
     commands: Vec<FlowCommand>,
-    delta: crate::turso::wal::Delta,
+    edit: crate::turso::wal::Edit,
     coordinate: &num_bigint::BigUint,
 ) -> Result<Vec<u8>> {
-    FlowChunks::new(&commands)?.finish_at(delta, coordinate)
+    FlowChunks::new(&commands)?.finish_at(edit, coordinate)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -446,9 +443,9 @@ impl FlowChunks {
             .insert(crate::lexidecimal::encode(&(end - 8).into()), None);
         Ok(())
     }
-    pub fn finish(self, delta: crate::turso::wal::Delta) -> Result<Vec<u8>> {
+    pub fn finish(self, edit: crate::turso::wal::Edit) -> Result<Vec<u8>> {
         self.finish_body(&IngestTurso {
-            turso: BTreeMap::from([(crate::turso::ID.into(), delta)]),
+            turso: BTreeMap::from([(crate::turso::ID.into(), edit)]),
         })
     }
     pub(crate) fn finish_body(mut self, body: &impl Serialize) -> Result<Vec<u8>> {
@@ -457,27 +454,27 @@ impl FlowChunks {
     }
     pub fn finish_at(
         mut self,
-        delta: crate::turso::wal::Delta,
+        edit: crate::turso::wal::Edit,
         coordinate: &num_bigint::BigUint,
     ) -> Result<Vec<u8>> {
         self.append(
             INGEST_TURSO,
             &IngestTurso {
-                turso: BTreeMap::from([(crate::turso::ID.into(), delta)]),
+                turso: BTreeMap::from([(crate::turso::ID.into(), edit)]),
             },
         )?;
         self.finish_manifest_at(Some(coordinate))
     }
     pub fn finish_group(
         mut self,
-        deltas: BTreeMap<String, crate::turso::wal::Delta>,
+        edits: BTreeMap<String, crate::turso::wal::Edit>,
         kernels: &[crate::kernel::Commit],
         coordinate: &num_bigint::BigUint,
     ) -> Result<Vec<u8>> {
         for command in kernels {
             self.append(COMMIT_KERNEL, command)?;
         }
-        self.append(INGEST_TURSO, &IngestTurso { turso: deltas })?;
+        self.append(INGEST_TURSO, &IngestTurso { turso: edits })?;
         self.finish_manifest_at(Some(coordinate))
     }
     fn finish_manifest(self) -> Result<Vec<u8>> {
@@ -555,8 +552,8 @@ fn ranges_from(
     Ok(ranges)
 }
 
-pub fn encode_wal(commands: Vec<FlowCommand>, delta: crate::turso::wal::Delta) -> Result<Vec<u8>> {
-    FlowChunks::new(&commands)?.finish(delta)
+pub fn encode_wal(commands: Vec<FlowCommand>, edit: crate::turso::wal::Edit) -> Result<Vec<u8>> {
+    FlowChunks::new(&commands)?.finish(edit)
 }
 
 fn decode_envelopes(bytes: &[u8]) -> Result<(Entry, Vec<BlobRange>)> {
@@ -606,7 +603,7 @@ fn decode_envelopes(bytes: &[u8]) -> Result<(Entry, Vec<BlobRange>)> {
         "range manifest coverage mismatch"
     );
     let mut commands = Vec::new();
-    let mut delta = None;
+    let mut edit = None;
     let mut kernel = None;
     let mut kernels = Vec::new();
     let mut ranges = Vec::new();
@@ -651,10 +648,10 @@ fn decode_envelopes(bytes: &[u8]) -> Result<(Entry, Vec<BlobRange>)> {
             );
             kernel = body.turso.remove(crate::kernel::ID).map(Box::new);
             ensure!(body.turso.len() == 1, "unknown Turso database");
-            delta = Some(
+            edit = Some(
                 body.turso
                     .remove(crate::turso::ID)
-                    .context("missing default.turso delta")?,
+                    .context("missing default.turso edit")?,
             );
         } else if path == COMMIT_KERNEL {
             let body = crate::kernel::Commit::deserialize(command.index(3)?)?;
@@ -670,7 +667,7 @@ fn decode_envelopes(bytes: &[u8]) -> Result<(Entry, Vec<BlobRange>)> {
     Ok((
         Entry::Wal {
             commands,
-            delta: Box::new(delta.context("missing Turso ingestion")?),
+            edit: Box::new(edit.context("missing Turso ingestion")?),
             kernel,
             kernels,
         },
@@ -694,7 +691,7 @@ pub fn blob_ranges(bytes: &[u8]) -> Result<Vec<BlobRange>> {
     }
 }
 
-/// Historical image-delta fixtures remain readable without a persistent range index.
+/// Historical image-edit fixtures remain readable without a persistent range index.
 fn historical_ranges(bytes: &[u8]) -> Result<Vec<BlobRange>> {
     let root = crate::flexbuffer::root(bytes)?.get_vector()?;
     let mut ranges = Vec::new();
@@ -750,13 +747,13 @@ mod envelope_tests {
             }
         }
         let locations = chunks.ranges().to_vec();
-        let delta = writer.prepare_with_ranges(&0u8.into(), None, &commands, &locations)?;
+        let edit = writer.prepare_with_ranges(&0u8.into(), None, &commands, &locations)?;
         chunks.append_margin(&[2])?;
         chunks.append_margin(&[3])?;
         chunks.append(
             INGEST_TURSO,
             &IngestTurso {
-                turso: BTreeMap::from([(crate::turso::ID.into(), delta)]),
+                turso: BTreeMap::from([(crate::turso::ID.into(), edit)]),
             },
         )?;
         chunks.append_margin(&[4])?;
@@ -862,11 +859,11 @@ mod envelope_tests {
         let chunks = FlowChunks::new(&commands)?;
         let locations = chunks.ranges().to_vec();
         let mut writer = crate::turso::wal::Writer::open(&crate::turso::State::genesis()?.image)?;
-        let delta = writer.prepare(&0u8.into(), None, &commands)?;
-        let old = encode_vector_wal(commands.clone(), delta.clone())?;
+        let edit = writer.prepare(&0u8.into(), None, &commands)?;
+        let old = encode_vector_wal(commands.clone(), edit.clone())?;
         assert!(matches!(decode_entry(&old)?, Entry::Wal { .. }));
         assert_eq!(manifest_range(&old)?, None);
-        let bytes = chunks.finish(delta)?;
+        let bytes = chunks.finish(edit)?;
         let frames = frames(&bytes)?;
         // Published events end with their manifest, without a trailing margin.
         let last = frames.last().unwrap();
@@ -905,8 +902,8 @@ mod envelope_tests {
     fn missing_manifest_wrong_prefix_and_shifted_boundaries_are_rejected() -> Result<()> {
         let commands = commands();
         let mut writer = crate::turso::wal::Writer::open(&crate::turso::State::genesis()?.image)?;
-        let delta = writer.prepare(&0u8.into(), None, &commands)?;
-        let bytes = encode_wal(commands, delta)?;
+        let edit = writer.prepare(&0u8.into(), None, &commands)?;
+        let bytes = encode_wal(commands, edit)?;
         let frames = frames(&bytes)?;
         let manifest = frames
             .iter()
@@ -940,8 +937,8 @@ mod envelope_tests {
             }
             let mut writer =
                 crate::turso::wal::Writer::open(&crate::turso::State::genesis()?.image)?;
-            let delta = writer.prepare_with_ranges(&0u8.into(), None, &commands, &locations)?;
-            let bytes = encode_wal(commands, delta)?;
+            let edit = writer.prepare_with_ranges(&0u8.into(), None, &commands, &locations)?;
+            let bytes = encode_wal(commands, edit)?;
             let mut recovered = crate::timeline::Basin::default();
             let error = recovered.apply_entry(1u8.into(), &bytes).err().unwrap();
             assert!(error.to_string().contains("marker location"), "{error:?}");

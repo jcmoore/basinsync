@@ -254,7 +254,7 @@ enum Class {
 fn classify(bytes: &[u8]) -> Result<(Class, BTreeSet<Commit>, Option<String>)> {
     let event::Entry::Wal {
         commands,
-        delta,
+        edit,
         kernels,
         ..
     } = event::decode_entry(bytes)?
@@ -278,7 +278,7 @@ fn classify(bytes: &[u8]) -> Result<(Class, BTreeSet<Commit>, Option<String>)> {
     } else {
         Class::Reservation
     };
-    Ok((class, commits, delta.physical.parent.clone()))
+    Ok((class, commits, edit.physical.parent.clone()))
 }
 
 /// A held reservation, which the driver publishes as it comes.

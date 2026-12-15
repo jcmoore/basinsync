@@ -106,7 +106,7 @@ fn main() -> Result<()> {
                 upper_bound_inclusive: None,
             })?;
         }
-        // A documented first event: both databases' deltas, with the padded
+        // A documented first event: both databases' edits, with the padded
         // image as default.turso's initial image, which readers adopt.
         let mut basin = Basin {
             database: Some(basinsync::turso::State::from_image(std::fs::read(path)?)?),

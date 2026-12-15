@@ -17,7 +17,7 @@ form parsing, cursor lookup, leadership contention, and
 
 - `builtin`: built-in *DurableStorage*[~][durable-storage]; retain isolated
   database copying, SQL, checkpointing, and image reading.
-- `capture`: custom *DurableStorage*[~][durable-storage], including deltas,
+- `capture`: custom *DurableStorage*[~][durable-storage], including edits,
   *logical replay*[~][logical-frame] verification, and event encoding; no S3.
 - `capture-s3`: the same capture procedure plus a conditional S3 PUT.
 

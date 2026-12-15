@@ -1,6 +1,6 @@
 import { expect,test } from "bun:test";
 import { all,at,before,concat,wrap,readable,MARGIN, message, nestedMessage, NESTED } from "./envbuf";
-import { encodeWalEvent,encodeTuples,manifestPath,commandFrames,entryDigest,eventEnvelope,trimMargins,rangesAt,eventTuples,deltasAt,type WalDelta } from "./events";
+import { encodeWalEvent,encodeTuples,manifestPath,commandFrames,entryDigest,eventEnvelope,trimMargins,rangesAt,eventTuples,editsAt,type WalEdit } from "./events";
 import { encode,toObject } from "./flexbuffer";
 import { encode as lex } from "./lexidecimal";
 import { sha384 } from "./client";
@@ -65,24 +65,24 @@ test("independent EnvBuf event writer records absolute blob offsets across FlexB
 });
 
 test("ingestion-only events have one indexed command and no marker ranges",()=>{
-  const delta:WalDelta={version:"test",logical:{base:null,header:new Uint8Array(),frames:[]},physical:{format:"sqlite-wal/1",base:"0",milestone:"1",parent:null,base_sha384:null,segments:[]}};
-  const bytes=encodeWalEvent([],delta);
+  const edit:WalEdit={version:"test",logical:{base:null,header:new Uint8Array(),frames:[]},physical:{format:"sqlite-wal/1",base:"0",milestone:"1",parent:null,base_sha384:null,segments:[]}};
+  const bytes=encodeWalEvent([],edit);
   expect(all(bytes).length).toBe(1);expect(commandFrames(bytes).length).toBe(2);
   expect(eventTuples(bytes).map(t=>t[2])).toEqual(["sts/0/databasin/ingestturso"]);
   expect(rangesAt(bytes)).toEqual([]);
-  expect(deltasAt(bytes).turso["default.turso"]).toEqual(delta);
+  expect(editsAt(bytes).turso["default.turso"]).toEqual(edit);
 });
 test("range manifests index each consecutive margin run once at its exclusive end",()=>{
-  const delta:WalDelta={version:"test",logical:{base:null,header:new Uint8Array(),frames:[]},physical:{format:"sqlite-wal/1",base:"0",milestone:"1",parent:null,base_sha384:null,segments:[]}};
+  const edit:WalEdit={version:"test",logical:{base:null,header:new Uint8Array(),frames:[]},physical:{format:"sqlite-wal/1",base:"0",milestone:"1",parent:null,base_sha384:null,segments:[]}};
   const marker={viewpoint:"0",sha384:sha384(new Uint8Array([1])),blob:new Uint8Array([1]),edges:[],context:{}};
-  const plain=encodeWalEvent([{flow:marker}],delta),commands=eventTuples(plain),pad={margin:new Uint8Array([255,0,1])};
+  const plain=encodeWalEvent([{flow:marker}],edit),commands=eventTuples(plain),pad={margin:new Uint8Array([255,0,1])};
   const bytes=encodeTuples([pad,pad,commands[0],pad,pad,commands[1],pad,pad]);
   const frames=commandFrames(bytes),manifest=frames.at(-1)!,index=(toObject(new Uint8Array(manifest.content)) as any[])[3].envelopes;
   const marginEnds=[frames[1].end,frames[4].end,frames[7].end].map(n=>lex(BigInt(n-8)));
   expect(Object.keys(index).filter(key=>index[key]===null)).toEqual(marginEnds);
   expect(Object.keys(index).length).toBe(5);expect(index[lex(BigInt(frames[0].end-8))]).toBeUndefined();
   const padded=concat([bytes,wrap(new Uint8Array(),MARGIN)]);
-  expect(eventTuples(padded)).toEqual(commands);expect(deltasAt(padded).turso["default.turso"]).toEqual(delta);
+  expect(eventTuples(padded)).toEqual(commands);expect(editsAt(padded).turso["default.turso"]).toEqual(edit);
   const ranges=rangesAt(padded);expect(ranges.length).toBe(1);expect(ranges[0].marker).toEqual(marker);
   expect(padded.subarray(ranges[0].offset,ranges[0].offset+ranges[0].length)).toEqual(marker.blob);
   const prefix=commands[0].slice(0,3);

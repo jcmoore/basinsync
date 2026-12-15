@@ -5,7 +5,7 @@ import {commit,epilogueStatus,sha384} from "./client";
 import {toObject} from "./flexbuffer";
 import {message} from "./envbuf";
 import {fromKey,key} from "./timeline";
-import {deltasAt,eventTuples,entriesAt,manifestRange,trimMargins,type WalDelta} from "./events";
+import {editsAt,eventTuples,entriesAt,manifestRange,trimMargins,type WalEdit} from "./events";
 import {append,hex} from "./crc32c";
 import {ingestWal} from "./wal";
 import { objectKeys } from "./object-keys";
@@ -41,8 +41,8 @@ try {
   const listed=await committedObjects(f.s3,bucket,objectKeys.timeline);
   const keys=listed.map(o=>o.Key!).sort((a,b)=>Number(fromKey(a)-fromKey(b)));
   const images:Record<string,Uint8Array>={};let reserved=false,committed=false;const atSnapshot:Record<string,Uint8Array>={};
-  for(const key of keys){const r=await object(bucket,key),deltas=deltasAt(r.body).turso;assert.deepEqual(Object.keys(deltas).sort(),["default.turso","kernel.turso"]);
-    for(const [id,raw] of Object.entries(deltas)){const d=raw as WalDelta;images[id]=ingestWal(images[id]??d.logical.base!,d.physical.segments);}
+  for(const key of keys){const r=await object(bucket,key),edits=editsAt(r.body).turso;assert.deepEqual(Object.keys(edits).sort(),["default.turso","kernel.turso"]);
+    for(const [id,raw] of Object.entries(edits)){const d=raw as WalEdit;images[id]=ingestWal(images[id]??d.logical.base!,d.physical.segments);}
     if(fromKey(key)===BigInt(root.graph.milestone))for(const [id,bytes] of Object.entries(images))atSnapshot[id]=bytes.slice();
     if(entriesAt(r.body).length===0&&eventTuples(r.body).every(t=>t[2]!=="sts/0/databasin/commitkernel"))reserved=true;
     if(eventTuples(r.body).some(t=>t[2]==="sts/0/databasin/commitkernel"))committed=true;

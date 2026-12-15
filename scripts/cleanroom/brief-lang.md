@@ -35,7 +35,7 @@ as a gap, and keep going.
   `vendor/turso/core` by path and that @LANG@ loads (@BRIDGE@). Keep the
   bridge to engine work: opening databases, running one transaction, and
   capturing, validating, and applying the documented logical and physical
-  deltas and images. Everything basinsync decides stays in @LANG@. Record in
+  edits and images. Everything basinsync decides stays in @LANG@. Record in
   `GAPS.md` what forced the bridge and its interface.
 - Your build will later be checked against independent tests you cannot see.
   Follow the documentation exactly; do not invent behavior to make things
@@ -64,7 +64,7 @@ as a gap, and keep going.
    metrics, runnable against an S3-compatible endpoint such as VersityGW as
    `docs/development.md` describes. That includes Epilogue commits, the Basin
    Timeline, the materialized state in Turso with its logical and physical
-   frame deltas, the Heap (shallow and deep, with cleanup, marking, and
+   frame edits, the Heap (shallow and deep, with cleanup, marking, and
    promotion), Basin backups and recovery, KernelSpace backup nodes and their
    promotion, the Analogue BulkOrders and accelerated recovery, and
    observability. Earlier rebuilds skipped backups and Analogue and replaced

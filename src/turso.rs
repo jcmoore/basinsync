@@ -59,7 +59,7 @@ pub struct PhysicalFrames {
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Delta {
+pub struct Edit {
     pub version: String,
     pub logical: LogicalFrames,
     pub physical: PhysicalFrames,
@@ -387,7 +387,7 @@ impl State {
         milestone: &str,
         markers: &BTreeMap<String, Marker>,
         first: bool,
-    ) -> Result<(Self, Delta)> {
+    ) -> Result<(Self, Edit)> {
         self.stage_observed(milestone, markers, first, &mut |_| {})
     }
 
@@ -397,7 +397,7 @@ impl State {
         markers: &BTreeMap<String, Marker>,
         first: bool,
         observed: &mut impl FnMut(&str),
-    ) -> Result<(Self, Delta)> {
+    ) -> Result<(Self, Edit)> {
         let native = Native::open(&self.image, None)?;
         observed("open_copy");
         Self::transact(&native, milestone, markers)?;
@@ -481,7 +481,7 @@ impl State {
     }
 
     #[cfg(test)]
-    fn capture(&self, native: Native, first: bool) -> Result<(Self, Delta)> {
+    fn capture(&self, native: Native, first: bool) -> Result<(Self, Edit)> {
         self.capture_observed(native, first, &mut |_| {})
     }
 
@@ -490,7 +490,7 @@ impl State {
         native: Native,
         first: bool,
         observed: &mut impl FnMut(&str),
-    ) -> Result<(Self, Delta)> {
+    ) -> Result<(Self, Edit)> {
         self.capture_policy(native, first, true, observed)
     }
 
@@ -500,7 +500,7 @@ impl State {
         first: bool,
         verify: bool,
         observed: &mut impl FnMut(&str),
-    ) -> Result<(Self, Delta)> {
+    ) -> Result<(Self, Edit)> {
         let log = read_file(&*native.io, &*native.storage.get_logical_log_file())?;
         let frames = std::mem::take(&mut *native.storage.frames.lock().unwrap());
         ensure!(
@@ -524,20 +524,20 @@ impl State {
         observed("image_read");
         let physical = PhysicalFrames::between(&self.image, &image);
         observed("page_diff_hash");
-        let delta = Delta {
+        let edit = Edit {
             version: VERSION.into(),
             logical,
             physical,
         };
         if verify {
-            let replayed = delta.ingest_logical(&self.image)?;
+            let replayed = edit.ingest_logical(&self.image)?;
             ensure!(
                 replayed.image == image,
                 "logical replay differs from captured physical state"
             );
         }
         observed("logical_replay_verify");
-        Ok((Self { native, image }, delta))
+        Ok((Self { native, image }, edit))
     }
 
     pub fn ingest_logical(base: &[u8], logical: &LogicalFrames) -> Result<Self> {
@@ -549,11 +549,11 @@ impl State {
     }
 }
 
-impl Delta {
+impl Edit {
     pub fn validate_version(&self) -> Result<()> {
         ensure!(
             self.version == VERSION,
-            "unsupported Turso delta version {:?}; expected {VERSION}",
+            "unsupported Turso edit version {:?}; expected {VERSION}",
             self.version
         );
         Ok(())
@@ -563,13 +563,13 @@ impl Delta {
         self.validate_version()?;
         ensure!(
             hash(before) == self.physical.before,
-            "logical delta base mismatch"
+            "logical edit base mismatch"
         );
         let state = State::ingest_logical(before, &self.logical)?;
         ensure!(
             state.image.len() as u64 == self.physical.size
                 && hash(&state.image) == self.physical.after,
-            "logical delta result mismatch"
+            "logical edit result mismatch"
         );
         Ok(state)
     }
@@ -614,7 +614,7 @@ impl PhysicalFrames {
     }
 
     pub fn ingest(&self, before: &[u8]) -> Result<Vec<u8>> {
-        ensure!(hash(before) == self.before, "physical delta base mismatch");
+        ensure!(hash(before) == self.before, "physical edit base mismatch");
         let size = usize::try_from(self.size)?;
         ensure!(
             size >= PAGE_SIZE && size.is_multiple_of(PAGE_SIZE),
@@ -640,7 +640,7 @@ impl PhysicalFrames {
             after[start..start + PAGE_SIZE].copy_from_slice(&page.data.0);
             previous = page.number;
         }
-        ensure!(hash(&after) == self.after, "physical delta result mismatch");
+        ensure!(hash(&after) == self.after, "physical edit result mismatch");
         Ok(after)
     }
 }
@@ -798,7 +798,7 @@ mod tests {
             sha384: hash(&[]),
             blob: vec![],
         };
-        let (first, delta) = genesis.stage(
+        let (first, edit) = genesis.stage(
             "1",
             &BTreeMap::from([("a".into(), make("0")), ("b".into(), make("0"))]),
             true,
@@ -808,13 +808,13 @@ mod tests {
         assert_eq!(a.get_version_num(), 4);
         assert_ne!(a, b);
         assert_eq!(
-            delta.ingest_logical(&genesis.image)?.flow_revision("a")?,
+            edit.ingest_logical(&genesis.image)?.flow_revision("a")?,
             Some(a)
         );
-        let (next, delta) = first.stage("2", &BTreeMap::from([("a".into(), make("1"))]), false)?;
+        let (next, edit) = first.stage("2", &BTreeMap::from([("a".into(), make("1"))]), false)?;
         assert_eq!(next.flow_revision("a")?, Some(a));
         assert_eq!(next.flow_revision("b")?, Some(b));
-        assert_eq!(delta.ingest_logical(&first.image)?.image, next.image);
+        assert_eq!(edit.ingest_logical(&first.image)?.image, next.image);
         assert_eq!(State::from_image(next.image)?.flow_revision("a")?, Some(a));
         Ok(())
     }
@@ -829,22 +829,22 @@ mod tests {
             sha384: hash(&[]),
             blob: vec![],
         };
-        let (next, delta) = state.stage("1", &BTreeMap::from([("a".into(), marker)]), true)?;
-        let physical = delta.physical.ingest(&state.image)?;
+        let (next, edit) = state.stage("1", &BTreeMap::from([("a".into(), marker)]), true)?;
+        let physical = edit.physical.ingest(&state.image)?;
         assert_eq!(next.image, physical);
-        let logical = delta.ingest_logical(&state.image)?;
+        let logical = edit.ingest_logical(&state.image)?;
         assert_eq!(hash(&logical.image), hash(&physical));
         assert_eq!(logical.image, physical);
         assert_eq!(logical.flows()?["a"].decimal(), "0");
         Ok(())
     }
-    fn assert_reconstruction(base: &State, next: &State, delta: &Delta) -> Result<()> {
-        let bytes = flexbuffers::to_vec(delta)?;
-        let decoded = Delta::deserialize(flexbuffers::Reader::get_root(bytes.as_slice())?)?;
-        let delta = &decoded;
-        assert_eq!(delta.version, VERSION);
-        let image = delta.physical.ingest(&base.image)?;
-        let logical = delta.ingest_logical(&base.image)?;
+    fn assert_reconstruction(base: &State, next: &State, edit: &Edit) -> Result<()> {
+        let bytes = flexbuffers::to_vec(edit)?;
+        let decoded = Edit::deserialize(flexbuffers::Reader::get_root(bytes.as_slice())?)?;
+        let edit = &decoded;
+        assert_eq!(edit.version, VERSION);
+        let image = edit.physical.ingest(&base.image)?;
+        let logical = edit.ingest_logical(&base.image)?;
         assert_eq!(logical.image, image, "logical and physical images differ");
         assert_eq!(image, next.image);
         let reopened = State::from_image(image)?;
@@ -879,12 +879,12 @@ mod tests {
                     )
                 })
                 .collect();
-            let (next, delta) = state.stage(
+            let (next, edit) = state.stage(
                 &(&huge_number + round as u32).to_string(),
                 &markers,
                 round == 0,
             )?;
-            assert_reconstruction(&state, &next, &delta)?;
+            assert_reconstruction(&state, &next, &edit)?;
             state = next;
         }
         assert!(state.image.len() > PAGE_SIZE * 10);
@@ -924,8 +924,8 @@ mod tests {
             native.conn.execute("BEGIN CONCURRENT")?;
             native.conn.execute(sql)?;
             native.conn.execute("COMMIT")?;
-            let (next, delta) = state.capture(native, false)?;
-            assert_reconstruction(&state, &next, &delta)?;
+            let (next, edit) = state.capture(native, false)?;
+            assert_reconstruction(&state, &next, &edit)?;
             assert!(next.latest("abandoned")?.is_none());
             state = next;
         }
@@ -949,8 +949,8 @@ mod tests {
             edges: Default::default(), verified: Default::default(), viewpoint: viewpoint.decimal(), sha384: hash(&[]), blob: vec![] });
                 }
                 for (flow, marker) in &markers { expected.insert(flow.clone(), marker.validate().unwrap()); }
-                let (next, delta) = state.stage(&(n+1).to_string(), &markers, n == 0).unwrap();
-                assert_reconstruction(&state, &next, &delta).unwrap();
+                let (next, edit) = state.stage(&(n+1).to_string(), &markers, n == 0).unwrap();
+                assert_reconstruction(&state, &next, &edit).unwrap();
                 proptest::prop_assert_eq!(next.flows().unwrap(), expected.clone());
                 state = next;
             }
@@ -971,52 +971,52 @@ mod tests {
                 blob: vec![],
             },
         )]);
-        let (_, delta) = state.stage("1", &markers, true)?;
-        for length in 0..delta.logical.frames[0].0.len() {
-            let mut bad = delta.logical.clone();
+        let (_, edit) = state.stage("1", &markers, true)?;
+        for length in 0..edit.logical.frames[0].0.len() {
+            let mut bad = edit.logical.clone();
             bad.frames[0].0.truncate(length);
             assert!(
                 State::ingest_logical(&state.image, &bad).is_err(),
                 "accepted logical prefix {length}"
             );
         }
-        for position in [0, 10, delta.logical.frames[0].0.len() - 1] {
-            let mut bad = delta.logical.clone();
+        for position in [0, 10, edit.logical.frames[0].0.len() - 1] {
+            let mut bad = edit.logical.clone();
             bad.frames[0].0[position] ^= 1;
             assert!(State::ingest_logical(&state.image, &bad).is_err());
         }
-        for position in 0..delta.logical.header.0.len() {
-            let mut bad = delta.logical.clone();
+        for position in 0..edit.logical.header.0.len() {
+            let mut bad = edit.logical.clone();
             bad.header.0[position] ^= 1;
             assert!(
                 bad.validated_bytes().is_err(),
                 "accepted corrupt log header byte {position}"
             );
         }
-        let mut bad = delta.logical.clone();
+        let mut bad = edit.logical.clone();
         bad.frames.push(bad.frames[0].clone());
         assert!(State::ingest_logical(&state.image, &bad).is_err());
-        let mut bad = delta.physical.clone();
+        let mut bad = edit.physical.clone();
         bad.pages.reverse();
         assert!(bad.ingest(&state.image).is_err());
-        let mut bad = delta.physical.clone();
+        let mut bad = edit.physical.clone();
         bad.pages[0].data.0[0] ^= 1;
         assert!(bad.ingest(&state.image).is_err());
-        assert!(delta.physical.ingest(&[]).is_err());
-        assert!(delta.ingest_logical(&[]).is_err());
-        let mut bad = delta.clone();
+        assert!(edit.physical.ingest(&[]).is_err());
+        assert!(edit.ingest_logical(&[]).is_err());
+        let mut bad = edit.clone();
         bad.version = "incompatible".into();
         assert!(
             bad.ingest_logical(&state.image)
                 .err()
                 .unwrap()
                 .to_string()
-                .contains("unsupported Turso delta version")
+                .contains("unsupported Turso edit version")
         );
-        let mut bad = delta.clone();
+        let mut bad = edit.clone();
         bad.physical.after = "00".repeat(48);
         assert!(bad.ingest_logical(&state.image).is_err());
-        let mut bad = delta.physical.clone();
+        let mut bad = edit.physical.clone();
         bad.pages.clear();
         assert!(bad.ingest(&state.image).is_err());
         Ok(())
