@@ -3,7 +3,7 @@
 [0003-zset-experiments]: <0003-zset-experiments.md>
 [commit-marker]: <../../../../glossary/commit-marker.md>
 [conditional-write]: <../../../../glossary/conditional-write.md>
-[differential-event]: <../../../../glossary/differential-event.md>
+[delta-event]: <../../../../glossary/delta-event.md>
 [flexbuffers]: <../../../../glossary/flexbuffers.md>
 [flow]: <../../../../glossary/flow.md>
 [logical-frame]: <../../../../glossary/logical-frame.md>
@@ -26,7 +26,7 @@ primary SQL + frame capture → shadow/cache + zsets → encode + ordered S3 PUT
 ```
 
 The primary can prepare later batches while earlier ones pass through capture
-and publication. A request succeeds only after its combined *event's*[~][differential-event]
+and publication. A request succeeds only after its combined *event's*[~][delta-event]
 *conditional PUT*[~][conditional-write]. Compare admission windows of one
 (serial) and four batches; queues hold at most one batch per boundary. A slow
 stage eventually applies backpressure. Separate databases avoid shared primary
@@ -45,7 +45,7 @@ Compare three capture strategies:
 
 Both capture strategies emit the same decoded *Z-sets*[~][z-set]. They consult
 stored rows rather than infer previous *Flow*[~][flow] cursors. Bind the final
-predecessor digest in the ordered uploader, after each preceding *event's*[~][differential-event] bytes
+predecessor digest in the ordered uploader, after each preceding *event's*[~][delta-event] bytes
 are known. The *Milestone*[~][milestone] identifies one atomic feed batch.
 
 Also measure reduced durability for the derived stores, keeping the primary
@@ -106,7 +106,7 @@ contain 1 or 32 requests with 4 KiB opaque *marker*[~][commit-marker] blobs. Eac
 durability varies as described above. *redb*[~][redb] uses its default 4 KiB pages.
 
 The matched local-publication runs measure 64 batches after 32 warmups, including a
-synced file write for each *event*[~][differential-event]. S3 runs measure 256 requests after 64 warmups
+synced file write for each *event*[~][delta-event]. S3 runs measure 256 requests after 64 warmups
 against local `go-faster/fs v0.15.0`. Wall throughput runs from the last warmup
 acknowledgement through pipeline drain. Latency starts at admission;
 admission wait is recorded separately. Pipeline filling therefore affects
@@ -125,13 +125,13 @@ feed-construction prototypes, not a changed HTTP server configuration.
 
 ## Correctness boundaries
 
-Read back every stored *event*[~][differential-event], verify predecessor linkage, reconstruct the final
+Read back every stored *event*[~][delta-event], verify predecessor linkage, reconstruct the final
 primary file, and fold the emitted *Z-sets*[~][z-set] from the matching seed.
 The resulting relations must equal SQL state, with no retractions of absent rows.
 Unit tests compare both strategies for inserts, checkpointed upserts, deletes,
 duplicate values, NULL/text/real/blob values, large overflow records, rowid
 changes, savepoints, and reopen. Paused publication proves bounded overlap and
-S3-gated completion; a stored *event*[~][differential-event] with a lost reply leaves a recoverable
+S3-gated completion; a stored *event*[~][delta-event] with a lost reply leaves a recoverable
 prefix and stops further publication.
 
 These prototypes support one primary writer and stable ordinary rowid schemas;
@@ -139,7 +139,7 @@ the frame parser is pinned and unencrypted. Schema evolution and special tables
 need further work. Local primary/shadow/cache state may advance beyond the S3
 prefix; after failed publication, discard speculation and recover from that
 prefix before accepting more work. No derived sidecar or reactive query runtime
-is required: the *FlexBuffers*[~][flexbuffers] *event*[~][differential-event] contains `zsets` alongside
+is required: the *FlexBuffers*[~][flexbuffers] *event*[~][delta-event] contains `zsets` alongside
 the logical and *physical frames*[~][physical-frame].
 
 Retain the *environment and summary*[~][0003-disk-shadow-summary] and

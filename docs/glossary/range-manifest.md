@@ -1,5 +1,5 @@
 [byte-coordinate]: <byte-coordinate.md>
-[differential-event]: <differential-event.md>
+[delta-event]: <delta-event.md>
 [envbuf]: <envbuf.md>
 [flexbuffers]: <flexbuffers.md>
 [lexidecimal]: <lexidecimal.md>
@@ -43,9 +43,9 @@ outer footer. Its last inner *envelope*[~][envbuf] is the manifest.
 decoded offsets bound one command *EnvBuf*[~][envbuf] or *margin run*[~][margin]: `[previous, current)`, with
 zero preceding the first key. With command-feed origin `base`, its HTTP Range
 is `bytes=(base + previous)-(base + current - 1)`. For a standalone
-*DifferentialEvent*[~][differential-event], `base` is eight; concatenating events
+*DeltaEvent*[~][delta-event], `base` is eight; concatenating events
 adds each outer envelope's starting offset.
 
-For a *DifferentialEvent*[~][differential-event], `coordinate` is its starting
+For a *DeltaEvent*[~][delta-event], `coordinate` is its starting
 *Timeline byte coordinate*[~][byte-coordinate], covered by its existing predecessor
 digest chain. S3 metadata repeats it as `x-amz-meta-coordinate` in canonical decimal.

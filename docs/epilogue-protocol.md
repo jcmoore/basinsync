@@ -3,7 +3,7 @@
 [commit-marker]: <glossary/commit-marker.md>
 [conditional-read]: <glossary/conditional-read.md>
 [context]: <glossary/context.md>
-[differential-event]: <glossary/differential-event.md>
+[delta-event]: <glossary/delta-event.md>
 [envbuf]: <glossary/envbuf.md>
 [flow]: <glossary/flow.md>
 [heap-protocol]: <heap-protocol.md>
@@ -44,7 +44,7 @@ request is prepared, against the prefix that includes earlier prepared batches.
 After the *viewpoint*[~][viewpoint] matches, preparation rechecks each edge's live
 allocation, so a child that changed since can still return 422.
 Reply only once that prefix is *published*[~][publication]. Rejected requests never enter a
-*DifferentialEvent*[~][differential-event]; a batch with none accepted publishes
+*DeltaEvent*[~][delta-event]; a batch with none accepted publishes
 nothing, and its 409s still wait for every earlier batch. It occupies one of the
 two pipeline places until those batches are published, but does not keep the pipeline
 from being drained. Content
@@ -53,7 +53,7 @@ failures are answered without waiting for writes in progress.
 Responses use *JSON0*[~][json0] with bigint *viewpoints*[~][viewpoint].
 All `/api/v0` responses include `timelines.basin.milestone`, malformed ones too, a bigint identifying
 their known published *basin*[~][basin] *Milestone*[~][milestone] (zero before the first
-*DifferentialEvent*[~][differential-event]).
+*DeltaEvent*[~][delta-event]).
 Successful commits report their published batch; status reports its materialized
 prefix, including when cached. A lower value than a client has already observed
 reveals a *causal reverse*[~][causal-consistency] across server instances.

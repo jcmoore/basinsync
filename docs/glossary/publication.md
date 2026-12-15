@@ -1,7 +1,7 @@
 [basin]: <basin.md>
 [commit-marker]: <commit-marker.md>
 [conditional-write]: <conditional-write.md>
-[differential-event]: <differential-event.md>
+[delta-event]: <delta-event.md>
 [epilogue]: <epilogue.md>
 [milestone]: <milestone.md>
 [timeline]: <timeline.md>
@@ -10,7 +10,7 @@
 # Publication
 
 Storing an entry at its position with a *conditional write*[~][conditional-write],
-so the first writer wins: a *DifferentialEvent*[~][differential-event] at its
+so the first writer wins: a *DeltaEvent*[~][delta-event] at its
 *Milestone*[~][milestone] in a *Timeline*[~][timeline], or a
 *CommitMarker*[~][commit-marker] at its *Viewpoint*[~][viewpoint] in an
 *Epilogue*[~][epilogue]. An entry is published once the position holds its

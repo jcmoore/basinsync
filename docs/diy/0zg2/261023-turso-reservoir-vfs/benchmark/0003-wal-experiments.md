@@ -3,7 +3,7 @@
 [0003-wal-samples]: <data/0003-wal-samples.gz>
 [0003-wal-summary]: <data/0003-wal-summary.json>
 [conditional-write]: <../../../../glossary/conditional-write.md>
-[differential-event]: <../../../../glossary/differential-event.md>
+[delta-event]: <../../../../glossary/delta-event.md>
 [diy/0zg2/261023-turso-reservoir-vfs]: <../README.md>
 [flexbuffers]: <../../../../glossary/flexbuffers.md>
 [flow]: <../../../../glossary/flow.md>
@@ -61,7 +61,7 @@ Batch distinct *Flows*[~][flow] in the existing `markers` map. For repeated
 
 Here `ns` is `sync.memoremix.com`; `turso` maps `default.turso` to one versioned
 frame edit. Validate each transition, materialize final row values in one
-transaction, and store the vector as one *DifferentialEvent*[~][differential-event].
+transaction, and store the vector as one *DeltaEvent*[~][delta-event].
 All associated requests succeed together after its *conditional PUT*[~][conditional-write].
 
 Pipeline one batch of CPU preparation ahead of one ordered upload. Stop and

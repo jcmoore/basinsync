@@ -1,4 +1,4 @@
-[differential-event]: <glossary/differential-event.md>
+[delta-event]: <glossary/delta-event.md>
 [logical-frame]: <glossary/logical-frame.md>
 [message-schemas]: <message-schemas.md>
 [milestone]: <glossary/milestone.md>
@@ -28,7 +28,7 @@ in each database's `basin` row. Every edit must:
 - apply an edit to the previous state to reproduce the new rows exactly;
 - bind each edit to its base and resulting *Milestones*[~][milestone] and to
   the hexadecimal *SHA-384*[~][sha384] of the preceding encoded
-  *DifferentialEvent*[~][differential-event] (`null` at the beginning), and
+  *DeltaEvent*[~][delta-event] (`null` at the beginning), and
   bind the first edit to a verified initial image;
 - apply all of a group's edits, or none, as described below.
 
@@ -67,7 +67,7 @@ Shared definitions such as `command` and `decimal`, and TypeScript ones such as
 `logical.header` is the 56-byte native log header;
 `logical.frames` holds one entry: the transaction's complete *logical frame*[~][logical-frame],
 including portable changes, as the log stores it after that header. An edit
-covers one database's single transaction for one *Timeline event*[~][differential-event]:
+covers one database's single transaction for one *Timeline event*[~][delta-event]:
 batched requests share that transaction, and each database's edit joins the
 same command, so the group applies together. All byte payloads are binary blobs.
 
@@ -80,7 +80,7 @@ salts, page size, and committed boundaries before installing pages.
 
 `physical.base` and `physical.milestone` are consecutive decimal
 *Milestones*[~][milestone]. `parent` is the hexadecimal *SHA-384*[~][sha384] of the
-preceding encoded *DifferentialEvent*[~][differential-event], or `null` at the
+preceding encoded *DeltaEvent*[~][delta-event], or `null` at the
 beginning. Each database's first edit also carries the initialized database in
 `logical.base` and its checksum in `base_sha384`; both are `null` thereafter. That
 image holds every table, index, and seed row the tutorials define, checkpointed
@@ -91,4 +91,4 @@ files per transaction.
 All participants in one group share the same base, resulting *Milestone*[~][milestone],
 and predecessor digest. Validate every candidate before advancing the visible
 prefix. Local rollback restores the whole group, including writers' engine state
-and sidecars; the published *Timeline event*[~][differential-event] remains the boundary.
+and sidecars; the published *Timeline event*[~][delta-event] remains the boundary.

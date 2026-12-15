@@ -1,6 +1,6 @@
 [bulk-order]: <bulk-order.md>
 [byte-coordinate]: <byte-coordinate.md>
-[differential-event]: <differential-event.md>
+[delta-event]: <delta-event.md>
 [envbuf]: <envbuf.md>
 [flexbuffers]: <flexbuffers.md>
 [margin]: <margin.md>
@@ -11,7 +11,7 @@
 # BulkManifest
 
 A format `101` *EnvBuf*[~][envbuf] indexing complete, trimmed
-*DifferentialEvents*[~][differential-event] in a *BulkOrder*[~][bulk-order]:
+*DeltaEvents*[~][delta-event] in a *BulkOrder*[~][bulk-order]:
 
 ```ts
 type BulkManifestCommand = Command<"sync.memoremix.com", "sts/0/databasin/bulkmanifest", {
@@ -34,7 +34,7 @@ Shared definitions such as `command` and `decimal`, and TypeScript ones such as
 
 `lowest` is the first inclusive *Milestone*[~][milestone]; `coordinate` is its
 starting *byte coordinate*[~][byte-coordinate]. Each `ends` entry is one
-*event's*[~][differential-event] exclusive end relative to the object's beginning.
+*event's*[~][delta-event] exclusive end relative to the object's beginning.
 Starts are implicit: zero for the first event, then the preceding end.
 Require positive, strictly increasing eight-byte boundaries; the last end is
 the footer's start. Derive the exclusive upper *Milestone*[~][milestone] as

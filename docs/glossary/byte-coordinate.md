@@ -1,7 +1,7 @@
 [bulk-manifest]: <bulk-manifest.md>
 [bulk-order]: <bulk-order.md>
 [crc32c]: <crc32c.md>
-[differential-event]: <differential-event.md>
+[delta-event]: <delta-event.md>
 [envbuf]: <envbuf.md>
 [margin]: <margin.md>
 [reservoir]: <reservoir.md>
@@ -10,7 +10,7 @@
 # Byte coordinate
 
 An arbitrary-precision nonnegative logical byte offset in a *Reservoir's*[~][reservoir]
-*Timeline*[~][timeline]. Start at zero and advance by each *DifferentialEvent's*[~][differential-event]
+*Timeline*[~][timeline]. Start at zero and advance by each *DeltaEvent's*[~][delta-event]
 *EnvBuf's*[~][envbuf] exact size, including its header, message, alignment padding,
 and footer. Trailing *margins*[~][margin] have no coordinate extent. Cleanup never renumbers coordinates.
 

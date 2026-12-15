@@ -88,7 +88,7 @@ binds its images to the recovery prefix; each image carries only `x-amz-meta-sha
 x-amz-meta-milestone: <canonical decimal>
 x-amz-meta-coordinate: <exclusive Timeline byte coordinate, canonical decimal>
 x-amz-meta-crc32c: <cumulative coordinate-run CRC32C, eight lowercase hex digits>
-x-amz-meta-event-sha384: <digest of DifferentialEvent at that Milestone>
+x-amz-meta-event-sha384: <digest of DeltaEvent at that Milestone>
 x-amz-meta-sha384: <digest of the root message, the marker's blob>
 x-amz-meta-turso-version: <Turso release and revision>
 ```

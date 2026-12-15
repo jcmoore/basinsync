@@ -12,7 +12,7 @@ prerequisites:
 [byte-coordinate]: <../../../../../glossary/byte-coordinate.md>
 [commit-marker]: <../../../../../glossary/commit-marker.md>
 [conditional-read]: <../../../../../glossary/conditional-read.md>
-[differential-event]: <../../../../../glossary/differential-event.md>
+[delta-event]: <../../../../../glossary/delta-event.md>
 [jet]: <../../../../../glossary/jet.md>
 [margin]: <../../../../../glossary/margin.md>
 [milestone]: <../../../../../glossary/milestone.md>
@@ -24,9 +24,9 @@ prerequisites:
 
 Load the latest *CommitMarker*[~][commit-marker] through the existing
 *snapshot recovery*[~][basin-backup], then apply subsequent
-*DifferentialEvents*[~][differential-event] in *Milestone*[~][milestone] order.
+*DeltaEvents*[~][delta-event] in *Milestone*[~][milestone] order.
 
-Fetch the next *Timeline*[~][timeline] *event*[~][differential-event] immediately while a separate worker
+Fetch the next *Timeline*[~][timeline] *event*[~][delta-event] immediately while a separate worker
 LISTs eligible *BulkOrders*[~][bulk-order]. For next position `c`, seek after the *BulkOrder key*[~][object-keys] prefix
 `kernelspace/basin/analogue/${lex(~c)}/`; retain intervals satisfying `lowest <= c < highest`.
 Prefer the greatest exclusive upper bound, retaining weaker candidates as fallbacks.
@@ -38,7 +38,7 @@ entries in each descending-lower-bound scan; retain this information without del
 Fetch either the entire order or its *BulkManifest*[~][bulk-manifest] plus the useful event range.
 The key supplies the exclusive event end; fetch `bytes=<bulkmanifest-start>-` and parse its
 first envelope as the footer, skipping trailing *margins*[~][margin] without HEAD. Verify
-the key/index bounds, offsets, framing, and each *event's*[~][differential-event] existing ingestion and
+the key/index bounds, offsets, framing, and each *event's*[~][delta-event] existing ingestion and
 predecessor checks. Only validated, contiguous application advances the materialized
 cursor; advertised candidate endpoints never do. A failed or invalid order falls
 back to the *Timeline*[~][timeline]. Discovery must not hold up direct progress.
@@ -71,7 +71,7 @@ at 1 MiB), while retaining the two-slot data window. Probes advance discovery
 using advertised endpoints; only ingestion advances state. Its data-byte budget
 reserves the selected ranges rather than whole-object lengths.
 
-`bidirectional` fetches individual *Timeline*[~][timeline] *events*[~][differential-event]
+`bidirectional` fetches individual *Timeline*[~][timeline] *events*[~][delta-event]
 descending from a fixed tail while fetching *BulkOrders*[~][bulk-order] ascending
 with two data slots. Replay only ascending. Trimmed event bytes share logical
 *byte coordinates*[~][byte-coordinate] with physical offsets, so known boundaries
