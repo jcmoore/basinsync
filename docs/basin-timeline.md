@@ -5,7 +5,7 @@
 [conditional-read]: <glossary/conditional-read.md>
 [conditional-write]: <glossary/conditional-write.md>
 [context]: <glossary/context.md>
-[differential-event]: <glossary/differential-event.md>
+[delta-event]: <glossary/delta-event.md>
 [diy/0zg2/261023-turso-reservoir-vfs]: <diy/0zg2/261023-turso-reservoir-vfs/README.md>
 [envbuf]: <glossary/envbuf.md>
 [epilogue-protocol]: <epilogue-protocol.md>
@@ -32,7 +32,7 @@ The *Basin's*[~][basin] shared *Timeline*[~][timeline] records state changes usi
 *Timeline object-key pattern*[~][object-keys]. *Milestones*[~][milestone] start at one and increase
 without gaps; *Milestone*[~][milestone] zero has no *Timeline*[~][timeline] key. To catch up, including after
 a positive write or status probe, first discover the latest *Basin*[~][basin] *recovery anchor*[~][recovery-anchor]
-and ingest every subsequent *DifferentialEvent*[~][differential-event]. Its
+and ingest every subsequent *DeltaEvent*[~][delta-event]. Its
 recorded *Milestone*[~][milestone] seeds exponential search for the tail. A running server
 looks for the anchor too, on every catch-up, even where no server evicts yet: events
 it covers may already be evicted. When its prefix is older than the anchor it may
@@ -58,7 +58,7 @@ Each entry contains decimal `viewpoint`, hexadecimal *SHA-384*[~][sha384] in
 Write one commitflow tuple per accepted commit, with a single-entry `markers`
 map; readers accept any grouping that keeps each *Flow's*[~][flow]
 *Viewpoints*[~][viewpoint] in order. *Conditional creation*[~][conditional-write] of a
-*DifferentialEvent*[~][differential-event] at the next *Milestone*[~][milestone]
+*DeltaEvent*[~][delta-event] at the next *Milestone*[~][milestone]
 arbitrates competing writers. Concatenate zero or more *EnvBuf-wrapped*[~][envbuf]
 commitflow or `sts/0/databasin/commitkernel` tuples, one `sts/0/databasin/ingestturso` tuple, then a
 *range manifest*[~][range-manifest]. Wrap that command feed in one nested
@@ -94,7 +94,7 @@ At most two batches sit between preparation and publication. A batch
 takes the oldest admitted requests in admission order, resubmissions included as
 new requests, and closes at `BASINSYNC_BATCH_MAX` requests, 8 MiB of request data, or the
 `BASINSYNC_BATCH_WAIT_MS` window, and its requests share one
-*DifferentialEvent*[~][differential-event]; admission holds two more full
+*DeltaEvent*[~][delta-event]; admission holds two more full
 batches, or 32 requests if that is more, and further requests wait to be admitted rather than being rejected. *Turso Reservoir VFS*[~][diy/0zg2/261023-turso-reservoir-vfs] gives the defaults.
 Regardless of in-flight limits, publication must follow
 *Milestone*[~][milestone] order to preserve *causal consistency*[~][causal-consistency].

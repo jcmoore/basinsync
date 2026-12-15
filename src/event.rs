@@ -87,16 +87,13 @@ pub fn encode(command: CommitFlow) -> Result<Vec<u8>> {
         COMMIT_FLOW.into(),
         command,
     )];
-    flexbuffers::to_vec(batch).context("encode DifferentialEvent")
+    flexbuffers::to_vec(batch).context("encode DeltaEvent")
 }
 
 pub fn decode(bytes: &[u8]) -> Result<CommitFlow> {
-    let root = crate::flexbuffer::root(bytes).context("decode DifferentialEvent")?;
+    let root = crate::flexbuffer::root(bytes).context("decode DeltaEvent")?;
     let batch = root.get_vector()?;
-    ensure!(
-        batch.len() == 1,
-        "DifferentialEvent must contain one command"
-    );
+    ensure!(batch.len() == 1, "DeltaEvent must contain one command");
     let tuple = batch.index(0)?.get_vector()?;
     ensure!(tuple.len() == 4, "invalid command tuple");
     ensure!(
@@ -235,7 +232,7 @@ fn encode_vector_wal(
             turso: BTreeMap::from([(crate::turso::ID.into(), delta)]),
         }),
     ));
-    flexbuffers::to_vec(batch).context("encode DifferentialEvent")
+    flexbuffers::to_vec(batch).context("encode DeltaEvent")
 }
 
 fn decode_vector_entry(bytes: &[u8]) -> Result<Entry> {

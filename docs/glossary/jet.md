@@ -1,6 +1,6 @@
 [basin]: <basin.md>
 [commit-marker]: <commit-marker.md>
-[differential-event]: <differential-event.md>
+[delta-event]: <delta-event.md>
 [epilogue]: <epilogue.md>
 [flow]: <flow.md>
 [kernelspace]: <kernelspace.md>
@@ -10,7 +10,7 @@
 # Jet
 
 A server-driven *Reservoir*[~][reservoir] in *KernelSpace*[~][kernelspace]
-that ingests *DifferentialEvents*[~][differential-event]
+that ingests *DeltaEvents*[~][delta-event]
 to arrange in *Flow*[~][flow] *Timelines*[~][timeline], as a *Basin*[~][basin]
 ingests *CommitMarkers*[~][commit-marker] to arrange in *Flow*[~][flow]
 *Epilogues*[~][epilogue].

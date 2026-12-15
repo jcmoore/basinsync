@@ -1,7 +1,7 @@
 [bulk-manifest]: <bulk-manifest.md>
 [byte-coordinate]: <byte-coordinate.md>
 [crc32c-api]: <https://docs.rs/crc32c/0.6.8/crc32c/fn.crc32c_append.html>
-[differential-event]: <differential-event.md>
+[delta-event]: <delta-event.md>
 [margin]: <margin.md>
 [reservoir]: <reservoir.md>
 
@@ -10,7 +10,7 @@
 A cumulative Castagnoli checksum of a *Reservoir's*[~][reservoir] logical
 *coordinate bytes*[~][byte-coordinate], starting from zero (`00000000` for the empty run). Continue the
 *incremental checksum*[~][crc32c-api] through each complete margin-free
-*DifferentialEvent*[~][differential-event], including its complete outer framing
+*DeltaEvent*[~][delta-event], including its complete outer framing
 and alignment. *Margins*[~][margin] and *BulkManifests*[~][bulk-manifest]
 contribute nothing.
 

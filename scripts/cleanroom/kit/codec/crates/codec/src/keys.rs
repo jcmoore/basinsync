@@ -6,7 +6,7 @@ use crate::error::{Error, Result};
 use crate::lexidecimal;
 use crate::sha384;
 
-/// Basin Timeline DifferentialEvents: `${TIMELINE}${lex(~milestone)}`.
+/// Basin Timeline DeltaEvents: `${TIMELINE}${lex(~milestone)}`.
 pub const TIMELINE: &str = "kernelspace/basin/timeline/";
 /// Basin Epilogue (backup CommitMarkers and PromotionSigns).
 pub const BASIN_EPILOGUE: &str = "kernelspace/basin/epilogue/";

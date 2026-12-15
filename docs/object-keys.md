@@ -5,8 +5,8 @@
 [bulk-order]: <glossary/bulk-order.md>
 [byte-coordinate]: <glossary/byte-coordinate.md>
 [commit-marker]: <glossary/commit-marker.md>
+[delta-event]: <glossary/delta-event.md>
 [derived-subkey]: <glossary/derived-subkey.md>
-[differential-event]: <glossary/differential-event.md>
 [envbuf]: <glossary/envbuf.md>
 [flow]: <glossary/flow.md>
 [heap]: <glossary/heap.md>
@@ -32,7 +32,7 @@ All implemented S3 key patterns, relative to the configured bucket:
 
 | Object | Key |
 | --- | --- |
-| *Basin*[~][basin] *DifferentialEvent*[~][differential-event] | `kernelspace/basin/timeline/${lex(~milestone)}` |
+| *Basin*[~][basin] *DeltaEvent*[~][delta-event] | `kernelspace/basin/timeline/${lex(~milestone)}` |
 | *Basin*[~][basin] *Analogue*[~][analogue] *BulkOrder*[~][bulk-order] | `kernelspace/basin/analogue/${lex(~lowest)}/${lex(~highest)}/v0/${bulkmanifest_start}/${coordinate}` |
 | *Basin*[~][basin] backup *CommitMarker*[~][commit-marker] | `kernelspace/basin/epilogue/${lex(~viewpoint)}` |
 | *Basin*[~][basin] *PromotionSign*[~][promotion-sign] | `kernelspace/basin/epilogue/${lex(viewpoint)}` |
@@ -87,11 +87,11 @@ Reserve `_r_` for future *retainers*[~][retainer].
 
 ## Object bodies
 
-Sequence objects are every *DifferentialEvent*[~][differential-event],
+Sequence objects are every *DeltaEvent*[~][delta-event],
 *BulkOrder*[~][bulk-order], *CommitMarker*[~][commit-marker], and
 *PromotionSign*[~][promotion-sign] above, in *KernelSpace*[~][kernelspace] and
 *UserSpace*[~][userspace] alike, including *Basin*[~][basin] backup roots and
-replicated markers. *DifferentialEvents*[~][differential-event] each wrap a command
+replicated markers. *DeltaEvents*[~][delta-event] each wrap a command
 feed in one nested *EnvBuf*[~][envbuf] (`100`); *CommitMarkers*[~][commit-marker],
 including database backups, wrap their blob in one raw message, so even an empty
 blob has framing. A *PromotionSign*[~][promotion-sign] is one empty

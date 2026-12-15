@@ -11,8 +11,8 @@ prerequisites:
 [byte-coordinate]: <../../../../../glossary/byte-coordinate.md>
 [conditional-write]: <../../../../../glossary/conditional-write.md>
 [crc32c]: <../../../../../glossary/crc32c.md>
+[delta-event]: <../../../../../glossary/delta-event.md>
 [development]: <../../../../../development.md>
-[differential-event]: <../../../../../glossary/differential-event.md>
 [envbuf]: <../../../../../glossary/envbuf.md>
 [margin]: <../../../../../glossary/margin.md>
 [object-keys]: <../../../../../object-keys.md>
@@ -22,14 +22,14 @@ prerequisites:
 # Creating BulkOrders
 
 Give each *Reservoir*[~][reservoir] an *Analogue*[~][analogue]. Its *BulkOrders*[~][bulk-order]
-concatenate complete *DifferentialEvents*[~][differential-event] from the
-*Timeline*[~][timeline], retaining each *event's*[~][differential-event] nested *EnvBuf*[~][envbuf]. Follow
+concatenate complete *DeltaEvents*[~][delta-event] from the
+*Timeline*[~][timeline], retaining each *event's*[~][delta-event] nested *EnvBuf*[~][envbuf]. Follow
 the *key layout*[~][object-keys]: complemented lower bounds sort descending,
 then complemented exclusive upper bounds sort descending.
 
 For the *Basin*[~][basin], hand published bytes to a background
 worker through a bounded, nonblocking queue. Omit any trailing *margins*[~][margin]
-after each *event's*[~][differential-event] outer footer and copy its outer
+after each *event's*[~][delta-event] outer footer and copy its outer
 *EnvBuf*[~][envbuf] unchanged before concatenation, preserving every event byte and digest. On overflow or restart, fetch missing events
 from the *Timeline*[~][timeline]; resume beyond contiguous existing orders.
 

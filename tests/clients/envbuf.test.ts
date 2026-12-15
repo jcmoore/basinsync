@@ -120,7 +120,7 @@ test("Timeline identity excludes trailing margins while manifest ranges stay fix
   }
 });
 
-test("concatenated DifferentialEvents preserve borrowed feeds, relative manifests, and blob ranges",()=>{
+test("concatenated DeltaEvents preserve borrowed feeds, relative manifests, and blob ranges",()=>{
   const inputs=[1,17,256].map(length=>{
     const blob=new Uint8Array(length).fill(length%251);
     return encodeWalEvent([{flow:{viewpoint:"0",sha384:sha384(blob),blob,edges:[],context:{}}}],{} as any);

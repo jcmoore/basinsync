@@ -9,8 +9,8 @@ prerequisites:
 [basin-timeline]: <../../../basin-timeline.md>
 [commit-marker]: <../../../glossary/commit-marker.md>
 [conditional-write]: <../../../glossary/conditional-write.md>
+[delta-event]: <../../../glossary/delta-event.md>
 [development]: <../../../development.md>
-[differential-event]: <../../../glossary/differential-event.md>
 [diy/0zg0/261022-shallow-epilogue-commits]: <../../0zg0/261022-shallow-epilogue-commits/README.md>
 [diy/0zg2/261023-turso-reservoir-vfs]: <../../0zg2/261023-turso-reservoir-vfs/README.md>
 [envbuf]: <../../../glossary/envbuf.md>
@@ -65,7 +65,7 @@ copied it or recovered from a backup covering it. Test URL selection and copied 
 To catch up before writing the *Timeline*[~][timeline], read the latest
 *Basin*[~][basin] *Viewpoint*[~][viewpoint] and corresponding
 *Milestone*[~][milestone]. Load its snapshot when needed and successfully ingest
-all subsequent *DifferentialEvents*[~][differential-event]. Use that
+all subsequent *DeltaEvents*[~][delta-event]. Use that
 *Milestone*[~][milestone] as the exponential-search seed. With no backup, recover
 from the beginning. Preserve ordered publication across the two-batch pipeline.
 Writes from a drained pipeline always probe; for status, honor the

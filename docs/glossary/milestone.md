@@ -1,4 +1,4 @@
-[differential-event]: <differential-event.md>
+[delta-event]: <delta-event.md>
 [lexidecimal]: <lexidecimal.md>
 [timeline]: <timeline.md>
 
@@ -6,4 +6,4 @@
 
 An arbitrary-precision positive integer identifying a *Timeline*[~][timeline]
 position. Its complemented *Lexidecimal*[~][lexidecimal] key holds one
-*DifferentialEvent*[~][differential-event].
+*DeltaEvent*[~][delta-event].

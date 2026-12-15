@@ -13,8 +13,8 @@ prerequisites:
 [basin-timeline]: <../../../basin-timeline.md>
 [commit-marker]: <../../../glossary/commit-marker.md>
 [conditional-write]: <../../../glossary/conditional-write.md>
+[delta-event]: <../../../glossary/delta-event.md>
 [development]: <../../../development.md>
-[differential-event]: <../../../glossary/differential-event.md>
 [diy/0zg1/261023-basin-timeline-race]: <../../0zg1/261023-basin-timeline-race/README.md>
 [downstream]: <../../../glossary/downstream.md>
 [durable-storage]: <../../../glossary/durable-storage.md>
@@ -129,7 +129,7 @@ Shared definitions such as `command` and `decimal`, and TypeScript ones such as
 
 Follow the *delta contract*[~][turso-state]; `version` identifies the Turso
 build that wrote each delta.
-One *DifferentialEvent*[~][differential-event] occupies one
+One *DeltaEvent*[~][delta-event] occupies one
 *Milestone*[~][milestone], regardless of request count. Increasing in-flight
 limits must preserve *causal publication order*[~][basin-timeline];
 acknowledge all successful requests only after their event's

@@ -1,4 +1,4 @@
-[differential-event]: <differential-event.md>
+[delta-event]: <delta-event.md>
 [milestone]: <milestone.md>
 [reservoir]: <reservoir.md>
 [timeline]: <timeline.md>
@@ -7,4 +7,4 @@
 
 The source *Reservoir*[~][reservoir] in a replication relationship. Its
 *Timeline*[~][timeline] *Milestone*[~][milestone] identifies the
-*DifferentialEvent*[~][differential-event] carrying the payload to arrange.
+*DeltaEvent*[~][delta-event] carrying the payload to arrange.

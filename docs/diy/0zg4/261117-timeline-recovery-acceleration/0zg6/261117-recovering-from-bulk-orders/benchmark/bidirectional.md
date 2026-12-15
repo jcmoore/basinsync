@@ -3,7 +3,7 @@
 [bulk-order]: <../../../../../../glossary/bulk-order.md>
 [byte-coordinate]: <../../../../../../glossary/byte-coordinate.md>
 [crc32c]: <../../../../../../glossary/crc32c.md>
-[differential-event]: <../../../../../../glossary/differential-event.md>
+[delta-event]: <../../../../../../glossary/delta-event.md>
 [external-margins-full]: <external-margins-full.json>
 [external-margins-tail]: <external-margins-tail.json>
 [margin]: <../../../../../../glossary/margin.md>
@@ -34,7 +34,7 @@ Median milliseconds, including bootstrap and discovery:
 
 Bidirectional combines two ascending *BulkOrder*[~][bulk-order] slots with one
 descending *Timeline*[~][timeline] reader and the default disk ring. *Byte coordinates*[~][byte-coordinate]
-locate data ranges without manifest GETs. With 16 unarchived *events*[~][differential-event],
+locate data ranges without manifest GETs. With 16 unarchived *events*[~][delta-event],
 it reduces the +100 ms Bulk time by 36%; peak cached disk bytes are 2.36 MiB.
 No cache evictions or bypasses occurred in these benchmark samples.
 

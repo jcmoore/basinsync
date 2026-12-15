@@ -9,8 +9,8 @@ prerequisites:
 [commit-marker]: <../../../glossary/commit-marker.md>
 [context]: <../../../glossary/context.md>
 [crc32c]: <../../../glossary/crc32c.md>
+[delta-event]: <../../../glossary/delta-event.md>
 [development]: <../../../development.md>
-[differential-event]: <../../../glossary/differential-event.md>
 [downstream]: <../../../glossary/downstream.md>
 [envbuf]: <../../../glossary/envbuf.md>
 [epilogue]: <../../../glossary/epilogue.md>
@@ -36,10 +36,10 @@ and refresh.
 
 1. Number *Milestones*[~][milestone] from one; name objects with complemented
    *Lexidecimal*[~][lexidecimal]. LIST the lowest key to find the latest.
-2. Replay every *DifferentialEvent*[~][differential-event] to recover the mapping
+2. Replay every *DeltaEvent*[~][delta-event] to recover the mapping
    from *Flow*[~][flow] id to latest *Viewpoint*[~][viewpoint].
 3. Add `flow` to the multipart `details` field. Race to conditionally append the
-   next *DifferentialEvent*[~][differential-event], then update that *Flow*[~][flow].
+   next *DeltaEvent*[~][delta-event], then update that *Flow*[~][flow].
    After an append failure, answer what is still unpublished with an error and
    terminate, as the *Timeline protocol*[~][basin-timeline] describes.
 4. Refresh from subsequent *Timeline*[~][timeline] entries. In
@@ -51,7 +51,7 @@ and refresh.
    *Milestone*[~][milestone] before refreshing; absence confirms the materialized
    state is current.
 
-Wrap each *DifferentialEvent's*[~][differential-event] command feed in one nested
+Wrap each *DeltaEvent's*[~][delta-event] command feed in one nested
 *EnvBuf*[~][envbuf] (`100`) so complete events can concatenate. Start its message with one
 *EnvBuf-wrapped*[~][envbuf] *FlexBuffers*[~][flexbuffers]
 *commitflow tuple*[~][basin-timeline]:
@@ -117,5 +117,5 @@ blob slices. Fetch signed ranges and reject omitted, expanded, or changed
 headers, including when other sensitive payloads share the object.
 
 Maintain cumulative *CRC32C*[~][crc32c] over the *coordinate run*[~][byte-coordinate].
-Publish its starting and ending values in each *DifferentialEvent's*[~][differential-event]
+Publish its starting and ending values in each *DeltaEvent's*[~][delta-event]
 S3 metadata.
