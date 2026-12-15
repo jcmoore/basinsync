@@ -596,7 +596,7 @@ impl Preparation {
                                 .flow_revision(&flow)?
                                 .context("missing Flow revision")?;
                             let mut location = basin.location(&flow, &viewpoint)?;
-                            // Only retained image-delta fixtures lack an indexed location.
+                            // Only retained image-edit fixtures lack an indexed location.
                             if location.is_none() {
                                 let mut milestone = basin.milestone.clone();
                                 while milestone > 0u8.into() {

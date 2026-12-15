@@ -65,21 +65,21 @@ fn field<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
         .map(|(_, v)| v)
 }
 
-/// Each Turso delta holds exactly one logical frame (docs/turso-state.md).
+/// Each Turso edit holds exactly one logical frame (docs/turso-state.md).
 fn exactly_one_frame(command: &Value) -> Result<()> {
-    let deltas = command
+    let edits = command
         .as_array()
         .and_then(|a| a.get(3))
         .and_then(|q| field(q, "turso"))
         .and_then(Value::as_map);
-    for (database, delta) in deltas.into_iter().flatten() {
-        let frames = field(delta, "logical")
+    for (database, edit) in edits.into_iter().flatten() {
+        let frames = field(edit, "logical")
             .and_then(|l| field(l, "frames"))
             .and_then(Value::as_array);
         if let Some(frames) = frames {
             ensure!(
                 frames.len() == 1,
-                "{} delta holds {} logical frames, not one",
+                "{} edit holds {} logical frames, not one",
                 database.as_text().unwrap_or("?"),
                 frames.len()
             );

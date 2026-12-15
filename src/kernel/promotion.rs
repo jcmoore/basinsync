@@ -613,15 +613,15 @@ mod tests {
         let mut replay = timeline::Basin::default();
         for (i, event) in events.iter().enumerate() {
             let event::Entry::Wal {
-                delta,
+                edit,
                 kernel: Some(kernel),
                 ..
             } = event::decode_entry(event.bytes())?
             else {
                 panic!()
             };
-            for (id, delta) in [(turso::ID, delta), (ID, kernel)] {
-                let before = match &delta.logical.base {
+            for (id, edit) in [(turso::ID, edit), (ID, kernel)] {
+                let before = match &edit.logical.base {
                     Some(base) => base.0.clone(),
                     None => {
                         if id == ID {
@@ -631,10 +631,9 @@ mod tests {
                         }
                     }
                 };
-                let logical = turso::State::ingest_logical(&before, &delta.logical)?;
+                let logical = turso::State::ingest_logical(&before, &edit.logical)?;
                 let physical =
-                    delta
-                        .physical
+                    edit.physical
                         .ingest(&before, &replay.milestone, replay.head.as_deref())?;
                 assert_eq!(logical.image, physical, "{id}: promotion frames disagree");
             }

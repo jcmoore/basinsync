@@ -42,7 +42,7 @@ prerequisites:
 Add `kernel.turso` alongside `default.turso`, using the same *Turso*[~][turso]
 settings and *Reservoir VFS*[~][virtual-file-system]. Keep client-driven
 *UserSpace*[~][userspace] in the latter and server-driven *KernelSpace*[~][kernelspace]
-in the former. Capture both databases' *deltas*[~][turso-state] in one
+in the former. Capture both databases' *edits*[~][turso-state] in one
 `ingestturso` tuple, sharing one *Timeline*[~][timeline] publication.
 
 Pin both databases before each speculative group. If any participant fails,

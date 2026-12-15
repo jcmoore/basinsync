@@ -527,8 +527,8 @@ mod tests {
         let mut writer = crate::turso::wal::Writer::open(&crate::turso::State::genesis()?.image)?;
         let (captured, outcome) = writer.prepare_heap(&0u8.into(), None, &request)?;
         assert_eq!(outcome.results.len(), 1);
-        let (command, delta) = captured.unwrap();
-        let bytes = event::encode_wal(vec![], delta)?;
+        let (command, edit) = captured.unwrap();
+        let bytes = event::encode_wal(vec![], edit)?;
         let envelopes = crate::envbuf::all(crate::event::envelope(&bytes)?.content)?;
         assert_eq!(envelopes.len(), 2);
         assert_eq!(crate::event::envelope(&bytes)?.end, bytes.len());
@@ -539,11 +539,11 @@ mod tests {
         let state = recovered.database.as_ref().unwrap();
         assert!(!state.image.windows(secret.len()).any(|w| w == secret));
         assert!(recovered.latest("f")?.is_none());
-        let event::Entry::Wal { delta, .. } = event::decode_entry(&bytes)? else {
+        let event::Entry::Wal { edit, .. } = event::decode_entry(&bytes)? else {
             unreachable!()
         };
-        let base = &delta.logical.base.as_ref().unwrap().0;
-        let logical = crate::turso::State::ingest_logical(base, &delta.logical)?;
+        let base = &edit.logical.base.as_ref().unwrap().0;
+        let logical = crate::turso::State::ingest_logical(base, &edit.logical)?;
         assert_eq!(logical.image, state.image);
         state.verify_heap(None, &command)?;
         for fault in 0..4 {
@@ -590,11 +590,11 @@ mod tests {
             let (captured, outcome) = writer.prepare_heap(&base, parent.as_deref(), &request)?;
             assert!(outcome.errors.is_empty());
             assert_eq!(outcome.results.len(), 2);
-            let (command, delta) = captured.unwrap();
-            let physical = delta.physical.ingest(&image, &base, parent.as_deref())?;
-            let logical = crate::turso::State::ingest_logical(&image, &delta.logical)?;
+            let (command, edit) = captured.unwrap();
+            let physical = edit.physical.ingest(&image, &base, parent.as_deref())?;
+            let logical = crate::turso::State::ingest_logical(&image, &edit.logical)?;
             assert_eq!(logical.image, physical, "heap history step {step}");
-            let bytes = event::encode_wal(vec![], delta)?;
+            let bytes = event::encode_wal(vec![], edit)?;
             recovered.apply_entry((step + 1).into(), &bytes)?;
             let before = crate::turso::State::from_image(image.clone())?;
             recovered

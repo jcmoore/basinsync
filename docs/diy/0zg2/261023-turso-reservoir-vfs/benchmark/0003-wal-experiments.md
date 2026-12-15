@@ -60,7 +60,7 @@ Batch distinct *Flows*[~][flow] in the existing `markers` map. For repeated
 ```
 
 Here `ns` is `sync.memoremix.com`; `turso` maps `default.turso` to one versioned
-frame delta. Validate each transition, materialize final row values in one
+frame edit. Validate each transition, materialize final row values in one
 transaction, and store the vector as one *DifferentialEvent*[~][differential-event].
 All associated requests succeed together after its *conditional PUT*[~][conditional-write].
 

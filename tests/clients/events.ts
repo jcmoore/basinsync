@@ -10,14 +10,14 @@ export type BlobRange=FlowMarker&{offset:number;length:number};
 const namespace="sync.memoremix.com",command="sts/0/databasin/commitflow",ingest="sts/0/databasin/ingestturso";
 export const manifestPath="sts/0/databasin/rangemanifest";
 export type LogicalFrames={base:Uint8Array|null;header:Uint8Array;frames:Uint8Array[]};
-export type TursoDelta={version:string;logical:LogicalFrames;physical:{before:string;after:string;size:number;pages:{number:number;data:Uint8Array}[]}};
-export type WalDelta={version:string;logical:LogicalFrames;physical:{format:"sqlite-wal/1";base:string;milestone:string;parent:string|null;base_sha384:string|null;segments:Uint8Array[]}};
-export type Deltas<D=TursoDelta|WalDelta>={turso:Record<string,D>};
+export type TursoEdit={version:string;logical:LogicalFrames;physical:{before:string;after:string;size:number;pages:{number:number;data:Uint8Array}[]}};
+export type WalEdit={version:string;logical:LogicalFrames;physical:{format:"sqlite-wal/1";base:string;milestone:string;parent:string|null;base_sha384:string|null;segments:Uint8Array[]}};
+export type Edits<D=TursoEdit|WalEdit>={turso:Record<string,D>};
 
-export function encodeEvent(markers:Record<string,Marker>,deltas?:Deltas<TursoDelta>):Uint8Array {
+export function encodeEvent(markers:Record<string,Marker>,edits?:Edits<TursoEdit>):Uint8Array {
   const owned:Record<string,Marker>=Object.create(null);
   for(const [flow,marker] of Object.entries(markers))owned[flow]={...marker,blob:new Uint8Array(marker.blob)};
-  return encode([[Symbol.species,namespace,command,{markers:owned,...(deltas?{deltas}:{})}]]);
+  return encode([[Symbol.species,namespace,command,{markers:owned,...(edits?{updates:edits}:{})}]]);
 }
 export function encodeTuples(commands:(unknown[]|{margin:Uint8Array})[],coordinate?:bigint):Uint8Array {
   const envelopes:Record<string,unknown>=Object.create(null),chunks:Uint8Array[]=[];let end=0,lastMargin:string|null=null;
@@ -29,8 +29,8 @@ export function encodeTuples(commands:(unknown[]|{margin:Uint8Array})[],coordina
   }
   chunks.push(wrap(encode([Symbol.species,namespace,manifestPath,{envelopes,...(coordinate===undefined?{}:{coordinate})}])));return wrap(concat(chunks),NESTED);
 }
-export function encodeWalEvent(commands:Record<string,Marker>[],delta:WalDelta):Uint8Array {
-  return encodeTuples([...commands.map(markers=>[Symbol.species,namespace,command,{markers}]),[Symbol.species,namespace,ingest,{turso:{"default.turso":delta}}]]);
+export function encodeWalEvent(commands:Record<string,Marker>[],edit:WalEdit):Uint8Array {
+  return encodeTuples([...commands.map(markers=>[Symbol.species,namespace,command,{markers}]),[Symbol.species,namespace,ingest,{turso:{"default.turso":edit}}]]);
 }
 export function eventTuples(bytes:Uint8Array):unknown[][] {
   if(bytes[0]===0x65&&bytes[1]===0x6e&&bytes[2]===0x56)return readable(eventEnvelope(bytes).content).map(e=>toReference(new Uint8Array(e.content).buffer).toObject() as unknown[]).slice(0,-1);
@@ -77,8 +77,8 @@ export function entriesAt(bytes:Uint8Array):FlowMarker[]{return rangesAt(bytes).
 export function markerAt(bytes:Uint8Array,flow:string,viewpoint?:string):Marker {
   const matches=entriesAt(bytes).filter(e=>e.flow===flow&&(viewpoint===undefined||e.marker.viewpoint===viewpoint));assert.equal(matches.length,1,"marker selector must identify one Viewpoint");return matches[0].marker;
 }
-export function deltasAt(bytes:Uint8Array):Deltas {const commands=tuples(bytes),last=commands.at(-1)!.tuple;return (last.get(2).stringValue()===ingest?last.get(3):last.get(3).get("deltas")).toObject() as Deltas;}
-export function legacyDeltasAt(bytes:Uint8Array):Deltas<TursoDelta>{const deltas=deltasAt(bytes);for(const delta of Object.values(deltas.turso))assert("pages" in delta.physical);return deltas as Deltas<TursoDelta>;}
+export function editsAt(bytes:Uint8Array):Edits {const commands=tuples(bytes),last=commands.at(-1)!.tuple;return (last.get(2).stringValue()===ingest?last.get(3):last.get(3).get("updates")).toObject() as Edits;}
+export function legacyEditsAt(bytes:Uint8Array):Edits<TursoEdit>{const edits=editsAt(bytes);for(const edit of Object.values(edits.turso))assert("pages" in edit.physical);return edits as Edits<TursoEdit>;}
 
 export function commandFrames(bytes:Uint8Array) {
   return all(eventEnvelope(bytes).content).map(e=>({...e,start:e.start+8,contentStart:e.contentStart+8,end:e.end+8}));

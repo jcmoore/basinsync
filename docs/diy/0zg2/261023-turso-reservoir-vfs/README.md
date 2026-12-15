@@ -44,7 +44,7 @@ prerequisites:
 
 Materialize the *Basin's*[~][basin] *Timeline*[~][timeline] in *Turso*[~][turso]
 with 16 KiB pages, *MVCC*[~][mvcc], and portable logical changes, pinned and
-configured as the *state delta reference*[~][turso-state] describes. Store the applied *Milestone*[~][milestone] and each *Flow's*[~][flow]
+configured as the *state edit reference*[~][turso-state] describes. Store the applied *Milestone*[~][milestone] and each *Flow's*[~][flow]
 latest committed *Viewpoint*[~][viewpoint] (not the next one it expects) as decimal text;
 other servers recover these values from the images:
 
@@ -84,7 +84,7 @@ and *downstream*[~][downstream] *Viewpoints*[~][viewpoint] use positive
 *Lexidecimal*[~][lexidecimal] text. Preserve locations for intermediate
 *Viewpoints*[~][viewpoint] within a batch and verify indexed-location recovery.
 
-Capture each transaction's logical and physical frames as a delta that, applied
+Capture each transaction's logical and physical frames as an edit that, applied
 to the previous state, reproduces the new rows exactly. Use crate features `fs`,
 `conn_raw_api`, and `uuid` (for `uuid4_str()`) and call `connection.set_portable_logical_changes_enabled(true)`.
 Implement *DurableStorage*[~][durable-storage] by delegating to the engine and
@@ -113,22 +113,22 @@ tuple. Append one frame-ingestion command before the final
 ```ts
 // Each tuple has its own EnvBuf; append after the commitflow chunks.
 type IngestTursoCommand = Command<"sync.memoremix.com", "sts/0/databasin/ingestturso", {
-  turso: { [database: string]: TursoDelta };  // e.g. "default.turso"
+  turso: { [database: string]: TursoEdit };  // e.g. "default.turso"
 }>;
 ```
 
 ```cddl
 ; Each tuple has its own EnvBuf; append after the commitflow chunks.
 ingestturso-command = command<"sync.memoremix.com", "sts/0/databasin/ingestturso", {
-  turso: { * tstr => turso-delta }
+  turso: { * tstr => turso-edit }
 }>
 ```
 
 Shared definitions such as `command` and `decimal`, and TypeScript ones such as
 `Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
-Follow the *delta contract*[~][turso-state]; `version` identifies the Turso
-build that wrote each delta.
+Follow the *edit contract*[~][turso-state]; `version` identifies the Turso
+build that wrote each edit.
 One *DifferentialEvent*[~][differential-event] occupies one
 *Milestone*[~][milestone], regardless of request count. Increasing in-flight
 limits must preserve *causal publication order*[~][basin-timeline];
@@ -146,9 +146,9 @@ admission and the queue remain bounded, with room for two full batches beyond
 the two pipeline places, and never fewer than 32 requests (64 at the default size).
 
 Recover the complete history as in *Basin Timeline race*[~][diy/0zg1/261023-basin-timeline-race], applying
-each event's deltas instead of rerunning commit SQL. Check Turso versions,
-delta framing, initial-image identity, predecessor linkage, and cursors; verify
-affected rows. Earlier image-delta entries remain readable, and
+each event's edits instead of rerunning commit SQL. Check Turso versions,
+edit framing, initial-image identity, predecessor linkage, and cursors; verify
+affected rows. Earlier image-edit entries remain readable, and
 new events link to their actual encoded predecessor.
 
 Keep whole-file comparisons and *logical replay*[~][logical-frame] equivalence

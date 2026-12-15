@@ -126,11 +126,11 @@ impl Basin {
             &genesis
         };
         let milestone = (&self.milestone + 1u8).to_string();
-        let (candidate, delta) = base.stage(&milestone, &markers, self.database.is_none())?;
+        let (candidate, edit) = base.stage(&milestone, &markers, self.database.is_none())?;
         let command = event::CommitFlow {
             markers,
-            deltas: event::Deltas {
-                turso: BTreeMap::from([(crate::turso::ID.into(), delta)]),
+            updates: event::Edits {
+                turso: BTreeMap::from([(crate::turso::ID.into(), edit)]),
             },
         };
         Ok((candidate, command))
@@ -154,16 +154,16 @@ impl Basin {
         );
         self.validate(&command.markers)?;
         ensure!(
-            command.deltas.turso.len() == 1,
+            command.updates.turso.len() == 1,
             "expected one Turso database"
         );
-        let delta = command
-            .deltas
+        let edit = command
+            .updates
             .turso
             .get(crate::turso::ID)
-            .context("missing default.turso delta")?;
-        delta.validate_version()?;
-        let base = match (&self.database, &delta.logical.base) {
+            .context("missing default.turso edit")?;
+        edit.validate_version()?;
+        let base = match (&self.database, &edit.logical.base) {
             (None, Some(base)) => {
                 let genesis = crate::turso::State::from_image(base.0.clone())?;
                 ensure!(
@@ -175,8 +175,8 @@ impl Basin {
             (Some(database), None) => &database.image,
             _ => anyhow::bail!("unexpected genesis image"),
         };
-        delta.logical.validated_bytes()?;
-        let image = delta.physical.ingest(base)?;
+        edit.logical.validated_bytes()?;
+        let image = edit.physical.ingest(base)?;
         let candidate = crate::turso::State::from_image(image)?;
         let mut flows = self
             .database
@@ -391,7 +391,7 @@ impl Stager {
         command: crate::promotion::Command,
     ) -> Result<Option<Prepared>> {
         self.state.enable_vfs()?;
-        let Some(delta) = self.state.writer.as_mut().unwrap().prepare_promotion(
+        let Some(edit) = self.state.writer.as_mut().unwrap().prepare_promotion(
             &self.state.milestone,
             self.state.head.as_deref(),
             &command,
@@ -401,7 +401,7 @@ impl Stager {
         };
         let bytes = self
             .state
-            .finish_group(event::FlowChunks::new(&[])?, delta, &[])?;
+            .finish_group(event::FlowChunks::new(&[])?, edit, &[])?;
         let prepared = Prepared {
             crc32c_base: self.state.crc32c,
             crc32c: crate::checksum::event(self.state.crc32c, &bytes)?,
@@ -437,10 +437,10 @@ impl Stager {
             self.state.head.as_deref(),
             request,
         )?;
-        let prepared = if let Some((_command, delta)) = captured {
+        let prepared = if let Some((_command, edit)) = captured {
             let bytes = self
                 .state
-                .finish_group(event::FlowChunks::new(&[])?, delta, &[])?;
+                .finish_group(event::FlowChunks::new(&[])?, edit, &[])?;
             let prepared = Prepared {
                 crc32c_base: self.state.crc32c,
                 crc32c: crate::checksum::event(self.state.crc32c, &bytes)?,
@@ -480,12 +480,12 @@ impl Stager {
             self.state.head.as_deref(),
             command,
         )?;
-        let Some((_command, delta)) = captured else {
+        let Some((_command, edit)) = captured else {
             return Ok(None);
         };
         let bytes = self
             .state
-            .finish_group(event::FlowChunks::new(&[])?, delta, &[])?;
+            .finish_group(event::FlowChunks::new(&[])?, edit, &[])?;
         let prepared = Prepared {
             crc32c_base: self.state.crc32c,
             crc32c: crate::checksum::event(self.state.crc32c, &bytes)?,
@@ -698,7 +698,7 @@ impl Basin {
     fn finish_group(
         &mut self,
         chunks: event::FlowChunks,
-        delta: crate::turso::wal::Delta,
+        edit: crate::turso::wal::Edit,
         kernels: &[crate::kernel::Commit],
     ) -> Result<Vec<u8>> {
         let activity = (&self.milestone + 1u8).to_string();
@@ -714,7 +714,7 @@ impl Basin {
         )?;
         chunks.finish_group(
             BTreeMap::from([
-                (crate::turso::ID.into(), delta),
+                (crate::turso::ID.into(), edit),
                 (crate::kernel::ID.into(), companion),
             ]),
             kernels,
@@ -730,13 +730,13 @@ impl Basin {
         );
         self.enable_vfs()?;
         let chunks = event::FlowChunks::new(&commands)?;
-        let delta = self.writer.as_mut().unwrap().prepare_with_ranges(
+        let edit = self.writer.as_mut().unwrap().prepare_with_ranges(
             &self.milestone,
             self.head.as_deref(),
             &commands,
             chunks.ranges(),
         )?;
-        let bytes = self.finish_group(chunks, delta, &[])?;
+        let bytes = self.finish_group(chunks, edit, &[])?;
         let digest = event::entry_digest(&bytes)?;
         Ok(Prepared {
             crc32c_base: self.crc32c,
@@ -778,22 +778,21 @@ impl Basin {
             }
             event::Entry::Wal {
                 commands,
-                delta,
+                edit,
                 kernel,
                 kernels,
             } => {
-                delta.validate_version()?;
-                delta
-                    .physical
+                edit.validate_version()?;
+                edit.physical
                     .validate_binding(&self.milestone, self.head.as_deref())?;
-                delta.logical.validated_bytes()?;
+                edit.logical.validated_bytes()?;
                 self.freeze_writer()?;
-                let base = match (&self.database, &delta.logical.base) {
+                let base = match (&self.database, &edit.logical.base) {
                     (None, Some(base)) if self.milestone == 0u8.into() => &base.0,
                     (Some(state), None) => &state.image,
                     _ => anyhow::bail!("unexpected initial database image"),
                 };
-                let image = delta
+                let image = edit
                     .physical
                     .ingest(base, &self.milestone, self.head.as_deref())?;
                 if self.database.is_none() {
@@ -830,18 +829,17 @@ impl Basin {
                     );
                 }
                 validate_locations(&next, &milestone, &ranges, enveloped)?;
-                let kernel_next = if let Some(delta) = kernel {
-                    delta.validate_version()?;
-                    delta.logical.validated_bytes()?;
-                    let base = match (&self.kernel_database, &delta.logical.base) {
+                let kernel_next = if let Some(edit) = kernel {
+                    edit.validate_version()?;
+                    edit.logical.validated_bytes()?;
+                    let base = match (&self.kernel_database, &edit.logical.base) {
                         (Some(state), None) => &state.image,
                         (Some(state), Some(base)) if state.image == base.0 => &state.image,
                         (None, Some(base)) => &base.0,
                         _ => anyhow::bail!("unexpected kernel bootstrap"),
                     };
                     let image =
-                        delta
-                            .physical
+                        edit.physical
                             .ingest(base, &self.milestone, self.head.as_deref())?;
                     let candidate = crate::turso::State::from_image(image)?;
                     ensure!(
@@ -863,7 +861,7 @@ impl Basin {
                 } else {
                     ensure!(
                         self.kernel_database.is_none() && kernels.is_empty(),
-                        "missing companion database delta"
+                        "missing companion database edit"
                     );
                     None
                 };
@@ -1187,7 +1185,7 @@ mod tests {
         let (_, command) = state.prepare(BTreeMap::from([("a".into(), marker("0"))]))?;
         let mut incompatible = command.clone();
         incompatible
-            .deltas
+            .updates
             .turso
             .get_mut(crate::turso::ID)
             .unwrap()
@@ -1197,12 +1195,12 @@ mod tests {
                 .apply(1u8.into(), incompatible)
                 .unwrap_err()
                 .to_string()
-                .contains("unsupported Turso delta version")
+                .contains("unsupported Turso edit version")
         );
         assert!(state.database.is_none());
         assert_eq!(state.milestone, 0u8.into());
         let mut bad = command.clone();
-        bad.deltas
+        bad.updates
             .turso
             .get_mut(crate::turso::ID)
             .unwrap()
@@ -1381,7 +1379,7 @@ mod group_tests {
         let image = state.database.as_ref().unwrap().image.clone();
         let event::Entry::Wal {
             commands,
-            delta,
+            edit,
             kernel: Some(mut kernel),
             ..
         } = event::decode_entry(second.bytes())?
@@ -1391,7 +1389,7 @@ mod group_tests {
         kernel.version = "invalid".into();
         let bad = event::FlowChunks::new(&commands)?.finish_group(
             BTreeMap::from([
-                (crate::turso::ID.into(), *delta),
+                (crate::turso::ID.into(), *edit),
                 (crate::kernel::ID.into(), *kernel),
             ]),
             &[],
@@ -1455,27 +1453,25 @@ mod group_tests {
         let mut recovered = Basin::default();
         for (i, event) in [&first, &reserved, &committed].into_iter().enumerate() {
             let event::Entry::Wal {
-                delta,
+                edit,
                 kernel: Some(kernel),
                 ..
             } = event::decode_entry(event.bytes())?
             else {
                 panic!()
             };
-            for (id, delta) in [(crate::turso::ID, delta), (crate::kernel::ID, kernel)] {
+            for (id, edit) in [(crate::turso::ID, edit), (crate::kernel::ID, kernel)] {
                 let base = if i == 0 {
-                    delta.logical.base.as_ref().unwrap().0.clone()
+                    edit.logical.base.as_ref().unwrap().0.clone()
                 } else if id == crate::turso::ID {
                     recovered.database.as_ref().unwrap().image.clone()
                 } else {
                     recovered.kernel_database.as_ref().unwrap().image.clone()
                 };
-                let logical = crate::turso::State::ingest_logical(&base, &delta.logical)?;
-                let physical = delta.physical.ingest(
-                    &base,
-                    &recovered.milestone,
-                    recovered.head.as_deref(),
-                )?;
+                let logical = crate::turso::State::ingest_logical(&base, &edit.logical)?;
+                let physical =
+                    edit.physical
+                        .ingest(&base, &recovered.milestone, recovered.head.as_deref())?;
                 assert_eq!(
                     logical.image, physical,
                     "{id}: logical and physical replay diverged"

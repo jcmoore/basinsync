@@ -135,7 +135,7 @@ pub unsafe extern "C" fn bsn_free(ptr: *mut u8, len: usize) {
 }
 
 /// The kit's version as JSON: `{"kit": "...", "turso": null}`. `turso` will
-/// name the delta version once the kit carries a Turso bridge.
+/// name the edit version once the kit carries a Turso bridge.
 #[no_mangle]
 pub unsafe extern "C" fn bsn_version(out: *mut BsnBuf) -> i32 {
     answer(out, || Ok(json!({"kit": env!("CARGO_PKG_VERSION"), "turso": null}).to_string().into_bytes()))

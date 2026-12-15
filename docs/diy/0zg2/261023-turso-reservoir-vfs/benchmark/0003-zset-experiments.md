@@ -106,7 +106,7 @@ also reproduces physical files from its captured *logical frames*[~][logical-fra
 ## Proposed integration
 
 An application-independent row-change feed could add a sibling to `logical`
-and `physical` on `ingestturso`'s database delta:
+and `physical` on `ingestturso`'s database edit:
 
 ```ts
 zsets: {

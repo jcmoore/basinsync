@@ -230,16 +230,16 @@ fn checksum(bytes: &[u8], mut s: (u32, u32), little: bool) -> (u32, u32) {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Delta {
+pub struct Edit {
     pub version: String,
     pub logical: LogicalFrames,
     pub physical: Frames,
 }
-impl Delta {
+impl Edit {
     pub fn validate_version(&self) -> Result<()> {
         ensure!(
             self.version == VERSION,
-            "unsupported Turso delta version {:?}; expected {VERSION}",
+            "unsupported Turso edit version {:?}; expected {VERSION}",
             self.version
         );
         Ok(())
@@ -370,7 +370,7 @@ impl Writer {
         base: &BigUint,
         parent: Option<&str>,
         change: impl FnOnce(&Arc<Connection>) -> Result<()>,
-    ) -> Result<Delta> {
+    ) -> Result<Edit> {
         ensure!(&self.cursor == base, "unpublished database transaction");
         let conn = &self.state.native.conn;
         conn.set_portable_logical_changes_enabled(true);
@@ -418,7 +418,7 @@ impl Writer {
         base: &BigUint,
         parent: Option<&str>,
         command: &crate::promotion::Command,
-    ) -> Result<Option<Delta>> {
+    ) -> Result<Option<Edit>> {
         ensure!(&self.cursor == base, "unpublished database transaction");
         if !self.state.promotion_pending(command)? {
             return Ok(None);
@@ -448,7 +448,7 @@ impl Writer {
         base: &BigUint,
         parent: Option<&str>,
         request: &crate::heap::Request,
-    ) -> Result<(Option<(crate::heap::Command, Delta)>, crate::heap::Outcome)> {
+    ) -> Result<(Option<(crate::heap::Command, Edit)>, crate::heap::Outcome)> {
         ensure!(&self.cursor == base, "unpublished database transaction");
         let expected = self
             .latest(&request.flow)?
@@ -472,7 +472,7 @@ impl Writer {
         base: &BigUint,
         parent: Option<&str>,
         command: crate::cleanup::Command,
-    ) -> Result<Option<(crate::cleanup::Command, Delta)>> {
+    ) -> Result<Option<(crate::cleanup::Command, Edit)>> {
         ensure!(&self.cursor == base, "unpublished database transaction");
         let Some(command) = self.state.plan_cleanup(command)? else {
             return Ok(None);
@@ -487,7 +487,7 @@ impl Writer {
         base: &BigUint,
         parent: Option<&str>,
         commands: &[crate::event::FlowCommand],
-    ) -> Result<Delta> {
+    ) -> Result<Edit> {
         let chunks = crate::event::FlowChunks::new(commands)?;
         self.prepare_with_ranges(base, parent, commands, chunks.ranges())
     }
@@ -497,7 +497,7 @@ impl Writer {
         parent: Option<&str>,
         commands: &[crate::event::FlowCommand],
         ranges: &[crate::event::BlobRange],
-    ) -> Result<Delta> {
+    ) -> Result<Edit> {
         ensure!(&self.cursor == base, "unpublished database transaction");
         let mut positions: BTreeMap<&str, Viewpoint> = BTreeMap::new();
         let mut values: BTreeMap<&str, &str> = BTreeMap::new();
@@ -534,7 +534,7 @@ impl Writer {
         base: &BigUint,
         parent: Option<&str>,
         milestone: BigUint,
-    ) -> Result<Delta> {
+    ) -> Result<Edit> {
         ensure!(
             &self.cursor == base && milestone == base + 1u8,
             "capture prefix mismatch"
@@ -577,7 +577,7 @@ impl Writer {
         physical.validate_binding(base, parent)?;
         physical.pages()?;
         self.cursor = milestone;
-        Ok(Delta {
+        Ok(Edit {
             version: VERSION.into(),
             logical,
             physical,

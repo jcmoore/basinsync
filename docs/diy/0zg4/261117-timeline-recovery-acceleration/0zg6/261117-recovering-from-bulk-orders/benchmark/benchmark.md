@@ -12,7 +12,7 @@ These measurements predate footer ranges in keys; see the
 
 Apple M2, 24 GiB RAM, macOS, release build, VersityGW 1.11.0 POSIX backend;
 warm filesystem. Generate 96 genuine events with 32 KiB marker messages and
-physical WAL deltas: 23.04 MiB total, packed into five adjacent *BulkOrders*[~][bulk-order]
+physical WAL edits: 23.04 MiB total, packed into five adjacent *BulkOrders*[~][bulk-order]
 at whole-event boundaries of at least 5 MiB. Run each strategy twice in rotated
 order, both from genesis and from a snapshot at *Milestone*[~][milestone] 72.
 Every run must reconstruct exactly the baseline database image.
