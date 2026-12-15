@@ -342,16 +342,16 @@ mod tests {
         }
     }
     fn apply(state: &mut timeline::Basin, prepared: timeline::Prepared) -> Result<()> {
-        let event::Entry::Wal { delta, .. } = event::decode_entry(prepared.bytes())? else {
+        let event::Entry::Wal { edit, .. } = event::decode_entry(prepared.bytes())? else {
             unreachable!()
         };
         let base = state
             .database
             .as_ref()
             .map(|s| s.image.clone())
-            .or_else(|| delta.logical.base.as_ref().map(|b| b.0.clone()))
+            .or_else(|| edit.logical.base.as_ref().map(|b| b.0.clone()))
             .unwrap();
-        let logical = State::ingest_logical(&base, &delta.logical)?;
+        let logical = State::ingest_logical(&base, &edit.logical)?;
         state.apply_entry(prepared.milestone().clone(), prepared.bytes())?;
         assert_eq!(state.database.as_ref().unwrap().image, logical.image);
         Ok(())

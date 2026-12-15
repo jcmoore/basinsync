@@ -64,7 +64,7 @@ commitflow or `sts/0/databasin/commitkernel` tuples, one `sts/0/databasin/ingest
 *range manifest*[~][range-manifest]. Wrap that command feed in one nested
 *EnvBuf*[~][envbuf] (`100`). Each tuple is its own
 *FlexBuffers*[~][flexbuffers] document. The ingestion command's
-*state deltas*[~][turso-state] carry the Turso changes
+*state edits*[~][turso-state] carry the Turso changes
 that materialize the recorded state; all requests wait for publication.
 
 `commitkernel` carries the server-driven *Basin backup graph*[~][basin-backup]

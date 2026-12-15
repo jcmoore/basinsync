@@ -5,7 +5,7 @@
 # Turso materialization
 
 The documentation pins *Turso*[~][turso] and its configuration in the
-*delta reference*[~][turso-state]. This repository vendors that revision as the
+*state edit reference*[~][turso-state]. This repository vendors that revision as the
 `vendor/turso` submodule; clean rooms get a read-only copy of the same source.
 `turso_core` 0.9.0-pre.6 on crates.io breaks five of the APIs used here.
 

@@ -34,18 +34,16 @@ fn unpublished_state_is_not_readable_and_bootstrap_is_verified() -> Result<()> {
     recovered.apply_entry(1u8.into(), &bytes)?;
     assert_eq!(recovered.latest("f")?.unwrap().decimal(), "0");
     let event::Entry::Wal {
-        commands,
-        mut delta,
-        ..
+        commands, mut edit, ..
     } = event::decode_entry(&bytes)?
     else {
         panic!()
     };
-    delta.logical.base.as_mut().unwrap().0[0] ^= 1;
+    edit.logical.base.as_mut().unwrap().0[0] ^= 1;
     let mut empty = Basin::default();
     assert!(
         empty
-            .apply_entry(1u8.into(), &event::encode_wal(commands, *delta)?)
+            .apply_entry(1u8.into(), &event::encode_wal(commands, *edit)?)
             .is_err()
     );
     assert!(empty.latest("f")?.is_none());
@@ -132,14 +130,14 @@ fn legacy_history_can_be_extended_with_wal_batches() -> Result<()> {
 fn corrupt_frames_lineage_order_and_versions_fail_atomically() -> Result<()> {
     let mut writer = Writer::open(&State::genesis()?.image)?;
     let commands = vec![command("f", "0")];
-    let delta = writer.prepare(&0u8.into(), None, &commands)?;
-    let first = event::encode_wal(commands, delta)?;
+    let edit = writer.prepare(&0u8.into(), None, &commands)?;
+    let first = event::encode_wal(commands, edit)?;
     let mut reader = Basin::default();
     reader.apply_entry(1u8.into(), &first)?;
     let commands = vec![command("f", "1"), command("f", "2")];
-    let delta = writer.prepare(&1u8.into(), Some(&event::entry_digest(&first)?), &commands)?;
+    let edit = writer.prepare(&1u8.into(), Some(&event::entry_digest(&first)?), &commands)?;
     for fault in 0..7 {
-        let mut bad = delta.clone();
+        let mut bad = edit.clone();
         let mut inputs = commands.clone();
         match fault {
             0 => bad.version = "unknown".into(),
@@ -162,7 +160,7 @@ fn corrupt_frames_lineage_order_and_versions_fail_atomically() -> Result<()> {
         assert_eq!(reader.latest("f")?.unwrap().decimal(), "0");
         assert_eq!(reader.head, Some(event::entry_digest(&first)?));
     }
-    reader.apply_entry(2u8.into(), &event::encode_wal(commands, delta)?)?;
+    reader.apply_entry(2u8.into(), &event::encode_wal(commands, edit)?)?;
     assert_eq!(reader.latest("f")?.unwrap().decimal(), "2");
     Ok(())
 }
@@ -178,8 +176,8 @@ fn wal_preserves_counters_above_machine_precision() -> Result<()> {
     let mut writer = Writer::open(&base.image)?;
     let next = (&huge + 1u8).to_string();
     let inputs = vec![command("f", &next)];
-    let delta = writer.prepare(&huge, Some("prior-record"), &inputs)?;
-    let image = delta
+    let edit = writer.prepare(&huge, Some("prior-record"), &inputs)?;
+    let image = edit
         .physical
         .ingest(&base.image, &huge, Some("prior-record"))?;
     let recovered = State::from_image(image)?;
@@ -187,7 +185,7 @@ fn wal_preserves_counters_above_machine_precision() -> Result<()> {
     assert_eq!(recovered.latest("f")?.unwrap().decimal(), next);
     let location = recovered.location("f", &Viewpoint::parse(&next)?)?.unwrap();
     assert_eq!(location.upstream, &huge + 1u8);
-    let bytes = event::encode_wal(inputs, delta)?;
+    let bytes = event::encode_wal(inputs, edit)?;
     assert_eq!(
         &bytes[location.offset as usize..(location.offset + location.length) as usize],
         &[0, 255, 128]
@@ -206,11 +204,11 @@ proptest::proptest! {
         for (index,batch) in batches.into_iter().enumerate(){
             let mut commands=Vec::new();
             for id in batch {let flow=format!("{id}-snow");let vp=latest.get(&flow).map_or_else(Viewpoint::zero,Viewpoint::next);commands.push(command(&flow,&vp.decimal()));latest.insert(flow,vp);}
-            let delta=writer.prepare(&reader.milestone,reader.head.as_deref(),&commands).unwrap();
-            let bytes=event::encode_wal(commands,delta.clone()).unwrap();
+            let edit=writer.prepare(&reader.milestone,reader.head.as_deref(),&commands).unwrap();
+            let bytes=event::encode_wal(commands,edit.clone()).unwrap();
             reader.apply_entry((index+1).into(),&bytes).unwrap();
             let image=&reader.database.as_ref().unwrap().image;
-            let logical=State::ingest_logical(&before,&delta.logical).unwrap();
+            let logical=State::ingest_logical(&before,&edit.logical).unwrap();
             proptest::prop_assert_eq!(image,&writer.image().unwrap());proptest::prop_assert_eq!(image,&logical.image);
             proptest::prop_assert_eq!(reader.database.as_ref().unwrap().flows().unwrap(),latest.clone());
             before=image.clone();
@@ -274,14 +272,11 @@ fn byte_coordinates_are_digest_bound_and_contiguous() -> Result<()> {
             event::coordinate_length(original)? + event::coordinate_length(second.bytes())?
         )
     );
-    let event::Entry::Wal {
-        commands, delta, ..
-    } = event::decode_entry(original)?
-    else {
+    let event::Entry::Wal { commands, edit, .. } = event::decode_entry(original)? else {
         panic!()
     };
     for wrong in [1u8.into(), BigUint::from(1u8) << 256usize] {
-        let bad = event::encode_wal_at(commands.clone(), *delta.clone(), &wrong)?;
+        let bad = event::encode_wal_at(commands.clone(), *edit.clone(), &wrong)?;
         assert_eq!(event::coordinate(&bad)?, Some(wrong));
         assert_ne!(event::entry_digest(&bad)?, event::entry_digest(original)?);
         let mut recovered = Basin::default();
