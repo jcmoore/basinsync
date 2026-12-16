@@ -1,5 +1,15 @@
 [
   {
+    "name": "missing Flow reservations bypass the HTTP rejection",
+    "edits": [["src/server_pipeline.rs", "if expected == Viewpoint::zero() {", "if false {"]],
+    "scenarios": ["integration", "shallow heap reservations, partial errors"]
+  },
+  {
+    "name": "heap planner allows reservations before the first commit",
+    "edits": [["src/turso/heap.rs", "self.check_reservation(&request.flow, &request.viewpoint)?;", ""]],
+    "cargo": ["test", "--locked", "--lib", "heap::tests::heap_frames_reconstruct_without_tokens_and_reject_false_commands"]
+  },
+  {
     "name": "sequence writes drop their conditional headers",
     "edits": [["src/sequence.rs", ".put_object_with_headers(key, bytes, Some(headers))", ".put_object_with_headers(key, bytes, None)"]],
     "cargo": ["test", "--locked", "--lib", "sequence::mbt::epilogue_traces"]

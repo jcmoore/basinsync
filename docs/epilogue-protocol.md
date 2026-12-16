@@ -77,8 +77,9 @@ lost race (the outcome may be unknown: the commit may have been published, so a
 retry's 409 may report the client's own commit; read the marker back and compare,
 putting an identity in its blob or *context*[~][context] if bytes may repeat), and 500 when a transaction fails to prepare. An invalid *Flow*[~][flow] id is a malformed request (400)
 on every endpoint. Clients act on the status; `error` codes beyond those named
-in these pages are informative and may change. Status and reservation requests
-return 200.
+in these pages are informative and may change. Successful status and *reservation*[~][heap-protocol]
+requests return 200. A *reservation*[~][heap-protocol] for a missing
+*Flow*[~][flow] returns 404 (`flow_not_found`).
 A *viewpoint*[~][viewpoint] mismatch returns HTTP 409:
 
 ```json

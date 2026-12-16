@@ -39,7 +39,7 @@ impl World {
     fn request(flow: &str, nodes: Vec<heap::Node>) -> heap::Request {
         heap::Request {
             flow: flow.into(),
-            viewpoint: Viewpoint::zero(),
+            viewpoint: Viewpoint::zero().next(),
             nodes: nodes.into_iter().map(Ok).collect(),
             proofs: BTreeMap::new(),
         }
@@ -70,7 +70,7 @@ impl World {
                     context: Default::default(),
                     edges: Default::default(),
                     verified: Default::default(),
-                    viewpoint: "0".into(),
+                    viewpoint: self.writer.expected(flow)?.decimal(),
                     sha384: event::digest(&[]),
                     blob: vec![],
                 },
@@ -115,6 +115,9 @@ fn node(height: u64, token: u8, edges: &[&heap::Node]) -> heap::Node {
 #[test]
 fn deep_graphs_retain_shared_children_and_reclaim_in_bounded_transactions() -> Result<()> {
     let mut world = World::new();
+    for flow in ["leaves", "graph", "again", "reuse"] {
+        world.commit(flow)?;
+    }
     let leaves = [node(0, 1, &[]), node(0, 2, &[]), node(0, 3, &[])];
     let left = node(1, 4, &[&leaves[0], &leaves[1]]);
     let right = node(1, 5, &[&leaves[1], &leaves[2]]);
@@ -216,6 +219,9 @@ fn deep_graphs_retain_shared_children_and_reclaim_in_bounded_transactions() -> R
 #[test]
 fn child_verification_is_bound_to_the_current_live_revision() -> Result<()> {
     let mut world = World::new();
+    for flow in ["old", "parent", "replacement"] {
+        world.commit(flow)?;
+    }
     let leaf = node(0, 10, &[]);
     let parent = node(1, 11, &[&leaf]);
     world.reserve("old", vec![leaf.clone()])?;
@@ -240,6 +246,21 @@ fn child_verification_is_bound_to_the_current_live_revision() -> Result<()> {
 #[test]
 fn marker_graphs_mark_in_bounded_postorder_and_survive_staging_sweeps() -> Result<()> {
     let mut w = World::new();
+    w.commit("graph")?;
+    let initial = crate::promotion::scan(w.snapshot.as_ref().unwrap(), 1, 1)?;
+    let signed = w
+        .writer
+        .prepare_promotion(crate::promotion::Command {
+            signed: initial
+                .ready
+                .into_iter()
+                .map(crate::promotion::ConfirmedSign::simulated)
+                .collect(),
+            at: cleanup::now()?,
+            ..Default::default()
+        })?
+        .unwrap();
+    w.apply(signed)?;
     let leaf = |name: &str| heap::Node {
         context: Default::default(),
         id: heap::node_id(0, 0, name.as_bytes()),
@@ -281,7 +302,7 @@ fn marker_graphs_mark_in_bounded_postorder_and_survive_staging_sweeps() -> Resul
             "graph".into(),
             event::Marker {
                 context: Default::default(),
-                viewpoint: "0".into(),
+                viewpoint: "1".into(),
                 sha384: event::digest(&[]),
                 blob: vec![],
                 edges,
@@ -290,7 +311,7 @@ fn marker_graphs_mark_in_bounded_postorder_and_survive_staging_sweeps() -> Resul
         )]),
     }])?;
     w.apply(prepared)?;
-    let owner = heap::marker_retainer("graph", &Viewpoint::zero());
+    let owner = heap::marker_retainer("graph", &Viewpoint::zero().next());
     assert!(w.db().heap_edge(&parent.id, &owner)?);
     assert_eq!(w.db().heap_node(&parent.id)?.unwrap().etag, "\"verified\"");
     // An out-of-order proposal cannot mark a parent before its children, nor remove its task.
@@ -299,7 +320,7 @@ fn marker_graphs_mark_in_bounded_postorder_and_survive_staging_sweeps() -> Resul
         revision: w.db().flow_revision("graph")?.unwrap(),
         upstream: w.writer.prefix().milestone().clone(),
         flow: "graph".into(),
-        viewpoint: "0".into(),
+        viewpoint: "1".into(),
     };
     let mut wrong_upstream = task.clone();
     wrong_upstream.upstream += 1u8;

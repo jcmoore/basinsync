@@ -450,13 +450,6 @@ impl Writer {
         request: &crate::heap::Request,
     ) -> Result<(Option<(crate::heap::Command, Edit)>, crate::heap::Outcome)> {
         ensure!(&self.cursor == base, "unpublished database transaction");
-        let expected = self
-            .latest(&request.flow)?
-            .map_or_else(Viewpoint::zero, |v| v.next());
-        ensure!(
-            request.viewpoint == expected,
-            "heap reservation Viewpoint mismatch"
-        );
         let (command, outcome) = self.state.plan_heap(request)?;
         let captured = if let Some(command) = command {
             let milestone = base + 1u8;

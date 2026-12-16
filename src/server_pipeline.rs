@@ -408,12 +408,12 @@ impl Preparation {
                 Some(message) => Some(message),
                 None => {
                     progress!(self.bucket, |p| p.preparer = progress::Phase::Waiting);
-                    let message = self.next(queue).await?;
-                    progress!(self.bucket, |p| {
-                        p.taken += 1;
-                        p.preparer = progress::Phase::Working;
-                    });
-                    message
+                    self.next(queue).await.inspect(|_| {
+                        progress!(self.bucket, |p| {
+                            p.taken += 1;
+                            p.preparer = progress::Phase::Working;
+                        });
+                    })?
                 }
             };
             let Some(message) = message else {
@@ -868,7 +868,17 @@ fn prepare_reservation(
     let _entered = trace.span.clone().entered();
     reservation.trace.assigned(&trace);
     let expected = stager.expected(&reservation.request.flow)?;
-    let (prepared, result) = if reservation.request.viewpoint != expected {
+    // Only a Flow without a committed marker expects Viewpoint zero.
+    let (prepared, result) = if expected == Viewpoint::zero() {
+        (
+            None,
+            Err(Failure::new(
+                StatusCode::NOT_FOUND,
+                "flow_not_found",
+                "commit the Flow before reserving nodes",
+            )),
+        )
+    } else if reservation.request.viewpoint != expected {
         (
             None,
             Err(Failure::Mismatch(ViewpointMismatch {

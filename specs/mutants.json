@@ -36,6 +36,7 @@
     ["repairs while its backup is open", "      pipeline.get(s).foldl(true, (none, p) => none and p.backup < 0),\n      missing != Set() or starts,", "      missing != Set() or (starts and pipeline.get(s).foldl(true, (none, p) => none and p.backup < 0)),", "trace"]
   ],
   "heap": [
+    ["reserves before the first commit", "viewpoint > 0,", "true,"],
     ["frees nodes that are still retained", "if (es.exists(e => e._1 == n)) rs else", "if (false) rs else"],
     ["never frees", "if (es.exists(e => e._1 == n)) rs else", "if (true) rs else"],
     ["erases unfreed nodes", "live(n), rows.get(n).freed,\n    not(holds(n)),", "live(n),\n    not(holds(n)),"],

@@ -475,9 +475,34 @@ impl Outcome {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use base64::Engine;
+    pub(crate) fn seeded(flows: &[&str]) -> Result<crate::timeline::Basin> {
+        let markers = flows
+            .iter()
+            .map(|flow| {
+                (
+                    flow.to_string(),
+                    event::Marker {
+                        viewpoint: "0".into(),
+                        blob: vec![],
+                        sha384: event::digest(&[]),
+                        context: Default::default(),
+                        edges: Default::default(),
+                        verified: Default::default(),
+                    },
+                )
+            })
+            .collect();
+        // These WAL tests replay the UserSpace database in isolation.
+        let commands = vec![event::FlowCommand { markers }];
+        let mut writer = crate::turso::wal::Writer::open(&crate::turso::State::genesis()?.image)?;
+        let edit = writer.prepare(&0u8.into(), None, &commands)?;
+        let mut replay = crate::timeline::Basin::default();
+        replay.apply_entry(1u8.into(), &event::encode_wal(commands, edit)?)?;
+        Ok(replay)
+    }
     pub(crate) fn request(flow: &str, token: &[u8], length: u64) -> Request {
         let token = format!(
             "0*{}",
@@ -523,9 +548,19 @@ mod tests {
     #[test]
     fn heap_frames_reconstruct_without_tokens_and_reject_false_commands() -> Result<()> {
         let secret = b"heap-test-secret-only-the-client-knows-92741";
-        let request = request("f", secret, 128);
-        let mut writer = crate::turso::wal::Writer::open(&crate::turso::State::genesis()?.image)?;
-        let (captured, outcome) = writer.prepare_heap(&0u8.into(), None, &request)?;
+        let missing = request("missing", secret, 128);
+        let mut request = request("f", secret, 128);
+        let mut recovered = seeded(&["f"])?;
+        let mut writer =
+            crate::turso::wal::Writer::open(&recovered.database.as_ref().unwrap().image)?;
+        assert!(
+            writer
+                .prepare_heap(&recovered.milestone, recovered.head.as_deref(), &missing)
+                .is_err()
+        );
+        request.viewpoint = Viewpoint::zero().next();
+        let (captured, outcome) =
+            writer.prepare_heap(&recovered.milestone, recovered.head.as_deref(), &request)?;
         assert_eq!(outcome.results.len(), 1);
         let (command, edit) = captured.unwrap();
         let bytes = event::encode_wal(vec![], edit)?;
@@ -534,18 +569,19 @@ mod tests {
         assert_eq!(crate::event::envelope(&bytes)?.end, bytes.len());
         assert!(event::blob_ranges(&bytes)?.is_empty());
         assert!(!bytes.windows(secret.len()).any(|w| w == secret));
-        let mut recovered = crate::timeline::Basin::default();
-        recovered.apply_entry(1u8.into(), &bytes)?;
+        let before =
+            crate::turso::State::from_image(recovered.database.as_ref().unwrap().image.clone())?;
+        recovered.apply_entry(2u8.into(), &bytes)?;
         let state = recovered.database.as_ref().unwrap();
         assert!(!state.image.windows(secret.len()).any(|w| w == secret));
-        assert!(recovered.latest("f")?.is_none());
+        assert_eq!(recovered.latest("f")?, Some(Viewpoint::zero()));
         let event::Entry::Wal { edit, .. } = event::decode_entry(&bytes)? else {
             unreachable!()
         };
-        let base = &edit.logical.base.as_ref().unwrap().0;
+        let base = &before.image;
         let logical = crate::turso::State::ingest_logical(base, &edit.logical)?;
         assert_eq!(logical.image, state.image);
-        state.verify_heap(None, &command)?;
+        state.verify_heap(&before, &command)?;
         for fault in 0..4 {
             let mut command = command.clone();
             match fault {
@@ -556,19 +592,19 @@ mod tests {
                         .context
                         .insert("changed".into(), "metadata".into());
                 }
-                _ => command.viewpoint = "1".into(),
+                _ => command.viewpoint = "0".into(),
             }
-            assert!(state.verify_heap(None, &command).is_err());
+            assert!(state.verify_heap(&before, &command).is_err());
         }
         Ok(())
     }
 
     #[test]
     fn repeated_heap_histories_have_identical_logical_and_physical_images() -> Result<()> {
-        let mut image = crate::turso::State::genesis()?.image;
+        let mut recovered = seeded(&["f-0", "f-1", "f-2", "f-3"])?;
+        let mut image = recovered.database.as_ref().unwrap().image.clone();
         let mut writer = crate::turso::wal::Writer::open(&image)?;
-        let mut recovered = crate::timeline::Basin::default();
-        let mut parent = None::<String>;
+        let mut parent = recovered.head.clone();
         for step in 0..40u32 {
             let n = step % 11;
             let node = Node {
@@ -582,11 +618,11 @@ mod tests {
             };
             let request = Request {
                 flow: format!("f-{}", step % 4),
-                viewpoint: Viewpoint::zero(),
+                viewpoint: Viewpoint::zero().next(),
                 nodes: vec![Ok(node.clone()), Ok(node)],
                 proofs: BTreeMap::new(),
             };
-            let base = num_bigint::BigUint::from(step);
+            let base = num_bigint::BigUint::from(step + 1);
             let (captured, outcome) = writer.prepare_heap(&base, parent.as_deref(), &request)?;
             assert!(outcome.errors.is_empty());
             assert_eq!(outcome.results.len(), 2);
@@ -595,13 +631,13 @@ mod tests {
             let logical = crate::turso::State::ingest_logical(&image, &edit.logical)?;
             assert_eq!(logical.image, physical, "heap history step {step}");
             let bytes = event::encode_wal(vec![], edit)?;
-            recovered.apply_entry((step + 1).into(), &bytes)?;
+            recovered.apply_entry((step + 2).into(), &bytes)?;
             let before = crate::turso::State::from_image(image.clone())?;
             recovered
                 .database
                 .as_ref()
                 .unwrap()
-                .verify_heap(Some(&before), &command)?;
+                .verify_heap(&before, &command)?;
             assert_eq!(recovered.database.as_ref().unwrap().image, physical);
             parent = Some(event::entry_digest(&bytes)?);
             image = physical;

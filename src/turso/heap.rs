@@ -160,7 +160,19 @@ impl State {
         }
         Ok(None)
     }
+    fn check_reservation(&self, flow: &str, viewpoint: &Viewpoint) -> Result<()> {
+        let Some(latest) = self.latest(flow)? else {
+            anyhow::bail!("heap reservation requires an existing Flow");
+        };
+        ensure!(
+            *viewpoint == latest.next(),
+            "heap reservation Viewpoint mismatch"
+        );
+        Ok(())
+    }
+
     pub(super) fn plan_heap(&self, request: &Request) -> Result<(Option<Command>, Outcome)> {
+        self.check_reservation(&request.flow, &request.viewpoint)?;
         let reserved = crate::cleanup::now()?;
         let mut outcome = Outcome::default();
         let mut planned = BTreeMap::<String, (HeapNode, std::collections::BTreeSet<String>)>::new();
@@ -394,26 +406,16 @@ impl State {
         Ok(())
     }
     #[cfg(test)]
-    pub(crate) fn verify_heap(&self, before: Option<&State>, command: &Command) -> Result<()> {
+    pub(crate) fn verify_heap(&self, before: &State, command: &Command) -> Result<()> {
         let viewpoint = command.validate()?;
-        let previous = before
-            .map(|db| db.latest(&command.flow))
-            .transpose()?
-            .flatten();
+        before.check_reservation(&command.flow, &viewpoint)?;
         ensure!(
-            viewpoint == previous.clone().map_or_else(Viewpoint::zero, |v| v.next()),
-            "heap reservation Viewpoint mismatch"
-        );
-        ensure!(
-            self.latest(&command.flow)? == previous,
+            self.latest(&command.flow)? == before.latest(&command.flow)?,
             "heap reservation advanced Flow cursor"
         );
         let owner = retainer(&command.flow, &viewpoint);
         for node in &command.nodes {
-            let previous = before
-                .map(|db| db.heap_node(&node.id))
-                .transpose()?
-                .flatten();
+            let previous = before.heap_node(&node.id)?;
             let mut expected = previous.unwrap_or_else(|| HeapNode {
                 context: node.context.clone(),
                 revision: node.revision.clone(),
@@ -457,7 +459,9 @@ mod tests {
     use super::*;
     #[test]
     fn reservation_context_is_immutable_before_upload_and_after_recovery() -> Result<()> {
-        let state = State::genesis()?;
+        let state = crate::heap::tests::seeded(&["first", "other"])?
+            .database
+            .unwrap();
         let mut first = request("first", b"immutable-context-token", 4);
         first.nodes[0].as_mut().unwrap().context =
             crate::heap::canonical_context(&BTreeMap::from([
@@ -474,7 +478,7 @@ mod tests {
         assert_eq!(result.results.keys().copied().collect::<Vec<_>>(), [0, 2]);
         assert_eq!(result.errors[&1].code, "context_collision");
         let command = command.unwrap();
-        state.transact_heap("1", &command)?;
+        state.transact_heap("2", &command)?;
         state.native.checkpoint()?;
         let mut mismatch = request("other", b"immutable-context-token", 4);
         mismatch.nodes = vec![Ok(changed)];
@@ -482,7 +486,7 @@ mod tests {
             let (mutation, result) = candidate.plan_heap(&mismatch)?;
             assert!(mutation.is_none() && result.results.is_empty());
             assert_eq!(result.errors[&0].code, "context_collision");
-            assert!(!candidate.heap_edge(&matching.id, &retainer("other", &Viewpoint::zero()))?);
+            assert!(!candidate.heap_edge(&matching.id, &retainer("other", &mismatch.viewpoint))?);
             assert_eq!(
                 candidate.heap_node(&matching.id)?.unwrap().context,
                 matching.context
@@ -504,15 +508,17 @@ mod tests {
     }
     fn request(flow: &str, token: &[u8], length: u64) -> Request {
         use base64::Engine;
-        Request::parse(serde_json::json!({"flow":flow,"viewpoint":"0x0","nodes":[{"auth":[0,0,format!("0*{}",base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(token))],"length":length,"edges":[]}]}).to_string().as_bytes(),&crate::heap::Limits::default()).unwrap()
+        Request::parse(serde_json::json!({"flow":flow,"viewpoint":"0x1","nodes":[{"auth":[0,0,format!("0*{}",base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(token))],"length":length,"edges":[]}]}).to_string().as_bytes(),&crate::heap::Limits::default()).unwrap()
     }
     #[test]
     fn collision_flags_retainer_uniqueness_and_edge_ordering() -> Result<()> {
-        let state = State::genesis()?;
+        let state = crate::heap::tests::seeded(&["f-snow", "f-rain", "g"])?
+            .database
+            .unwrap();
         let request = request("f-snow", b"node-access-token", 4);
         let (command, outcome) = state.plan_heap(&request)?;
         assert!(outcome.results[&0].write && outcome.results[&0].preview);
-        state.transact_heap("1", &command.unwrap())?;
+        state.transact_heap("2", &command.unwrap())?;
         let id = &request.nodes[0].as_ref().unwrap().id;
         let original = state.heap_node(id)?.unwrap();
         // A repeat changes nothing, so it plans no transaction; another Flow adds its staging edge.
@@ -520,7 +526,7 @@ mod tests {
         let elsewhere = super::tests::request("f-rain", b"node-access-token", 4);
         let (command, outcome) = state.plan_heap(&elsewhere)?;
         assert!(outcome.errors.is_empty());
-        state.transact_heap("2", &command.unwrap())?;
+        state.transact_heap("3", &command.unwrap())?;
         assert_eq!(state.heap_node(id)?.unwrap(), original);
         assert!(state.plan_heap(&elsewhere)?.0.is_none());
         let wrong = super::tests::request("g", b"node-access-token", 5);

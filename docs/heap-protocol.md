@@ -43,7 +43,8 @@ length, *context*[~][context], and child-id set, even when already referenced by
 their children are not checked again, and `write` repeats the same revision until
 its *etag*[~][etag] is cached. Only these child checks and commit edge checks cache *etags*[~][etag].
 
-Require an existing `flows` row. If it is absent, reject the whole request
+Require an existing `flows` row. If it is absent at preparation, reject the whole
+request with HTTP 404 (`flow_not_found`)
 without changing state or issuing actions, even at *Viewpoint*[~][viewpoint]
 zero. The first successful *commit*[~][epilogue-protocol] creates the row.
 
