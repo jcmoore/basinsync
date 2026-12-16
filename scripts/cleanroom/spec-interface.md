@@ -93,9 +93,11 @@ var anchors: int -> (str -> int)  // partial, by anchored Milestone: each Flow's
 ## `heap`: one Flow's Heap
 
 Nodes `"a"`, `"b"` (height 0), `"c"` (height 1, children a, b), `"d"` (height 2,
-children b, c). Viewpoints `0.to(1)`. Revisions are `1.to(7)`, taken in order
-by new allocations. A retainer is a parent's node id, `"_a_0"`/`"_a_1"` for
-staging at a Viewpoint, or `"_m_0"`/`"_m_1"` for its CommitMarker. Each
+children b, c). Viewpoints `0.to(2)`. Revisions are `1.to(7)`, taken in order
+by new allocations. A retainer is a parent's node id, `"_a_1"` or `"_a_2"` for
+staging, or `"_m_0"`, `"_m_1"` or `"_m_2"` for a CommitMarker. The first
+commit creates the Flow. With one Flow and an initially empty Heap, that
+commit has no edges. Each
 database transaction is one step and so is each object operation, except that
 `reserve` and `commit` include their own child checks: HEADs of children
 without a cached ETag, whose ETags the step caches. Those reads change nothing
@@ -103,7 +105,7 @@ else, so a child uploaded but not yet verified may be referenced at once.
 
 | Action | Step |
 | --- | --- |
-| `reserve(n)` | reserve a node at the Flow's next Viewpoint |
+| `reserve(n)` | reserve a node at an existing Flow's next Viewpoint |
 | `upload(n, rev)` | a client PUTs through a write URL it was ever given |
 | `verify(n)` | cache the ETag of an observed upload in a request that does not use it, as one may when another of its checks fails |
 | `commit(roots)` | commit at the next Viewpoint with these edges |

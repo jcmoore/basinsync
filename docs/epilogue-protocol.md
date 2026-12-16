@@ -33,6 +33,11 @@ and a required `edges` array (`[]` for an empty graph), using the
 `details` fields, and a `context` or `edges` of the wrong JSON type, are malformed.
 Accept request bodies up to 8 MiB, answering larger ones with 413 and the usual failure body, with the two parts in either order; a missing,
 repeated, unnamed, or unknown part is malformed, and part content types are ignored.
+
+The first commit creates the *Flow*[~][flow] at *Viewpoint*[~][viewpoint] zero.
+Use `edges: []` or reference only existing *nodes*[~][node] since the
+*Flow*[~][flow] cannot stage new ones until this commit succeeds.
+
 Store *context*[~][context] entries as `x-amz-meta-ctx-${key}` object metadata.
 Verify each referenced *node*[~][node] before accepting its edge. Require the expected
 *viewpoint*[~][viewpoint] and matching *digest*[~][sha384] before accepting a
@@ -72,8 +77,9 @@ lost race (the outcome may be unknown: the commit may have been published, so a
 retry's 409 may report the client's own commit; read the marker back and compare,
 putting an identity in its blob or *context*[~][context] if bytes may repeat), and 500 when a transaction fails to prepare. An invalid *Flow*[~][flow] id is a malformed request (400)
 on every endpoint. Clients act on the status; `error` codes beyond those named
-in these pages are informative and may change. Status and reservation requests
-return 200.
+in these pages are informative and may change. Successful status and *reservation*[~][heap-protocol]
+requests return 200. A *reservation*[~][heap-protocol] for a missing
+*Flow*[~][flow] returns 404 (`flow_not_found`).
 A *viewpoint*[~][viewpoint] mismatch returns HTTP 409:
 
 ```json

@@ -12,6 +12,7 @@ prerequisites:
 [epilogue-compaction]: <../../../glossary/epilogue-compaction.md>
 [epilogue-protocol]: <../../../epilogue-protocol.md>
 [etag]: <../../../glossary/etag.md>
+[flow]: <../../../glossary/flow.md>
 [heap-protocol]: <../../../heap-protocol.md>
 [lexidecimal]: <../../../glossary/lexidecimal.md>
 [margin]: <../../../glossary/margin.md>
@@ -37,6 +38,11 @@ use `[]` for an empty graph. Use the *reservation API's*[~][heap-protocol]
 `{ auth: [height, version, token] }` shape, authentication, limits, and stored-target checks.
 Targets may exist in either the *young*[~][young-generation] or *old*[~][old-generation]
 generation. Never persist *access tokens*[~][access-token].
+
+At *Viewpoint*[~][viewpoint] zero, accept a shallow commit (`edges: []`) or
+references to already stored, verified *nodes*[~][node]. The new *Flow*[~][flow]
+cannot reserve them in advance. Test both cases and verify that a missing
+target leaves the *Flow*[~][flow] row absent.
 
 After verification, recheck live *revisions*[~][revision] inside the transaction
 that caches *etags*[~][etag], inserts `_m_` *CommitMarker*[~][commit-marker]
