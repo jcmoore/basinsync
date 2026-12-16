@@ -73,9 +73,10 @@ CREATE INDEX marker_ranges_upstream ON marker_ranges(upstream);
 INSERT INTO basin VALUES (1, '0');
 ```
 
-Each new *Flow*[~][flow] row draws a random UUIDv4 *revision*[~][revision] from Turso's
-`uuid` extension in its first commit transaction; later commits update only its
-`viewpoint`, and recovery restores it from captured frames.
+The first successful commit at *Viewpoint*[~][viewpoint] zero inserts the
+*Flow's*[~][flow] row in `flows`. The transaction draws a random UUIDv4
+*revision*[~][revision] from *Turso's*[~][turso] `uuid` extension. Later commits
+update only `viewpoint`. Recovery restores the *revision*[~][revision] from captured frames.
 Include it in the *Flow object-key patterns*[~][object-keys].
 
 Materialize *Basin Timeline race's*[~][diy/0zg1/261023-basin-timeline-race] blob locations in `marker_ranges`

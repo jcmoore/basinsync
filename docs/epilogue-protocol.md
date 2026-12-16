@@ -33,6 +33,11 @@ and a required `edges` array (`[]` for an empty graph), using the
 `details` fields, and a `context` or `edges` of the wrong JSON type, are malformed.
 Accept request bodies up to 8 MiB, answering larger ones with 413 and the usual failure body, with the two parts in either order; a missing,
 repeated, unnamed, or unknown part is malformed, and part content types are ignored.
+
+The first commit creates the *Flow*[~][flow] at *Viewpoint*[~][viewpoint] zero.
+Use `edges: []` or reference only existing *nodes*[~][node] since the
+*Flow*[~][flow] cannot stage new ones until this commit succeeds.
+
 Store *context*[~][context] entries as `x-amz-meta-ctx-${key}` object metadata.
 Verify each referenced *node*[~][node] before accepting its edge. Require the expected
 *viewpoint*[~][viewpoint] and matching *digest*[~][sha384] before accepting a

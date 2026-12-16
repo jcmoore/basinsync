@@ -43,7 +43,11 @@ length, *context*[~][context], and child-id set, even when already referenced by
 their children are not checked again, and `write` repeats the same revision until
 its *etag*[~][etag] is cached. Only these child checks and commit edge checks cache *etags*[~][etag].
 
-A wrong *Viewpoint*[~][viewpoint] returns the *common 409 response*[~][epilogue-protocol],
+Require an existing `flows` row. If it is absent, reject the whole request
+without changing state or issuing actions, even at *Viewpoint*[~][viewpoint]
+zero. The first successful *commit*[~][epilogue-protocol] creates the row.
+
+For an existing *Flow*[~][flow], a wrong *Viewpoint*[~][viewpoint] returns the *common 409 response*[~][epilogue-protocol],
 decided when the reservation is prepared, as for a commit.
 Otherwise return HTTP 200 with maps indexed by input position, keyed by its decimal
 string and `null` when empty:

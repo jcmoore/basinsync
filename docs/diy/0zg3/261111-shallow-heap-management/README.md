@@ -32,8 +32,13 @@ with a *DAG*[~][dag] of opaque *nodes*[~][node]. Introduce *Heap reservations*[~
 so clients can upload before publication, while the *Basin*[~][basin]
 counts incoming edges for eventual collection in *UserSpace*[~][userspace].
 
-Implement the *staging endpoint*[~][heap-protocol]. Require the *Flow's*[~][flow]
-singular expected next *Viewpoint*[~][viewpoint]. Accept only *height*[~][node-height]
+Implement the *staging endpoint*[~][heap-protocol]. Require an existing row in
+`flows` and its expected next *Viewpoint*[~][viewpoint]. If the row is missing,
+reject the entire request, even at *Viewpoint*[~][viewpoint] zero. At this stage,
+make a shallow commit to create the *Flow*[~][flow] before staging uploads for
+*Viewpoint*[~][viewpoint] one.
+
+Accept only *height*[~][node-height]
 zero, version zero, and empty edge lists. Configure `BASINSYNC_HEAP_MAX_HEIGHT`
 (128) and `BASINSYNC_HEAP_MAX_TOKEN_BYTES` (64); empty tokens are valid.
 
@@ -85,6 +90,10 @@ including in logs or the *Timeline*[~][timeline]. Persist reservation changes
 through the existing *Turso*[~][turso] frame-ingestion command; a repeated
 reservation that changes nothing publishes no event. Return actions
 only after ordered publication; recover through captured frames.
+
+Test the same valid *node*[~][node] before and after the first commit.
+Rejection must leave no rows or signed actions. Retry at *Viewpoint*[~][viewpoint]
+one and verify that staging succeeds.
 
 Test indexed errors, collisions, duplicate retainers, signed lengths and headers,
 *context*[~][context] validation, collisions, recovery, and tampering,
