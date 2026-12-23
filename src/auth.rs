@@ -39,7 +39,7 @@ const REMEMBERED: usize = 1 << 16;
 pub fn schema(reservoir: Reservoir) -> String {
     let owner = reservoir.name();
     format!(
-        "CREATE TABLE {owner} (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); INSERT INTO {owner} VALUES (1, '0'); CREATE TABLE auth_state (id INTEGER PRIMARY KEY CHECK (id = 1), number INTEGER NOT NULL); CREATE TABLE api_keys (id TEXT PRIMARY KEY NOT NULL, sha384 TEXT NOT NULL UNIQUE, name TEXT NOT NULL, attributes TEXT NOT NULL, expires TEXT, disabled INTEGER NOT NULL); CREATE TABLE grants (object TEXT NOT NULL, relation TEXT NOT NULL, user TEXT NOT NULL, PRIMARY KEY (object, relation, user)); INSERT INTO auth_state VALUES (1, 0);"
+        "CREATE TABLE {owner} (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); INSERT INTO {owner} VALUES (1, '0'); CREATE TABLE auth_state (id INTEGER PRIMARY KEY CHECK (id = 1), number INTEGER NOT NULL); CREATE TABLE api_keys (id TEXT PRIMARY KEY NOT NULL, verifier TEXT NOT NULL UNIQUE, name TEXT NOT NULL, attributes TEXT NOT NULL, expires TEXT, disabled INTEGER NOT NULL); CREATE TABLE grants (object TEXT NOT NULL, relation TEXT NOT NULL, user TEXT NOT NULL, PRIMARY KEY (object, relation, user)); INSERT INTO auth_state VALUES (1, 0);"
     )
 }
 
@@ -106,19 +106,38 @@ static MODEL_BYTES: LazyLock<Vec<u8>> = LazyLock::new(|| {
 /// It holds only the compiled model.
 static FGA: LazyLock<Fga> = LazyLock::new(Fga::default);
 
-/// The SHA-384 of a credential, which is all that is kept or passed on of one.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct Presented(String);
+/// What a client presented, by hashes of it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Presented {
+    digest: String,
+    verifier: String,
+}
 impl Presented {
     pub fn new(credential: &str) -> Self {
-        Self(event::digest(credential.as_bytes()))
+        Self::hashed(event::digest(credential.as_bytes()))
     }
+    /// From another server, which was presented the credential itself.
     pub fn from_digest(digest: &str) -> Result<Self> {
         ensure!(is_hex(digest, 96), "invalid key digest");
-        Ok(Self(digest.into()))
+        Ok(Self::hashed(digest.into()))
     }
+    fn hashed(digest: String) -> Self {
+        let verifier = event::digest(format!("sts/0/databasin/api-key:{digest}").as_bytes());
+        Self { digest, verifier }
+    }
+    /// What to pass to another server, which takes it for the credential. Store
+    /// `verifier` instead.
     pub fn digest(&self) -> &str {
-        &self.0
+        &self.digest
+    }
+    /// What to store, which nobody can present.
+    pub fn verifier(&self) -> &str {
+        &self.verifier
+    }
+}
+impl std::fmt::Debug for Presented {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Presented({})", self.verifier)
     }
 }
 
@@ -145,7 +164,7 @@ pub struct AuthKey {
     pub disabled: bool,
     pub expires: Option<String>,
     pub name: String,
-    pub sha384: String,
+    pub verifier: String,
 }
 impl AuthKey {
     fn validate(&self) -> Result<()> {
@@ -166,7 +185,7 @@ impl AuthKey {
         if let Some(expires) = &self.expires {
             OffsetDateTime::parse(expires, &Rfc3339).context("expires must be an RFC 3339 time")?;
         }
-        ensure!(is_hex(&self.sha384, 96), "invalid key digest");
+        ensure!(is_hex(&self.verifier, 96), "invalid key verifier");
         Ok(())
     }
     fn works(&self, now: OffsetDateTime) -> bool {
@@ -333,14 +352,14 @@ impl Directory {
         for (id, key) in &change.keys {
             ensure!(is_hex(id, 16), "invalid key id");
             if let Some(old) = next.keys.remove(id) {
-                next.ids.remove(&old.sha384);
+                next.ids.remove(&old.verifier);
             } else {
                 ensure!(key.is_some(), "no such key: {id}");
             }
             if let Some(key) = key {
                 key.validate()?;
-                let other = next.ids.insert(key.sha384.clone(), id.clone());
-                ensure!(other.is_none(), "two keys with one digest");
+                let other = next.ids.insert(key.verifier.clone(), id.clone());
+                ensure!(other.is_none(), "two keys with one verifier");
                 next.keys.insert(id.clone(), key.clone());
             }
         }
@@ -373,9 +392,9 @@ impl Directory {
         self.after(&intent.change, milestone)
     }
 
-    /// The key that works now and has this digest.
+    /// The id of `key`, if it works now.
     pub fn admits(&self, key: &Presented, now: OffsetDateTime) -> Option<&str> {
-        let id = self.ids.get(key.digest())?;
+        let id = self.ids.get(key.verifier())?;
         self.keys.get(id)?.works(now).then_some(id.as_str())
     }
     /// Whether key `id` has `relation` to `object`. What can't be decided is refused.
@@ -437,11 +456,11 @@ impl Directory {
         )?;
         turso::rows(
             conn,
-            "SELECT id, sha384, name, attributes, expires, disabled FROM api_keys",
+            "SELECT id, verifier, name, attributes, expires, disabled FROM api_keys",
             |row| {
                 let id: String = row.get(0)?;
                 let key = AuthKey {
-                    sha384: row.get(1)?,
+                    verifier: row.get(1)?,
                     name: row.get(2)?,
                     attributes: serde_json::from_str(&row.get::<String>(3)?)?,
                     expires: match row.get_value(4) {
@@ -450,7 +469,7 @@ impl Directory {
                     },
                     disabled: row.get::<i64>(5)? != 0,
                 };
-                directory.ids.insert(key.sha384.clone(), id.clone());
+                directory.ids.insert(key.verifier.clone(), id.clone());
                 directory.keys.insert(id, key);
                 Ok(())
             },
@@ -605,10 +624,10 @@ pub(crate) fn store(conn: &Arc<Connection>, intents: &[Intent]) -> Result<()> {
             let Some(key) = key else { continue };
             run(
                 conn,
-                "INSERT INTO api_keys (id, sha384, name, attributes, expires, disabled) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                "INSERT INTO api_keys (id, verifier, name, attributes, expires, disabled) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 [
                     text(id),
-                    text(&key.sha384),
+                    text(&key.verifier),
                     text(&key.name),
                     text(&serde_json::to_string(&key.attributes)?),
                     key.expires.as_deref().map_or(Cell::Null, text),
@@ -852,7 +871,7 @@ mod tests {
             disabled: false,
             expires: None,
             name: "key".into(),
-            sha384: Presented::new(id).digest().into(),
+            verifier: Presented::new(id).verifier().into(),
         }
     }
 

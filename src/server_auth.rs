@@ -565,7 +565,7 @@ pub async fn create_key(
             disabled: false,
             expires: None,
             name: String::new(),
-            sha384: Presented::new(&whole).digest().into(),
+            verifier: Presented::new(&whole).verifier().into(),
         };
         ask(&app, &term, caller, true, move |auth| {
             let mut acted = fields.apply(&auth.tentative, &id, key)?;

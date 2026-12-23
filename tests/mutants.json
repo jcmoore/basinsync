@@ -629,5 +629,10 @@
     "name": "follower: health returns while something still fails",
     "edits": [["src/follower.rs", "if state.0 == 0 {", "if state.0 <= 1 {"]],
     "cargo": ["test", "--locked", "--lib", "follower::tests::health_returns_only_when_nothing_is_failing"]
+  },
+  {
+    "name": "auth: the bucket stores what servers take for a key",
+    "edits": [["src/auth.rs", "let verifier = event::digest(format!(\"sts/0/databasin/api-key:{digest}\").as_bytes());", "let verifier = digest.clone();"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::stored_keys_are_no_credentials"]
   }
 ]

@@ -4,9 +4,13 @@ use super::*;
 use crate::{
     fake_s3::Kind,
     server_jet::tests::{Action, PATIENCE, backing_up, request},
-    server_role::tests::{Server, until, with_servers},
+    server_role::{
+        alpn,
+        tests::{Server, stranger, until, with_servers},
+    },
 };
 use axum::body::Body;
+use basinsync::follower::{EndpointRecord, Request as Forward};
 use std::sync::{
     Mutex,
     atomic::{AtomicUsize, Ordering},
@@ -307,6 +311,55 @@ fn unknown_keys_cost_little() -> Result<()> {
         }
         assert_eq!(probes.load(Ordering::SeqCst), 2);
         assert!(!*read.lock().unwrap());
+        Ok(())
+    })
+}
+
+/// Whoever can read the bucket can't present its keys, even to a leader as a follower.
+#[test]
+fn stored_keys_are_no_credentials() -> Result<()> {
+    with_servers(async |[mut one, _, _]| {
+        administered(&mut [&mut one]);
+        one.start().await?;
+        let (_, key) = create(&one, grants(&[("reader", "datashed:default")])).await?;
+        let key = Presented::new(&key);
+        let stored = |text: &str| {
+            let store = one.fake.store();
+            let mut objects = store.objects.values();
+            objects.any(|object| {
+                object
+                    .bytes
+                    .windows(text.len())
+                    .any(|w| w == text.as_bytes())
+            })
+        };
+        assert!(stored(key.verifier()) && !stored(key.digest()));
+
+        let (follower, address) = stranger(&one).await?;
+        let record = EndpointRecord {
+            addresses: vec!["127.0.0.1:9".into()],
+        };
+        let bucket = one.fake.bucket(&one.name);
+        record.write(&bucket, &follower.id().to_string()).await?;
+        for (digest, expected) in [(key.digest(), 200), (key.verifier(), 401)] {
+            let connection = follower
+                .connect(address.clone(), &alpn(Reservoir::Basin))
+                .await?;
+            let (mut send, mut recv) = connection.open_bi().await?;
+            let forward = Tuple::Forward(Forward {
+                method: "GET".into(),
+                target: "/api/v0/epilogue/status?flow=a".into(),
+                content_type: None,
+                body: vec![],
+                key: Some(Presented::from_digest(digest)?),
+            });
+            send.write_all(&forward.encode()?).await?;
+            let answer = timeout(PATIENCE, Tuple::read(&mut recv)).await??;
+            let Some(Tuple::Forwarded(Some(answer))) = answer else {
+                bail!("{answer:?}");
+            };
+            assert_eq!(answer.status, expected);
+        }
         Ok(())
     })
 }

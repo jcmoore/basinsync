@@ -1,4 +1,5 @@
 [api-key]: <glossary/api-key.md>
+[auth-protocol]: <auth-protocol.md>
 [authintent]: <glossary/authintent.md>
 [basin]: <glossary/basin.md>
 [basin-timeline]: <basin-timeline.md>
@@ -23,7 +24,6 @@
 [recovery-anchor]: <glossary/recovery-anchor.md>
 [reservoir]: <glossary/reservoir.md>
 [revision]: <glossary/revision.md>
-[sha384]: <glossary/sha384.md>
 [timeline]: <glossary/timeline.md>
 
 # Follower protocol
@@ -171,8 +171,9 @@ replied-command = command<"sync.memoremix.com", "sts/0/databasin/replied", {
 }>
 ```
 
-`type` is the `Content-Type`, and `key` the *SHA-384*[~][sha384] of the
-*API key*[~][api-key] that the client presented, if any. A `null` answer says that the server isn't leading,
+`type` is the `Content-Type`, and `key` the *digest*[~][auth-protocol] of the
+*API key*[~][api-key] that the client presented, if any. It is as good as the key to a
+*leader*[~][leader], and isn't what the bucket stores. A `null` answer says that the server isn't leading,
 and promises that the request was not and will not be applied.
 
 ### Updates

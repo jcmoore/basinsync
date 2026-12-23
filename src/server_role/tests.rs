@@ -744,7 +744,7 @@ fn a_follower_never_trusts_a_broken_update() -> Result<()> {
 }
 
 /// An endpoint that is no server's, and where to reach `server`.
-async fn stranger(server: &Server) -> Result<(iroh::Endpoint, EndpointAddr)> {
+pub(crate) async fn stranger(server: &Server) -> Result<(iroh::Endpoint, EndpointAddr)> {
     let stranger = iroh::Endpoint::builder(presets::Minimal)
         .relay_mode(RelayMode::Disabled)
         .clear_ip_transports()

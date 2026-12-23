@@ -39,8 +39,16 @@ and decides its own clients' requests by it.
 ## API keys
 
 A key reads `bsk_${id}_${secret}`, with 16 random hexadecimal digits of `id` and 64 of
-`secret`, all lowercase. The server makes both and shows the key once; it stores only the
-*SHA-384*[~][sha384] of the whole key. A key also has:
+`secret`, all lowercase. The server makes both and shows the key once. Two hashes stand
+for it afterwards, each a *SHA-384*[~][sha384] in lowercase hexadecimal:
+
+- its *digest*, of the whole key, which servers pass to each other as what a client
+  presented. Never store or log one: a *leader*[~][leader] takes it for the key itself;
+- its *verifier*, of the ASCII text `sts/0/databasin/api-key:` followed by the digest,
+  which is all that is stored. Whoever reads the bucket or a backup can't get a digest
+  from it, so can't present the key, even as a *follower*[~][follower].
+
+A key also has:
 
 - a `name`, of 1 to 128 characters;
 - `attributes`, up to 32 strings by name, of up to 256 characters each, which are
@@ -133,7 +141,7 @@ type AuthintentCommand = Command<"sync.memoremix.com", "sts/0/databasin/authinte
   writes: Grant[];
 }>;
 type AuthKey = {
-  name: string; sha384: Hex384; attributes: { [name: string]: string };
+  name: string; verifier: Hex384; attributes: { [name: string]: string };
   expires: string | null; disabled: boolean;
 };
 type Grant = [object: string, relation: string, user: string];
@@ -147,7 +155,7 @@ authintent-command = command<"sync.memoremix.com", "sts/0/databasin/authintent",
   writes: [* grant],
 }>
 auth-key = {
-  name: tstr, sha384: hex384, attributes: { * tstr => tstr },
+  name: tstr, verifier: hex384, attributes: { * tstr => tstr },
   expires: tstr / null, disabled: bool,
 }
 grant = [object: tstr, relation: tstr, user: tstr]
@@ -210,7 +218,7 @@ CREATE TABLE auth_state (             -- these in both auth.turso
 );
 CREATE TABLE api_keys (
   id TEXT PRIMARY KEY NOT NULL,
-  sha384 TEXT NOT NULL UNIQUE,
+  verifier TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   attributes TEXT NOT NULL,           -- a JSON object
   expires TEXT,

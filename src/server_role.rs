@@ -250,7 +250,7 @@ impl Peers {
     }
 }
 
-fn alpn(reservoir: Reservoir) -> Vec<u8> {
+pub(crate) fn alpn(reservoir: Reservoir) -> Vec<u8> {
     format!("{}/{}/0", event::NAMESPACE, reservoir.name()).into_bytes()
 }
 

@@ -1801,7 +1801,7 @@ mod auth_tests {
                 .is_multiple_of(3)
                 .then(|| "2030-01-01T00:00:00Z".into()),
             name: name.into(),
-            sha384: event::digest(&[id]),
+            verifier: event::digest(&[id]),
         }
     }
     /// Keys, and grants by key, that some of the changes leave.
