@@ -287,3 +287,32 @@ fn a_channel_request_can_be_its_last_payload() {
     exchange(&mut a, &mut b);
     assert!(!a.is_live(id) && !b.is_live(id));
 }
+
+/// Reading never waits for writing, so what a peer leaves unread is bounded.
+/// Payloads the application sends are its own to bound.
+#[test]
+fn a_peer_must_read_the_replies_it_provokes() {
+    let (mut a, mut b) = pair(Limits::default(), Limits::default());
+    let ping = frame(
+        0,
+        Body::KeepAlive {
+            respond: true,
+            position: 0,
+            data: &[0; 1 << 20],
+        },
+    );
+    b.metadata_push(&vec![0; MAX_FRAME - 100]).unwrap();
+    b.metadata_push(&vec![0; MAX_FRAME - 100]).unwrap();
+    for _ in 0..100 {
+        b.receive(&ping);
+        exchange(&mut b, &mut a);
+    }
+    assert_eq!(b.phase(), Phase::Open);
+    let unread = (0..100)
+        .take_while(|_| {
+            b.receive(&ping);
+            b.phase() == Phase::Open
+        })
+        .count();
+    assert!((16..64).contains(&unread), "{unread}");
+}

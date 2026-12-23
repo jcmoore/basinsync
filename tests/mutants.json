@@ -85,13 +85,43 @@
   },
   {
     "name": "rsocket: a canceled handler runs on",
-    "edits": [["rsocket/src/socket.rs", "task.abort();", "let _ = task;"]],
+    "edits": [["rsocket/src/socket.rs", "                Event::Cancel { id } => {\n                    self.stop(id);", "                Event::Cancel { id } => {"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "dropping_a_receiver_cancels_the_handler"]
   },
   {
     "name": "rsocket: reading waits for writing",
-    "edits": [["rsocket/src/socket.rs", "if waiting < FRAMES_WAITING => Woke::Read(message)", "if !writing => Woke::Read(message)"]],
+    "edits": [["rsocket/src/socket.rs", "if !deciding => Woke::Read(message)", "if !deciding && !writing => Woke::Read(message)"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "full_pipes_do_not_deadlock"]
+  },
+  {
+    "name": "rsocket: reading waits for a long payload's frames",
+    "edits": [["rsocket/src/socket.rs", "if !deciding => Woke::Read(message)", "if !deciding && waiting < 1024 => Woke::Read(message)"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "full_pipes_do_not_deadlock"]
+  },
+  {
+    "name": "rsocket: replies pile up unread",
+    "edits": [["rsocket/src/connection.rs", "if self.unread > MAX_UNREAD &&", "if false &&"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::a_peer_must_read_the_replies_it_provokes"]
+  },
+  {
+    "name": "rsocket: a failed stream's handler runs on",
+    "edits": [["rsocket/src/socket.rs", "                    self.give(id, Item::Error(error));\n                    self.stop(id);", "                    self.give(id, Item::Error(error));"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "a_failed_stream_stops_its_handler"]
+  },
+  {
+    "name": "rsocket: a dropped connection's handlers run on",
+    "edits": [["rsocket/src/socket.rs", "        for task in self.entries.values().filter_map(|e| e.task.as_ref()) {\n            task.abort();\n        }\n", ""]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "a_failed_stream_stops_its_handler"]
+  },
+  {
+    "name": "rsocket: a server's early requests wait for its answer",
+    "edits": [["rsocket/src/socket.rs", "        // Only an endpoint that accepted the SETUP sends anything else.\n        self.accept();\n", ""]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "a_server_can_ask_before_it_answers_a_setup"]
+  },
+  {
+    "name": "rsocket: metadata pushed before the responder is lost",
+    "edits": [["rsocket/src/socket.rs", "None => self.pushed.push(metadata),", "None => {}"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "a_server_can_ask_before_it_answers_a_setup"]
   },
   {
     "name": "rsocket: a refusal loses its reason",
@@ -100,7 +130,7 @@
   },
   {
     "name": "rsocket: silence never expires a connection",
-    "edits": [["rsocket/src/socket.rs", "due(self.lifetime.map(|lifetime| self.heard + lifetime))", "due(None)"]],
+    "edits": [["rsocket/src/socket.rs", "due(deadline.map(|lifetime| self.heard + lifetime))", "due(None)"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "silence_expires_a_connection"]
   },
   {

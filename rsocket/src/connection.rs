@@ -138,9 +138,18 @@ pub struct Connection {
     limits: Limits,
     next_id: u32,
     streams: BTreeMap<u32, Stream>,
-    frames: VecDeque<Bytes>,
+    /// Each with what it adds to `unread`.
+    frames: VecDeque<(Bytes, usize)>,
     events: VecDeque<Event>,
+    receiving: bool,
+    /// The size of the waiting frames that only answer the peer's.
+    unread: usize,
 }
+
+/// Replies a peer may leave unread, enough for two of the longest echoes.
+const MAX_UNREAD: usize = 2 * MAX_FRAME;
+/// What keeping one frame costs beside its bytes, about.
+const FRAME_COST: usize = 64;
 
 /// Payloads reference the frame they arrived in instead of copying it.
 fn own(frame: &Bytes, content: Content) -> Payload {
@@ -212,6 +221,8 @@ impl Connection {
             streams: BTreeMap::new(),
             frames: VecDeque::new(),
             events: VecDeque::new(),
+            receiving: false,
+            unread: 0,
         })
     }
 
@@ -223,7 +234,9 @@ impl Connection {
         self.streams.contains_key(&id)
     }
     pub fn poll_frame(&mut self) -> Option<Bytes> {
-        self.frames.pop_front()
+        let (frame, unread) = self.frames.pop_front()?;
+        self.unread -= unread;
+        Some(frame)
     }
     pub fn frames_waiting(&self) -> usize {
         self.frames.len()
@@ -240,7 +253,14 @@ impl Connection {
     }
 
     fn push(&mut self, stream: u32, body: Body) -> Result<(), crate::frame::TooLong> {
-        self.frames.push_back(Frame { stream, body }.encode()?);
+        let frame = Frame { stream, body }.encode()?;
+        let unread = if self.receiving {
+            frame.len() + FRAME_COST
+        } else {
+            0
+        };
+        self.unread += unread;
+        self.frames.push_back((frame, unread));
         Ok(())
     }
 
@@ -304,8 +324,18 @@ impl Connection {
 
     // ---------------------------------------------------------- receiving
 
-    /// Handle one frame from the peer, without a length prefix.
+    /// Handle one frame from the peer, without a length prefix. A peer that
+    /// provokes replies without reading them loses the connection.
     pub fn receive(&mut self, bytes: &Bytes) {
+        self.receiving = true;
+        self.receive_frame(bytes);
+        self.receiving = false;
+        if self.unread > MAX_UNREAD && self.phase != Phase::Closed {
+            self.fatal(code::CONNECTION_ERROR, "too many replies are unread");
+        }
+    }
+
+    fn receive_frame(&mut self, bytes: &Bytes) {
         match self.phase {
             Phase::Closed => return,
             Phase::Awaiting => return self.receive_setup(bytes),
@@ -637,10 +667,14 @@ impl Connection {
         self.accepted = true;
     }
 
-    /// Refuse the client's SETUP and close.
+    /// Refuse the client's SETUP and close. Once it was accepted, only close.
     pub fn reject(&mut self, message: &str) {
-        assert_eq!(self.phase, Phase::Deciding, "no SETUP to reject");
-        self.fatal(code::REJECTED_SETUP, message);
+        let code = match self.phase {
+            Phase::Deciding => code::REJECTED_SETUP,
+            Phase::Closed => return,
+            _ => code::CONNECTION_ERROR,
+        };
+        self.fatal(code, message);
     }
 
     /// Ask the peer. `n` is the initial credit of a stream or channel;

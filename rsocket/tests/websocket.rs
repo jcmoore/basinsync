@@ -22,7 +22,8 @@ fn limits() -> Limits {
 }
 
 /// Reports fire-and-forgets, metadata pushes, and dropped handlers.
-struct App(mpsc::UnboundedSender<String>);
+/// Its channels echo, or if the flag is set wait on something else forever.
+struct App(mpsc::UnboundedSender<String>, bool);
 
 struct Note(mpsc::UnboundedSender<String>, &'static str);
 impl Drop for Note {
@@ -69,6 +70,11 @@ impl Responder for App {
     async fn request_channel(&self, input: Receiver, output: &mut Sender) -> Result<(), Failure> {
         let _ = input.grant(4);
         let mut input = input.refill(4);
+        if self.1 {
+            let _ = output.send(Payload::new("started")).await;
+            let _note = Note(self.0.clone(), "channel dropped");
+            std::future::pending::<()>().await;
+        }
         while let Some(payload) = input.recv().await {
             let payload = payload.map_err(|e| Failure::application(e.to_string()))?;
             if output.send(payload).await.is_err() {
@@ -98,7 +104,8 @@ async fn serve() -> Result<(
             limits(),
             async |setup: Setup, _: RSocket| match text(&setup.payload).as_str() {
                 "refuse" => Err(Failure::rejected("as asked")),
-                _ => Ok(App(reports)),
+                "wait" => Ok(App(reports, true)),
+                _ => Ok(App(reports, false)),
             },
         )
         .await
@@ -108,7 +115,7 @@ async fn serve() -> Result<(
 
 async fn connect(url: &str) -> Result<RSocket, Error> {
     let (reports, _) = mpsc::unbounded_channel();
-    websocket::connect(url, &Setup::default(), limits(), App(reports)).await
+    websocket::connect(url, &Setup::default(), limits(), App(reports, false)).await
 }
 
 async fn within<T>(future: impl Future<Output = Result<T>>) -> Result<T> {
@@ -195,6 +202,75 @@ async fn dropping_a_receiver_cancels_the_handler() -> Result {
     .await
 }
 
+/// A handler busy with something else also stops when its stream fails, or when
+/// its connection is dropped.
+#[tokio::test]
+async fn a_failed_stream_stops_its_handler() -> Result {
+    within(async {
+        for dropped in [false, true] {
+            let (url, mut reported, server) = serve().await?;
+            let setup = Setup {
+                payload: Payload::new("wait"),
+                ..Setup::default()
+            };
+            let (reports, _) = mpsc::unbounded_channel();
+            let app = App(reports, false);
+            let socket = websocket::connect(&url, &setup, limits(), app).await?;
+            let (output, mut input) = socket.request_channel(Payload::default(), 1)?;
+            assert_eq!(input.recv().await.unwrap()?, Payload::new("started"));
+            if dropped {
+                server.abort();
+            } else {
+                output.fail(Failure::application("enough")).await?;
+            }
+            assert_eq!(reported.recv().await.as_deref(), Some("channel dropped"));
+        }
+        Ok(())
+    })
+    .await
+}
+
+/// `accept` can await the client's answers, which accepts its SETUP. What the
+/// client sent meanwhile is answered once there is a responder.
+#[tokio::test]
+async fn a_server_can_ask_before_it_answers_a_setup() -> Result {
+    within(async {
+        for refuses in [false, true] {
+            let (near, far) = tokio::io::duplex(1024);
+            let (reports, mut reported) = mpsc::unbounded_channel();
+            let app = App(reports.clone(), false);
+            tokio::spawn(websocket::serve(
+                far,
+                limits(),
+                async move |_: Setup, client: RSocket| {
+                    let answer = client.request_response(Payload::new("who?")).await;
+                    assert_eq!(answer, Ok(Some(Payload::new("who?"))));
+                    match refuses {
+                        true => Err(Failure::rejected("not you")),
+                        false => Ok(app),
+                    }
+                },
+            ));
+            let (stream, _) = tokio_tungstenite::client_async("ws://pipe/", near).await?;
+            let transport = websocket::transport(stream);
+            let app = App(reports, false);
+            let socket = connect_over(transport, &Setup::default(), limits(), app)?;
+            socket.metadata_push("pushed")?;
+            let early = socket.request_response(Payload::new("early")).await;
+            if refuses {
+                assert!(early.is_err());
+                let failure = Failure::new(code::CONNECTION_ERROR, "not you");
+                assert_eq!(socket.closed().await, Err(Error::Peer(failure)));
+            } else {
+                assert_eq!(early, Ok(Some(Payload::new("early"))));
+                assert_eq!(reported.recv().await.as_deref(), Some("pushed"));
+            }
+        }
+        Ok(())
+    })
+    .await
+}
+
 /// Both sides have more to send than the pipe between them holds, which blocks
 /// peers that stop reading in order to write.
 #[tokio::test]
@@ -202,17 +278,22 @@ async fn full_pipes_do_not_deadlock() -> Result {
     within(async {
         let (near, far) = tokio::io::duplex(1024);
         let (reports, _reported) = mpsc::unbounded_channel();
-        let app = App(reports.clone());
+        let app = App(reports.clone(), false);
         tokio::spawn(websocket::serve(far, limits(), async |_, _| Ok(app)));
         let (stream, _) = tokio_tungstenite::client_async("ws://pipe/", near).await?;
         let transport = websocket::transport(stream);
-        let socket = connect_over(transport, &Setup::default(), limits(), App(reports))?;
+        let socket = connect_over(transport, &Setup::default(), limits(), App(reports, false))?;
         let (mut output, input) = socket.request_channel(Payload::default(), 0x7fff_ffff)?;
         for _ in 0..20 {
             output.send(Payload::new(vec![0; 20_000])).await?;
         }
         output.complete().await?;
         assert_eq!(all(input).await?.len(), 21);
+
+        // One payload is thousands of frames, each way at once.
+        let big = || socket.request_response(Payload::new(vec![0; 200_000]));
+        let (one, two) = tokio::join!(big(), big());
+        assert_eq!(one?.unwrap().data.len() + two?.unwrap().data.len(), 400_000);
         Ok(())
     })
     .await
@@ -227,7 +308,7 @@ async fn a_refused_setup_fails_its_requests() -> Result {
             ..Setup::default()
         };
         let (reports, _) = mpsc::unbounded_channel();
-        let socket = websocket::connect(&url, &setup, limits(), App(reports)).await?;
+        let socket = websocket::connect(&url, &setup, limits(), App(reports, false)).await?;
         assert!(socket.request_response(Payload::new("x")).await.is_err());
         let refusal = Failure::new(code::REJECTED_SETUP, "as asked");
         assert_eq!(socket.closed().await, Err(Error::Peer(refusal)));
@@ -248,7 +329,8 @@ async fn silence_expires_a_connection() -> Result {
         };
         let (url, _reported, _) = serve().await?;
         let (reports, _) = mpsc::unbounded_channel();
-        let socket = websocket::connect(&url, &setup, limits(), App(reports.clone())).await?;
+        let socket =
+            websocket::connect(&url, &setup, limits(), App(reports.clone(), false)).await?;
         tokio::time::sleep(Duration::from_millis(1200)).await;
         socket.request_response(Payload::new("alive")).await?;
 
@@ -261,7 +343,7 @@ async fn silence_expires_a_connection() -> Result {
             while let Some(Ok(_)) = socket.next().await {}
             Ok::<_, anyhow::Error>(())
         });
-        let socket = websocket::connect(&url, &setup, limits(), App(reports)).await?;
+        let socket = websocket::connect(&url, &setup, limits(), App(reports, false)).await?;
         assert!(matches!(socket.closed().await, Err(Error::Closed(_))));
         silent.await??;
         Ok(())

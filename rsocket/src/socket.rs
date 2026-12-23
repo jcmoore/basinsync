@@ -1,8 +1,9 @@
 //! Runs a [`Connection`] over any transport of whole messages.
 //!
 //! One task owns the connection. Handles send it commands; it feeds payloads
-//! back through per-stream channels that credit keeps bounded. It keeps reading
-//! while it writes, so two peers with full buffers cannot block each other.
+//! back through per-stream channels that credit keeps bounded. It never stops
+//! reading in order to write, so two peers with full buffers cannot block each
+//! other: only payloads wait for a slow transport.
 use crate::connection::{Connection, Event, Limits, Phase};
 use crate::frame::{Interaction, MAX_N};
 use crate::{Error, Failure, Payload, Setup};
@@ -30,15 +31,15 @@ impl<T> Transport for T where
 {
 }
 
-/// Frames waiting to be written before payloads, then reads, are held back.
+/// Frames waiting to be written before payloads are held back.
 const PAYLOADS_WAITING: usize = 64;
-const FRAMES_WAITING: usize = 1024;
 /// How long to wait for the peer's side of the closing handshake.
 const CLOSING: Duration = Duration::from_secs(1);
 
 /// Answers the peer's requests. Defaults reject them.
 ///
-/// A handler's future is dropped when the peer cancels its stream.
+/// A handler's future is dropped when its stream ends early: the peer cancels or
+/// fails it, or the connection ends. A fire-and-forget has no stream to end.
 pub trait Responder: Send + Sync + 'static {
     fn fire_and_forget(&self, request: Payload) -> impl Future<Output = ()> + Send {
         let _ = request;
@@ -428,7 +429,7 @@ pub fn connect<R: Responder>(
 ) -> Result<RSocket, Error> {
     let connection = Connection::client(setup, limits)?;
     let (mut driver, mut socket) = Driver::new(transport, connection);
-    driver.responder = Some(Arc::new(responder));
+    driver.respond_with(responder);
     driver.keep_alive(setup, true);
     socket._leave = Some(Arc::new(LeaveOnDrop(socket.commands.clone())));
     tokio::spawn(driver.run(|_, _| async { Err(Failure::rejected("not a server")) }));
@@ -438,6 +439,11 @@ pub fn connect<R: Responder>(
 /// Serve one client until its connection ends. `accept` sees the client's SETUP
 /// and a handle for requests to it, and returns what answers its requests or
 /// the reason to refuse it.
+///
+/// Using the handle before returning accepts the SETUP: `accept` can then await
+/// the client's answers, but a refusal only closes the connection, with
+/// `CONNECTION_ERROR`. The client's own requests wait until `accept` returns. It
+/// is dropped if the connection ends first.
 pub async fn serve<R, A, F>(
     transport: impl Transport,
     limits: Limits,
@@ -470,7 +476,10 @@ struct Driver<T, R> {
     control: mpsc::UnboundedReceiver<Command>,
     payloads: mpsc::Receiver<Command>,
     ended: watch::Sender<Option<Result<(), Error>>>,
-    responder: Option<Arc<R>>,
+    /// Handlers wait for it while a server's application is deciding.
+    responder: watch::Sender<Option<Arc<R>>>,
+    /// Metadata pushed before the responder was known.
+    pushed: Vec<Bytes>,
     setup: Option<Setup>,
     entries: HashMap<u32, Entry>,
     ids: HashMap<Key, u32>,
@@ -481,7 +490,8 @@ struct Driver<T, R> {
     heard: Instant,
 }
 
-enum Woke {
+enum Woke<R> {
+    Accepted(Result<R, Failure>),
     Wrote(Result<(), Error>),
     Read(Option<Result<Bytes, Error>>),
     Command(Command),
@@ -515,7 +525,8 @@ impl<T: Transport, R: Responder> Driver<T, R> {
             control: control_rx,
             payloads: payloads_rx,
             ended,
-            responder: None,
+            responder: watch::Sender::new(None),
+            pushed: Vec::new(),
             setup: None,
             entries: HashMap::new(),
             ids: HashMap::new(),
@@ -539,21 +550,18 @@ impl<T: Transport, R: Responder> Driver<T, R> {
         F: Future<Output = Result<R, Failure>>,
     {
         let mut accept = Some(accept);
+        let mut accepting = None;
         while self.connection.phase() != Phase::Closed {
             if let Some(setup) = self.setup.take() {
                 self.keep_alive(&setup, false);
                 let accept = accept.take().expect("a server gets one SETUP");
-                match accept(setup, self.socket.clone()).await {
-                    Ok(responder) => {
-                        self.responder = Some(Arc::new(responder));
-                        self.connection.accept();
-                    }
-                    Err(failure) => self.connection.reject(&failure.message),
-                }
-            } else {
-                let woke = self.wait().await;
-                self.wake(woke);
+                accepting = Some(Box::pin(accept(setup, self.socket.clone())));
             }
+            let woke = self.wait(&mut accepting).await;
+            if matches!(woke, Woke::Accepted(_)) {
+                accepting = None;
+            }
+            self.wake(woke);
             self.events();
             if self.leaving && self.entries.is_empty() {
                 self.connection.drain();
@@ -570,7 +578,20 @@ impl<T: Transport, R: Responder> Driver<T, R> {
         .await;
     }
 
-    async fn wait(&mut self) -> Woke {
+    async fn wait<F>(&mut self, accepting: &mut Option<Pin<Box<F>>>) -> Woke<R>
+    where
+        F: Future<Output = Result<R, Failure>>,
+    {
+        // Until the SETUP is answered, the client's frames wait in the
+        // transport, and its silence means nothing.
+        let deciding = self.connection.phase() == Phase::Deciding;
+        let deadline = self.lifetime.filter(|_| !deciding);
+        let accepted = async {
+            match accepting {
+                Some(accepting) => accepting.await,
+                None => std::future::pending().await,
+            }
+        };
         let waiting = self.connection.frames_waiting();
         let writing = waiting > 0 || self.unflushed;
         let (connection, sink, unflushed) =
@@ -580,12 +601,13 @@ impl<T: Transport, R: Responder> Driver<T, R> {
             None => std::future::pending().await,
         };
         tokio::select! {
+            result = accepted => Woke::Accepted(result),
             result = poll_fn(|cx| write(connection, sink, unflushed, cx)), if writing => Woke::Wrote(result),
-            message = self.stream.next(), if waiting < FRAMES_WAITING => Woke::Read(message),
+            message = self.stream.next(), if !deciding => Woke::Read(message),
             Some(command) = self.control.recv() => Woke::Command(command),
             Some(command) = self.payloads.recv(), if waiting < PAYLOADS_WAITING => Woke::Payload(command),
             () = due(self.beat.map(|(_, at)| at)) => Woke::Beat,
-            () = due(self.lifetime.map(|lifetime| self.heard + lifetime)) => Woke::Expired,
+            () = due(deadline.map(|lifetime| self.heard + lifetime)) => Woke::Expired,
         }
     }
 
@@ -598,8 +620,27 @@ impl<T: Transport, R: Responder> Driver<T, R> {
         )
     }
 
-    fn wake(&mut self, woke: Woke) {
+    fn accept(&mut self) {
+        if self.connection.phase() == Phase::Deciding {
+            self.connection.accept();
+            self.heard = Instant::now();
+        }
+    }
+
+    fn respond_with(&mut self, responder: R) {
+        for metadata in self.pushed.drain(..) {
+            responder.metadata_push(metadata);
+        }
+        self.responder.send_replace(Some(Arc::new(responder)));
+    }
+
+    fn wake(&mut self, woke: Woke<R>) {
         match woke {
+            Woke::Accepted(Ok(responder)) => {
+                self.accept();
+                self.respond_with(responder);
+            }
+            Woke::Accepted(Err(failure)) => self.connection.reject(&failure.message),
             Woke::Wrote(Ok(())) => {}
             Woke::Read(Some(Ok(frame))) => {
                 self.heard = Instant::now();
@@ -628,6 +669,8 @@ impl<T: Transport, R: Responder> Driver<T, R> {
     }
 
     fn command(&mut self, command: Command) {
+        // Only an endpoint that accepted the SETUP sends anything else.
+        self.accept();
         // A stream may have ended while its command waited: those are no
         // longer errors, and `ids` no longer names them.
         let id = |key| self.ids.get(&key).copied();
@@ -710,6 +753,18 @@ impl<T: Transport, R: Responder> Driver<T, R> {
         }
     }
 
+    /// The peer wants nothing more of a stream: stop its handler and sender.
+    fn stop(&mut self, id: u32) {
+        if let Some(entry) = self.entries.get(&id) {
+            if let Some(credit) = &entry.half.credit {
+                credit.close();
+            }
+            if let Some(task) = &entry.task {
+                task.abort();
+            }
+        }
+    }
+
     /// Drop the ends of a stream the connection has finished with.
     fn forget(&mut self, id: u32) {
         if !self.connection.is_live(id)
@@ -745,6 +800,7 @@ impl<T: Transport, R: Responder> Driver<T, R> {
                 }
                 Event::Error { id, error } => {
                     self.give(id, Item::Error(error));
+                    self.stop(id);
                     self.forget(id);
                 }
                 Event::Credit { id, n } => {
@@ -754,19 +810,14 @@ impl<T: Transport, R: Responder> Driver<T, R> {
                     }
                 }
                 Event::Cancel { id } => {
-                    if let Some(entry) = self.entries.get(&id) {
-                        if let Some(credit) = &entry.half.credit {
-                            credit.close();
-                        }
-                        if let Some(task) = &entry.task {
-                            task.abort();
-                        }
-                    }
+                    self.stop(id);
                     self.forget(id);
                 }
                 Event::MetadataPush(metadata) => {
-                    if let Some(responder) = &self.responder {
-                        responder.metadata_push(metadata);
+                    let responder = self.responder.borrow().clone();
+                    match responder {
+                        Some(responder) => responder.metadata_push(metadata),
+                        None => self.pushed.push(metadata),
                     }
                 }
                 Event::Closed(error) => {
@@ -778,10 +829,9 @@ impl<T: Transport, R: Responder> Driver<T, R> {
 
     /// Run the responder's handler for a new stream.
     fn respond(&mut self, id: u32, interaction: Interaction, request: Payload) {
-        let responder = self
-            .responder
-            .clone()
-            .expect("requests follow the responder");
+        let mut responder = self.responder.subscribe();
+        // None once the connection ends without one.
+        let responder = async move { responder.wait_for(Option::is_some).await.ok()?.clone() };
         let commands = self.socket.commands.clone();
         let key = commands.key();
         let credit = Arc::new(Semaphore::new(0));
@@ -791,16 +841,26 @@ impl<T: Transport, R: Responder> Driver<T, R> {
         };
         let task = match interaction {
             Interaction::FireAndForget => {
-                tokio::spawn(async move { responder.fire_and_forget(request).await });
+                tokio::spawn(async move {
+                    if let Some(responder) = responder.await {
+                        responder.fire_and_forget(request).await
+                    }
+                });
                 return;
             }
             Interaction::Response => tokio::spawn(async move {
                 let answer = Answer::new(key, commands);
+                let Some(responder) = responder.await else {
+                    return;
+                };
                 let result = responder.request_response(request).await;
-                answer.send(result);
+                answer.send(result).await;
             }),
             Interaction::Stream => tokio::spawn(async move {
                 let mut output = Sender::new(key, credit, commands);
+                let Some(responder) = responder.await else {
+                    return;
+                };
                 let result = responder.request_stream(request, &mut output).await;
                 let _ = output.end(result).await;
             }),
@@ -811,6 +871,9 @@ impl<T: Transport, R: Responder> Driver<T, R> {
                 tokio::spawn(async move {
                     let mut output = Sender::new(key, credit, commands.clone());
                     let input = Receiver::new(key, received, commands);
+                    let Some(responder) = responder.await else {
+                        return;
+                    };
                     let result = responder.request_channel(input, &mut output).await;
                     let _ = output.end(result).await;
                 })
@@ -822,6 +885,15 @@ impl<T: Transport, R: Responder> Driver<T, R> {
     }
 }
 
+/// Handlers do not outlive their connection, even if its future is dropped.
+impl<T, R> Drop for Driver<T, R> {
+    fn drop(&mut self) {
+        for task in self.entries.values().filter_map(|e| e.task.as_ref()) {
+            task.abort();
+        }
+    }
+}
+
 /// Answers a request-response, with an error if its handler panics.
 struct Answer(Option<(Key, Commands)>);
 
@@ -829,9 +901,11 @@ impl Answer {
     fn new(key: Key, commands: Commands) -> Self {
         Self(Some((key, commands)))
     }
-    fn send(mut self, result: Result<Option<Payload>, Failure>) {
+    /// Waits its turn among the payloads, so that a peer that reads slowly
+    /// leaves responses with their handlers.
+    async fn send(mut self, result: Result<Option<Payload>, Failure>) {
         if let Some((key, commands)) = self.0.take() {
-            let _ = commands.control(Command::Respond { key, result });
+            let _ = commands.payload(Command::Respond { key, result }).await;
         }
     }
 }

@@ -22,8 +22,10 @@ API.
    replaying the specification's traces against it. Support all four
    interactions, metadata pushes, and requests from server to client.
 3. Run them over WebSockets. Keep reading while writes are blocked, so that two
-   busy peers cannot block each other. Dropping a receiver cancels its stream, and
-   cancellation stops the handler.
+   busy peers cannot block each other, but close on a peer that provokes replies
+   without reading them. Dropping a receiver cancels its stream, and a handler
+   stops when its stream ends early. A server can make requests before it answers
+   a SETUP, which accepts it.
 4. Run every pairing of this client and server with those of
    *rsocket-java*[~][rsocket-java] and *rsocket-go*[~][rsocket-go]. rsocket-java
    prevails when they disagree.
