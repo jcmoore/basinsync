@@ -37,6 +37,7 @@ module follower {
   var client: str -> str            // the server whose client awaits a request, or ""
   var sent: str -> str              // the leader that request was forwarded to, or ""
   var follows: str -> str           // the leader a follower is connected to, or ""
+  var hint: str -> str              // whom a follower was last told leads, or ""
   var base: str -> int              // the Milestone it subscribed at
   var updates: str -> List[Update]
   var happened: Set[str]
@@ -62,6 +63,7 @@ module follower {
     client' = NAMES.mapBy(_ => ""),
     sent' = NAMES.mapBy(_ => ""),
     follows' = SERVERS.mapBy(_ => ""),
+    hint' = SERVERS.mapBy(_ => ""),
     base' = SERVERS.mapBy(_ => 0),
     updates' = SERVERS.mapBy(_ => []),
     happened' = Set(),
@@ -79,6 +81,7 @@ module follower {
     client' = Map("r1" -> "", "r2" -> "s2", "r3" -> "s3"),
     sent' = NAMES.mapBy(_ => "").set("r2", "s1"),
     follows' = SERVERS.mapBy(_ => "").set("s2", "s1"),
+    hint' = SERVERS.mapBy(_ => ""),
     base' = SERVERS.mapBy(_ => 0).set("s2", 1),
     updates' = SERVERS.mapBy(_ => []),
     happened' = Set(),
@@ -96,14 +99,33 @@ module follower {
     client' = NAMES.mapBy(_ => ""),
     sent' = NAMES.mapBy(_ => ""),
     follows' = SERVERS.mapBy(_ => "").set("s2", "s1"),
+    hint' = SERVERS.mapBy(_ => ""),
     base' = SERVERS.mapBy(_ => 0),
     updates' = SERVERS.mapBy(_ => []).set("s2", [{ milestone: 1, reqs: Set("r1") }, { milestone: 2, reqs: Set("r2") }]),
     happened' = Set(),
   }
 
+  // s1 lost to s3 and was sent to it, but s3 has lost to s2 since, and follows it.
+  action start_outdated = all {
+    timeline' = Map(1 -> { writer: "s1", reqs: Set("r1") }, 2 -> { writer: "s3", reqs: Set("r2") }, 3 -> { writer: "s2", reqs: Set("r3") }),
+    role' = Map("s1" -> "following", "s2" -> "leading", "s3" -> "following"),
+    replies' = NAMES.mapBy(_ => "success"),
+    state' = SERVERS.mapBy(_ => [Set("r1"), Set("r2"), Set("r3")]).set("s1", [Set("r1")]),
+    clean' = SERVERS.mapBy(_ => true),
+    batch' = SERVERS.mapBy(_ => NO_BATCH),
+    work' = SERVERS.mapBy(_ => Set()),
+    client' = NAMES.mapBy(_ => ""),
+    sent' = NAMES.mapBy(_ => ""),
+    follows' = SERVERS.mapBy(_ => "").set("s3", "s2"),
+    hint' = SERVERS.mapBy(_ => "").set("s1", "s3"),
+    base' = SERVERS.mapBy(_ => 0).set("s3", 3),
+    updates' = SERVERS.mapBy(_ => []),
+    happened' = Set(),
+  }
+
   action sameRequests = all { replies' = replies, client' = client, sent' = sent, work' = work }
   action sameServers = all { role' = role, state' = state, clean' = clean, batch' = batch }
-  action sameLinks = all { follows' = follows, base' = base, updates' = updates }
+  action sameLinks = all { follows' = follows, hint' = hint, base' = base, updates' = updates }
 
   // ---------------------------------------------------------------- requests
   action submit(s: str, r: str): bool = all {
@@ -177,12 +199,13 @@ module follower {
       sent' = NAMES.mapBy(r => if (done.contains(r)) "" else sent.get(r)),
       happened' = if (done.exists(r => sent.get(r) == s)) happened.union(Set("proxied")) else happened,
       work' = work, role' = role, clean' = clean, timeline' = timeline, follows' = follows, base' = base,
+      hint' = hint,
     }
   }
 
   // Lose: another server's event is at the next Milestone. Nothing unanswered was
   // written, so its own clients' requests wait to be forwarded, and its
-  // followers' are handed back as their connections close. Its state may hold the
+  // followers' are handed back. It tells them who won as they leave. Its state may hold the
   // batch until it rebuilds.
   action lose(s: str): bool = {
     val back = NAMES.filter(r => sent.get(r) == s)
@@ -200,31 +223,62 @@ module follower {
       follows' = SERVERS.mapBy(f => if (f == s or follows.get(f) == s) "" else follows.get(f)),
       updates' = SERVERS.mapBy(f => if (f == s or follows.get(f) == s) [] else updates.get(f)),
       base' = base, client' = client, replies' = replies, timeline' = timeline,
+      hint' = SERVERS.mapBy(f => if (f == s or follows.get(f) == s)
+        timeline.get(applied(s) + 1).writer else hint.get(f)),
       happened' = happened.union(Set("lost")).union(if (back != Set()) Set("handedBack") else Set())
         .union(if (b.open) Set("lostBatch") else Set()),
     }
   }
 
   // -------------------------------------------------------------- following
-  // Dial the server that the latest event names, and subscribe. It can't have lost
-  // since, so it leads unless it has stopped. A restarted server has a new
-  // endpoint, so one that restarted as a follower can't be dialled by its old one.
-  action subscribe(f: str): bool = all {
-    role.get(f) == "following",
-    follows.get(f) == "",
-    newest > 0,
-    {
-      val l = timeline.get(newest).writer
-      all {
-        l != f,
-        role.get(l) == "leading",
-        follows' = follows.set(f, l),
-        base' = base.set(f, applied(l)),
-        updates' = updates.set(f, []),
-      }
-    },
-    role' = role, state' = state, clean' = clean, batch' = batch, timeline' = timeline, happened' = happened,
-    sameRequests,
+  // Whom a follower dials: the server it was told of, or the latest event's.
+  def dialled(f: str): str =
+    if (hint.get(f) != "") hint.get(f) else if (newest > 0) timeline.get(newest).writer else ""
+
+  // Dial a server and subscribe, if it leads. One told of may have lost without
+  // knowing; the latest event's can't have. A restarted server has a new endpoint, so
+  // one that restarted as a follower can't be dialled by its old one.
+  action subscribe(f: str): bool = {
+    val l = dialled(f)
+    all {
+      role.get(f) == "following",
+      follows.get(f) == "",
+      l != "",
+      l != f,
+      role.get(l) == "leading",
+      follows' = follows.set(f, l),
+      hint' = hint.set(f, ""),
+      base' = base.set(f, applied(l)),
+      updates' = updates.set(f, []),
+      role' = role, state' = state, clean' = clean, batch' = batch, timeline' = timeline,
+      happened' = if (hint.get(f) != "") happened.union(Set("redirected")) else happened,
+      sameRequests,
+    }
+  }
+
+  // The server dialled follows another, and says whom.
+  action redirect(f: str): bool = {
+    val l = dialled(f)
+    all {
+      role.get(f) == "following",
+      follows.get(f) == "",
+      l != "",
+      l != f,
+      role.get(l) == "following",
+      follows.get(l) != "",
+      hint' = hint.set(f, follows.get(l)),
+      happened' = happened.union(Set("askedFollower")),
+      follows' = follows, base' = base, updates' = updates, timeline' = timeline,
+      sameRequests, sameServers,
+    }
+  }
+
+  // Whom it was told of doesn't answer: go by the latest event again.
+  action forget(f: str): bool = all {
+    hint.get(f) != "",
+    hint' = hint.set(f, ""),
+    follows' = follows, base' = base, updates' = updates, timeline' = timeline, happened' = happened,
+    sameRequests, sameServers,
   }
 
   // Having lost, rebuild from the Timeline through the subscription point.
@@ -252,6 +306,7 @@ module follower {
     },
     updates' = updates.setBy(f, x => x.tail()),
     role' = role, clean' = clean, batch' = batch, timeline' = timeline, follows' = follows, base' = base,
+    hint' = hint,
     sameRequests,
   }
 
@@ -259,7 +314,7 @@ module follower {
   action dropUpdate(f: str): bool = all {
     updates.get(f).length() > 0,
     updates' = updates.setBy(f, x => x.tail()),
-    timeline' = timeline, follows' = follows, base' = base, happened' = happened.union(Set("dropped")),
+    timeline' = timeline, follows' = follows, hint' = hint, base' = base, happened' = happened.union(Set("dropped")),
     sameRequests, sameServers,
   }
 
@@ -284,7 +339,7 @@ module follower {
       replies' = NAMES.mapBy(r => if (unknown.contains(r)) "stopped" else replies.get(r)),
       client' = NAMES.mapBy(r => if (unknown.contains(r)) "" else client.get(r)),
       sent' = NAMES.mapBy(r => if (unknown.contains(r)) "" else sent.get(r)),
-      work' = work, base' = base, timeline' = timeline,
+      work' = work, base' = base, hint' = hint, timeline' = timeline,
       happened' = if (unknown != Set()) happened.union(Set("unknown")) else happened,
       sameServers,
     }
@@ -302,7 +357,8 @@ module follower {
     state' = state, clean' = clean, batch' = batch, timeline' = timeline,
     replies' = replies, client' = client, sent' = sent,
     happened' = happened.union(Set("tookOver")),
-    sameLinks,
+    hint' = hint.set(f, ""),
+    follows' = follows, base' = base, updates' = updates,
   }
 
   // -------------------------------------------------------------- processes
@@ -322,6 +378,8 @@ module follower {
       sent' = NAMES.mapBy(r => if (unknown.contains(r)) "" else sent.get(r)),
       follows' = SERVERS.mapBy(f => if (f == s or follows.get(f) == s) "" else follows.get(f)),
       updates' = SERVERS.mapBy(f => if (f == s or follows.get(f) == s) [] else updates.get(f)),
+      // No one can dial it again.
+      hint' = SERVERS.mapBy(f => if (f == s or hint.get(f) == s) "" else hint.get(f)),
       base' = base, timeline' = timeline, happened' = happened,
     }
   }
@@ -347,6 +405,8 @@ module follower {
       confirm(s),
       lose(s),
       subscribe(s),
+      redirect(s),
+      forget(s),
       rebuild(s),
       applyUpdate(s),
       dropUpdate(s),
@@ -393,11 +453,23 @@ module follower {
       .then(prepare("s3", Set("r2"))).then(create("s3")).then(confirm("s3"))
       .expect(replies.get("r2") == "success" and timeline.get(3).writer == "s3")
 
+  // Followers go where the loser sends them, and a server that follows sends on
+  // whoever dials it.
+  run redirectedTest =
+    start_following
+      .then(create("s3")).then(confirm("s3")).then(lose("s1"))
+      .expect(hint.get("s1") == "s3" and hint.get("s2") == "s3")
+      .then(subscribe("s1")).then(loseContact("s1"))
+      .then(subscribe("s1")).then(subscribe("s2"))
+      .expect(follows.get("s1") == "s3" and follows.get("s2") == "s3" and hint.get("s2") == "")
+
   // ------------------------------------------- witnesses, each reachable
   val witness_lostBatch = not(happened.contains("lostBatch"))
   val witness_proxied = not(happened.contains("proxied"))
   val witness_updated = not(happened.contains("updated"))
   val witness_handedBack = not(happened.contains("handedBack"))
+  val witness_redirected = not(happened.contains("redirected"))
+  val witness_askedFollower = not(happened.contains("askedFollower"))
   val witness_tookOver = not(happened.contains("tookOver"))
   val witness_unknownSuccess = not(NAMES.exists(r => replies.get(r) == "stopped" and published.contains(r)))
   val witness_twoLeaders = not(SERVERS.filter(s => role.get(s) == "leading" and applied(s) > 0).size() >= 2)

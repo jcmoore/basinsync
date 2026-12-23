@@ -4,6 +4,7 @@ prerequisites:
 ---
 
 [basin]: <../../../glossary/basin.md>
+[benchmark]: <benchmark/benchmark.md>
 [delta-event]: <../../../glossary/delta-event.md>
 [development]: <../../../development.md>
 [follower]: <../../../glossary/follower.md>
@@ -30,7 +31,8 @@ Keep a *Basin*[~][basin] or *Jet*[~][jet] that loses a race serving: it follows 
 2. Bind the endpoint, publish its addresses, and name it in every
    *DeltaEvent*[~][delta-event].
 3. Turn a lost race from an exit into a change of role, for each half on its own.
-   Reuse startup's recovery to rebuild.
+   Reuse startup's recovery to rebuild. Follow only the *leader*[~][leader], and send
+   *followers*[~][follower] on to whoever wins.
 4. Broadcast updates, and apply them on *followers*[~][follower].
 5. Forward requests: the *Basin's*[~][basin] first, then the *Jet's*[~][jet]
    channels.
@@ -45,7 +47,7 @@ in one, a *leader*[~][leader] killed with requests forwarded, writes that land b
 are never answered, a bucket that comes back after either server wrote, servers that reach
 the bucket but not each other, slow *followers*[~][follower], events missing from
 the broadcast, a chain of three *leaders*[~][leader], and a stranger's endpoint.
-Measure what forwarding adds to a request, and how long a takeover takes. Run the
+*Measure*[~][benchmark] what forwarding adds to a request, and how long a takeover takes. Run the
 *development checks*[~][development].
 
 Leave answering status from a *follower's*[~][follower] own state, and serving its

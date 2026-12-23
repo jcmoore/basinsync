@@ -111,6 +111,7 @@
     ["leads without rebuilding", "    clean.get(f),\n    applied(f) == newest,\n    role'", "    role'"],
     ["applies updates across a gap", "    updates.get(f)[0].milestone <= applied(f) + 1,\n", ""],
     ["applies updates it already has", "if (u.milestone > applied(f)) state.setBy(", "if (true) state.setBy("],
-    ["keeps followers after losing", "follows' = SERVERS.mapBy(f => if (f == s or follows.get(f) == s) \"\" else follows.get(f)),\n      updates' = SERVERS.mapBy(f => if (f == s or follows.get(f) == s) [] else updates.get(f)),\n      base' = base, client' = client,", "follows' = follows,\n      updates' = updates,\n      base' = base, client' = client,"]
+    ["keeps followers after losing", "follows' = SERVERS.mapBy(f => if (f == s or follows.get(f) == s) \"\" else follows.get(f)),\n      updates' = SERVERS.mapBy(f => if (f == s or follows.get(f) == s) [] else updates.get(f)),\n      base' = base, client' = client,", "follows' = follows,\n      updates' = updates,\n      base' = base, client' = client,"],
+    ["follows a server that only follows", "      role.get(l) == \"leading\",\n      follows' = follows.set(f, l),", "      follows' = follows.set(f, l),"]
   ]
 }

@@ -29,7 +29,7 @@ pub struct Position {
     pub update: Vec<u8>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Delta {
     at: Position,
     /// Each event's update id, and where the request holds the event.
@@ -37,7 +37,7 @@ struct Delta {
 }
 
 /// A valid request, whose exact bytes its Jet journals. Clones share them.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request {
     bytes: Arc<[u8]>,
     deltas: Arc<BTreeMap<String, Delta>>,

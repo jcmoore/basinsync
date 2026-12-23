@@ -88,7 +88,8 @@ while drained. Then it:
    own clients' requests, in order, to forward: none of them can have been written;
 3. answers its *followers'*[~][follower] other requests `null`, and ends their
    updates;
-4. follows the endpoint that the latest event names.
+4. sends its *followers*[~][follower] to the endpoint that the event which beat it
+   names, and follows that endpoint itself, as under "Redirection" below.
 
 ## Uncertain writes
 
@@ -107,7 +108,8 @@ holds them for either outcome. After `BASINSYNC_LEADER_TIMEOUT_MS` it also close
 that can reach the bucket may take over.
 
 `GET /health` answers 200, or 503 while either *Reservoir*[~][reservoir] is
-unhealthy or is following without a connection to a *leader*[~][leader].
+unhealthy, has stopped, or is following without a connection to a
+*leader*[~][leader]. It speaks for the answering server, so it is never forwarded.
 
 ## Connection
 
@@ -123,6 +125,9 @@ type SubscribedCommand = Command<"sync.memoremix.com", "sts/0/databasin/subscrib
 }>;
 type UpdateCommand = Command<"sync.memoremix.com", "sts/0/databasin/update", {
   milestone: Decimal; event: Uint8Array;  // a complete DeltaEvent
+}>;
+type RedirectCommand = Command<"sync.memoremix.com", "sts/0/databasin/redirect", {
+  endpoint: string | null;  // the EndpointId that leads, if the sender knows
 }>;
 type ForwardCommand = Command<"sync.memoremix.com", "sts/0/databasin/forward", {
   method: string; target: string; type: string | null; body: Uint8Array;
@@ -144,6 +149,9 @@ subscribed-command = command<"sync.memoremix.com", "sts/0/databasin/subscribed",
 update-command = command<"sync.memoremix.com", "sts/0/databasin/update", {
   milestone: decimal, event: bstr,  ; event: a complete DeltaEvent
 }>
+redirect-command = command<"sync.memoremix.com", "sts/0/databasin/redirect", {
+  endpoint: tstr / null,  ; the EndpointId that leads, if the sender knows
+}>
 forward-command = command<"sync.memoremix.com", "sts/0/databasin/forward", {
   method: tstr, target: tstr, type: tstr / null, body: bstr,
 }>
@@ -164,7 +172,8 @@ and promises that the request was not and will not be applied.
 The *leader*[~][leader] answers `subscribe` with `subscribed`, then with an
 `update` for each later event, in order, once it is *published*[~][publication].
 It never waits for a slow *follower*[~][follower], but leaves out events that one
-has no room for.
+has no room for. Subscribe to publications before reading the prefix to answer with,
+so that no event falls between the two.
 
 The *follower*[~][follower] collects updates while it brings its state to the
 `subscribed` *Milestone*[~][milestone] from the bucket. One that has just lost first
@@ -173,14 +182,29 @@ It then applies the collected updates, and later ones as they arrive, with the
 checks recovery makes. Take an event that is missing, or fails a check, from the
 *Timeline*[~][timeline].
 
-A *leader*[~][leader] that stops leading ends the updates stream. The
-*follower*[~][follower] then opens no more streams, and closes the connection once
-its requests are answered.
+### Redirection
+
+A *follower*[~][follower] keeps one connection, to the *leader*[~][leader], and none
+to other *followers*[~][follower]. A server that isn't leading says who is:
+
+- A *leader*[~][leader] that stops leading ends each updates stream with a `redirect`
+  to the endpoint that the event which beat it names, or `null` if it is stopping.
+  The *follower*[~][follower] then opens no more streams on that connection, and
+  closes it once its requests are answered.
+- A server that doesn't lead answers `subscribe` with a `redirect` to its own
+  *leader*[~][leader], or `null` while it has none. The dialling server closes the
+  connection.
+
+Dial the endpoint named without asking the bucket first, as a server that has just
+lost dials the one it lost to. If that server doesn't answer, after three redirects in
+a row, or after `null`, go by the *Timeline's*[~][timeline] latest event. A redirect is
+only advice: it may be out of date, and conditional creation still decides who leads.
 
 ### Requests
 
 A *follower*[~][follower] forwards every API request, status included, and returns
-the *leader's*[~][leader] answer. A *Basin*[~][basin] request takes one stream: a
+the *leader's*[~][leader] answer. A *leader*[~][leader] serves nothing outside the
+API to *followers*[~][follower]. A *Basin*[~][basin] request takes one stream: a
 `forward`, then its `forwarded`. A *Jet*[~][jet] client's channel takes one: a
 `channel`, then deltaflow tuples one way and a `replied` for each, in order,
 the other; after one `null`, the rest are `null` too. The *leader*[~][leader] treats
@@ -201,12 +225,13 @@ the *Timeline*[~][timeline] before calling one missing.
 
 ## Taking over
 
-A *follower*[~][follower] that loses its connection reads the latest event again,
-and dials the endpoint it names. If none answers for
+A *follower*[~][follower] that loses its connection without a redirect reads the
+latest event again, and dials the endpoint it names. If none answers for
 `BASINSYNC_LEADER_TIMEOUT_MS` (10000), plus a random part of the same again so that
 *followers*[~][follower] rarely act together, it catches up from the
 *Timeline*[~][timeline]. If that brings a new event it starts over with the
-endpoint named there. Otherwise it leads: it repairs *anchors*[~][recovery-anchor]
+endpoint named there. If that endpoint's *object*[~][object-keys] is gone, its server
+stopped cleanly: wait only a random part of one second. Otherwise it leads: it repairs *anchors*[~][recovery-anchor]
 and resumes background work as after a restart, and decides the requests it
 holds. Until then it holds new requests, up to its admission limit.
 

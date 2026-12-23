@@ -18,9 +18,9 @@ and converged on 2026-12-10; change a protocol here before changing the server.
   update ids, pipelined and null requests, and the BulkOrders that a backup waits
   for. It leaves what a Jet shares with the Basin to `timeline.qnt`, and has no
   driver or clean room yet;
-- `follower.qnt`: servers that follow whoever beats them, forward requests, apply
-  broadcast updates, and take over, following `../docs/follower-protocol.md`. It
-  has no server, driver, or clean room yet;
+- `follower.qnt`: servers that follow whoever beats them, redirect each other to the
+  leader, forward requests, apply broadcast updates, and take over, following
+  `../docs/follower-protocol.md`. It has no driver or clean room yet;
 - `mutants.json`: the safety and trace mutants `check.py` and `compare-specs.py`
   apply.
 
