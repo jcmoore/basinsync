@@ -1280,7 +1280,7 @@ impl<W: Work> Worker<W> {
         published: watch::Sender<timeline::Prefix>,
         shutdown: watch::Receiver<bool>,
     ) -> Result<()> {
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         let (orders, events) = mpsc::channel(2);
         let analogue_enabled = !self.settings.analogue.max_age.is_zero();
         let coverage = basinsync::analogue::Coverage::default();

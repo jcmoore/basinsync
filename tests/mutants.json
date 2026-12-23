@@ -644,12 +644,27 @@
   },
   {
     "name": "auth: a version of the grants changes with the next",
-    "edits": [["src/timeline.rs", "Directory::open(view.connect()?)?", "Directory::open((drop(view), writer.connection().clone()).1)?"]],
+    "edits": [["src/timeline.rs", "    let version = writer.snapshot()?.connect()?;", "    let version = writer.connection().clone();"]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
   },
   {
     "name": "auth: pages of grants start over",
     "edits": [["src/auth.rs", "        }) = after\n", "        }) = after.filter(|_| false)\n"]],
     "scenarios": ["auth-integration", "OpenFGA's own client"]
+  },
+  {
+    "name": "files: pages install over a later version",
+    "edits": [["src/turso/cow.rs", "(generation == self.generation).then(|| self.store.clone())", "Some(self.store.clone()).filter(|_| generation < u64::MAX)"]],
+    "cargo": ["test", "--locked", "--lib", "turso::cow::branch_tests::installs_on_any_version_leave_the_others"]
+  },
+  {
+    "name": "files: a refused install stays in the version before it",
+    "edits": [["src/turso/cow.rs", "        store.seal();\n        written?;\n", "        written?;\n        store.seal();\n"]],
+    "cargo": ["test", "--locked", "--lib", "turso::cow::branch_tests::installs_on_any_version_leave_the_others"]
+  },
+  {
+    "name": "files: a new leader copies its databases",
+    "edits": [["src/turso/wal.rs", "match view.latest() {", "match view.latest().filter(|_| false) {"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::tests::a_follower_that_leads_goes_on_in_its_files"]
   }
 ]

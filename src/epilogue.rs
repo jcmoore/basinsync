@@ -229,20 +229,16 @@ impl Checkpoint {
                 && actual.sha384 == self.sha384,
             "backup metadata changed"
         );
-        let image = crate::envbuf::message(response.as_slice())?.to_vec();
+        let blob = crate::envbuf::message(response.as_slice())?;
         ensure!(
-            event::digest(&image) == self.sha384,
+            event::digest(blob) == self.sha384,
             "backup checksum mismatch"
         );
-        let (database, kernel_database, auth_database) = if image.starts_with(b"SQLite format 3\0")
-        {
-            (
-                tokio::task::spawn_blocking(move || turso::State::from_image(image)).await??,
-                None,
-                None,
-            )
+        // Before there were nodes, the marker had the database itself.
+        let (database, kernel_database, auth_database) = if blob.starts_with(b"SQLite format 3\0") {
+            (turso::State::from_image(blob)?, None, None)
         } else {
-            let graph = crate::kernel::Graph::decode(&image)?;
+            let graph = crate::kernel::Graph::decode(blob)?;
             ensure!(
                 graph.milestone == self.milestone.to_string()
                     && graph.coordinate == self.coordinate.to_string()
@@ -250,25 +246,15 @@ impl Checkpoint {
                     && graph.parent == self.digest,
                 "backup graph prefix mismatch"
             );
+            let restore = |id| crate::kernel::restore(bucket, id, &graph.databases[id]);
             let auth = async {
                 match graph.databases.get(crate::auth::ID) {
-                    Some(node) => crate::kernel::image(bucket, node).await.map(Some),
+                    Some(_) => restore(crate::auth::ID).await.map(Some),
                     None => Ok(None),
                 }
             };
-            let (primary, kernel, auth) = tokio::try_join!(
-                crate::kernel::image(bucket, &graph.databases[turso::ID]),
-                crate::kernel::image(bucket, &graph.databases[crate::kernel::ID]),
-                auth
-            )?;
-            let (primary, kernel, auth) = tokio::task::spawn_blocking(move || {
-                Ok::<_, anyhow::Error>((
-                    turso::State::from_image(primary)?,
-                    turso::State::from_image(kernel)?,
-                    auth.map(turso::State::from_image).transpose()?,
-                ))
-            })
-            .await??;
+            let (primary, kernel, auth) =
+                tokio::try_join!(restore(turso::ID), restore(crate::kernel::ID), auth)?;
             ensure!(
                 kernel.milestone()? == self.milestone.to_string(),
                 "kernel backup Milestone mismatch"

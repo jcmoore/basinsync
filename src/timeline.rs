@@ -182,7 +182,7 @@ impl State {
         milestone: &BigUint,
         command: event::CommitFlow,
     ) -> Result<crate::turso::State> {
-        self.freeze_writer()?;
+        self.close_writers()?;
         ensure!(
             *milestone == &self.milestone + 1u8,
             "Timeline Milestone gap"
@@ -198,21 +198,21 @@ impl State {
             .get(crate::turso::ID)
             .context("missing default.turso edit")?;
         edit.validate_version()?;
+        let genesis;
         let base = match (&self.database, &edit.logical.base) {
             (None, Some(base)) => {
-                let genesis = crate::turso::State::from_image(base.0.clone())?;
+                genesis = crate::turso::State::from_image(&base.0)?;
                 ensure!(
                     genesis.milestone()? == "0" && genesis.flows()?.is_empty(),
                     "invalid initial database state"
                 );
-                &base.0
+                &genesis
             }
-            (Some(database), None) => &database.image,
+            (Some(database), None) => database,
             _ => anyhow::bail!("unexpected genesis image"),
         };
         edit.logical.validated_bytes()?;
-        let image = edit.physical.ingest(base)?;
-        let candidate = crate::turso::State::from_image(image)?;
+        let candidate = edit.physical.ingest(base)?;
         let mut flows = self
             .database
             .as_ref()
@@ -311,7 +311,7 @@ impl Stager {
     }
     fn transaction<T>(&mut self, operation: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         ensure!(!self.state.stopped, "database group is poisoned");
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         let prefix = self.state.prefix();
         let primary = self.state.writer.as_ref().unwrap().savepoint()?;
         let kernel = self.state.kernel_writer.as_ref().unwrap().savepoint()?;
@@ -410,7 +410,7 @@ impl Stager {
         })
     }
     pub fn inspect_heap(&mut self, request: &mut crate::heap::Request) -> Result<()> {
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         self.state.writer.as_ref().unwrap().inspect_heap(request)
     }
     pub fn inspect_children(
@@ -418,7 +418,7 @@ impl Stager {
         edges: &std::collections::BTreeSet<String>,
         proofs: &mut crate::heap::Proofs,
     ) -> Result<()> {
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         self.state
             .writer
             .as_ref()
@@ -430,7 +430,7 @@ impl Stager {
         edges: &std::collections::BTreeSet<String>,
         proofs: &crate::heap::Proofs,
     ) -> Result<Option<crate::heap::NodeError>> {
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         self.state
             .writer
             .as_ref()
@@ -447,7 +447,7 @@ impl Stager {
         &mut self,
         command: crate::promotion::Command,
     ) -> Result<Option<Prepared>> {
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         let Some(edit) = self.state.writer.as_mut().unwrap().prepare_promotion(
             &self.state.milestone,
             self.state.head.as_deref(),
@@ -468,7 +468,7 @@ impl Stager {
         &mut self,
         request: &crate::heap::Request,
     ) -> Result<(Option<Prepared>, crate::heap::Outcome)> {
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         let (captured, outcome) = self.state.writer.as_mut().unwrap().prepare_heap(
             &self.state.milestone,
             self.state.head.as_deref(),
@@ -491,7 +491,7 @@ impl Stager {
         &mut self,
         command: crate::cleanup::Command,
     ) -> Result<Option<Prepared>> {
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         let captured = self.state.writer.as_mut().unwrap().prepare_cleanup(
             &self.state.milestone,
             self.state.head.as_deref(),
@@ -566,7 +566,7 @@ impl Stager {
     }
     /// Keys and grants with every change that was journaled, in effect or not.
     pub fn preview(&mut self) -> Result<std::sync::Arc<Directory>> {
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         let state = &mut self.state;
         let effect = &state.auth.effect;
         if state.auth_preview.is_none() {
@@ -576,14 +576,14 @@ impl Stager {
             let conn = state.writer.as_ref().unwrap().connection();
             let pending = auth::pending(conn, effect.number, usize::MAX >> 1)?;
             let view = match &state.auth_writer {
-                Some(writer) => writer.snapshot()?,
+                Some(writer) => Some(writer.snapshot()?),
                 None => None,
             };
             let image = |file: &mut std::fs::File| match view {
                 Some(view) => view.copy_to(file).map(drop),
                 None => {
                     let genesis = auth_genesis(state.reservoir)?;
-                    Ok(std::io::Write::write_all(file, &genesis.image)?)
+                    genesis.view()?.copy_to(file).map(drop)
                 }
             };
             state.auth_preview = Some(Preview::new(image, &pending)?);
@@ -624,8 +624,7 @@ impl Stager {
             Ahead::of(&state.auth.effect).follow(effective)?;
             if state.auth_writer.is_none() {
                 let genesis = auth_genesis(state.reservoir)?;
-                let writer = crate::turso::wal::Writer::open_disk_named(&genesis.image, auth::ID)?;
-                state.auth_writer = Some(writer);
+                state.auth_writer = Some(crate::turso::wal::Writer::open(genesis)?);
             }
             let writer = state.auth_writer.as_mut().unwrap();
             edit = Some(
@@ -644,7 +643,7 @@ impl Stager {
     }
     /// A Flow the Jet has recorded.
     pub fn flow(&mut self, flow: &str) -> Result<Option<crate::deltaflow::Row>> {
-        self.state.enable_vfs()?;
+        self.state.open_writers()?;
         crate::deltaflow::Row::load(self.state.writer.as_ref().unwrap().connection(), flow)
     }
     /// Advance past an event of these commands and this edit.
@@ -803,38 +802,25 @@ impl State {
             auth: self.auth.clone(),
         }
     }
-    pub fn enable_vfs(&mut self) -> Result<()> {
+    /// Go on writing to the databases' files.
+    pub fn open_writers(&mut self) -> Result<()> {
+        use crate::turso::{State, wal::Writer};
         if self.writer.is_none() {
-            let genesis;
-            let image = if let Some(state) = &self.database {
-                &state.image
-            } else {
-                genesis = crate::turso::State::genesis(self.reservoir)?;
-                &genesis.image
-            };
-            self.writer = Some(crate::turso::wal::Writer::open_disk(image)?);
-            self.database = None;
+            self.writer = Some(match self.database.take() {
+                Some(state) => Writer::resume(state)?,
+                None => Writer::open(State::genesis(self.reservoir)?)?,
+            });
         }
         if self.kernel_writer.is_none() {
-            let bootstrap = self.kernel_database.is_none();
-            let state = match self.kernel_database.take() {
-                Some(state) => state,
-                None => crate::turso::State::kernel_genesis(self.reservoir, &self.milestone)?,
-            };
-            let mut writer =
-                crate::turso::wal::Writer::open_disk_named(&state.image, crate::kernel::ID)?;
-            if bootstrap {
-                writer.bootstrap(&state.image);
-            }
-            self.kernel_writer = Some(writer);
+            self.kernel_writer = Some(match self.kernel_database.take() {
+                Some(state) => Writer::resume(state)?,
+                None => Writer::open(State::kernel_genesis(self.reservoir, &self.milestone)?)?,
+            });
         }
         if self.auth_writer.is_none()
             && let Some(state) = self.auth_database.take()
         {
-            let writer = crate::turso::wal::Writer::open_disk_named(&state.image, auth::ID)?;
-            // Let go of the image.
-            self.auth.effect = current_auth(&writer)?;
-            self.auth_writer = Some(writer);
+            self.auth_writer = Some(Writer::resume(state)?);
         }
         Ok(())
     }
@@ -842,64 +828,57 @@ impl State {
         if self.milestone == 0u8.into() {
             return Ok(None);
         }
-        self.enable_vfs()?;
+        self.open_writers()?;
+        let writer = self.writer.as_ref().unwrap();
         ensure!(
-            self.writer.as_ref().unwrap().cursor() == &self.milestone,
+            writer.cursor() == &self.milestone,
             "cannot snapshot unpublished database state"
         );
-        let kernel_view = self.kernel_writer.as_ref().unwrap().snapshot()?;
-        let activity = crate::kernel::activity(self.kernel_writer.as_ref().unwrap().connection())?;
-        let auth_view = (self.auth_writer.as_ref())
-            .map(|writer| writer.snapshot())
-            .transpose()?
-            .flatten();
-        Ok(self
-            .writer
-            .as_ref()
-            .unwrap()
-            .snapshot()?
-            .map(|view| Snapshot {
-                prefix: self.prefix(),
-                view,
-                kernel_view,
-                auth_view,
-                activity,
-            }))
+        let kernel = self.kernel_writer.as_ref().unwrap();
+        let auth = self.auth_writer.as_ref();
+        Ok(Some(Snapshot {
+            prefix: self.prefix(),
+            view: writer.snapshot()?,
+            kernel_view: Some(kernel.snapshot()?),
+            auth_view: auth.map(|writer| writer.snapshot()).transpose()?,
+            activity: crate::kernel::activity(kernel.connection())?,
+        }))
     }
     pub fn into_stager(self) -> Stager {
         Stager { state: self }
     }
-    fn freeze_writer(&mut self) -> Result<()> {
+    /// Stop writing, so that events can be applied to the files.
+    fn close_writers(&mut self) -> Result<()> {
         if let Some(writer) = &self.writer {
             ensure!(
                 writer.cursor() == &self.milestone,
                 "unpublished database state"
             );
-            self.database = if self.milestone == 0u8.into() {
-                None
-            } else {
-                Some(crate::turso::State::from_image(writer.image()?)?)
-            };
-            self.writer = None;
         }
         if let Some(writer) = &self.kernel_writer {
             ensure!(
                 writer.cursor() == &self.milestone,
                 "unpublished kernel state"
             );
-            self.kernel_database = if writer.bootstrap_pending() {
-                None
-            } else {
-                Some(crate::turso::State::from_image(writer.image()?)?)
-            };
-            self.kernel_writer = None;
         }
-        if let Some(writer) = self.auth_writer.take() {
+        if let Some(writer) = &self.auth_writer {
             ensure!(
                 writer.cursor() == &self.auth.effect.milestone,
                 "unpublished auth state"
             );
-            self.auth_database = Some(crate::turso::State::from_image(writer.image()?)?);
+        }
+        if let Some(writer) = self.writer.take()
+            && self.milestone != 0u8.into()
+        {
+            self.database = Some(writer.settle()?);
+        }
+        if let Some(writer) = self.kernel_writer.take()
+            && !writer.bootstrap_pending()
+        {
+            self.kernel_database = Some(writer.settle()?);
+        }
+        if let Some(writer) = self.auth_writer.take() {
+            self.auth_database = Some(writer.settle()?);
         }
         Ok(())
     }
@@ -941,7 +920,7 @@ impl State {
             self.milestone == 0u8.into() || self.head.is_some(),
             "missing predecessor event digest"
         );
-        self.enable_vfs()?;
+        self.open_writers()?;
         let chunks = event::FlowChunks::new(&commands)?;
         let edit = self.writer.as_mut().unwrap().prepare_with_ranges(
             &self.milestone,
@@ -965,9 +944,9 @@ impl State {
             parent: self.head.clone(),
             digest: event::entry_digest(&bytes)?,
             bytes,
-            view: self.writer.as_ref().unwrap().snapshot()?,
-            kernel_view: kernel.snapshot()?,
-            auth_view: auth_view.flatten(),
+            view: Some(self.writer.as_ref().unwrap().snapshot()?),
+            kernel_view: Some(kernel.snapshot()?),
+            auth_view,
             auth: self.auth.clone(),
             activity: crate::kernel::activity(kernel.connection())?,
         })
@@ -1022,24 +1001,25 @@ impl State {
                 edit.physical
                     .validate_binding(&self.milestone, self.head.as_deref())?;
                 edit.logical.validated_bytes()?;
-                self.freeze_writer()?;
+                self.close_writers()?;
+                let genesis;
                 let base = match (&self.database, &edit.logical.base) {
-                    (None, Some(base)) if self.milestone == 0u8.into() => &base.0,
-                    (Some(state), None) => &state.image,
+                    (None, Some(base)) if self.milestone == 0u8.into() => {
+                        genesis = crate::turso::State::from_image(&base.0)?;
+                        ensure!(
+                            genesis.milestone()? == "0"
+                                && genesis.owner()? == self.reservoir
+                                && genesis.is_empty()?,
+                            "invalid initial database state"
+                        );
+                        &genesis
+                    }
+                    (Some(state), None) => state,
                     _ => anyhow::bail!("unexpected initial database image"),
                 };
-                let image = edit
+                let next = edit
                     .physical
                     .ingest(base, &self.milestone, self.head.as_deref())?;
-                if self.database.is_none() {
-                    let genesis = crate::turso::State::from_image(base.clone())?;
-                    ensure!(
-                        genesis.milestone()? == "0"
-                            && genesis.owner()? == self.reservoir
-                            && genesis.is_empty()?,
-                        "invalid initial database state"
-                    );
-                }
                 let mut expected: BTreeMap<String, Viewpoint> = BTreeMap::new();
                 for command in commands {
                     for (flow, marker) in command.markers {
@@ -1055,7 +1035,6 @@ impl State {
                         expected.insert(flow, viewpoint);
                     }
                 }
-                let next = crate::turso::State::from_image(image)?;
                 ensure!(
                     next.milestone()? == milestone.to_string(),
                     "recovered Milestone mismatch"
@@ -1075,16 +1054,23 @@ impl State {
                 let kernel_next = if let Some(edit) = kernel {
                     edit.validate_version()?;
                     edit.logical.validated_bytes()?;
+                    let genesis;
                     let base = match (&self.kernel_database, &edit.logical.base) {
-                        (Some(state), None) => &state.image,
-                        (Some(state), Some(base)) if state.image == base.0 => &state.image,
-                        (None, Some(base)) => &base.0,
+                        (Some(state), None) => state,
+                        (Some(state), Some(base))
+                            if state.view()?.digest()? == event::digest(&base.0) =>
+                        {
+                            state
+                        }
+                        (None, Some(base)) => {
+                            genesis = crate::turso::State::named(crate::kernel::ID, &base.0)?;
+                            &genesis
+                        }
                         _ => anyhow::bail!("unexpected kernel bootstrap"),
                     };
-                    let image =
+                    let candidate =
                         edit.physical
                             .ingest(base, &self.milestone, self.head.as_deref())?;
-                    let candidate = crate::turso::State::from_image(image)?;
                     ensure!(
                         candidate.milestone()? == milestone.to_string()
                             && candidate.owner()? == self.reservoir,
@@ -1157,26 +1143,26 @@ impl State {
         if let Some(edit) = edit {
             edit.validate_version()?;
             edit.logical.validated_bytes()?;
+            let genesis;
             let base = match (&self.auth_database, &edit.logical.base) {
-                (Some(state), None) => &state.image,
+                (Some(state), None) => state,
                 (None, Some(base)) => {
-                    let genesis = crate::turso::State::from_image(base.0.clone())?;
+                    genesis = crate::turso::State::named(auth::ID, &base.0)?;
                     ensure!(
                         genesis.owner()? == self.reservoir
                             && Directory::open(genesis.connection().clone())?.is_empty()?,
                         "invalid initial auth state"
                     );
-                    &base.0
+                    &genesis
                 }
                 _ => anyhow::bail!("unexpected initial auth image"),
             };
-            let image = edit.physical.ingest_at(
+            let candidate = edit.physical.ingest_at(
                 base,
                 &effect.milestone,
                 milestone,
                 self.head.as_deref(),
             )?;
-            let candidate = crate::turso::State::from_image(image)?;
             let after = Directory::open(candidate.connection().clone())?;
             ensure!(
                 candidate.owner()? == self.reservoir
@@ -1194,12 +1180,12 @@ impl State {
 }
 
 fn auth_genesis(reservoir: Reservoir) -> Result<crate::turso::State> {
-    crate::turso::State::genesis_schema(&auth::schema(reservoir))
+    crate::turso::State::genesis_schema(auth::ID, &auth::schema(reservoir))
 }
 /// Keys and grants as they are now, however `writer` changes them next.
 fn current_auth(writer: &crate::turso::wal::Writer) -> Result<std::sync::Arc<Directory>> {
-    let view = writer.snapshot()?.context("auth state without a file")?;
-    Ok(std::sync::Arc::new(Directory::open(view.connect()?)?))
+    let version = writer.snapshot()?.connect()?;
+    Ok(std::sync::Arc::new(Directory::open(version)?))
 }
 
 fn validate_locations(
@@ -1438,7 +1424,7 @@ mod tests {
             }
             assert_eq!(
                 snapshot.view.image()?,
-                full.database.as_ref().unwrap().image
+                full.database.as_ref().unwrap().image()?
             );
             entries.push(prepared.bytes().to_vec());
         }
@@ -1453,9 +1439,9 @@ mod tests {
                 coordinate: snapshot.prefix.coordinate.clone(),
                 crc32c: snapshot.prefix.crc32c,
                 head: snapshot.prefix.digest.clone(),
-                database: Some(crate::turso::State::from_image(image)?),
+                database: Some(crate::turso::State::from_image(&image)?),
                 kernel_database: Some(crate::turso::State::from_image(
-                    snapshot.kernel_view.as_ref().unwrap().image()?,
+                    &snapshot.kernel_view.as_ref().unwrap().image()?,
                 )?),
                 ..Default::default()
             };
@@ -1465,10 +1451,52 @@ mod tests {
             }
             assert_eq!(recovered.prefix(), full.prefix());
             assert_eq!(
-                recovered.database.as_ref().unwrap().image,
-                full.database.as_ref().unwrap().image
+                recovered.database.as_ref().unwrap().image()?,
+                full.database.as_ref().unwrap().image()?
             );
         }
+        Ok(())
+    }
+
+    #[test]
+    fn a_follower_that_leads_goes_on_in_its_files() -> Result<()> {
+        let files = |snapshot: &Snapshot| -> Vec<_> {
+            let kernel = snapshot.kernel_view.as_ref().unwrap();
+            [&snapshot.view, kernel].map(|v| v.path().to_owned()).into()
+        };
+        let mut leader = State::default().into_stager();
+        let mut follower = State::default();
+        let mut seen = std::collections::BTreeSet::new();
+        for n in 0..4u32 {
+            let event = leader.prepare(vec![event::FlowCommand {
+                markers: BTreeMap::from([("flow".into(), marker(&n.to_string()))]),
+            }])?;
+            follower.apply_entry((n + 1).into(), event.bytes())?;
+            let databases = [&follower.database, &follower.kernel_database];
+            seen.insert(
+                (databases.into_iter())
+                    .map(|d| Ok(d.as_ref().unwrap().view()?.path().to_owned()))
+                    .collect::<Result<Vec<_>>>()?,
+            );
+        }
+        let mut follower = follower.into_stager();
+        let next = vec![event::FlowCommand {
+            markers: BTreeMap::from([("flow".into(), marker("4"))]),
+        }];
+        let event = follower.prepare(next)?;
+        seen.insert(files(&event.snapshot().unwrap()));
+        assert_eq!(seen.len(), 1, "a database was copied to another file");
+        // The former leader follows, then leads again.
+        leader.state.apply_entry(5u8.into(), event.bytes())?;
+        let event = leader.prepare(vec![event::FlowCommand {
+            markers: BTreeMap::from([("flow".into(), marker("5"))]),
+        }])?;
+        follower.state.apply_entry(6u8.into(), event.bytes())?;
+        assert_eq!(leader.prefix(), follower.prefix());
+        assert_eq!(
+            leader.state.writer.as_ref().unwrap().image()?,
+            follower.state.database.as_ref().unwrap().image()?
+        );
         Ok(())
     }
 
@@ -1593,14 +1621,8 @@ mod group_tests {
             let mut stager = State::default().into_stager();
             let first = stager.prepare(vec![command("0")])?;
             let prefix = stager.prefix();
-            let primary = stager.state.writer.as_ref().unwrap().snapshot()?.unwrap();
-            let kernel = stager
-                .state
-                .kernel_writer
-                .as_ref()
-                .unwrap()
-                .snapshot()?
-                .unwrap();
+            let primary = stager.state.writer.as_ref().unwrap().snapshot()?;
+            let kernel = stager.state.kernel_writer.as_ref().unwrap().snapshot()?;
             let a = primary.image()?;
             let b = kernel.image()?;
             let failure: Result<()> = stager.transaction(|this| {
@@ -1650,7 +1672,7 @@ mod group_tests {
             recovered.apply_entry(2u8.into(), second.bytes())?;
             assert_eq!(recovered.latest("group")?.unwrap().decimal(), "1");
             assert_eq!(
-                recovered.kernel_database.as_ref().unwrap().image,
+                recovered.kernel_database.as_ref().unwrap().image()?,
                 stager.state.kernel_writer.as_ref().unwrap().image()?
             );
         }
@@ -1686,7 +1708,7 @@ mod group_tests {
     #[test]
     fn an_empty_live_observer_can_adopt_the_first_database_group() -> Result<()> {
         let mut observer = State::default();
-        observer.enable_vfs()?;
+        observer.open_writers()?;
         let first = State::default().into_stager().prepare(vec![command("0")])?;
         observer.apply_entry(1u8.into(), first.bytes())?;
         assert_eq!(observer.latest("group")?.unwrap().decimal(), "0");
@@ -1701,7 +1723,7 @@ mod group_tests {
         let mut state = State::default();
         state.apply_entry(1u8.into(), first.bytes())?;
         let prefix = state.prefix();
-        let image = state.database.as_ref().unwrap().image.clone();
+        let image = state.database.as_ref().unwrap().image()?;
         let event::Entry::Wal {
             commands,
             edit,
@@ -1722,7 +1744,7 @@ mod group_tests {
         )?;
         assert!(state.apply_entry(2u8.into(), &bad).is_err());
         assert_eq!(state.prefix(), prefix);
-        assert_eq!(state.database.as_ref().unwrap().image, image);
+        assert_eq!(state.database.as_ref().unwrap().image()?, image);
         state.apply_entry(2u8.into(), second.bytes())?;
         Ok(())
     }
@@ -1789,23 +1811,24 @@ mod group_tests {
                 let base = if i == 0 {
                     edit.logical.base.as_ref().unwrap().0.clone()
                 } else if id == crate::turso::ID {
-                    recovered.database.as_ref().unwrap().image.clone()
+                    recovered.database.as_ref().unwrap().image()?
                 } else {
-                    recovered.kernel_database.as_ref().unwrap().image.clone()
+                    recovered.kernel_database.as_ref().unwrap().image()?
                 };
+                let base = crate::turso::State::from_image(&base)?;
                 let logical = crate::turso::State::ingest_logical(&base, &edit.logical)?;
                 let physical =
                     edit.physical
                         .ingest(&base, &recovered.milestone, recovered.head.as_deref())?;
-                assert_eq!(
-                    logical.image, physical,
+                assert!(
+                    logical.image()? == physical.image()?,
                     "{id}: logical and physical replay diverged"
                 );
             }
             recovered.apply_entry((i as u8 + 1).into(), event.bytes())?;
         }
         assert_eq!(
-            recovered.kernel_database.as_ref().unwrap().image,
+            recovered.kernel_database.as_ref().unwrap().image()?,
             stager.state.kernel_writer.as_ref().unwrap().image()?
         );
         let commits =
@@ -1931,8 +1954,9 @@ mod auth_tests {
                     assert_eq!(ours.grants()?, theirs.grants()?);
                 }
                 let restored = restored(full.reservoir, snapshot)?;
-                let image = |state: &State| state.auth_database.as_ref().map(|s| s.image.clone());
-                assert!(image(&restored) == image(&full));
+                let image =
+                    |state: &State| (state.auth_database.as_ref().map(|s| s.image())).transpose();
+                assert!(image(&restored)? == image(&full)?);
                 backup = Some(restored);
             }
             Ok(backup)
@@ -1940,7 +1964,7 @@ mod auth_tests {
     }
     fn restored(reservoir: Reservoir, snapshot: &Snapshot) -> Result<State> {
         let load = |view: &std::sync::Arc<crate::turso::cow::View>| {
-            crate::turso::State::from_image(view.image()?)
+            crate::turso::State::from_image(&view.image()?)
         };
         let database = load(&snapshot.view)?;
         let auth_database = snapshot.auth_view.as_ref().map(load).transpose()?;

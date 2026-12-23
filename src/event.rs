@@ -769,9 +769,9 @@ mod envelope_tests {
     #[test]
     fn margin_is_skipped_without_affecting_marker_ranges_or_recovery() -> Result<()> {
         let commands = commands();
-        let mut writer = crate::turso::wal::Writer::open(
-            &crate::turso::State::genesis(crate::reservoir::Reservoir::Basin)?.image,
-        )?;
+        let mut writer = crate::turso::wal::Writer::open(crate::turso::State::genesis(
+            crate::reservoir::Reservoir::Basin,
+        )?)?;
         let mut chunks = FlowChunks::new(&[])?;
         chunks.append_margin(&[])?;
         let first_margin_end = chunks.bytes.len();
@@ -858,7 +858,7 @@ mod envelope_tests {
         assert_eq!(blob_ranges(&padded)?, locations);
         let mut recovered = crate::timeline::State::default();
         recovered.apply_entry(1u8.into(), &padded)?;
-        assert_eq!(recovered.database.unwrap().image, writer.image()?);
+        assert_eq!(recovered.database.unwrap().image()?, writer.image()?);
         let mut bad = padded.clone();
         bad[first_margin_end - 1] ^= 1;
         assert!(decode_entry(&bad).is_err());
@@ -895,9 +895,9 @@ mod envelope_tests {
         let commands = commands();
         let chunks = FlowChunks::new(&commands)?;
         let locations = chunks.ranges().to_vec();
-        let mut writer = crate::turso::wal::Writer::open(
-            &crate::turso::State::genesis(crate::reservoir::Reservoir::Basin)?.image,
-        )?;
+        let mut writer = crate::turso::wal::Writer::open(crate::turso::State::genesis(
+            crate::reservoir::Reservoir::Basin,
+        )?)?;
         let edit = writer.prepare(&0u8.into(), None, &commands)?;
         let old = encode_vector_wal(commands.clone(), edit.clone())?;
         assert!(matches!(decode_entry(&old)?, Entry::Wal { .. }));
@@ -934,15 +934,15 @@ mod envelope_tests {
         }
         let mut recovered = crate::timeline::State::default();
         recovered.apply_entry(1u8.into(), &bytes)?;
-        assert_eq!(recovered.database.unwrap().image, writer.image()?);
+        assert_eq!(recovered.database.unwrap().image()?, writer.image()?);
         Ok(())
     }
     #[test]
     fn missing_manifest_wrong_prefix_and_shifted_boundaries_are_rejected() -> Result<()> {
         let commands = commands();
-        let mut writer = crate::turso::wal::Writer::open(
-            &crate::turso::State::genesis(crate::reservoir::Reservoir::Basin)?.image,
-        )?;
+        let mut writer = crate::turso::wal::Writer::open(crate::turso::State::genesis(
+            crate::reservoir::Reservoir::Basin,
+        )?)?;
         let edit = writer.prepare(&0u8.into(), None, &commands)?;
         let bytes = encode_wal(commands, edit)?;
         let frames = frames(&bytes)?;
@@ -976,9 +976,9 @@ mod envelope_tests {
                 1 => locations[1].length += 1,
                 _ => locations[1].sha384 = "00".repeat(48),
             }
-            let mut writer = crate::turso::wal::Writer::open(
-                &crate::turso::State::genesis(crate::reservoir::Reservoir::Basin)?.image,
-            )?;
+            let mut writer = crate::turso::wal::Writer::open(crate::turso::State::genesis(
+                crate::reservoir::Reservoir::Basin,
+            )?)?;
             let edit = writer.prepare_with_ranges(&0u8.into(), None, &commands, &locations)?;
             let bytes = encode_wal(commands, edit)?;
             let mut recovered = crate::timeline::State::default();

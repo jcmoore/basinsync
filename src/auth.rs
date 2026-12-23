@@ -1118,7 +1118,7 @@ mod tests {
 
     /// What a first change leaves.
     fn after(change: Change) -> Result<Directory> {
-        let genesis = turso::State::genesis_schema(&schema(Reservoir::Basin))?;
+        let genesis = turso::State::genesis_schema(ID, &schema(Reservoir::Basin))?.writable()?;
         let conn = genesis.connection();
         Directory::open(conn.clone())?.accepts(&change)?;
         store(conn, &[Intent::new(1, change)?])?;
