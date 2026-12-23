@@ -544,6 +544,54 @@ fn a_jet_told_to_stop_finishes_what_it_took() -> Result<()> {
     })
 }
 
+/// Channels that wait for room in the queue learn of the stop too, rather than being cut
+/// off by it later.
+#[test]
+fn a_busy_jet_told_to_stop_ends_every_channel() -> Result<()> {
+    with_servers(async |_, mut one, _two| {
+        one.start(settings()).await?;
+        let mut clients = vec![];
+        for _ in 0..16 {
+            let mut client = one.client().await?;
+            client.ask(request(&[("a", 0, 0, &[])])).await?;
+            clients.push(client);
+        }
+        one.when(|held| match is_event(held) {
+            true => Action::Hold,
+            false => Action::Serve,
+        });
+        let mut channels = tokio::task::JoinSet::new();
+        for mut client in clients {
+            channels.spawn(async move {
+                for _ in 0..8 {
+                    // Fails once the Jet takes no more.
+                    if client.send(request(&[("a", 0, 0, &[1])])).await.is_err() {
+                        break;
+                    }
+                }
+                while client.answer().await?.is_some() {}
+                Ok::<_, anyhow::Error>(())
+            });
+        }
+        let first = one.held().await;
+        // Let channels fill the queue, and wait for room in it.
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        one.process().stop.send_replace(true);
+        one.when(|_| Action::Serve);
+        first.serve();
+        loop {
+            tokio::select! {
+                Some(held) = one.held.recv() => drop(held.serve()),
+                ended = channels.join_next() => match ended {
+                    Some(ended) => ended??,
+                    None => break,
+                },
+            }
+        }
+        one.ended().await
+    })
+}
+
 type Events = Vec<(Vec<u8>, Vec<u8>)>;
 
 /// A Flow's archived events, from Milestone one to the first gap, read as `docs/` has

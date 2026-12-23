@@ -423,6 +423,7 @@ impl Responder for Endpoint {
         let mut window = self.window;
         let mut unanswered = VecDeque::new();
         while input.is_some() || !unanswered.is_empty() {
+            let open = input.is_some();
             let receive = async {
                 match &mut input {
                     Some(input) => input.recv().await,
@@ -435,7 +436,6 @@ impl Responder for Endpoint {
                     None => pending().await,
                 }
             };
-            let open = !*stop.borrow();
             let mut grant = 0;
             let held = 1 + borrowed.as_ref().map_or(0, SemaphorePermit::num_permits);
             tokio::select! {
