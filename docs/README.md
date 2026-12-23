@@ -10,9 +10,12 @@
 [diy/0zg6/261112-commit-marker-edges-with-node-promotion]: <diy/0zg6/261112-commit-marker-edges-with-node-promotion/README.md>
 [diy/0zg7/261118-shallow-basin-backup-nodes]: <diy/0zg7/261118-shallow-basin-backup-nodes/README.md>
 [diy/0zg8/261119-observability]: <diy/0zg8/261119-observability/README.md>
+[diy/0zg8/261223-jet-deltaflow]: <diy/0zg8/261223-jet-deltaflow/README.md>
+[flow]: <glossary/flow.md>
 [lexidecimal]: <glossary/lexidecimal.md>
 [message-schemas]: <message-schemas.md>
 [object-keys]: <object-keys.md>
+[timeline]: <glossary/timeline.md>
 
 # basinsync
 
@@ -53,6 +56,9 @@ Inspect request publication and background progress with
 
 Independently of the storage protocols, connect clients with
 *RSocket over WebSockets*[~][diy/0zg0/261222-rsocket-over-websockets].
+
+Append to *Flow*[~][flow] *Timelines*[~][timeline] over those connections with
+*Jet deltaflow*[~][diy/0zg8/261223-jet-deltaflow].
 
 Audit storage layouts in the *object-key reference*[~][object-keys], and stored
 messages against the *message schemas*[~][message-schemas].
