@@ -55,12 +55,14 @@ Other requests go on meanwhile.
 
 With `auth.turso` on the encrypted SSD, and its pages in the system's cache:
 
-| Keys | *Grants*[~][grant] | `auth.turso` | First check, p50 | The same again | Making a preview | Each change to it |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 200 | 2,000 | 0.7 MiB | 24 µs | 1.4 µs | 8 ms | 6 ms |
-| 2,000 | 20,000 | 5.3 MiB | 26 µs | 1.5 µs | 21 ms | 6 ms |
+| Keys | *Grants*[~][grant] | `auth.turso` | First check, p50 | The same again | Making a preview | Each change to it | Going back |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 200 | 2,000 | 0.7 MiB | 23 µs | 1.4 µs | 8 ms | 5 ms | 6 ms |
+| 2,000 | 20,000 | 5.3 MiB | 24 µs | 1.5 µs | 9 ms | 5 ms | 6 ms |
+| 20,000 | 200,000 | 51.8 MiB | 25 µs | 25 µs | 9 ms | 5 ms | 6 ms |
 
-The *Basin*[~][basin] prepares nothing else while it makes a preview, which copies all of
-`auth.turso`.
+The *Basin*[~][basin] prepares nothing else while it makes a preview, with one pending change
+here, or goes back to one. A preview shares the pages of `auth.turso`, so neither grows with it.
+The answers for 20,000 keys at once are more than a server remembers.
 
 See the *raw measurements*[~][measurements].

@@ -634,12 +634,22 @@
   },
   {
     "name": "auth: a change that failed stays in the preview",
-    "edits": [["src/timeline.rs", "                self.state.auth_preview = None;\n", ""]],
+    "edits": [["src/timeline.rs", "                self.state.auth_preview = preview;\n", ""]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
   },
   {
     "name": "auth: the preview misses later changes",
     "edits": [["src/timeline.rs", "                preview.add(intents)?;\n", "                let _ = preview;\n"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
+  },
+  {
+    "name": "auth: the preview outlives what was pending",
+    "edits": [["src/timeline.rs", "        if state.auth.effect.number == state.auth.tentative {\n", "        if false {\n"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
+  },
+  {
+    "name": "auth: a preview in use changes with the next",
+    "edits": [["src/turso.rs", "        self.native.checkpoint()?;\n        self.store.seal();\n        Ok(())\n", "        self.native.checkpoint()?;\n        Ok(())\n"]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
   },
   {

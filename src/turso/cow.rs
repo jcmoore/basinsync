@@ -74,7 +74,10 @@ pub(crate) struct Incoming {
 impl Incoming {
     pub(crate) fn new(name: &str) -> Result<Self> {
         ensure!(
-            matches!(name, "default.turso" | "kernel.turso" | crate::auth::ID),
+            matches!(
+                name,
+                "default.turso" | "kernel.turso" | crate::auth::ID | crate::auth::PREVIEW
+            ),
             "invalid database filename"
         );
         let directory = local_directory()?;
@@ -95,7 +98,16 @@ impl Incoming {
 }
 impl Store {
     /// A sparse writable branch. Unchanged pages remain owned by the pinned parent.
-    pub(crate) fn fork(mut view: Arc<View>) -> Result<Arc<Self>> {
+    pub(crate) fn fork(view: Arc<View>) -> Result<Arc<Self>> {
+        let name = std::path::Path::new(view.store.path())
+            .file_name()
+            .and_then(|s| s.to_str())
+            .context("invalid database path")?
+            .to_owned();
+        Self::fork_as(view, &name)
+    }
+    /// As `fork`, in a file of this name.
+    pub(crate) fn fork_as(mut view: Arc<View>, name: &str) -> Result<Arc<Self>> {
         // Rejected operations which never checkpointed must not grow an ancestry chain.
         loop {
             let ancestor = {
@@ -118,10 +130,6 @@ impl Store {
                 None => break,
             }
         }
-        let name = std::path::Path::new(view.store.path())
-            .file_name()
-            .and_then(|s| s.to_str())
-            .context("invalid database path")?;
         let store = Self::temporary_named(&[], name)?;
         {
             let mut state = store.state.lock().unwrap();

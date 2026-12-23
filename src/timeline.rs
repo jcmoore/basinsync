@@ -318,6 +318,9 @@ impl Stager {
         let auth = (self.state.auth_writer.as_ref())
             .map(|writer| writer.savepoint())
             .transpose()?;
+        let preview = (self.state.auth_preview.as_ref())
+            .map(|preview| preview.savepoint())
+            .transpose()?;
         match operation(self) {
             Ok(value) => Ok(value),
             Err(error) => {
@@ -327,12 +330,12 @@ impl Stager {
                 let primary = crate::turso::wal::Writer::restore(primary)?;
                 let kernel = crate::turso::wal::Writer::restore(kernel)?;
                 let auth = auth.map(crate::turso::wal::Writer::restore).transpose()?;
+                let preview = preview.map(Preview::of).transpose()?;
                 self.state.writer = Some(primary);
                 self.state.kernel_writer = Some(kernel);
                 self.state.auth_writer = auth;
+                self.state.auth_preview = preview;
                 self.state.auth = prefix.auth;
-                // It may have what this event would have journaled.
-                self.state.auth_preview = None;
                 self.state.milestone = prefix.milestone;
                 self.state.coordinate = prefix.coordinate;
                 self.state.crc32c = prefix.crc32c;
@@ -575,18 +578,12 @@ impl Stager {
             }
             let conn = state.writer.as_ref().unwrap().connection();
             let pending = auth::pending(conn, effect.number, usize::MAX >> 1)?;
-            let view = match &state.auth_writer {
-                Some(writer) => Some(writer.snapshot()?),
-                None => None,
-            };
-            let image = |file: &mut std::fs::File| match view {
-                Some(view) => view.copy_to(file).map(drop),
-                None => {
-                    let genesis = auth_genesis(state.reservoir)?;
-                    genesis.view()?.copy_to(file).map(drop)
-                }
-            };
-            state.auth_preview = Some(Preview::new(image, &pending)?);
+            let mut preview = Preview::of(match &state.auth_writer {
+                Some(writer) => writer.snapshot()?,
+                None => auth_genesis(state.reservoir)?.view()?.clone(),
+            })?;
+            preview.add(&pending)?;
+            state.auth_preview = Some(preview);
         }
         let preview = state.auth_preview.as_ref().unwrap().directory();
         ensure!(
@@ -635,6 +632,10 @@ impl Stager {
             state.auth.effect = current_auth(writer)?;
         }
         state.auth.tentative += intents.len() as u64;
+        if state.auth.effect.number == state.auth.tentative {
+            // Nothing is pending, so `auth.turso` says the same.
+            state.auth_preview = None;
+        }
         let mut chunks = event::FlowChunks::new(&[])?;
         for intent in intents {
             chunks.append_intent(intent)?;
@@ -2012,6 +2013,7 @@ mod auth_tests {
             let (mut basin, mut jet) = (History::new(Reservoir::Basin), History::new(Reservoir::Jet));
             let mut expected = vec![Expected::new()];
             let mut commits = 0;
+            let mut previews = vec![];
             for (kind, key, n, name) in steps {
                 let (effect, tentative) = {
                     let auth = basin.stager.auth();
@@ -2067,6 +2069,13 @@ mod auth_tests {
                 for directory in [&auth.effect, &tentative, &jet.stager.auth().effect] {
                     prop_assert!(agrees(directory, &expected[directory.number as usize]));
                 }
+                let pending = auth.effect.number < auth.tentative;
+                prop_assert_eq!(basin.stager.state.auth_preview.is_some(), pending);
+                previews.push(tentative);
+            }
+            // Those in use don't change with the next.
+            for preview in previews {
+                prop_assert!(agrees(&preview, &expected[preview.number as usize]));
             }
             // The next leader's preview is the same.
             let mut next = basin.replays().unwrap().unwrap().into_stager();

@@ -245,10 +245,13 @@ Keys and *grants*[~][grant] may outgrow memory, so read them from `auth.turso` a
 need them, in the version that each is decided by, and remember a bounded number of answers.
 
 The *Basin's*[~][basin] *leader*[~][leader] checks new changes against `auth.turso` with
-the intents not yet in effect applied. Keep that in a local file, `auth-preview.turso`,
-made from those two when first needed. No event or *backup*[~][basin-backup] has it, and
-nothing need sync it. Discard it when an event that changed it fails to be prepared: the
-next intent may have the same number and say something else. The *Jet*[~][jet] needs none.
+the intents not yet in effect applied. Keep that in `auth-preview.turso`, a
+*branch*[~][turso-state] of `auth.turso` made when first needed, or of an empty one before
+the first change. Add each new intent to it, and go back with the other databases when an
+event fails to be prepared: the next intent may have the same number and say something
+else. Discard it once no intent is pending, as `auth.turso` then says the same. No event
+or *backup*[~][basin-backup] has it, nothing need sync it, and it can always be made
+again. The *Jet*[~][jet] needs none.
 
 ## Key API
 

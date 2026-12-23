@@ -33,7 +33,7 @@ const MODEL_ID: &str = "authorization_model_id";
 /// The bucket's Datashed, which has every Flow.
 pub const DATASHED: &str = "datashed:default";
 /// The Basin's changes that are not in effect, in a file of its leader's own.
-const PREVIEW: &str = "auth-preview.turso";
+pub(crate) const PREVIEW: &str = "auth-preview.turso";
 /// Keys, and decisions, to remember for each version.
 const REMEMBERED: usize = 1 << 14;
 
@@ -709,31 +709,28 @@ impl<'a> Ahead<'a> {
     }
 }
 
-/// `auth.turso` with the Basin's intents that are not in effect applied, for its leader
-/// to check changes against. It can always be made again.
+/// A branch of `auth.turso` with the Basin's intents that are not in effect applied, for
+/// its leader to check changes against. It can always be made again.
 pub struct Preview {
-    file: turso::Scratch,
+    branch: turso::Branch,
     directory: Arc<Directory>,
 }
 impl Preview {
-    /// From an image of `auth.turso`, and the intents that follow it.
-    pub(crate) fn new(
-        image: impl FnOnce(&mut std::fs::File) -> Result<()>,
-        pending: &[Intent],
-    ) -> Result<Self> {
-        let file = turso::Scratch::create(PREVIEW, image)?;
-        let mut preview = Self {
-            directory: Arc::default(),
-            file,
-        };
-        preview.add(pending)?;
-        Ok(preview)
+    /// From a version of `auth.turso`, or of an earlier preview.
+    pub(crate) fn of(view: Arc<turso::cow::View>) -> Result<Self> {
+        Ok(Self {
+            directory: Arc::new(Directory::open(view.connect()?)?),
+            branch: turso::Branch::of(view, PREVIEW)?,
+        })
     }
-    /// Apply intents that have been checked. Drop this if that fails.
+    /// Apply intents that have been checked. If that fails, go back to a savepoint.
     pub(crate) fn add(&mut self, intents: &[Intent]) -> Result<()> {
-        self.file.transaction(|conn| store(conn, intents))?;
-        self.directory = Arc::new(Directory::open(self.file.connection().clone())?);
+        self.branch.transaction(|conn| store(conn, intents))?;
+        self.directory = Arc::new(Directory::open(self.savepoint()?.connect()?)?);
         Ok(())
+    }
+    pub(crate) fn savepoint(&self) -> Result<Arc<turso::cow::View>> {
+        self.branch.snapshot()
     }
     pub(crate) fn directory(&self) -> &Arc<Directory> {
         &self.directory

@@ -712,34 +712,20 @@ fn local_directory() -> Result<tempfile::TempDir> {
         .tempdir_in(root)?)
 }
 
-/// A database in an ordinary file, that no event or backup has and nothing syncs.
-pub(crate) struct Scratch {
+/// A branch of a database that no event or backup has, so nothing captures or syncs it.
+pub(crate) struct Branch {
     native: Native,
-    _directory: tempfile::TempDir,
+    store: Arc<cow::Store>,
 }
-impl Scratch {
-    pub(crate) fn create(
-        name: &str,
-        image: impl FnOnce(&mut std::fs::File) -> Result<()>,
-    ) -> Result<Self> {
-        let directory = local_directory()?;
-        let path = directory.path().join(name);
-        image(&mut std::fs::File::create(&path)?)?;
-        let path = path.to_str();
-        let path = path.ok_or_else(|| anyhow::anyhow!("non-UTF8 database path"))?;
-        let path = path.to_owned();
-        let io = Arc::new(turso_core::io::PlatformIO::new()?);
-        let native = Native::connect_at(io, path, None, false)?;
+impl Branch {
+    pub(crate) fn of(view: Arc<cow::View>, name: &str) -> Result<Self> {
+        let store = cow::Store::fork_as(view, name)?;
+        let native = Native::connect_at(store.io(), store.path().into(), None, false)?;
         native.conn.pragma_update("cache_size", -2048)?;
         native.conn.pragma_update("synchronous", "OFF")?;
-        Ok(Self {
-            native,
-            _directory: directory,
-        })
+        Ok(Self { native, store })
     }
-    pub(crate) fn connection(&self) -> &Arc<Connection> {
-        &self.native.conn
-    }
+    /// Make its next version. Go back to a branch of the one before if that fails.
     pub(crate) fn transaction(
         &self,
         change: impl FnOnce(&Arc<Connection>) -> Result<()>,
@@ -748,7 +734,12 @@ impl Scratch {
         conn.execute("BEGIN CONCURRENT")?;
         change(conn)?;
         conn.execute("COMMIT")?;
-        self.native.checkpoint()
+        self.native.checkpoint()?;
+        self.store.seal();
+        Ok(())
+    }
+    pub(crate) fn snapshot(&self) -> Result<Arc<cow::View>> {
+        self.store.pin()
     }
 }
 
