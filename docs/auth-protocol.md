@@ -230,6 +230,7 @@ CREATE TABLE grants (
   user TEXT NOT NULL,
   PRIMARY KEY (object, relation, user)
 );
+CREATE INDEX grants_by_user ON grants (user, object, relation);
 INSERT INTO auth_state VALUES (1, 0);
 ```
 
@@ -237,8 +238,17 @@ INSERT INTO auth_state VALUES (1, 0);
 *Milestone*[~][milestone]. Unlike the other databases it takes part only in events
 that change it, so its *Milestone*[~][milestone] is that of its last
 *edit*[~][turso-state], and it doesn't exist before the first. *Backups*[~][basin-backup]
-include it once it does. A reader checks that an intent, applied to the state before it,
-gives the rows that its edit does.
+include it once it does. A reader checks that each intent put in effect can be applied to
+the state before it, and that the rows it names are then as the edit leaves them.
+
+Keys and *grants*[~][grant] may outgrow memory, so read them from `auth.turso` as requests
+need them, in the version that each is decided by, and remember a bounded number of answers.
+
+The *Basin's*[~][basin] *leader*[~][leader] checks new changes against `auth.turso` with
+the intents not yet in effect applied. Keep that in a local file, `auth-preview.turso`,
+made from those two when first needed. No event or *backup*[~][basin-backup] has it, and
+nothing need sync it. Discard it when an event that changed it fails to be prepared: the
+next intent may have the same number and say something else. The *Jet*[~][jet] needs none.
 
 ## Key API
 

@@ -694,6 +694,57 @@ fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha384::digest(bytes))
 }
 
+/// Where this server keeps files that it may lose.
+fn local_directory() -> Result<tempfile::TempDir> {
+    let root = std::env::var_os("BASINSYNC_DATA_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(".local/state"));
+    std::fs::create_dir_all(&root)?;
+    Ok(tempfile::Builder::new()
+        .prefix("basinsync-")
+        .tempdir_in(root)?)
+}
+
+/// A database in an ordinary file, that no event or backup has and nothing syncs.
+pub(crate) struct Scratch {
+    native: Native,
+    _directory: tempfile::TempDir,
+}
+impl Scratch {
+    pub(crate) fn create(
+        name: &str,
+        image: impl FnOnce(&mut std::fs::File) -> Result<()>,
+    ) -> Result<Self> {
+        let directory = local_directory()?;
+        let path = directory.path().join(name);
+        image(&mut std::fs::File::create(&path)?)?;
+        let path = path.to_str();
+        let path = path.ok_or_else(|| anyhow::anyhow!("non-UTF8 database path"))?;
+        let path = path.to_owned();
+        let io = Arc::new(turso_core::io::PlatformIO::new()?);
+        let native = Native::connect_at(io, path, None, false)?;
+        native.conn.pragma_update("cache_size", -2048)?;
+        native.conn.pragma_update("synchronous", "OFF")?;
+        Ok(Self {
+            native,
+            _directory: directory,
+        })
+    }
+    pub(crate) fn connection(&self) -> &Arc<Connection> {
+        &self.native.conn
+    }
+    pub(crate) fn transaction(
+        &self,
+        change: impl FnOnce(&Arc<Connection>) -> Result<()>,
+    ) -> Result<()> {
+        let conn = &self.native.conn;
+        conn.execute("BEGIN CONCURRENT")?;
+        change(conn)?;
+        conn.execute("COMMIT")?;
+        self.native.checkpoint()
+    }
+}
+
 struct Native {
     conn: Arc<Connection>,
     io: Arc<dyn IO>,

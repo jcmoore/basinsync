@@ -65,13 +65,7 @@ impl Store {
             matches!(name, "default.turso" | "kernel.turso" | crate::auth::ID),
             "invalid database filename"
         );
-        let root = std::env::var_os("BASINSYNC_DATA_DIR")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from(".local/state"));
-        fs::create_dir_all(&root)?;
-        let directory = tempfile::Builder::new()
-            .prefix("basinsync-")
-            .tempdir_in(root)?;
+        let directory = local_directory()?;
         let path = directory.path().join(name);
         fs::write(&path, image)?;
         let mut store = Self::open(
@@ -288,7 +282,7 @@ impl View {
         Ok(bytes)
     }
 
-    fn copy_to(self: &Arc<Self>, out: &mut impl Write) -> Result<String> {
+    pub(crate) fn copy_to(self: &Arc<Self>, out: &mut impl Write) -> Result<String> {
         let mut digest = Sha384::new();
         let file = ViewFile(self.clone());
         let mut at = 0;

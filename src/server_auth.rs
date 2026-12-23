@@ -14,7 +14,7 @@ use axum::{
 };
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use basinsync::{
-    auth::{self, Auth, AuthKey, Change, DATASHED, Directory, FIXED, Gate, Grant, Presented},
+    auth::{self, AuthKey, Change, DATASHED, Directory, FIXED, Filter, Gate, Grant, Presented},
     follower::Message as Tuple,
     json0,
 };
@@ -22,7 +22,6 @@ use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     future::pending,
-    ops::Bound,
 };
 use tokio::time::{Instant, timeout};
 
@@ -90,7 +89,9 @@ impl<W: Work> Door<W> {
         }
     }
     fn knows(&self, key: Option<&Presented>) -> bool {
-        self.gate.admits(self.published.borrow().auth(), key)
+        // Not while borrowing, which would hold publication up.
+        let auth = self.published.borrow().auth().clone();
+        self.gate.admits(&auth, key)
     }
     /// Whether `key` works, by a state at least as new as this call if it does not.
     pub async fn admits(&self, key: Option<&Presented>) -> Result<bool> {
@@ -218,7 +219,7 @@ pub async fn see_through(
         let (effect, tentative) = {
             let prefix = published.borrow_and_update();
             let auth = prefix.auth();
-            (auth.effect.number, auth.tentative.number)
+            (auth.effect.number, auth.tentative)
         };
         let snapshot = snapshots.borrow_and_update().clone();
         let there = match &mut jet {
@@ -311,7 +312,13 @@ impl Acted {
         }
     }
 }
-type Act = Box<dyn FnOnce(&Auth) -> Result<Acted, Failure> + Send>;
+/// Who may do what, at a request's turn.
+pub struct Rules {
+    pub effect: Arc<Directory>,
+    /// With what is journaled and not in effect yet.
+    pub tentative: Arc<Directory>,
+}
+type Act = Box<dyn FnOnce(&Rules) -> Result<Acted, Failure> + Send>;
 /// A request that is decided in its turn among all others.
 pub struct Queued {
     pub key: Option<Presented>,
@@ -329,7 +336,7 @@ pub fn prepare(
 ) -> (Option<timeline::Prepared>, Result<Acted, Failure>) {
     let mut prepared = None;
     let decide = || {
-        let auth = stager.auth();
+        let auth = &stager.auth().clone();
         if !gate.on(auth) {
             return Err(Failure::new(
                 StatusCode::FORBIDDEN,
@@ -338,7 +345,10 @@ pub fn prepare(
             ));
         }
         gate.decide(auth, key.as_ref(), [("admin", DATASHED)])?;
-        let mut acted = act(auth)?;
+        let mut acted = act(&Rules {
+            effect: auth.effect.clone(),
+            tentative: stager.preview().map_err(unread)?,
+        })?;
         let change = std::mem::take(&mut acted.change);
         if change.is_empty() {
             return Ok(acted);
@@ -350,7 +360,7 @@ pub fn prepare(
                 "run a Jet on this server, as others do, to change keys",
             ));
         }
-        acted.through = auth.tentative.number + 1;
+        acted.through = auth.tentative + 1;
         let confirmed = (beside == Beside::Nothing).then_some((acted.through, ""));
         let journaled = auth::Intent::new(acted.through, change)
             .and_then(|intent| stager.prepare_intents(&[intent], confirmed));
@@ -374,7 +384,7 @@ async fn ask(
     term: &server_role::Term<Message>,
     Caller(key): Caller,
     changes: bool,
-    act: impl FnOnce(&Auth) -> Result<Acted, Failure> + Send + 'static,
+    act: impl FnOnce(&Rules) -> Result<Acted, Failure> + Send + 'static,
 ) -> Result<ApiReply<(Value, bool)>, Failure> {
     let (reply, answer) = oneshot::channel();
     let queued = Queued {
@@ -482,7 +492,7 @@ impl Fields {
         if let Some(disabled) = self.disabled {
             key.disabled = disabled;
         }
-        let old: BTreeSet<_> = auth.grants_of(id).into_iter().collect();
+        let old: BTreeSet<_> = (auth.grants_of(id).map_err(unread)?).into_iter().collect();
         let mut new = old.clone();
         if let Some(grants) = self.grants {
             new.clear();
@@ -498,7 +508,7 @@ impl Fields {
             }
         }
         let change = Change {
-            keys: match auth.keys().get(id) == Some(&key) {
+            keys: match auth.key(id).map_err(unread)?.as_ref() == Some(&key) {
                 true => BTreeMap::new(),
                 false => BTreeMap::from([(id.into(), Some(key.clone()))]),
             },
@@ -513,14 +523,22 @@ impl Fields {
         }
         let mut acted = Acted::read(auth, shown(id, &key, &new.into_iter().collect::<Vec<_>>()));
         if !change.is_empty() {
-            (auth.after(&change, &auth.milestone))
-                .map_err(|error| invalid(format!("{error:#}")))?;
+            auth.accepts(&change)
+                .map_err(|error| match error.is::<turso_core::LimboError>() {
+                    true => unread(error),
+                    false => invalid(format!("{error:#}")),
+                })?;
             acted.change = change;
         }
         Ok(acted)
     }
 }
 
+/// `auth.turso` or its preview could not be read.
+fn unread(error: anyhow::Error) -> Failure {
+    let message = format!("{error:#}");
+    Failure::new(StatusCode::INTERNAL_SERVER_ERROR, "internal_error", message)
+}
 fn no_key() -> Failure {
     Failure::new(StatusCode::NOT_FOUND, "key_not_found", "no such API key")
 }
@@ -584,14 +602,13 @@ pub async fn list_keys(
     let result = ask(&app, &term, caller, false, |auth| {
         let auth = &auth.tentative;
         let mut grants = BTreeMap::<_, Vec<_>>::new();
-        for grant in auth.grants() {
-            grants
-                .entry(grant.user.as_str())
-                .or_default()
-                .push(grant.clone());
+        for grant in auth.grants().map_err(unread)? {
+            let user = grant.user.clone();
+            grants.entry(user).or_default().push(grant);
         }
-        let keys = auth.keys().iter().map(|(id, key)| {
-            let grants = grants.get(format!("key:{id}").as_str());
+        let keys = auth.keys().map_err(unread)?;
+        let keys = keys.iter().map(|(id, key)| {
+            let grants = grants.get(&format!("key:{id}"));
             shown(id, key, grants.map_or(&[], Vec::as_slice))
         });
         let body = json!({ "keys": keys.collect::<Vec<_>>() });
@@ -607,8 +624,9 @@ pub async fn read_key(
 ) -> Response {
     let result = ask(&app, &term, caller, false, move |auth| {
         let auth = &auth.tentative;
-        let key = auth.keys().get(&id).ok_or_else(no_key)?;
-        let body = json!({ "key": shown(&id, key, &auth.grants_of(&id)) });
+        let key = auth.key(&id).map_err(unread)?.ok_or_else(no_key)?;
+        let grants = auth.grants_of(&id).map_err(unread)?;
+        let body = json!({ "key": shown(&id, &key, &grants) });
         Ok(Acted::read(auth, body))
     });
     reply(&app, StatusCode::OK, result.await)
@@ -624,7 +642,7 @@ pub async fn change_key(
         let fields = Fields::parse(body)?;
         ask(&app, &term, caller, true, move |auth| {
             let auth = &auth.tentative;
-            let key = auth.keys().get(&id).ok_or_else(no_key)?.clone();
+            let key = auth.key(&id).map_err(unread)?.ok_or_else(no_key)?;
             let mut acted = fields.apply(auth, &id, key)?;
             acted.body = json!({ "key": acted.body });
             Ok(acted)
@@ -641,11 +659,9 @@ pub async fn delete_key(
 ) -> Response {
     let result = ask(&app, &term, caller, true, move |auth| {
         let auth = &auth.tentative;
-        if !auth.keys().contains_key(&id) {
-            return Err(no_key());
-        }
+        auth.key(&id).map_err(unread)?.ok_or_else(no_key)?;
         let mut acted = Acted::read(auth, json!({}));
-        acted.change.deletes = auth.grants_of(&id);
+        acted.change.deletes = auth.grants_of(&id).map_err(unread)?;
         acted.change.keys.insert(id, None);
         Ok(acted)
     });
@@ -753,31 +769,27 @@ fn read(auth: &Directory, request: ReadRequest) -> Result<Value, Value> {
         return Err(invalid("object must have a type and a colon"));
     }
     let after = match request.continuation_token.as_str() {
-        "" => Bound::Unbounded,
+        "" => None,
         token => {
             let grant = BASE64_URL_SAFE_NO_PAD.decode(token).ok();
             let grant = grant.and_then(|grant| serde_json::from_slice::<Grant>(&grant).ok());
-            Bound::Excluded(grant.ok_or_else(|| {
+            Some(grant.ok_or_else(|| {
                 problem("invalid_continuation_token", "Invalid continuation token")
             })?)
         }
     };
-    let grants = auth.grants().range((after, Bound::Unbounded));
-    let mut found = grants.filter(|grant| {
-        let object = match key.object.ends_with(':') {
-            true => grant.object.starts_with(&key.object),
-            false => key.object.is_empty() || grant.object == key.object,
-        };
-        object
-            && (key.relation.is_empty() || grant.relation == key.relation)
-            && (key.user.is_empty() || grant.user == key.user)
-    });
-    let page: Vec<_> = found.by_ref().take(limit).collect();
-    let token = match (page.last(), found.next()) {
-        (Some(last), Some(_)) => {
-            BASE64_URL_SAFE_NO_PAD.encode(serde_json::to_vec(last).unwrap_or_default())
-        }
-        _ => String::new(),
+    let filter = Filter {
+        object: key.object,
+        relation: key.relation,
+        user: key.user,
+    };
+    let page = auth.grants_like(&filter, after.as_ref(), limit + 1);
+    let mut page = page.map_err(|error| problem("internal_error", format!("{error:#}")))?;
+    let more = page.len() > limit;
+    page.truncate(limit);
+    let token = match page.last().filter(|_| more) {
+        Some(last) => BASE64_URL_SAFE_NO_PAD.encode(serde_json::to_vec(last).unwrap_or_default()),
+        None => String::new(),
     };
     let tuples = page.into_iter().map(|grant| {
         json!({
@@ -789,7 +801,7 @@ fn read(auth: &Directory, request: ReadRequest) -> Result<Value, Value> {
 }
 
 /// Answer a request to a store by its path after that, or with OpenFGA's error.
-fn answer(auth: &Auth, method: &Method, path: &[&str], body: &[u8]) -> Result<Acted, Value> {
+fn answer(auth: &Rules, method: &Method, path: &[&str], body: &[u8]) -> Result<Acted, Value> {
     let model = &*auth::MODEL;
     let body = || -> Result<Value, Value> {
         match serde_json::from_slice::<Value>(body) {
@@ -834,8 +846,13 @@ fn answer(auth: &Auth, method: &Method, path: &[&str], body: &[u8]) -> Result<Ac
             let tentative = &auth.tentative;
             let change = tentative.plan(&body()?).map_err(translated)?;
             if !change.is_empty() {
-                (tentative.after(&change, &tentative.milestone))
-                    .map_err(|error| problem("validation_error", format!("{error:#}")))?;
+                (tentative.accepts(&change)).map_err(|error| {
+                    let code = match error.is::<turso_core::LimboError>() {
+                        true => "internal_error",
+                        false => "validation_error",
+                    };
+                    problem(code, format!("{error:#}"))
+                })?;
             }
             Ok(Acted {
                 body: json!({}),

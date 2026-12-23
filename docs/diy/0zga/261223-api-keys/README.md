@@ -27,7 +27,8 @@ Let only clients with an *API key*[~][api-key] use the *Basin*[~][basin] and the
    journaled, in that order; none takes effect in the *Basin*[~][basin] first; and
    requests sent once a change is reported all see it.
 2. Add `auth.turso` to both, as a database that takes part in some events only,
-   through backup, recovery, and *followers'*[~][follower] updates.
+   through backup, recovery, and *followers'*[~][follower] updates. Read it on disk, and
+   check changes against a local preview of those that are pending.
 3. Decide requests by the fixed *OpenFGA*[~][openfga] model, with an evaluator tested
    against it, and `BASINSYNC_ADMIN_KEY` as the first administrator.
 4. Journal *authintents*[~][authintent] in the *Basin*[~][basin], push them to the

@@ -16,12 +16,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, HashMap},
     sync::{Arc, LazyLock, Mutex},
 };
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use tokio::sync::watch;
-use turso_core::{Connection, Value as Cell};
+use turso_core::{Connection, Row, Statement, Value as Cell};
 
 pub const ID: &str = "auth.turso";
 pub const COMMAND: &str = "sts/0/databasin/authintent";
@@ -32,14 +32,16 @@ pub const FIXED: &str = "00000000000000000000000001";
 const MODEL_ID: &str = "authorization_model_id";
 /// The bucket's Datashed, which has every Flow.
 pub const DATASHED: &str = "datashed:default";
-/// Decisions to remember for each directory.
-const REMEMBERED: usize = 1 << 16;
+/// The Basin's changes that are not in effect, in a file of its leader's own.
+const PREVIEW: &str = "auth-preview.turso";
+/// Keys, and decisions, to remember for each version.
+const REMEMBERED: usize = 1 << 14;
 
 /// Each Reservoir's own copy.
 pub fn schema(reservoir: Reservoir) -> String {
     let owner = reservoir.name();
     format!(
-        "CREATE TABLE {owner} (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); INSERT INTO {owner} VALUES (1, '0'); CREATE TABLE auth_state (id INTEGER PRIMARY KEY CHECK (id = 1), number INTEGER NOT NULL); CREATE TABLE api_keys (id TEXT PRIMARY KEY NOT NULL, verifier TEXT NOT NULL UNIQUE, name TEXT NOT NULL, attributes TEXT NOT NULL, expires TEXT, disabled INTEGER NOT NULL); CREATE TABLE grants (object TEXT NOT NULL, relation TEXT NOT NULL, user TEXT NOT NULL, PRIMARY KEY (object, relation, user)); INSERT INTO auth_state VALUES (1, 0);"
+        "CREATE TABLE {owner} (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); INSERT INTO {owner} VALUES (1, '0'); CREATE TABLE auth_state (id INTEGER PRIMARY KEY CHECK (id = 1), number INTEGER NOT NULL); CREATE TABLE api_keys (id TEXT PRIMARY KEY NOT NULL, verifier TEXT NOT NULL UNIQUE, name TEXT NOT NULL, attributes TEXT NOT NULL, expires TEXT, disabled INTEGER NOT NULL); CREATE TABLE grants (object TEXT NOT NULL, relation TEXT NOT NULL, user TEXT NOT NULL, PRIMARY KEY (object, relation, user)); CREATE INDEX grants_by_user ON grants (user, object, relation); INSERT INTO auth_state VALUES (1, 0);"
     )
 }
 
@@ -188,6 +190,16 @@ impl AuthKey {
         ensure!(is_hex(&self.verifier, 96), "invalid key verifier");
         Ok(())
     }
+}
+
+/// Whose a verifier is, and whether the key works.
+#[derive(Clone)]
+struct Holder {
+    id: Arc<str>,
+    expires: Option<String>,
+    disabled: bool,
+}
+impl Holder {
     fn works(&self, now: OffsetDateTime) -> bool {
         let unexpired = self.expires.as_ref().is_none_or(|expires| {
             OffsetDateTime::parse(expires, &Rfc3339).is_ok_and(|expires| now < expires)
@@ -304,103 +316,247 @@ impl Intent {
     }
 }
 
+/// One version of the rows in `auth.turso` or in a preview of it, read as needed.
+struct Rows {
+    conn: Arc<Connection>,
+    prepared: Mutex<HashMap<String, Statement>>,
+}
+impl Rows {
+    fn select<T>(
+        &self,
+        sql: &str,
+        values: impl IntoIterator<Item = Cell>,
+        mut read: impl FnMut(&Row) -> Result<T>,
+    ) -> Result<Vec<T>> {
+        let mut prepared = self.prepared.lock().unwrap();
+        // One that fails is prepared anew.
+        let mut statement = match prepared.remove(sql) {
+            Some(statement) => statement,
+            None => self.conn.prepare(sql)?,
+        };
+        for (index, value) in values.into_iter().enumerate() {
+            statement.bind_at((index + 1).try_into()?, value)?;
+        }
+        let (mut found, mut failed) = (vec![], None);
+        statement.run_with_row_callback(|row| {
+            match read(row) {
+                Ok(value) => found.push(value),
+                Err(error) => failed = Some(error),
+            }
+            Ok(())
+        })?;
+        statement.reset()?;
+        prepared.insert(sql.to_owned(), statement);
+        failed.map_or(Ok(found), Err)
+    }
+}
+fn read_key(row: &Row) -> Result<(String, AuthKey)> {
+    let key = AuthKey {
+        verifier: row.get(1)?,
+        name: row.get(2)?,
+        attributes: serde_json::from_str(&row.get::<String>(3)?)?,
+        expires: optional(row, 4)?,
+        disabled: row.get::<i64>(5)? != 0,
+    };
+    Ok((row.get(0)?, key))
+}
+fn read_grant(row: &Row) -> Result<Grant> {
+    Ok(Grant {
+        object: row.get(0)?,
+        relation: row.get(1)?,
+        user: row.get(2)?,
+    })
+}
+fn optional(row: &Row, index: usize) -> Result<Option<String>> {
+    Ok(match row.get_value(index) {
+        Cell::Null => None,
+        _ => Some(row.get(index)?),
+    })
+}
+
+#[derive(Default)]
+struct Known {
+    keys: HashMap<String, Holder>,
+    decisions: HashMap<(String, &'static str, String), bool>,
+}
+
+/// Which grants to list. What is empty matches all.
+#[derive(Default)]
+pub struct Filter {
+    /// An object, or a type with its colon.
+    pub object: String,
+    pub relation: String,
+    pub user: String,
+}
+
 /// What the changes through `number` leave.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct Directory {
     pub number: u64,
     /// The last of its Reservoir's Milestones to change it.
     pub milestone: BigUint,
-    keys: BTreeMap<String, AuthKey>,
-    ids: HashMap<String, String>,
-    grants: BTreeSet<Grant>,
-    decisions: Mutex<HashMap<(String, &'static str, String), bool>>,
+    /// None before a first change.
+    rows: Option<Rows>,
+    known: Mutex<Known>,
 }
-impl PartialEq for Directory {
-    fn eq(&self, other: &Self) -> bool {
-        (self.number, &self.milestone) == (other.number, &other.milestone)
-            && self.keys == other.keys
-            && self.grants == other.grants
+impl std::fmt::Debug for Directory {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Directory({} at {})", self.number, self.milestone)
     }
 }
 impl Directory {
-    pub fn keys(&self) -> &BTreeMap<String, AuthKey> {
-        &self.keys
-    }
-    pub fn grants(&self) -> &BTreeSet<Grant> {
-        &self.grants
-    }
-    pub fn grants_of(&self, id: &str) -> Vec<Grant> {
-        let user = format!("key:{id}");
-        let grants = self.grants.iter().filter(|grant| grant.user == user);
-        grants.cloned().collect()
-    }
-
-    /// This after `change`, or why it can't be made.
-    pub fn after(&self, change: &Change, milestone: &BigUint) -> Result<Self> {
-        ensure!(!change.is_empty(), "an empty change");
-        let mut next = Self {
-            number: self.number.checked_add(1).context("too many changes")?,
-            milestone: milestone.clone(),
-            keys: self.keys.clone(),
-            ids: self.ids.clone(),
-            grants: self.grants.clone(),
-            decisions: Mutex::default(),
+    /// The state that `conn` sees, which only this changes, if anything.
+    pub(crate) fn open(conn: Arc<Connection>) -> Result<Self> {
+        let owner = turso::owner(&conn)?.name();
+        let rows = Rows {
+            conn,
+            prepared: Mutex::default(),
         };
-        for grant in &change.deletes {
-            ensure!(next.grants.remove(grant), "no such grant: {grant:?}");
-        }
-        for (id, key) in &change.keys {
-            ensure!(is_hex(id, 16), "invalid key id");
-            if let Some(old) = next.keys.remove(id) {
-                next.ids.remove(&old.verifier);
-            } else {
-                ensure!(key.is_some(), "no such key: {id}");
-            }
-            if let Some(key) = key {
-                key.validate()?;
-                let other = next.ids.insert(key.verifier.clone(), id.clone());
-                ensure!(other.is_none(), "two keys with one verifier");
-                next.keys.insert(id.clone(), key.clone());
-            }
-        }
-        for grant in &change.writes {
-            grant.key()?;
-            ensure!(next.grants.insert(grant.clone()), "granted: {grant:?}");
-        }
-        for (id, key) in &change.keys {
-            ensure!(
-                key.is_some() || next.grants_of(id).is_empty(),
-                "key {id} is deleted before its grants"
-            );
-        }
-        for grant in &change.writes {
-            ensure!(
-                next.keys.contains_key(grant.key()?),
-                "no such key: {:?}",
-                grant.user
-            );
-        }
-        Ok(next)
+        let state = rows.select(
+            &format!("SELECT number, milestone FROM auth_state JOIN {owner} USING (id)"),
+            [],
+            |row| Ok((row.get::<i64>(0)?, row.get::<String>(1)?)),
+        )?;
+        let [(number, milestone)] = &state[..] else {
+            anyhow::bail!("invalid auth state");
+        };
+        Ok(Self {
+            number: u64::try_from(*number)?,
+            milestone: milestone.parse()?,
+            rows: Some(rows),
+            known: Mutex::default(),
+        })
     }
-    fn follow(&self, intent: &Intent, milestone: &BigUint) -> Result<Self> {
-        ensure!(
-            intent.number == self.number + 1,
-            "authintent {} does not follow {}",
-            intent.number,
-            self.number
-        );
-        self.after(&intent.change, milestone)
+    fn select<T>(
+        &self,
+        sql: &str,
+        values: impl IntoIterator<Item = Cell>,
+        read: impl FnMut(&Row) -> Result<T>,
+    ) -> Result<Vec<T>> {
+        let rows = self.rows.as_ref();
+        rows.map_or(Ok(vec![]), |rows| rows.select(sql, values, read))
+    }
+    /// Every key, by id.
+    pub fn keys(&self) -> Result<Vec<(String, AuthKey)>> {
+        let sql =
+            "SELECT id, verifier, name, attributes, expires, disabled FROM api_keys ORDER BY id";
+        self.select(sql, [], read_key)
+    }
+    pub fn key(&self, id: &str) -> Result<Option<AuthKey>> {
+        let sql =
+            "SELECT id, verifier, name, attributes, expires, disabled FROM api_keys WHERE id = ?1";
+        let found = self.select(sql, [text(id)], read_key)?;
+        Ok(found.into_iter().next().map(|(_, key)| key))
+    }
+    fn holder(&self, verifier: &str) -> Result<Option<Holder>> {
+        let sql = "SELECT id, expires, disabled FROM api_keys WHERE verifier = ?1";
+        let found = self.select(sql, [text(verifier)], |row| {
+            Ok(Holder {
+                id: row.get::<String>(0)?.into(),
+                expires: optional(row, 1)?,
+                disabled: row.get::<i64>(2)? != 0,
+            })
+        })?;
+        Ok(found.into_iter().next())
+    }
+    fn has(&self, grant: &Grant) -> Result<bool> {
+        let sql = "SELECT object, relation, user FROM grants WHERE object = ?1 AND relation = ?2 AND user = ?3";
+        let found = self.select(sql, triple(grant), read_grant)?;
+        Ok(!found.is_empty())
+    }
+    /// Every grant, in order.
+    pub fn grants(&self) -> Result<Vec<Grant>> {
+        self.grants_like(&Filter::default(), None, usize::MAX >> 1)
+    }
+    /// Those of key `id`, in order.
+    pub fn grants_of(&self, id: &str) -> Result<Vec<Grant>> {
+        let sql =
+            "SELECT object, relation, user FROM grants WHERE user = ?1 ORDER BY object, relation";
+        self.select(sql, [text(&format!("key:{id}"))], read_grant)
+    }
+    /// The first `limit` that match and come after one, in order.
+    pub fn grants_like(
+        &self,
+        filter: &Filter,
+        after: Option<&Grant>,
+        limit: usize,
+    ) -> Result<Vec<Grant>> {
+        let mut values = vec![];
+        let mut sql = "SELECT object, relation, user FROM grants WHERE 1".to_owned();
+        let mut and = |terms: &str, given: &[&str]| {
+            let mut terms = terms.to_owned();
+            for value in given {
+                values.push(text(value));
+                terms = terms.replacen("??", &format!("?{}", values.len()), 1);
+            }
+            sql.push_str(&terms);
+        };
+        if let Some(kind) = filter.object.strip_suffix(':') {
+            and(" AND object >= ??", &[&filter.object]);
+            and(" AND object < ??", &[&format!("{kind};")]);
+        } else if !filter.object.is_empty() {
+            and(" AND object = ??", &[&filter.object]);
+        }
+        if !filter.relation.is_empty() {
+            and(" AND relation = ??", &[&filter.relation]);
+        }
+        if !filter.user.is_empty() {
+            and(" AND user = ??", &[&filter.user]);
+        }
+        if let Some(Grant {
+            object,
+            relation,
+            user,
+        }) = after
+        {
+            and(
+                " AND object >= ?? AND (object > ?? OR relation > ?? OR (relation = ?? AND user > ??))",
+                &[object, object, relation, relation, user],
+            );
+        }
+        sql.push_str(&format!(" ORDER BY object, relation, user LIMIT {limit}"));
+        self.select(&sql, values, read_grant)
     }
 
-    /// The id of `key`, if it works now.
-    pub fn admits(&self, key: &Presented, now: OffsetDateTime) -> Option<&str> {
-        let id = self.ids.get(key.verifier())?;
-        self.keys.get(id)?.works(now).then_some(id.as_str())
+    pub(crate) fn is_empty(&self) -> Result<bool> {
+        let nothing = Filter::default();
+        Ok(self.number == 0
+            && self.milestone == BigUint::ZERO
+            && self.keys()?.is_empty()
+            && self.grants_like(&nothing, None, 1)?.is_empty())
+    }
+
+    /// Why `change` can't be made next, if it can't.
+    pub fn accepts(&self, change: &Change) -> Result<()> {
+        Ahead::of(self).add(change)
+    }
+
+    /// The id of `key`, if it works now. What can't be looked up is refused.
+    pub fn admits(&self, key: &Presented, now: OffsetDateTime) -> Option<Arc<str>> {
+        let verifier = key.verifier();
+        let known = self.known.lock().unwrap().keys.get(verifier).cloned();
+        let holder = match known {
+            Some(holder) => holder,
+            None => {
+                let found = self.holder(verifier).unwrap_or_else(|error| {
+                    tracing::error!(error = format!("{error:#}"), "key lookup failed");
+                    None
+                })?;
+                // Strangers' are not remembered, so they can't displace others.
+                let keys = &mut self.known.lock().unwrap().keys;
+                if keys.len() >= REMEMBERED {
+                    keys.clear();
+                }
+                keys.insert(verifier.to_owned(), found.clone());
+                found
+            }
+        };
+        holder.works(now).then_some(holder.id)
     }
     /// Whether key `id` has `relation` to `object`. What can't be decided is refused.
     pub fn allows(&self, id: &str, relation: &'static str, object: &str) -> bool {
         let question = (id.to_owned(), relation, object.to_owned());
-        if let Some(known) = self.decisions.lock().unwrap().get(&question) {
+        if let Some(known) = self.known.lock().unwrap().decisions.get(&question) {
             return *known;
         }
         let request = json!({
@@ -411,7 +567,7 @@ impl Directory {
         if answer.get("allowed").is_none() {
             tracing::error!(%answer, relation, object, "authorization check failed");
         } else {
-            let mut decisions = self.decisions.lock().unwrap();
+            let decisions = &mut self.known.lock().unwrap().decisions;
             if decisions.len() >= REMEMBERED {
                 decisions.clear();
             }
@@ -440,49 +596,147 @@ impl Directory {
             false => Err(answer),
         }
     }
+}
 
-    /// The state in `auth.turso`.
-    pub fn load(conn: &Arc<Connection>) -> Result<Self> {
-        let owner = turso::owner(conn)?.name();
-        let mut directory = Self::default();
-        turso::rows(
-            conn,
-            &format!("SELECT number, milestone FROM auth_state JOIN {owner} USING (id)"),
-            |row| {
-                directory.number = u64::try_from(row.get::<i64>(0)?)?;
-                directory.milestone = row.get::<String>(1)?.parse()?;
-                Ok(())
-            },
-        )?;
-        turso::rows(
-            conn,
-            "SELECT id, verifier, name, attributes, expires, disabled FROM api_keys",
-            |row| {
-                let id: String = row.get(0)?;
-                let key = AuthKey {
-                    verifier: row.get(1)?,
-                    name: row.get(2)?,
-                    attributes: serde_json::from_str(&row.get::<String>(3)?)?,
-                    expires: match row.get_value(4) {
-                        Cell::Null => None,
-                        _ => Some(row.get(4)?),
-                    },
-                    disabled: row.get::<i64>(5)? != 0,
-                };
-                directory.ids.insert(key.verifier.clone(), id.clone());
-                directory.keys.insert(id, key);
-                Ok(())
-            },
-        )?;
-        turso::rows(conn, "SELECT object, relation, user FROM grants", |row| {
-            directory.grants.insert(Grant {
-                object: row.get(0)?,
-                relation: row.get(1)?,
-                user: row.get(2)?,
-            });
-            Ok(())
-        })?;
-        Ok(directory)
+/// A version with changes that follow it, by the rows they name.
+pub(crate) struct Ahead<'a> {
+    base: &'a Directory,
+    number: u64,
+    keys: BTreeMap<String, Option<AuthKey>>,
+    verifiers: HashMap<String, String>,
+    grants: BTreeMap<Grant, bool>,
+}
+impl<'a> Ahead<'a> {
+    pub(crate) fn of(base: &'a Directory) -> Self {
+        Self {
+            base,
+            number: base.number,
+            keys: BTreeMap::new(),
+            verifiers: HashMap::new(),
+            grants: BTreeMap::new(),
+        }
+    }
+    fn is_key(&self, id: &str) -> Result<bool> {
+        Ok(match self.keys.get(id) {
+            Some(key) => key.is_some(),
+            None => self.base.key(id)?.is_some(),
+        })
+    }
+    fn has(&self, grant: &Grant) -> Result<bool> {
+        match self.grants.get(grant) {
+            Some(has) => Ok(*has),
+            None => self.base.has(grant),
+        }
+    }
+    /// The other key that has this verifier.
+    fn rival(&self, id: &str, verifier: &str) -> Result<bool> {
+        if let Some(holder) = self.verifiers.get(verifier) {
+            return Ok(holder != id);
+        }
+        let holder = self.base.holder(verifier)?;
+        Ok(holder.is_some_and(|holder| *holder.id != *id && !self.keys.contains_key(&*holder.id)))
+    }
+    fn add(&mut self, change: &Change) -> Result<()> {
+        ensure!(!change.is_empty(), "an empty change");
+        for grant in &change.deletes {
+            ensure!(self.has(grant)?, "no such grant: {grant:?}");
+            self.grants.insert(grant.clone(), false);
+        }
+        for (id, key) in &change.keys {
+            ensure!(is_hex(id, 16), "invalid key id");
+            if let Some(key) = key {
+                key.validate()?;
+                ensure!(
+                    !self.rival(id, &key.verifier)?,
+                    "two keys with one verifier"
+                );
+            } else {
+                ensure!(self.is_key(id)?, "no such key: {id}");
+            }
+            if let Some(Some(old)) = self.keys.insert(id.clone(), key.clone()) {
+                self.verifiers.remove(&old.verifier);
+            }
+            if let Some(key) = key {
+                self.verifiers.insert(key.verifier.clone(), id.clone());
+            }
+        }
+        for grant in &change.writes {
+            ensure!(self.is_key(grant.key()?)?, "no such key: {:?}", grant.user);
+            ensure!(!self.has(grant)?, "granted: {grant:?}");
+            self.grants.insert(grant.clone(), true);
+        }
+        for (id, _) in change.keys.iter().filter(|(_, key)| key.is_none()) {
+            let user = format!("key:{id}");
+            let mut left = self.grants.iter().filter(|(_, has)| **has);
+            let mut before = self.base.grants_of(id)?.into_iter();
+            ensure!(
+                left.all(|(grant, _)| grant.user != user)
+                    && before.all(|grant| self.grants.get(&grant) == Some(&false)),
+                "key {id} is deleted before its grants"
+            );
+        }
+        Ok(())
+    }
+    pub(crate) fn follow(&mut self, intents: &[Intent]) -> Result<()> {
+        for intent in intents {
+            ensure!(
+                intent.number == self.number + 1,
+                "authintent {} does not follow {}",
+                intent.number,
+                self.number
+            );
+            self.add(&intent.change)?;
+            self.number = intent.number;
+        }
+        Ok(())
+    }
+    /// Whether `after` has the rows that these changes name as they leave them.
+    pub(crate) fn led_to(&self, after: &Directory) -> Result<bool> {
+        if after.number != self.number {
+            return Ok(false);
+        }
+        for (id, key) in &self.keys {
+            if after.key(id)? != *key {
+                return Ok(false);
+            }
+        }
+        for (grant, has) in &self.grants {
+            if after.has(grant)? != *has {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+}
+
+/// `auth.turso` with the Basin's intents that are not in effect applied, for its leader
+/// to check changes against. It can always be made again.
+pub struct Preview {
+    file: turso::Scratch,
+    directory: Arc<Directory>,
+}
+impl Preview {
+    /// From an image of `auth.turso`, and the intents that follow it.
+    pub(crate) fn new(
+        image: impl FnOnce(&mut std::fs::File) -> Result<()>,
+        pending: &[Intent],
+    ) -> Result<Self> {
+        let file = turso::Scratch::create(PREVIEW, image)?;
+        let mut preview = Self {
+            directory: Arc::default(),
+            file,
+        };
+        preview.add(pending)?;
+        Ok(preview)
+    }
+    /// Apply intents that have been checked. Drop this if that fails.
+    pub(crate) fn add(&mut self, intents: &[Intent]) -> Result<()> {
+        self.file.transaction(|conn| store(conn, intents))?;
+        self.directory = Arc::new(Directory::open(self.file.connection().clone())?);
+        Ok(())
+    }
+    pub(crate) fn directory(&self) -> &Arc<Directory> {
+        &self.directory
     }
 }
 
@@ -507,28 +761,22 @@ impl Store for Directory {
         let found = if implicit(object, relation) {
             user == DATASHED
         } else {
-            self.grants.contains(&Grant {
+            let grant = Grant {
                 object: object.into(),
                 relation: relation.into(),
                 user: user.into(),
-            })
+            };
+            self.has(&grant).map_err(|error| format!("{error:#}"))?
         };
         Ok(found.then(Vec::new))
     }
+    /// The evaluator asks this for users that are objects or usersets, and grants are
+    /// only ever to keys.
     fn tuples(&self, _: &str, object: &str, relation: &str) -> Stored<Vec<(String, Vec<u8>)>> {
         if implicit(object, relation) {
             return Ok(vec![(DATASHED.into(), vec![])]);
         }
-        let first = Grant {
-            object: object.into(),
-            relation: relation.into(),
-            user: String::new(),
-        };
-        let found = self.grants.range(first..);
-        Ok(found
-            .take_while(|grant| grant.object == object && grant.relation == relation)
-            .map(|grant| (grant.user.clone(), vec![]))
-            .collect())
+        Ok(vec![])
     }
     fn model(&self, _: &str, id: &str) -> Stored<Option<Vec<u8>>> {
         Ok((id == FIXED).then(|| MODEL_BYTES.clone()))
@@ -608,15 +856,18 @@ fn text(text: &str) -> Cell {
     Cell::build_text(text.to_owned())
 }
 
+fn triple(grant: &Grant) -> [Cell; 3] {
+    [&grant.object, &grant.relation, &grant.user].map(|part| text(part))
+}
+
 /// Make `intents` in `auth.turso`. Each must already have been checked.
 pub(crate) fn store(conn: &Arc<Connection>, intents: &[Intent]) -> Result<()> {
-    let grant = |g: &Grant| [text(&g.object), text(&g.relation), text(&g.user)];
     for intent in intents {
         for deleted in &intent.change.deletes {
             run(
                 conn,
                 "DELETE FROM grants WHERE object = ?1 AND relation = ?2 AND user = ?3",
-                grant(deleted),
+                triple(deleted),
             )?;
         }
         for (id, key) in &intent.change.keys {
@@ -639,7 +890,7 @@ pub(crate) fn store(conn: &Arc<Connection>, intents: &[Intent]) -> Result<()> {
             run(
                 conn,
                 "INSERT INTO grants (object, relation, user) VALUES (?1, ?2, ?3)",
-                grant(written),
+                triple(written),
             )?;
         }
         run(
@@ -673,36 +924,54 @@ pub(crate) fn confirm(conn: &Arc<Connection>, number: u64, milestone: &str) -> R
         [text(milestone), Cell::from_i64(number.try_into()?)],
     )
 }
-/// The Basin's intents after `number`, up to `limit`, with their confirmations.
-pub fn journaled(
-    conn: &Arc<Connection>,
-    number: u64,
-    limit: usize,
-) -> Result<Vec<(Intent, Option<String>)>> {
+/// The Basin's intents after `number`, confirmed or not, up to `limit`.
+pub(crate) fn intents(conn: &Arc<Connection>, number: u64, limit: usize) -> Result<Vec<Intent>> {
+    select_intents(conn, &format!("number > {number}"), limit)
+}
+/// Those not confirmed.
+pub(crate) fn pending(conn: &Arc<Connection>, number: u64, limit: usize) -> Result<Vec<Intent>> {
+    let which = format!("number > {number} AND confirmed IS NULL");
+    select_intents(conn, &which, limit)
+}
+/// Those confirmed.
+pub(crate) fn confirmed(conn: &Arc<Connection>, number: u64) -> Result<Vec<Intent>> {
+    let which = format!("number > {number} AND confirmed IS NOT NULL");
+    select_intents(conn, &which, usize::MAX >> 1)
+}
+fn select_intents(conn: &Arc<Connection>, which: &str, limit: usize) -> Result<Vec<Intent>> {
     let mut intents = vec![];
-    turso::rows(
-        conn,
-        &format!(
-            "SELECT command, confirmed, number FROM authintents WHERE number > {number} ORDER BY number LIMIT {limit}"
-        ),
-        |row| {
-            let Cell::Blob(command) = row.get_value(0) else {
-                anyhow::bail!("an authintent that is no blob");
-            };
-            let intent = Intent::decode(command.to_vec())?;
-            ensure!(
-                i64::try_from(intent.number)? == row.get::<i64>(2)?,
-                "misnumbered authintent"
-            );
-            let confirmed = match row.get_value(1) {
-                Cell::Null => None,
-                _ => Some(row.get::<String>(1)?),
-            };
-            intents.push((intent, confirmed));
-            Ok(())
-        },
-    )?;
+    let sql = format!(
+        "SELECT command, number FROM authintents WHERE {which} ORDER BY number LIMIT {limit}"
+    );
+    turso::rows(conn, &sql, |row| {
+        let Cell::Blob(command) = row.get_value(0) else {
+            anyhow::bail!("an authintent that is no blob");
+        };
+        let intent = Intent::decode(command.to_vec())?;
+        ensure!(
+            i64::try_from(intent.number)? == row.get::<i64>(1)?,
+            "misnumbered authintent"
+        );
+        intents.push(intent);
+        Ok(())
+    })?;
     Ok(intents)
+}
+/// The number of the last intent, none after `effect` being confirmed or missing.
+fn last_intent(conn: &Arc<Connection>, effect: u64) -> Result<u64> {
+    let mut last = effect;
+    let sql = format!(
+        "SELECT number, confirmed FROM authintents WHERE number > {effect} ORDER BY number"
+    );
+    turso::rows(conn, &sql, |row| {
+        last += 1;
+        ensure!(
+            i64::try_from(last)? == row.get::<i64>(0)? && optional(row, 1)?.is_none(),
+            "an authintent is missing, or confirmed but not in effect"
+        );
+        Ok(())
+    })?;
+    Ok(last)
 }
 
 /// What a Reservoir's prefix says of who may do what.
@@ -710,54 +979,26 @@ pub fn journaled(
 pub struct Auth {
     /// What requests are decided by.
     pub effect: Arc<Directory>,
-    /// With the Basin's intents that no Jet is known to have too.
-    pub tentative: Arc<Directory>,
+    /// The Basin's last intent, though no Jet may be known to have it.
+    pub tentative: u64,
 }
 impl PartialEq for Auth {
     fn eq(&self, other: &Self) -> bool {
-        (self.effect.number, self.tentative.number) == (other.effect.number, other.tentative.number)
+        (self.effect.number, self.tentative) == (other.effect.number, other.tentative)
     }
 }
 impl Eq for Auth {}
 impl Auth {
-    /// Journal `intents`, and put the changes through `effective` in effect.
-    /// `tentative` intents that were journaled before are in `pending`.
-    pub(crate) fn advance(
-        &self,
-        intents: &[Intent],
-        effective: &[Intent],
-        milestone: &BigUint,
-    ) -> Result<Self> {
-        let follow = |from: &Arc<Directory>, intents: &[Intent]| {
-            intents.iter().try_fold(from.clone(), |directory, intent| {
-                Ok::<_, anyhow::Error>(Arc::new(directory.follow(intent, milestone)?))
-            })
-        };
-        let tentative = follow(&self.tentative, intents)?;
-        let effect = follow(&self.effect, effective)?;
-        ensure!(
-            effect.number <= tentative.number,
-            "a change in effect before it was journaled"
-        );
-        // Most changes leave nothing pending, so keep one copy.
-        let tentative = match effect.number == tentative.number {
-            true => effect.clone(),
-            false => tentative,
-        };
-        Ok(Self { effect, tentative })
-    }
     /// From a Reservoir's databases, where `default` is the Basin's.
     pub(crate) fn load(
         auth: Option<&Arc<Connection>>,
         default: Option<&Arc<Connection>>,
     ) -> Result<Self> {
-        let effect = Arc::new(auth.map(Directory::load).transpose()?.unwrap_or_default());
-        let mut tentative = effect.clone();
+        let effect = auth.map(|conn| Directory::open(conn.clone())).transpose()?;
+        let effect = Arc::new(effect.unwrap_or_default());
+        let mut tentative = effect.number;
         if let Some(default) = default {
-            for (intent, confirmed) in journaled(default, effect.number, usize::MAX >> 1)? {
-                ensure!(confirmed.is_none(), "a confirmed change is not in effect");
-                tentative = Arc::new(tentative.follow(&intent, &BigUint::ZERO)?);
-            }
+            tentative = last_intent(default, tentative)?;
         }
         Ok(Self { effect, tentative })
     }
@@ -811,8 +1052,8 @@ impl Gate {
     /// Whether requests need a key.
     pub fn on(&self, auth: &Auth) -> bool {
         self.root.is_some()
-            || auth.tentative.number > 0
-            || (self.basin.as_ref()).is_some_and(|basin| basin.borrow().auth().tentative.number > 0)
+            || auth.tentative > 0
+            || (self.basin.as_ref()).is_some_and(|basin| basin.borrow().auth().tentative > 0)
     }
     /// Whether `key` is one that works.
     pub fn admits(&self, auth: &Auth, key: Option<&Presented>) -> bool {
@@ -842,7 +1083,7 @@ impl Gate {
             .admits(key, OffsetDateTime::now_utc())
             .ok_or(Refusal::Unauthenticated)?;
         for (relation, object) in needs {
-            if !auth.effect.allows(id, relation, object) {
+            if !auth.effect.allows(&id, relation, object) {
                 return Err(Refusal::Forbidden);
             }
         }
@@ -875,6 +1116,15 @@ mod tests {
         }
     }
 
+    /// What a first change leaves.
+    fn after(change: Change) -> Result<Directory> {
+        let genesis = turso::State::genesis_schema(&schema(Reservoir::Basin))?;
+        let conn = genesis.connection();
+        Directory::open(conn.clone())?.accepts(&change)?;
+        store(conn, &[Intent::new(1, change)?])?;
+        Directory::open(conn.clone())
+    }
+
     proptest! {
         /// A key may do what its own grants give, on the object or on its Datashed.
         #[test]
@@ -898,12 +1148,8 @@ mod tests {
                 deletes: vec![],
                 writes: writes.collect(),
             };
-            let auth = Auth::default();
-            let auth = auth.advance(
-                &[Intent::new(1, change.clone()).unwrap()],
-                &[Intent::new(1, change).unwrap()],
-                &1u8.into(),
-            ).unwrap();
+            let effect = Arc::new(after(change).unwrap());
+            let auth = Auth { effect, tentative: 1 };
             let gate = Gate::default();
             for id in ids {
                 for object in objects {
@@ -943,7 +1189,7 @@ mod tests {
             deletes: vec![],
             writes: vec![held.clone()],
         };
-        let directory = Directory::default().after(&has, &1u8.into())?;
+        let directory = after(has)?;
         let keyed = |id: &str, key: Option<AuthKey>| Change {
             keys: BTreeMap::from([(id.into(), key)]),
             ..Default::default()
@@ -984,7 +1230,7 @@ mod tests {
             }),
         ];
         for change in refused {
-            assert!(directory.after(&change, &2u8.into()).is_err(), "{change:?}");
+            assert!(directory.accepts(&change).is_err(), "{change:?}");
         }
         let longest = but(&|key| {
             key.name = "é".repeat(128);
@@ -998,7 +1244,7 @@ mod tests {
             writes: vec![],
         };
         for change in [longest, last] {
-            directory.after(&change, &2u8.into())?;
+            directory.accepts(&change)?;
         }
         Ok(())
     }

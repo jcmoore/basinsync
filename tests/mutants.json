@@ -486,7 +486,7 @@
   },
   {
     "name": "auth: the Basin decides by what the Jet may lack",
-    "edits": [["src/auth.rs", "if !auth.effect.allows(id, relation, object)", "if !auth.tentative.allows(id, relation, object)"]],
+    "edits": [["src/timeline.rs", "let preview = state.auth_preview.as_ref().unwrap().directory();", "let preview = state.auth_preview.as_ref().unwrap().directory();\n        state.auth.effect = preview.clone();"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::journaled_changes_outlive_their_server"]
   },
   {
@@ -574,30 +574,27 @@
   },
   {
     "name": "auth: a key goes and leaves its grants",
-    "edits": [["src/auth.rs", "key.is_some() || next.grants_of(id).is_empty(),", "true,"]],
+    "edits": [["src/auth.rs", "&& before.all(|grant| self.grants.get(&grant) == Some(&false)),", "&& before.all(|_| true),"]],
     "cargo": ["test", "--locked", "--lib", "auth::tests::invalid_changes_are_refused"]
   },
   {
     "name": "auth: grants go to keys that do not exist",
-    "edits": [["src/auth.rs", "                next.keys.contains_key(grant.key()?),", "                next.keys.contains_key(grant.key()?) || true,"]],
+    "edits": [["src/auth.rs", "ensure!(self.is_key(grant.key()?)?, ", "ensure!(self.is_key(grant.key()?)? || true, "]],
     "cargo": ["test", "--locked", "--lib", "auth::tests::invalid_changes_are_refused"]
   },
   {
     "name": "auth: changes may leave gaps",
-    "edits": [["src/auth.rs", "            intent.number == self.number + 1,", "            intent.number > self.number,"]],
+    "edits": [["src/auth.rs", "                intent.number == self.number + 1,", "                intent.number > self.number,"]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
   },
   {
     "name": "auth: replay takes any auth edit",
-    "edits": [["src/timeline.rs", "== *next.effect,", "== *next.effect || true,"]],
+    "edits": [["src/timeline.rs", "&& ahead.led_to(&after)?,", "&& (ahead.led_to(&after)? || true),"]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::replay_refuses_edits_that_are_not_the_intents"]
   },
   {
     "name": "auth: replay takes any authintents row",
-    "edits": [
-      ["src/timeline.rs", "                    new.map(|(intent, _)| intent).eq(intents),", "                    new.map(|(intent, _)| intent).eq(intents) || true,"],
-      ["src/timeline.rs", "== *next.effect,", "== *next.effect || self.reservoir == Reservoir::Basin,"]
-    ],
+    "edits": [["src/timeline.rs", "auth::intents(conn, self.auth.tentative, usize::MAX >> 1)? == intents,", "auth::intents(conn, self.auth.tentative, usize::MAX >> 1)? == intents || true,"]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::replay_refuses_edits_that_are_not_the_intents"]
   },
   {
@@ -634,5 +631,25 @@
     "name": "auth: the bucket stores what servers take for a key",
     "edits": [["src/auth.rs", "let verifier = event::digest(format!(\"sts/0/databasin/api-key:{digest}\").as_bytes());", "let verifier = digest.clone();"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::stored_keys_are_no_credentials"]
+  },
+  {
+    "name": "auth: a change that failed stays in the preview",
+    "edits": [["src/timeline.rs", "                self.state.auth_preview = None;\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
+  },
+  {
+    "name": "auth: the preview misses later changes",
+    "edits": [["src/timeline.rs", "                preview.add(intents)?;\n", "                let _ = preview;\n"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
+  },
+  {
+    "name": "auth: a version of the grants changes with the next",
+    "edits": [["src/timeline.rs", "Directory::open(view.connect()?)?", "Directory::open((drop(view), writer.connection().clone()).1)?"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
+  },
+  {
+    "name": "auth: pages of grants start over",
+    "edits": [["src/auth.rs", "        }) = after\n", "        }) = after.filter(|_| false)\n"]],
+    "scenarios": ["auth-integration", "OpenFGA's own client"]
   }
 ]

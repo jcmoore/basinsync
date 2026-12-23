@@ -173,6 +173,9 @@ fn journaled_changes_outlive_their_server() -> Result<()> {
         let asked = change(&one, grants(&[("writer", "flow:a")]));
         one.held().await.serve();
         let _jet = one.held().await;
+        // The administrator can see it already.
+        let pending = api(&one, "GET", &path, Value::Null).await?;
+        assert_eq!(pending.1["key"]["grants"], grants(&[("writer", "flow:a")]));
         one.key = key.map(Into::into);
         assert_eq!(one.status("a").await??.0, 403);
         // The administrator is told that it is not yet so.

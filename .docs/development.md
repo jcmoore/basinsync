@@ -81,7 +81,9 @@ three whole servers in one process over loopback. No driver replays
 
 Authorization is in two places. `src/auth.rs` has *API keys*[~][api-key], the changes
 to them, and decisions, which the pinned `atomicfga-check` crate makes by the
-*OpenFGA*[~][openfga] model. `src/server_auth.rs` checks keys at the door, moves
+*OpenFGA*[~][openfga] model. Its `Directory` reads one version of `auth.turso` on
+disk, `Ahead` lays changes over one without writing them, and `Preview` is the
+leader's local file. `src/server_auth.rs` checks keys at the door, moves
 changes between the two Reservoirs, and serves both of its APIs; its tests run whole
 servers as `src/server_role/tests.rs` does. `tests/clients/auth-integration.ts` runs
 OpenFGA's own client against it. No driver replays `specs/auth.qnt` yet. The
