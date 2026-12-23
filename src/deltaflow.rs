@@ -496,6 +496,14 @@ impl Outcome {
     }
 }
 
+/// Whether an encoded reply is `stopped`.
+pub fn is_stopped(reply: &[u8]) -> bool {
+    flexbuffer::root(reply).is_ok_and(|reply| {
+        let error = reply.as_map().idx("error").as_map();
+        error.idx("code").as_str() == Code::Stopped.name()
+    })
+}
+
 /// What a client asks of one Flow.
 #[derive(Clone, Debug, Default)]
 pub struct Append {
