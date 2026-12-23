@@ -206,6 +206,8 @@ pub enum Entry {
         kernel: Option<Box<crate::turso::wal::Edit>>,
         kernels: Vec<crate::kernel::Commit>,
         deltas: Vec<crate::deltaflow::Request>,
+        auth: Option<Box<crate::turso::wal::Edit>>,
+        intents: Vec<crate::auth::Intent>,
     },
 }
 
@@ -279,6 +281,8 @@ fn decode_vector_entry(bytes: &[u8]) -> Result<Entry> {
         kernel: None,
         kernels: vec![],
         deltas: vec![],
+        auth: None,
+        intents: vec![],
     })
 }
 
@@ -426,6 +430,9 @@ impl FlowChunks {
     pub fn append_deltaflow(&mut self, request: &crate::deltaflow::Request) -> Result<()> {
         self.append_tuple(crate::deltaflow::COMMAND, request.bytes())
     }
+    pub fn append_intent(&mut self, intent: &crate::auth::Intent) -> Result<()> {
+        self.append_tuple(crate::auth::COMMAND, intent.bytes())
+    }
     fn append(&mut self, path: &str, body: &impl Serialize) -> Result<()> {
         let species = Extension::WellKnownSymbol("species".into()).payload()?;
         let content = flexbuffers::to_vec((species, NAMESPACE, path, body))?;
@@ -506,7 +513,7 @@ impl FlowChunks {
     }
 }
 
-fn tuple(content: &[u8]) -> Result<flexbuffers::VectorReader<&[u8]>> {
+pub(crate) fn tuple(content: &[u8]) -> Result<flexbuffers::VectorReader<&[u8]>> {
     let tuple = crate::flexbuffer::root(content)?.get_vector()?;
     ensure!(
         tuple.len() == 4
@@ -617,6 +624,8 @@ fn decode_envelopes(bytes: &[u8]) -> Result<(Entry, Vec<BlobRange>)> {
     let mut kernel = None;
     let mut kernels = Vec::new();
     let mut deltas = Vec::new();
+    let mut auth = None;
+    let mut intents = Vec::new();
     let mut ranges = Vec::new();
     let mut previous = String::new();
     for key in index.iter_keys() {
@@ -653,6 +662,7 @@ fn decode_envelopes(bytes: &[u8]) -> Result<(Entry, Vec<BlobRange>)> {
                 "penultimate envelope must ingest Turso frames"
             );
             let mut body = IngestTurso::deserialize(command.index(3)?)?;
+            auth = body.turso.remove(crate::auth::ID).map(Box::new);
             ensure!(
                 (1..=2).contains(&body.turso.len()),
                 "unexpected Turso database group"
@@ -673,12 +683,19 @@ fn decode_envelopes(bytes: &[u8]) -> Result<(Entry, Vec<BlobRange>)> {
             deltas.push(crate::deltaflow::Request::decode(
                 envelope.content.to_vec(),
             )?);
+        } else if path == crate::auth::COMMAND {
+            intents.push(crate::auth::Intent::decode(envelope.content.to_vec())?);
         } else {
             ensure!(path == COMMIT_FLOW, "unknown command envelope");
             ranges.extend(ranges_in(envelope.content, envelope.content_start + 8)?);
             commands.push(FlowCommand::deserialize(command.index(3)?)?);
         }
     }
+    // A URL that shows a marker may show the rest of its event.
+    ensure!(
+        (auth.is_none() && intents.is_empty()) || (commands.is_empty() && deltas.is_empty()),
+        "an authorization change in an event that clients can read"
+    );
     Ok((
         Entry::Wal {
             commands,
@@ -686,6 +703,8 @@ fn decode_envelopes(bytes: &[u8]) -> Result<(Entry, Vec<BlobRange>)> {
             kernel,
             kernels,
             deltas,
+            auth,
+            intents,
         },
         ranges,
     ))

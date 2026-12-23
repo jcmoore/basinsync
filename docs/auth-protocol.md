@@ -258,11 +258,12 @@ type KeyFields = {
 `POST` takes `KeyFields`, of which only `name` is required, and `PATCH` any of them, each
 replacing the whole of what it names. Both change *grants*[~][grant] in the same
 intent, up to 100 at once. Structure that is wrong gets 400, values that break a rule
-above 422, and an unknown `id` 404 `key_not_found`.
+above 422 `invalid_key`, and an unknown `id` 404 `key_not_found`.
 
 If a change isn't in effect everywhere within 10 seconds, answer 202 with the same body
-instead. It is journaled and will be made, though the *Jet*[~][jet] can't be reached yet. After a 503
-`stopped`, list the keys to find out.
+instead. It is journaled and will be made, though the *Jet*[~][jet] can't be reached yet. `GET`
+shows every journaled change, and also answers 202 while one it shows isn't in effect. So
+after a 202 or a 503 `stopped`, repeat it to find out.
 
 ## OpenFGA API
 
@@ -280,4 +281,6 @@ authorization model id are both `00000000000000000000000001`:
 
 A missing `authorization_model_id` means that one. Refuse conditions and other stores. Reads and checks see
 changes in effect in the *Basin*[~][basin]. A write answers once in effect everywhere, or
-after 10 seconds with 503 and code `unavailable`, though it will be made.
+after 10 seconds with 503 and code `unavailable`, though it will be made. A read lists
+stored tuples only, so none of a *Flow's*[~][flow] `datashed`, and gives
+`1970-01-01T00:00:00Z` as every `timestamp`, since no time is kept.

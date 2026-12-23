@@ -62,7 +62,7 @@ impl Store {
     }
     pub(crate) fn temporary_named(image: &[u8], name: &str) -> Result<Arc<Self>> {
         ensure!(
-            matches!(name, "default.turso" | "kernel.turso"),
+            matches!(name, "default.turso" | "kernel.turso" | crate::auth::ID),
             "invalid database filename"
         );
         let root = std::env::var_os("BASINSYNC_DATA_DIR")

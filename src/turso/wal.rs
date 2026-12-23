@@ -168,7 +168,18 @@ impl Frames {
         base: &num_bigint::BigUint,
         parent: Option<&str>,
     ) -> Result<Vec<u8>> {
-        self.validate_binding(base, parent)?;
+        self.ingest_at(before, base, &(base + 1u8), parent)
+    }
+    /// As `ingest`, for a database whose last edit, at `base`, may be older than the
+    /// event before `milestone`.
+    pub(crate) fn ingest_at(
+        &self,
+        before: &[u8],
+        base: &num_bigint::BigUint,
+        milestone: &num_bigint::BigUint,
+        parent: Option<&str>,
+    ) -> Result<Vec<u8>> {
+        self.validate_binding_at(base, milestone, parent)?;
         if let Some(checksum) = &self.base_sha384 {
             ensure!(
                 checksum == &hash(before),
@@ -197,12 +208,20 @@ impl Frames {
         Ok(image)
     }
     pub fn validate_binding(&self, base: &num_bigint::BigUint, parent: Option<&str>) -> Result<()> {
+        self.validate_binding_at(base, &(base + 1u8), parent)
+    }
+    fn validate_binding_at(
+        &self,
+        base: &num_bigint::BigUint,
+        milestone: &num_bigint::BigUint,
+        parent: Option<&str>,
+    ) -> Result<()> {
         ensure!(
             self.format == "sqlite-wal/1",
             "unsupported physical frame format"
         );
         ensure!(
-            self.base == base.to_string() && self.milestone == (base + 1u8).to_string(),
+            self.base == base.to_string() && self.milestone == milestone.to_string(),
             "WAL Milestone gap"
         );
         ensure!(
@@ -372,10 +391,19 @@ impl Writer {
         change: impl FnOnce(&Arc<Connection>) -> Result<()>,
     ) -> Result<Edit> {
         ensure!(&self.cursor == base, "unpublished database transaction");
+        self.transaction_at(base + 1u8, parent, change)
+    }
+    /// As `transaction`, for a database that not every event changes.
+    pub(crate) fn transaction_at(
+        &mut self,
+        milestone: BigUint,
+        parent: Option<&str>,
+        change: impl FnOnce(&Arc<Connection>) -> Result<()>,
+    ) -> Result<Edit> {
+        let base = &self.cursor.clone();
         let conn = &self.state.native.conn;
         conn.set_portable_logical_changes_enabled(true);
         conn.execute("BEGIN CONCURRENT")?;
-        let milestone = base + 1u8;
         let owner = super::owner(conn)?.name();
         let result = (|| {
             change(conn)?;
@@ -530,7 +558,7 @@ impl Writer {
         milestone: BigUint,
     ) -> Result<Edit> {
         ensure!(
-            &self.cursor == base && milestone == base + 1u8,
+            &self.cursor == base && milestone > *base,
             "capture prefix mismatch"
         );
         let native = &self.state.native;
@@ -568,7 +596,7 @@ impl Writer {
             base_sha384,
             segments: std::mem::take(&mut recorder.segments),
         };
-        physical.validate_binding(base, parent)?;
+        physical.validate_binding_at(base, &milestone, parent)?;
         physical.pages()?;
         self.cursor = milestone;
         Ok(Edit {

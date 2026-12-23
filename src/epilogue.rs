@@ -1,6 +1,11 @@
 //! Reservoir object namespaces and durable Basin recovery anchors.
 use crate::object_read::Retrying;
-use crate::{event, lexidecimal::Viewpoint, reservoir::Site, turso};
+use crate::{
+    event,
+    lexidecimal::Viewpoint,
+    reservoir::{Reservoir, Site},
+    turso,
+};
 use anyhow::{Context, Result, ensure};
 use axum::http::{HeaderMap, HeaderValue};
 use num_bigint::BigUint;
@@ -229,9 +234,11 @@ impl Checkpoint {
             event::digest(&image) == self.sha384,
             "backup checksum mismatch"
         );
-        let (database, kernel_database) = if image.starts_with(b"SQLite format 3\0") {
+        let (database, kernel_database, auth_database) = if image.starts_with(b"SQLite format 3\0")
+        {
             (
                 tokio::task::spawn_blocking(move || turso::State::from_image(image)).await??,
+                None,
                 None,
             )
         } else {
@@ -243,37 +250,59 @@ impl Checkpoint {
                     && graph.parent == self.digest,
                 "backup graph prefix mismatch"
             );
-            let (primary, kernel) = tokio::try_join!(
+            let auth = async {
+                match graph.databases.get(crate::auth::ID) {
+                    Some(node) => crate::kernel::image(bucket, node).await.map(Some),
+                    None => Ok(None),
+                }
+            };
+            let (primary, kernel, auth) = tokio::try_join!(
                 crate::kernel::image(bucket, &graph.databases[turso::ID]),
-                crate::kernel::image(bucket, &graph.databases[crate::kernel::ID])
+                crate::kernel::image(bucket, &graph.databases[crate::kernel::ID]),
+                auth
             )?;
-            let pair = tokio::task::spawn_blocking(move || {
+            let (primary, kernel, auth) = tokio::task::spawn_blocking(move || {
                 Ok::<_, anyhow::Error>((
                     turso::State::from_image(primary)?,
                     turso::State::from_image(kernel)?,
+                    auth.map(turso::State::from_image).transpose()?,
                 ))
             })
             .await??;
             ensure!(
-                pair.1.milestone()? == self.milestone.to_string(),
+                kernel.milestone()? == self.milestone.to_string(),
                 "kernel backup Milestone mismatch"
             );
-            (pair.0, Some(pair.1))
+            (primary, Some(kernel), auth)
         };
         ensure!(
             database.milestone()? == self.milestone.to_string(),
             "backup database Milestone mismatch"
         );
-        for state in [Some(&database), kernel_database.as_ref()]
-            .into_iter()
-            .flatten()
+        for state in [
+            Some(&database),
+            kernel_database.as_ref(),
+            auth_database.as_ref(),
+        ]
+        .into_iter()
+        .flatten()
         {
             ensure!(
                 state.owner()? == bucket.reservoir,
                 "backup belongs to another Reservoir"
             );
         }
+        let auth = crate::auth::Auth::load(
+            auth_database.as_ref().map(|state| state.connection()),
+            (bucket.reservoir == Reservoir::Basin).then(|| database.connection()),
+        )?;
+        ensure!(
+            auth.effect.milestone <= self.milestone,
+            "auth backup Milestone mismatch"
+        );
         Ok(crate::timeline::State {
+            auth,
+            auth_database,
             reservoir: bucket.reservoir,
             milestone: self.milestone.clone(),
             coordinate: self.coordinate.clone(),

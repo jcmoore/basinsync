@@ -7,6 +7,7 @@ prerequisites:
 [auth-protocol]: <../../../auth-protocol.md>
 [authintent]: <../../../glossary/authintent.md>
 [basin]: <../../../glossary/basin.md>
+[benchmark]: <benchmark/benchmark.md>
 [development]: <../../../development.md>
 [flow]: <../../../glossary/flow.md>
 [follower]: <../../../glossary/follower.md>
@@ -38,7 +39,7 @@ Test keys and *grants*[~][grant] across both halves of several servers: each req
 need, new, revoked, expired, and disabled keys, a *leader*[~][leader] of either killed
 between any two steps, a *Jet*[~][jet] that starts after the *Basin*[~][basin] has keys, a
 revoked key on an open connection, and requests without one that send long bodies. An
-*OpenFGA*[~][openfga] client must work unchanged. Measure what checks
+*OpenFGA*[~][openfga] client must work unchanged. *Measure*[~][benchmark] what checks
 add to a request, and how long a change takes. Run the
 *development checks*[~][development].
 

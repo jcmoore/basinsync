@@ -136,19 +136,18 @@ impl Graph {
             "invalid backup prefix"
         );
         crate::checksum::parse(&self.crc32c)?;
+        let optional = usize::from(self.databases.contains_key(crate::auth::ID));
         ensure!(
-            self.databases.len() == 2
+            self.databases.len() == 2 + optional
                 && self.databases.contains_key(turso::ID)
                 && self.databases.contains_key(ID),
-            "backup must contain both databases"
+            "backup must contain the Reservoir's databases"
         );
         for node in self.databases.values() {
             node.validate()?;
         }
-        ensure!(
-            self.databases[turso::ID].id != self.databases[ID].id,
-            "duplicate backup node"
-        );
+        let ids: std::collections::BTreeSet<_> = self.databases.values().map(|n| &n.id).collect();
+        ensure!(ids.len() == self.databases.len(), "duplicate backup node");
         Ok(())
     }
     pub fn encode(&self) -> Result<Vec<u8>> {

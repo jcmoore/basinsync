@@ -21,7 +21,7 @@ use tokio::{
 };
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 /// Followers connected at once, to each Reservoir.
 const FOLLOWERS: usize = 64;
@@ -140,6 +140,35 @@ impl<W> Route<W> {
     /// Wait until `number` is over.
     pub async fn after(&self, number: u64) {
         let _ = self.0.clone().wait_for(|term| term.number > number).await;
+    }
+}
+
+impl<W: Work> Route<W> {
+    /// The revisions of those of `flows` that exist, once whoever has this
+    /// Reservoir's state has caught up, and published that here.
+    pub async fn look_up(&self, flows: Vec<String>) -> Result<BTreeMap<String, uuid::Uuid>> {
+        loop {
+            let term = self.current();
+            let (reply, revisions) = oneshot::channel();
+            let lookup = Lookup {
+                flows: flows.clone(),
+                reply,
+            };
+            // A request that is not taken drops its reply, as one left unanswered does.
+            match &term.role {
+                Role::Leading(reign) => drop(reign.queue.send(W::lookup(lookup)).await),
+                Role::Following(_, lookups) | Role::Seeking(lookups) => {
+                    drop(lookups.send(lookup).await);
+                }
+                Role::Stopped => bail!("the {} stopped", W::NAME),
+            }
+            if let Ok(revisions) = revisions.await {
+                return Ok(revisions);
+            }
+            let number = term.number;
+            drop(term);
+            self.after(number).await;
+        }
     }
 }
 
@@ -901,6 +930,7 @@ async fn track(
             }
             Some(lookup) = lookups.recv() => {
                 catch_up(&bucket, &mut state).await?;
+                published.send_replace(state.prefix());
                 let mut found = BTreeMap::new();
                 for flow in lookup.flows {
                     if let Some(revision) = state.flow_revision(&flow)? {
