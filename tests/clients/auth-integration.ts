@@ -90,7 +90,7 @@ try{
     await fga.write({writes:[tuples[0]!,on("flow:d")]},{conflict:{onDuplicateWrites:ClientWriteRequestOnDuplicateWrites.Ignore}});
     assert.equal(await status(secret,"d"),200);
     const pages:string[][]=[];let token:string|undefined;
-    do{const page=await fga.read({user,object:"flow:"},{pageSize:3,continuationToken:token});pages.push(page.tuples.map(t=>t.key.object));token=page.continuation_token;}while(token);
+    do{const page=await fga.read({user,object:"flow:"},{pageSize:3,continuationToken:token});pages.push(page.tuples.map(t=>t.key.object));token=page.continuation_token;}while(token&&pages.length<3);
     assert.deepEqual(pages,[["flow:a","flow:b","flow:c"],["flow:d"]]);
     assert.deepEqual((await fga.read({object:"flow:b",relation:"reader"})).tuples.map(t=>t.key.user),[user]);
     assert.deepEqual([await allowed(on("flow:a")),await allowed(on("flow:a","writer")),await allowed(on("flow:z"))],[true,false,false]);
