@@ -1,19 +1,25 @@
-//! A coalescing background consumer: replicate Flow markers before backing up a Basin.
+//! A coalescing background consumer: copy to Flows what a Reservoir carries for them,
+//! then back it up.
 use crate::object_read::Retrying;
 use crate::{
     epilogue, event,
+    flow_copies::{Archiver, Copies},
     lexidecimal::Viewpoint,
+    reservoir::Site,
     timeline::{self, Snapshot},
     turso,
 };
 use anyhow::{Context, Result, ensure};
 use num_bigint::BigUint;
-use s3::Bucket;
 use std::time::Duration;
 use tokio::sync::watch;
 
-/// Replicate every Flow marker through this immutable, durable snapshot.
-async fn replicate_flows(bucket: &Bucket, snapshot: &Snapshot) -> Result<()> {
+/// Copy every Flow marker and event through this immutable, durable snapshot.
+async fn replicate_flows(
+    bucket: &Site,
+    snapshot: &Snapshot,
+    archiver: Option<&Archiver>,
+) -> Result<()> {
     let previous = epilogue::latest_checkpoint(bucket).await?;
     let mut milestone = previous
         .as_ref()
@@ -22,11 +28,12 @@ async fn replicate_flows(bucket: &Bucket, snapshot: &Snapshot) -> Result<()> {
         return Ok(());
     }
     let conn = snapshot.view.connect()?;
+    let mut copies_of_events = Copies::new(bucket, snapshot, archiver);
     let mut parent = previous.as_ref().map(|cp| cp.digest.clone());
     while milestone < *snapshot.prefix.milestone() {
         let next = &milestone + 1u8;
         let response = crate::object_read::if_present(bucket)?
-            .get_retrying(timeline::key(&next)?)
+            .get_retrying(timeline::key(bucket.reservoir, &next)?)
             .await?;
         ensure!(
             response.status_code() == 200,
@@ -38,10 +45,16 @@ async fn replicate_flows(bucket: &Bucket, snapshot: &Snapshot) -> Result<()> {
             event::Entry::Legacy(command) => vec![event::FlowCommand {
                 markers: command.markers,
             }],
-            event::Entry::Wal { commands, edit, .. } => {
+            event::Entry::Wal {
+                commands,
+                edit,
+                deltas,
+                ..
+            } => {
                 edit.validate_version()?;
                 edit.physical
                     .validate_binding(&milestone, parent.as_deref())?;
+                copies_of_events.push(deltas).await?;
                 commands
             }
         };
@@ -76,7 +89,7 @@ async fn replicate_flows(bucket: &Bucket, snapshot: &Snapshot) -> Result<()> {
         parent.as_deref() == snapshot.prefix.digest(),
         "backup prefix disagrees with Timeline"
     );
-    Ok(())
+    copies_of_events.finish().await
 }
 
 pub(crate) async fn internal(
@@ -95,7 +108,7 @@ pub(crate) async fn internal(
 }
 
 async fn publish_roots(
-    bucket: &Bucket,
+    bucket: &Site,
     snapshot: &Snapshot,
     cache: &mut crate::kernel::roots::Cache,
 ) -> Result<()> {
@@ -113,14 +126,14 @@ async fn publish_roots(
         let (command, blob) = cache.load(bucket, &index).await?;
         let cp = command.graph.checkpoint(viewpoint, &blob)?;
         let bytes = crate::envbuf::wrap(&blob)?;
-        let key = cp.viewpoint.key()?;
+        let key = cp.viewpoint.key(&bucket.reservoir.epilogue())?;
         let result = crate::sequence::put_feed(bucket, &key, &bytes, cp.headers()?).await;
         match result {
             Ok(response) if (200..300).contains(&response.status_code()) => {}
             result => {
                 ensure!(
                     crate::sequence::present(bucket, &key).await?,
-                    "Basin graph marker not published: {result:?}"
+                    "graph marker not published: {result:?}"
                 );
                 let existing = crate::object_read::if_present(bucket)?
                     .get_retrying(&key)
@@ -128,14 +141,14 @@ async fn publish_roots(
                 ensure!(
                     existing.status_code() == 200
                         && crate::envbuf::message(existing.as_slice())? == blob,
-                    "conflicting Basin graph marker: {result:?}"
+                    "conflicting graph marker: {result:?}"
                 );
                 cp.verify_headers(&existing.headers())?;
             }
         }
-        metrics::gauge!("basinsync_last_success_timestamp_seconds", "operation"=>"backup")
+        metrics::gauge!("basinsync_last_success_timestamp_seconds", "operation"=>bucket.reservoir.operation("backup", "jet_backup"))
             .set(time::OffsetDateTime::now_utc().unix_timestamp() as f64);
-        tracing::info!(viewpoint=%cp.viewpoint.decimal(),milestone=%cp.milestone,"Basin backup graph published");
+        tracing::info!(viewpoint=%cp.viewpoint.decimal(),milestone=%cp.milestone,"backup graph published");
     }
     Ok(())
 }
@@ -171,12 +184,13 @@ impl Cadence {
     }
 }
 
-#[tracing::instrument(skip_all, name = "basin.backup")]
+#[tracing::instrument(skip_all, name = "backup", fields(reservoir = bucket.reservoir.name()))]
 async fn backup_graph(
-    bucket: &Bucket,
+    bucket: &Site,
     snapshot: &Snapshot,
     queue: &tokio::sync::mpsc::Sender<crate::kernel::Request>,
     cache: &mut crate::kernel::roots::Cache,
+    archiver: Option<&Archiver>,
     thresholds: Option<&Cadence>,
 ) -> Result<()> {
     // Complete roots whose Timeline command survived a crash before Epilogue publication.
@@ -192,7 +206,7 @@ async fn backup_graph(
     if thresholds.is_some_and(|t| !t.due(previous.as_ref(), snapshot)) {
         return Ok(());
     }
-    replicate_flows(bucket, snapshot).await?; // replicate Flow markers through the pinned prefix
+    replicate_flows(bucket, snapshot, archiver).await?;
     let views = [
         (turso::ID, snapshot.view.clone()),
         (
@@ -228,7 +242,7 @@ async fn backup_graph(
         headers.insert("x-amz-meta-sha384", node.sha384.parse()?);
         crate::observability::measured(
             "upload",
-            "kernelspace",
+            bucket.reservoir.operation("kernelspace", "jet_kernelspace"),
             crate::kernel::upload(bucket, node, file.path(), headers),
         )
         .await?;
@@ -256,14 +270,43 @@ pub fn hold(hold: Hold) {
 }
 
 /// One active snapshot and one replaceable pending target; errors never gate client acks.
+#[allow(clippy::too_many_arguments)]
 pub async fn run(
-    bucket: Box<Bucket>,
+    bucket: Site,
+    targets: watch::Receiver<Option<Snapshot>>,
+    cadence: Cadence,
+    queue: tokio::sync::mpsc::Sender<crate::kernel::Request>,
+    shutdown: watch::Receiver<bool>,
+    backup_on_shutdown: bool,
+    promotion: crate::kernel::promotion::Limits,
+    archiver: Option<Archiver>,
+) {
+    passes(
+        bucket,
+        targets,
+        cadence,
+        queue,
+        shutdown,
+        backup_on_shutdown,
+        promotion,
+        archiver.as_ref(),
+    )
+    .await;
+    if let Some(archiver) = archiver {
+        archiver.finish().await;
+    }
+}
+
+#[allow(clippy::too_many_arguments)] // those of `run`
+async fn passes(
+    bucket: Site,
     mut targets: watch::Receiver<Option<Snapshot>>,
     cadence: Cadence,
     queue: tokio::sync::mpsc::Sender<crate::kernel::Request>,
     mut shutdown: watch::Receiver<bool>,
     backup_on_shutdown: bool,
     promotion: crate::kernel::promotion::Limits,
+    archiver: Option<&Archiver>,
 ) {
     let interval = cadence.interval;
     let driven = HOLD.get().and_then(|hold| (hold.passes)(&bucket.name()));
@@ -274,7 +317,7 @@ pub async fn run(
     if let Some(snapshot) = start
         && let Err(error) = publish_roots(&bucket, &snapshot, &mut cache).await
     {
-        tracing::warn!(%error, "Basin graph publication will retry");
+        tracing::warn!(%error, "backup graph publication will retry");
     }
     loop {
         if let Some(hold) = HOLD.get() {
@@ -303,13 +346,14 @@ pub async fn run(
         if let Some(snapshot) = target.filter(|s| s.activity > completed) {
             match crate::observability::measured(
                 "backup",
-                "basin",
+                bucket.reservoir.name(),
                 // An opted-in final backup runs whatever the Timeline's length.
                 backup_graph(
                     &bucket,
                     &snapshot,
                     &queue,
                     &mut cache,
+                    archiver,
                     (!closing).then_some(&cadence),
                 ),
             )
@@ -322,19 +366,19 @@ pub async fn run(
                         && let Err(error) = publish_roots(&bucket, &target, &mut cache).await
                     {
                         completed = 0u8.into();
-                        tracing::warn!(%error,"Basin graph publication will retry");
+                        tracing::warn!(%error,"backup graph publication will retry");
                     }
                 }
                 Err(error) => {
                     failed = true;
-                    tracing::warn!(%error, "Basin backup will retry");
+                    tracing::warn!(%error, "backup will retry");
                 }
             }
         }
         if targets.borrow().is_some()
             && let Err(error) = crate::observability::measured(
                 "promotion",
-                "kernelspace",
+                bucket.reservoir.operation("kernelspace", "jet_kernelspace"),
                 crate::kernel::promotion::cycle(&bucket, &targets, &queue, promotion, &mut cache),
             )
             .await

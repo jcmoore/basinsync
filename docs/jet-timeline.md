@@ -83,13 +83,15 @@ that builds on one still unanswered, and it fails if the earlier one does.
 than its feed has events. Each event is one nested *EnvBuf*[~][envbuf] with
 eight-byte alignment (descriptor `0x83`), without *margins*[~][margin] between events. Check
 its framing, but keep its message opaque and its bytes unchanged. A request
-follows the *Basin's*[~][basin] 8 MiB limit.
+follows the *Basin's*[~][basin] 8 MiB limit; a larger one ends its channel
+unanswered.
 
 The *Flow*[~][flow] must exist in the *Basin*[~][basin], whose first commit
 assigns the *revision*[~][revision] that both *Reservoirs*[~][reservoir] use in its
 *object keys*[~][object-keys]. Look it up in the *Basin's*[~][basin]
 *published*[~][publication] state, catching up before calling it missing, and
-record it with the *Flow's*[~][flow] first deltaflow.
+record it with the *Flow's*[~][flow] first event. A deltaflow may name a *Flow*[~][flow]
+in a `null` feed before then: it has no row, and is at *Milestone*[~][milestone] zero.
 
 ## RPC
 
@@ -131,10 +133,13 @@ is the *Milestone*[~][milestone] a success was *published*[~][publication] at, o
 otherwise the *Jet's*[~][jet] known *published*[~][publication] one.
 
 As for a commit, answer a success or conflict only once the prefix it was decided
-against, including its own event, is *published*[~][publication]. A request whose feeds
-are all `null` journals nothing, but gets the same treatment, probe included:
-its success must mean that no server had *published*[~][publication] past those
-*Milestones*[~][milestone] when the request arrived.
+against, including its own event, is *published*[~][publication]. Either also means
+that no server had *published*[~][publication] past that prefix when the request
+arrived. Creating the batch's event proves it, but a batch that journals nothing,
+such as `null` feeds alone, has no event. Decide one only once everything before
+it is *published*[~][publication], from a prefix probed since the requests arrived:
+a batch still awaiting its response may have been *published*[~][publication] before
+they did, and another server's event after it.
 
 A connection lost before a reply means the same as `stopped`. Resend the request: a
 conflict whose `latest` holds its own last *update id*[~][update-id] means it had

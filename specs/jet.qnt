@@ -26,13 +26,15 @@ module jet {
   type Append = { req: str, flow: str, milestone: int, id: int }
 
   pure val ZERO: Position = { milestone: 0, id: 0 }
-  // "both" appends to two Flows and "next" builds on it unanswered. "rival"
+  // "both" appends to two Flows; "next" builds on it unanswered, and "third" on
+  // that. "rival"
   // wants the same start, so that "next" finds its Milestone under another id.
   // "mixed" appends to one Flow if the other still ends with the rival's event;
   // "confirm" appends nothing.
   pure val REQUESTS: str -> (str -> Delta) = Map(
     "both" -> Map("f1" -> { at: ZERO, ids: [11] }, "f2" -> { at: ZERO, ids: [21, 22] }),
     "next" -> Map("f1" -> { at: { milestone: 1, id: 11 }, ids: [12] }),
+    "third" -> Map("f1" -> { at: { milestone: 2, id: 12 }, ids: [13] }),
     "rival" -> Map("f1" -> { at: ZERO, ids: [31] }),
     "mixed" -> Map("f1" -> { at: { milestone: 1, id: 31 }, ids: [] }, "f2" -> { at: ZERO, ids: [41] }),
     "confirm" -> Map("f1" -> { at: { milestone: 1, id: 11 }, ids: [] })
@@ -44,8 +46,10 @@ module jet {
   type Reply = { status: str, milestone: int, latest: str -> Position }
   // `covered`: the Milestone a backup's event covers, or -1.
   type Event = { writer: str, appends: Set[Append], covered: int }
+  // `landed`: the event is written, though its server may not know. `durable`:
+  // it knows, or the batch has none.
   type Batch = { n: int, milestone: int, appends: Set[Append], accepted: Set[str],
-    rejected: str -> (str -> Position), durable: bool, covered: int }
+    rejected: str -> (str -> Position), landed: bool, durable: bool, covered: int }
 
   pure val NO_REPLY: Reply = { status: "", milestone: 0, latest: Map() }
 
@@ -84,9 +88,6 @@ module jet {
   def published: Set[Append] = timeline.keys().map(m => timeline.get(m).appends).flatten()
   def open(s: str): List[Batch] = pipeline.get(s).select(b => not(b.durable))
   def drained(s: str): bool = open(s).length() == 0
-  // Batches not yet durable, or behind one that is not.
-  def occupied(s: str): int = pipeline.get(s).foldl({ behind: false, n: 0 }, (a, b) =>
-    if (a.behind or not(b.durable)) { behind: true, n: a.n + 1 } else a).n
   // The Flows after everything prepared so far, and the Milestone that takes.
   def prefix(s: str): str -> Position =
     open(s).foldl(replay(timeline, applied.get(s)), (v, b) => advance(v, b.appends))
@@ -125,7 +126,9 @@ module jet {
   }
 
   // Close a batch of the `n` oldest requests, deciding each against the prefix
-  // that includes earlier ones. A batch that appends nothing publishes nothing.
+  // that includes earlier ones. A batch that appends nothing publishes nothing, so
+  // it needs a drained pipeline: another server may have published after an open
+  // batch landed, and only a probe would tell.
   action prepare(s: str, n: int): bool = {
     val taken = queue.get(s).slice(0, n)
     val r = taken.foldl({ flows: prefix(s), appends: Set(), accepted: Set(), rejected: Map() }, (st, q) =>
@@ -133,19 +136,18 @@ module jet {
         appends: st.appends.union(appendsOf(q)), accepted: st.accepted.union(Set(q)) }
       else { ...st, rejected: st.rejected.put(q, REQUESTS.get(q).keys().mapBy(f => st.flows.get(f))) })
     val b: Batch = { n: batches, milestone: reached(s) + 1, appends: r.appends, accepted: r.accepted,
-      rejected: r.rejected, durable: r.appends == Set(), covered: -1 }
+      rejected: r.rejected, landed: false, durable: r.appends == Set(), covered: -1 }
     all {
       up.get(s),
       n <= queue.get(s).length(),
-      occupied(s) < PIPELINE,
+      open(s).length() < PIPELINE,
       writes(b) implies MILESTONES.contains(b.milestone),
       probes(s),
+      writes(b) or drained(s),
       pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
       queue' = queue.set(s, queue.get(s).slice(n, queue.get(s).length())),
       batches' = batches + 1,
-      happened' = happened
-        .union(if (writes(b) and open(s).length() == 1) Set("twoInFlight") else Set())
-        .union(if (not(writes(b)) and r.accepted != Set() and not(drained(s))) Set("confirmsBehind") else Set()),
+      happened' = if (writes(b) and open(s).length() == 1) happened.union(Set("twoInFlight")) else happened,
       timeline' = timeline, copies' = copies, replies' = replies, holder' = holder, arrived' = arrived,
       sameServers,
     }
@@ -156,11 +158,10 @@ module jet {
     else { status: "conflict", milestone: 0, latest: b.rejected.get(r) }
   def answers(b: Batch): Set[str] = b.accepted.union(b.rejected.keys())
 
-  // The Jet stops: batches published behind only published ones keep their
-  // outcome, and everything else is "stopped", its outcome unknown.
+  // The Jet stops: published batches keep their outcome, and everything else is
+  // "stopped", its outcome unknown.
   action stopping(s: str): bool = {
-    val settled = pipeline.get(s).foldl({ on: true, bs: [] }, (a, b) =>
-      if (a.on and b.durable) { on: true, bs: a.bs.append(b) } else { on: false, bs: a.bs }).bs
+    val settled = pipeline.get(s).select(b => b.durable)
     val said = settled.foldl(replies, (a, b) => NAMES.mapBy(r => if (answers(b).contains(r)) answer(b, r) else a.get(r)))
     val done = settled.foldl(Set(), (a, b) => a.union(answers(b)))
     all {
@@ -178,23 +179,40 @@ module jet {
     copies' = copies, arrived' = arrived, batches' = batches,
   }
 
-  // Conditionally create the oldest open batch's event.
+  // Conditionally create the oldest open batch's event, or lose the race.
   action publish(s: str): bool = all {
     up.get(s),
     not(drained(s)),
+    not(open(s)[0].landed),
     {
       val b = open(s)[0]
       if (not(isEvent(timeline, b.milestone))) all {
         timeline' = timeline.put(b.milestone, { writer: s, appends: b.appends, covered: b.covered }),
         pipeline' = pipeline.set(s, pipeline.get(s).foldl([], (a, x) =>
-          a.append(if (x.n == b.n) { ...x, durable: true } else x))),
-        applied' = applied.set(s, b.milestone),
-        up' = up, copies' = copies, replies' = replies, queue' = queue, holder' = holder, arrived' = arrived,
-        batches' = batches, happened' = happened,
+          a.append(if (x.n == b.n) { ...x, landed: true } else x))),
+        up' = up, applied' = applied, copies' = copies, replies' = replies, queue' = queue, holder' = holder,
+        arrived' = arrived, batches' = batches, happened' = happened,
       } else all {
         timeline' = timeline,
         stopping(s),
         happened' = happened.union(Set("raceLost")),
+      }
+    },
+  }
+
+  // The PUT's response arrives.
+  action confirm(s: str): bool = all {
+    up.get(s),
+    not(drained(s)),
+    open(s)[0].landed,
+    {
+      val b = open(s)[0]
+      all {
+        pipeline' = pipeline.set(s, pipeline.get(s).foldl([], (a, x) =>
+          a.append(if (x.n == b.n) { ...x, durable: true } else x))),
+        applied' = applied.set(s, b.milestone),
+        up' = up, timeline' = timeline, copies' = copies, replies' = replies, queue' = queue, holder' = holder,
+        arrived' = arrived, batches' = batches, happened' = happened,
       }
     },
   }
@@ -205,7 +223,7 @@ module jet {
     not(drained(s)),
     {
       val b = open(s)[0]
-      timeline' = if (written and not(isEvent(timeline, b.milestone)))
+      timeline' = if (written and not(b.landed) and not(isEvent(timeline, b.milestone)))
         timeline.put(b.milestone, { writer: s, appends: b.appends, covered: b.covered }) else timeline
     },
     stopping(s),
@@ -279,14 +297,14 @@ module jet {
   // It must cover more appends than the last backup did.
   action backup(s: str): bool = {
     val b: Batch = { n: batches, milestone: reached(s) + 1, appends: Set(), accepted: Set(), rejected: Map(),
-      durable: false, covered: applied.get(s) }
+      landed: false, durable: false, covered: applied.get(s) }
     val prior = MILESTONES.filter(m => isEvent(timeline, m)).map(m => timeline.get(m).covered).fold(0, (a, m) => if (m > a) m else a)
     all {
       up.get(s),
       pipeline.get(s).foldl(true, (none, p) => none and p.covered < 0),
       MILESTONES.exists(m => m > prior and m <= applied.get(s) and timeline.get(m).appends != Set()),
       uncopied(applied.get(s)) == Set(),
-      occupied(s) < PIPELINE,
+      open(s).length() < PIPELINE,
       MILESTONES.contains(b.milestone),
       probes(s),
       pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
@@ -305,6 +323,7 @@ module jet {
       nondet n = 1.to(BATCH_MAX).oneOf()
       prepare(s, n),
       publish(s),
+      confirm(s),
       nondet written = Set(true, false).oneOf()
       publishFail(s, written),
       ack(s),
@@ -319,7 +338,7 @@ module jet {
 
   // ------------------------------------------------------------- invariants
   val gapless = MILESTONES.forall(m => m <= tailOf(timeline) implies isEvent(timeline, m))
-  val pipelineBound = SERVERS.forall(s => occupied(s) <= PIPELINE)
+  val pipelineBound = SERVERS.forall(s => open(s).length() <= PIPELINE)
   // The next event a server publishes follows its applied prefix.
   val publishesNext = SERVERS.forall(s => not(drained(s)) implies open(s)[0].milestone == applied.get(s) + 1)
   // Each Flow's Milestones run from one without gaps or repeats.
@@ -352,8 +371,8 @@ module jet {
   // arrived, null feeds included.
   val successIsFresh = NAMES.forall(r => replies.get(r).status == "success" implies
     REQUESTS.get(r).keys().forall(f => arrived.get(r).get(f).milestone <= REQUESTS.get(r).get(f).at.milestone))
-  // A conflict tells only of published events, at least as new as any the
-  // request could have seen, and one that names the request's own last id means
+  // A conflict tells only of published events, at least as new as any the client
+  // could have seen, and one that names the request's own last id means
   // that the request had succeeded.
   val conflictIsTrue = NAMES.forall(r => replies.get(r).status == "conflict" implies
     replies.get(r).latest.keys().forall(f => {
@@ -391,7 +410,9 @@ module jet {
   val witness_partialMatch = not(refused("both") and replies.get("both").latest.get("f2") == ZERO)
   val witness_mixed = not(succeeded("mixed"))
   val witness_confirmed = not(succeeded("confirm"))
-  val witness_confirmsBehind = not(happened.contains("confirmsBehind"))
+  // Another server publishes after an event whose own server still awaits its response.
+  val witness_landedUnknown = not(SERVERS.exists(s => not(drained(s)) and open(s)[0].landed
+    and isEvent(timeline, open(s)[0].milestone + 1)))
   val witness_confirmRefused = not(refused("confirm") and replies.get("confirm").latest.get("f1").milestone == 2)
   // An unknown outcome that was a success, and a resent request that learns so.
   val witness_unknownSuccess = not(NAMES.exists(r => replies.get(r).status.in(Set("stopped", "lost"))

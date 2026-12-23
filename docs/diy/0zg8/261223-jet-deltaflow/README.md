@@ -6,6 +6,7 @@ prerequisites:
 
 [analogue]: <../../../glossary/analogue.md>
 [basin]: <../../../glossary/basin.md>
+[benchmark]: <benchmark/benchmark.md>
 [bulk-order]: <../../../glossary/bulk-order.md>
 [delta-event]: <../../../glossary/delta-event.md>
 [development]: <../../../development.md>
@@ -47,8 +48,8 @@ Add the third *Reservoir*[~][reservoir], the *Jet*[~][jet]: over
    *Analogues*[~][analogue] on a best-effort basis.
    `BASINSYNC_JET_RECOVERY_MODE` defaults to `bidirectional`, with the choices of
    *Recovering from BulkOrders*[~][diy/0zg4/261117-timeline-recovery-acceleration/0zg6/261117-recovering-from-bulk-orders].
-5. Benchmark, then set the defaults. `BASINSYNC_JET_BATCH_MAX` and
-   `BASINSYNC_JET_BATCH_WAIT_MS` start at the *Basin's*[~][basin]. Vary them, the
+5. Benchmark, then set the defaults. `BASINSYNC_JET_BATCH_MAX` defaults to 256 and
+   `BASINSYNC_JET_BATCH_WAIT_MS` to 2, from these *measurements*[~][benchmark]. Vary them, the
    number of pipelined batches, event size, *Flows*[~][flow] per request, and
    the requests each client leaves unanswered, with added S3 latency; compare
    throughput and acknowledgement latency with clients that await each reply.
