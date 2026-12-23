@@ -27,5 +27,90 @@
     "name": "codec kit keeps trailing margins",
     "edits": [["scripts/cleanroom/kit/codec/crates/codec/src/envbuf.rs", "        let env = parse_ending_at(feed, end)?;\n        if !env.is_margin() {", "        let env = parse_ending_at(feed, end)?;\n        if true {"]],
     "cargo": ["test", "--manifest-path", "scripts/cleanroom/kit/codec/Cargo.toml", "envbuf::tests::margins"]
+  },
+  {
+    "name": "rsocket: fragments overrun the mtu by their metadata length",
+    "edits": [["rsocket/src/frame.rs", "            room -= 3;\n", ""]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::payloads_survive_fragmentation"]
+  },
+  {
+    "name": "rsocket: the frame reader trusts lengths",
+    "edits": [["rsocket/src/frame.rs", "if n > self.0.len() {", "if false {"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::hostile_frames_are_survived"]
+  },
+  {
+    "name": "rsocket: a resuming client is refused with rsocket-java's code",
+    "edits": [["rsocket/src/connection.rs", "(code::REJECTED_SETUP, \"resume", "(code::UNSUPPORTED_SETUP, \"resume"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::setups_are_refused_with_the_documented_codes"]
+  },
+  {
+    "name": "rsocket: ignorable malformed frames close",
+    "edits": [["rsocket/src/connection.rs", "            Err(malformed) if malformed.ignore => return,\n", ""]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::unknown_and_malformed_frames_close_unless_ignorable"]
+  },
+  {
+    "name": "rsocket: the largest n is counted down",
+    "edits": [["rsocket/src/connection.rs", "*credit = if n == MAX_N {", "*credit = if false {"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::the_largest_n_grants_without_limit"]
+  },
+  {
+    "name": "rsocket: reassembly has no limit",
+    "edits": [["rsocket/src/connection.rs", "self.data.len() <= limit", "self.data.len() <= limit.max(usize::MAX)"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::payloads_beyond_the_limit_end_only_their_stream"]
+  },
+  {
+    "name": "rsocket: stream ids run past the last",
+    "edits": [["rsocket/src/connection.rs", "if id > MAX_N {", "if false {"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::stream_ids_are_not_reused"]
+  },
+  {
+    "name": "rsocket: a complete channel request leaves the channel open",
+    "edits": [["rsocket/src/connection.rs", "            let complete = last && !follows;", "            let complete = false;"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::a_channel_request_can_be_its_last_payload"]
+  },
+  {
+    "name": "rsocket: a response has no credit to send",
+    "edits": [["rsocket/src/connection.rs", "answered as u32", "0"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::mbt"]
+  },
+  {
+    "name": "rsocket: receivers never refill their window",
+    "edits": [["rsocket/src/socket.rs", "if *taken >= window.div_ceil(2) {", "if false {"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "every_interaction"]
+  },
+  {
+    "name": "rsocket: a panicking handler answers nothing",
+    "edits": [["rsocket/src/socket.rs", "let result = Err(Failure::application(\"the handler stopped\"));\n            let _ = commands.control(Command::Respond { key, result });", "let _ = (key, commands);"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "every_interaction"]
+  },
+  {
+    "name": "rsocket: a canceled handler runs on",
+    "edits": [["rsocket/src/socket.rs", "task.abort();", "let _ = task;"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "dropping_a_receiver_cancels_the_handler"]
+  },
+  {
+    "name": "rsocket: reading waits for writing",
+    "edits": [["rsocket/src/socket.rs", "if waiting < FRAMES_WAITING => Woke::Read(message)", "if !writing => Woke::Read(message)"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "full_pipes_do_not_deadlock"]
+  },
+  {
+    "name": "rsocket: a refusal loses its reason",
+    "edits": [["rsocket/src/socket.rs", "self.connection.reject(&failure.message)", "self.connection.reject(\"\")"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "a_refused_setup_fails_its_requests"]
+  },
+  {
+    "name": "rsocket: silence never expires a connection",
+    "edits": [["rsocket/src/socket.rs", "due(self.lifetime.map(|lifetime| self.heard + lifetime))", "due(None)"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "silence_expires_a_connection"]
+  },
+  {
+    "name": "rsocket: clients send no keepalives",
+    "edits": [["rsocket/src/socket.rs", "due(self.beat.map(|(_, at)| at))", "due(None)"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "silence_expires_a_connection"]
+  },
+  {
+    "name": "rsocket: text messages are skipped",
+    "edits": [["rsocket/src/websocket.rs", "Some(Err(Error::Closed(\"frames must be binary messages\".into())))", "continue"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "text_messages_are_refused"]
   }
 ]
