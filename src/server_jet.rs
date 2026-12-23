@@ -5,7 +5,7 @@ use super::{
     *,
 };
 use basinsync::{
-    deltaflow::{Code, Draft, Outcome, Request, Row, Verdict},
+    deltaflow::{Code, Draft, Outcome, Request, Row, Verdict, is_stopped},
     flow_orders,
     follower::Message as Tuple,
 };
@@ -704,7 +704,10 @@ impl Responder for Endpoint {
                 }
                 settled = settle => match settled {
                     Settled::Unapplied => lane.retract(),
-                    Settled::Relayed(reply) => lane.settle(reply, false),
+                    Settled::Relayed(reply) => {
+                        let stopped = is_stopped(&reply);
+                        lane.settle(reply, stopped);
+                    }
                     Settled::Answered(outcome, milestone) => {
                         let stopped = outcome.code() == Some(Code::Stopped);
                         lane.settle(refusable(outcome.encode(&milestone))?, stopped);

@@ -453,5 +453,20 @@
       ["src/server_jet.rs", "let open = input.is_some();", "let open = input.is_some();\n            let untaken = lane.first().is_some();"]
     ],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::untaken_replies_do_not_hold_requests"]
+  },
+  {
+    "name": "follower: a channel outlives its failed leader",
+    "edits": [["src/server_jet.rs", "lane.settle(reply, stopped);\n                    }\n                    Settled::Answered", "lane.settle(reply, stopped && false);\n                    }\n                    Settled::Answered"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_role::tests::a_channel_ends_with_its_failed_leader"]
+  },
+  {
+    "name": "follower: a feed cut inside a header passes for a whole one",
+    "edits": [["src/follower.rs", "0 if filled == 0 => return Ok(None),", "0 => return Ok(None),"]],
+    "cargo": ["test", "--locked", "--lib", "follower::tests::feeds_round_trip_and_reject_cuts"]
+  },
+  {
+    "name": "follower: health returns while something still fails",
+    "edits": [["src/follower.rs", "if state.0 == 0 {", "if state.0 <= 1 {"]],
+    "cargo": ["test", "--locked", "--lib", "follower::tests::health_returns_only_when_nothing_is_failing"]
   }
 ]

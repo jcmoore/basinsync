@@ -3,7 +3,7 @@
 //! runtime of its own, so that a crash drops every task.
 use super::*;
 use crate::{
-    fake_s3::{Fake, Gate, Held, Kind},
+    fake_s3::{Fake, Gate, Held, Kind, Object},
     server_jet::tests::{
         Action, Client, PATIENCE, Policy, at, backing_up, commit, commit_as, event, request,
         settings,
@@ -389,6 +389,41 @@ fn a_follower_takes_over_from_a_dead_leader() -> Result<()> {
         assert_eq!((status.await??.0, next.await??.0), (200, 201));
         assert_eq!(client.answer().await?.unwrap().code(), "ok");
         assert!(two.leads() && two.has("next").await? && !two.has("cut").await?);
+        Ok(())
+    })
+}
+
+/// A leader that fails without losing a race ends its followers' channels as its own.
+#[test]
+fn a_channel_ends_with_its_failed_leader() -> Result<()> {
+    with_servers(async |[mut one, mut two, _]| {
+        one.start().await?;
+        one.commits("first").await?;
+        let mut client = one.client().await?;
+        assert_eq!(
+            client.ask(request(&[("a", 0, 0, &[1])])).await?.code(),
+            "ok"
+        );
+        two.start().await?;
+        until("a follower", || two.follows()).await?;
+        let mut client = two.client().await?;
+        assert_eq!(
+            client.ask(request(&[("b", 0, 0, &[1])])).await?.code(),
+            "ok"
+        );
+        let nothing = Object {
+            bytes: vec![],
+            etag: "\"empty\"".into(),
+            meta: vec![],
+            writer: String::new(),
+        };
+        let key = timeline::key(Reservoir::Jet, &3u8.into())?;
+        one.fake.store().objects.insert(key.clone(), nothing);
+        client.send(request(&[("a", 1, 1, &[2])])).await?;
+        assert_eq!(client.answer().await?.unwrap().code(), "stopped");
+        // The follower would fail by it too, and end its channels for that.
+        one.fake.store().objects.remove(&key);
+        assert!(client.answer().await?.is_none());
         Ok(())
     })
 }
