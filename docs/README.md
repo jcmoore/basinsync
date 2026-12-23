@@ -15,7 +15,6 @@
 [lexidecimal]: <glossary/lexidecimal.md>
 [message-schemas]: <message-schemas.md>
 [object-keys]: <object-keys.md>
-[timeline]: <glossary/timeline.md>
 
 # basinsync
 
@@ -57,7 +56,7 @@ Inspect request publication and background progress with
 Independently of the storage protocols, connect clients with
 *RSocket over WebSockets*[~][diy/0zg0/261222-rsocket-over-websockets].
 
-Append to *Flow*[~][flow] *Timelines*[~][timeline] over those connections with
+Append events to *Flows*[~][flow] over those connections with
 *Jet deltaflow*[~][diy/0zg8/261223-jet-deltaflow].
 
 Audit storage layouts in the *object-key reference*[~][object-keys], and stored

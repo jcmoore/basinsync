@@ -91,10 +91,13 @@
     ["publishes null feeds", "durable: r.appends == Set(),", "durable: false,"],
     ["prepares a third batch", "open(s).length() < PIPELINE,\n      writes(b)", "open(s).length() <= PIPELINE,\n      writes(b)"],
     ["catches up with batches open", "drained(s),\n    isEvent(", "isEvent("],
-    ["commits a backup before its copies", "      uncopied(applied.get(s)) == Set(),\n", ""],
-    ["covers what is only prepared", "durable: false, covered: applied.get(s) }", "durable: false, covered: reached(s) }"],
-    ["copies out of order", "waiting.forall(b => a.milestone <= b.milestone)", "true"],
-    ["copies what is only prepared", "val waiting = uncopied(applied.get(s)).filter(", "val waiting = uncopied(applied.get(s)).union(open(s).foldl(Set(), (a, b) => a.union(b.appends))).filter("],
-    ["a conflict reports the Milestone alone", "mapBy(f => st.flows.get(f))", "mapBy(f => { ...st.flows.get(f), id: 0 })"]
+    ["a conflict reports the Milestone alone", "mapBy(f => st.flows.get(f))", "mapBy(f => { ...st.flows.get(f), id: 0 })"],
+    ["commits a backup before its BulkOrders are recorded", "      MILESTONES.filter(k => k <= m).forall(k => timeline.get(k).appends.forall(a => done.exists(o => holds(o, a)))),\n", ""],
+    ["counts planned BulkOrders as uploaded", "val done = uploadedBy(timeline, applied.get(s))", "val done = plannedBy(timeline, applied.get(s))"],
+    ["uploads before the plan is published", "val waiting = plannedBy(timeline, applied.get(s)).exclude(uploadedBy(timeline, applied.get(s)))\n    all {", "val waiting = open(s).foldl(plannedBy(timeline, applied.get(s)), (a, b) => a.union(b.upkeep.planned)).exclude(uploadedBy(timeline, applied.get(s)))\n    all {"],
+    ["plans while another plan is open", "      workerIdle(s),\n", ""],
+    ["plans from the last uploaded BulkOrder", "lowest: endOf(plannedBy(timeline, applied.get(s)), f)", "lowest: endOf(uploadedBy(timeline, applied.get(s)), f)"],
+    ["plans events that are not published", " and o.highest <= latest.get(o.flow).milestone + 1)", ")"],
+    ["records BulkOrders it has not found", "      .filter(o => objects.keys().contains(o))\n", ""]
   ]
 }

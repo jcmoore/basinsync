@@ -1,3 +1,4 @@
+[bulk-order]: <../../../../glossary/bulk-order.md>
 [jet]: <../../../../glossary/jet.md>
 [measurements]: <measurements.json>
 [milestone]: <../../../../glossary/milestone.md>
@@ -63,5 +64,26 @@ pipelining lets one client use most of the server.
 | 100 ms | 2,410 | 2,410 | 437 |
 
 Large requests are limited by the 8 MiB a batch may hold. The in-process S3 has no
-bandwidth limit, so expect less of them elsewhere. See the
-*raw measurements*[~][measurements].
+bandwidth limit, so expect less of them elsewhere.
+
+## Backups
+
+No run above is long enough for a backup to become due. These last 6 seconds and
+back up every second, as `BASINSYNC_BACKUP_MIN_BYTES=0` and
+`BASINSYNC_BACKUP_MIN_GETS=0` have it, with 16 unanswered requests per client except
+for the lone one. They compare *BulkOrders*[~][bulk-order] with a build that instead
+copied each event to an object of its own; means of two runs each:
+
+| Clients | Flows per request | Requests/s, copies | BulkOrders | Flow objects, copies | BulkOrders | Backed up by the end, copies | BulkOrders |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| 16 | 1 | 3,322 | 2,953 | 2,598 | 32 | nothing | half |
+| 64 | 1 | 5,877 | 5,258 | 2,646 | 64 | nothing | a tenth |
+| 16 | 8 | 2,002 | 2,057 | 2,761 | 202 | nothing | a tenth |
+| 1, one at a time | 1 | 10 | 10 | 39 | 2 | half | half |
+
+Copies cost a PUT per event, a few hundred a second, so under load they fell ever
+further behind and no backup finished. *BulkOrders*[~][bulk-order] keep up, at up to
+11% of the throughput while backing up this often. The default
+thresholds make backups much rarer; what they cost then is not measured.
+
+See the *raw measurements*[~][measurements].

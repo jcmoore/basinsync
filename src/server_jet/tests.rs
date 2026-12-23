@@ -31,8 +31,8 @@ type Policy = Box<dyn FnMut(&Held) -> Action + Send>;
 struct Server {
     bucket: Bucket,
     policy: Arc<Mutex<Policy>>,
-    /// Client events that `commitkernel` covered before their copies existed.
-    uncopied: Arc<Mutex<Vec<String>>>,
+    /// Flows whose BulkOrders lacked events that `commitkernel` covered.
+    unarchived: Arc<Mutex<Vec<String>>>,
     held: mpsc::UnboundedReceiver<Held>,
     process: Option<Process>,
 }
@@ -78,12 +78,12 @@ impl Server {
         let policy: Arc<Mutex<Policy>> = Arc::new(Mutex::new(Box::new(|_| Action::Serve)));
         let (hold, held) = mpsc::unbounded_channel();
         let decide = policy.clone();
-        let uncopied = Arc::<Mutex<Vec<String>>>::default();
-        let (store, found) = (fake.clone(), uncopied.clone());
+        let unarchived = Arc::<Mutex<Vec<String>>>::default();
+        let (store, found) = (fake.clone(), unarchived.clone());
         tokio::spawn(async move {
             while let Some(request) = gate.recv().await {
                 if is_event(&request) {
-                    let missing = uncopied_by(&store, &request.body);
+                    let missing = unarchived_by(&store, &request.body);
                     found.lock().unwrap().extend(missing.unwrap());
                 }
                 let action = (decide.lock().unwrap())(&request);
@@ -97,7 +97,7 @@ impl Server {
         Self {
             bucket: fake.bucket(&name),
             policy,
-            uncopied,
+            unarchived,
             held,
             process: None,
         }
@@ -321,13 +321,13 @@ fn with_servers<F: Future<Output = Result<()>>>(
     let result = runtime.block_on(async {
         let mut server = |name| Server::new(&fake, gates.remove(name).unwrap());
         let (one, two) = (server("one"), server("two"));
-        let uncopied = [one.uncopied.clone(), two.uncopied.clone()];
+        let unarchived = [one.unarchived.clone(), two.unarchived.clone()];
         for flow in ["a", "b"] {
             commit(&one.bucket, flow).await?;
         }
         test(fake.clone(), one, two).await?;
-        for uncopied in uncopied {
-            assert_eq!(*uncopied.lock().unwrap(), Vec::<String>::new());
+        for unarchived in unarchived {
+            assert_eq!(*unarchived.lock().unwrap(), Vec::<String>::new());
         }
         Ok(())
     });
@@ -544,98 +544,161 @@ fn a_jet_told_to_stop_finishes_what_it_took() -> Result<()> {
     })
 }
 
-/// Every object S3 holds of a Flow's sequence, by its Milestone order.
-fn sequence(
-    fake: &Fake,
-    sequence: &str,
-    flow: &str,
-) -> Vec<(String, Vec<u8>, BTreeMap<String, String>)> {
-    let store = fake.store();
-    let mut found: Vec<_> = store
-        .objects
-        .iter()
-        .filter(|(key, _)| {
-            key.strip_prefix(FLOWS)
-                .and_then(|key| key.strip_prefix(flow)?.strip_prefix('/'))
-                .is_some_and(|key| key.split('/').nth(1) == Some(sequence))
-        })
-        .map(|(key, object)| {
-            let meta = object.meta.iter().cloned().collect();
-            (key.clone(), object.bytes.clone(), meta)
-        })
-        .collect();
+type Events = Vec<(Vec<u8>, Vec<u8>)>;
+
+/// A Flow's archived events, from Milestone one to the first gap, read as `docs/` has
+/// clients do.
+fn archived(fake: &Fake, flow: &str) -> Result<Events> {
+    let mut found: Events = vec![];
+    let (mut coordinate, mut crc32c) = (0, 0);
     // Complemented Milestones sort latest first.
-    found.reverse();
-    found
+    for (key, object) in fake.store().objects.iter().rev() {
+        let Some((id, _)) = key.strip_prefix(FLOWS).and_then(|key| key.split_once('/')) else {
+            continue;
+        };
+        let Some(at) = key.find("/analogue/").filter(|_| id == flow) else {
+            continue;
+        };
+        let order = analogue::Order::from_key(&key[..at + "/analogue/".len()], key)?;
+        if order.lowest != (found.len() + 1).into() {
+            break;
+        }
+        let (index, footer) = analogue::footer(&object.bytes)?;
+        assert_eq!(
+            (index.order(), &index.coordinate),
+            (order, &coordinate.into())
+        );
+        assert_eq!(analogue::manifest_start(key)?, footer.start);
+        assert_eq!(index.updates.len(), index.ends.len(), "update ids at {key}");
+        let after = checksum::append(crc32c, &object.bytes[..footer.start]);
+        let meta: BTreeMap<_, _> = object.meta.iter().cloned().collect();
+        assert_eq!(meta["x-amz-meta-coordinate"], coordinate.to_string());
+        assert_eq!(meta["x-amz-meta-base-crc32c"], checksum::format(crc32c));
+        assert_eq!(meta["x-amz-meta-crc32c"], checksum::format(after));
+        for (n, id) in index.updates.iter().enumerate() {
+            let event = &object.bytes[index.boundary(n)..index.ends[n]];
+            found.push((id.clone(), event.to_vec()));
+        }
+        (coordinate, crc32c) = (coordinate + footer.start, after);
+    }
+    Ok(found)
 }
 
-/// Check that each Flow's Timeline holds exactly these events, as `docs/` has them.
-fn check_copies(fake: &Fake, flows: &BTreeMap<&str, Vec<u64>>) -> Result<()> {
+/// What an event of the Jet's appends to each Flow, after which Milestone.
+fn appended(fake: &Fake, milestone: u64) -> Result<Option<Vec<(String, BigUint, Events)>>> {
+    let key = timeline::key(Reservoir::Jet, &milestone.into())?;
+    let store = fake.store();
+    let Some(object) = store.objects.get(&key) else {
+        return Ok(None);
+    };
+    let event::Entry::Wal { deltas, .. } = event::decode_entry(&object.bytes)? else {
+        bail!("not a journaled edit");
+    };
+    let appends = deltas.iter().flat_map(Request::appends);
+    Ok(Some(
+        appends
+            .map(|(flow, at, events)| {
+                let events = events.map(|e| (e.update.to_vec(), e.bytes.to_vec()));
+                (flow.clone(), at.milestone.clone(), events.collect())
+            })
+            .collect(),
+    ))
+}
+
+/// Check that a client with only the bucket finds exactly these events of each Flow,
+/// without any event of the Jet's that a backup covers.
+fn check_readable(fake: &Fake, flows: &BTreeMap<&str, Vec<u64>>) -> Result<()> {
+    let covered = covered(fake).first().copied().unwrap_or(0);
     for (flow, events) in flows {
-        let copies = sequence(fake, "timeline", flow);
-        assert_eq!(copies.len(), events.len(), "copies of {flow}");
-        let (mut coordinate, mut crc32c) = (0, 0);
-        for (index, ((key, bytes, meta), n)) in copies.iter().zip(events).enumerate() {
-            let (id, expected) = event(*n);
-            assert_eq!(bytes, &expected);
-            let revision: Uuid = key.split('/').nth(3).context("no revision")?.parse()?;
-            assert_eq!(
-                key,
-                &flow_copies::key(flow, &revision, &(index + 1).into())?
-            );
-            let after = checksum::append(crc32c, bytes);
-            let hex: String = id.iter().map(|b| format!("{b:02x}")).collect();
-            let expected = [
-                ("update-id", hex),
-                ("sha384", format!("{:x}", Sha384::digest(bytes))),
-                ("coordinate", coordinate.to_string()),
-                ("base-crc32c", checksum::format(crc32c)),
-                ("crc32c", checksum::format(after)),
-            ]
-            .map(|(name, value)| (format!("x-amz-meta-{name}"), value));
-            assert_eq!(meta, &BTreeMap::from(expected), "{key}");
-            coordinate += bytes.len();
-            crc32c = after;
+        let mut found = archived(fake, flow)?;
+        for milestone in covered + 1.. {
+            let Some(appends) = appended(fake, milestone)? else {
+                break;
+            };
+            for (_, at, events) in appends.into_iter().filter(|(name, ..)| name == flow) {
+                let at = usize::try_from(at)?;
+                assert!(at <= found.len(), "events of {flow} missing");
+                let known = found.len() - at;
+                found.extend(events.into_iter().skip(known));
+            }
         }
+        let expected: Vec<_> = events.iter().map(|&n| event(n)).collect();
+        assert!(found == expected, "{} events of {flow}", found.len());
     }
     Ok(())
 }
 
-/// Client events that this event's `commitkernel` covers and no Flow holds yet.
-fn uncopied_by(fake: &Fake, bytes: &[u8]) -> Result<Vec<String>> {
+/// Flows whose BulkOrders lack an event that this event's `commitkernel` covers.
+fn unarchived_by(fake: &Fake, bytes: &[u8]) -> Result<Vec<String>> {
     let event::Entry::Wal { kernels, .. } = event::decode_entry(bytes)? else {
         bail!("not a journaled edit");
     };
-    let mut events = BTreeMap::<String, usize>::new();
+    let mut needed = BTreeMap::<String, usize>::new();
     for kernel in kernels {
-        let covered: u64 = kernel.graph.milestone.parse()?;
-        let store = fake.store();
-        for milestone in 1..=covered {
-            let key = timeline::key(Reservoir::Jet, &milestone.into())?;
-            let event::Entry::Wal { deltas, .. } = event::decode_entry(&store.objects[&key].bytes)?
-            else {
-                bail!("not a journaled edit");
-            };
-            for (flow, _, appended) in deltas.iter().flat_map(Request::appends) {
-                *events.entry(flow.clone()).or_default() += appended.count();
+        for milestone in 1..=kernel.graph.milestone.parse()? {
+            for (flow, _, events) in appended(fake, milestone)?.context("no event")? {
+                *needed.entry(flow).or_default() += events.len();
             }
         }
     }
-    let missing = events.into_iter().filter_map(|(flow, count)| {
-        let copied = sequence(fake, "timeline", &flow).len();
-        (copied < count).then(|| format!("{flow}: {copied} of {count}"))
-    });
-    Ok(missing.collect())
+    let mut missing = vec![];
+    for (flow, needed) in needed {
+        let found = archived(fake, &flow)?.len();
+        if found < needed {
+            missing.push(format!("{flow}: {found} of {needed}"));
+        }
+    }
+    Ok(missing)
 }
 
-fn anchors(fake: &Fake) -> usize {
+/// Flow BulkOrders in the bucket, and their ETags.
+fn orders(fake: &Fake) -> BTreeMap<String, String> {
+    let store = fake.store();
+    let found = store.objects.iter().filter(|(key, _)| is_order(key));
+    found.map(|(k, o)| (k.clone(), o.etag.clone())).collect()
+}
+fn is_order(key: &str) -> bool {
+    key.starts_with(FLOWS) && key.contains("/analogue/")
+}
+
+/// Check that the published index names every BulkOrder there is, and the ETag of each
+/// it calls complete. Returns how many it does not.
+async fn check_index(bucket: &Bucket, fake: &Fake) -> Result<usize> {
+    let state = timeline::recover(&Site::new(bucket, Reservoir::Jet)).await?;
+    let mut found = orders(fake);
+    let mut unfinished = 0;
+    for planned in state.bulk_orders()? {
+        let row = state.flow(&planned.flow)?.context("no Flow")?;
+        let prefix = flow_orders::prefix(&planned.flow, &row.revision);
+        let key = planned
+            .order
+            .key(&prefix, planned.length, &planned.coordinate)?;
+        let etag = found.remove(&key);
+        if planned.etag.is_empty() {
+            unfinished += 1;
+        } else {
+            assert_eq!(Some(planned.etag), etag, "{key}");
+        }
+    }
+    assert_eq!(found, BTreeMap::new(), "BulkOrders that no row names");
+    Ok(unfinished)
+}
+
+/// The Milestone that each backup covers, latest first.
+fn covered(fake: &Fake) -> Vec<u64> {
     let prefix = Reservoir::Jet.epilogue();
     let store = fake.store();
-    store
-        .objects
-        .keys()
-        .filter(|key| key.starts_with(&prefix))
-        .count()
+    let backups = store.objects.iter().filter(|(k, _)| k.starts_with(&prefix));
+    let milestone = |(name, value): &(String, String)| {
+        (name == "x-amz-meta-milestone").then(|| value.parse().unwrap())
+    };
+    // PromotionSigns have none.
+    backups
+        .filter_map(|(_, object)| object.meta.iter().find_map(milestone))
+        .collect()
+}
+fn anchors(fake: &Fake) -> usize {
+    covered(fake).len()
 }
 async fn until(what: &str, mut done: impl FnMut() -> bool) -> Result<()> {
     let waited = timeout(PATIENCE, async {
@@ -667,21 +730,37 @@ fn crash_backup(step: usize, lands: bool) -> Result<bool> {
         }
         one.crash();
 
-        let copied = BTreeMap::from([("a", vec![1, 2, 3]), ("b", vec![10])]);
+        let sent = BTreeMap::from([("a", vec![1, 2, 3]), ("b", vec![10])]);
         let mut writes = 0;
+        let (uploads, uploaded) = watch::channel(0);
         one.when(move |held| {
             writes += usize::from(held.kind == Kind::PutNew);
+            uploads.send_modify(|uploads| *uploads += usize::from(is_order(&held.key)));
             if held.kind == Kind::PutNew && writes == step + 1 {
                 Action::Hold
             } else {
                 Action::Serve
             }
         });
+        // The first of `a`'s BulkOrders takes two events.
+        let backing_up = || Settings {
+            analogue: analogue::Config {
+                target_bytes: event(1).1.len() + 1,
+                ..settings().analogue
+            },
+            ..backing_up()
+        };
         one.start(backing_up()).await?;
         let crashed = tokio::select! {
             held = one.held.recv() => held,
             done = until("anchor", || anchors(&fake) > 0) => { done?; None }
         };
+        if crashed.as_ref().is_some_and(is_event) {
+            // Nothing is uploaded that an unpublished event would plan.
+            let before = *uploaded.borrow();
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            assert_eq!(*uploaded.borrow(), before);
+        }
         match crashed {
             Some(held) if lands => drop(held.land()),
             Some(_) => {}
@@ -689,17 +768,29 @@ fn crash_backup(step: usize, lands: bool) -> Result<bool> {
         }
         one.crash();
         one.when(|_| Action::Serve);
+        check_readable(&fake, &sent)?;
+        check_index(&one.bucket, &fake).await?;
+        let before = orders(&fake);
         one.start(backing_up()).await?;
         until("anchor", || anchors(&fake) > 0).await?;
-        check_copies(&fake, &copied)?;
+        check_readable(&fake, &sent)?;
+        let after = orders(&fake);
+        assert_eq!(after.len(), 3);
+        assert!(
+            before
+                .iter()
+                .all(|(key, etag)| after.get(key) == Some(etag))
+        );
 
-        // Later backups continue each Flow's coordinates, also after a restart.
-        let before = anchors(&fake);
+        // Later backups continue each Flow's BulkOrders, also after a restart.
+        let anchored = anchors(&fake);
         let more = request(&[("a", 3, 3, &[4, 5]), ("b", 1, 10, &[])]);
         assert_eq!(one.client().await?.ask(more).await?.code(), "ok");
-        until("copies", || sequence(&fake, "timeline", "a").len() == 5).await?;
-        until("later anchor", || anchors(&fake) > before).await?;
-        check_copies(
+        until("BulkOrder", || archived(&fake, "a").unwrap().len() == 5).await?;
+        until("later anchor", || anchors(&fake) > anchored).await?;
+        one.crash();
+        assert_eq!(check_index(&one.bucket, &fake).await?, 0);
+        check_readable(
             &fake,
             &BTreeMap::from([("a", vec![1, 2, 3, 4, 5]), ("b", vec![10])]),
         )
@@ -707,10 +798,10 @@ fn crash_backup(step: usize, lands: bool) -> Result<bool> {
     Ok(finished)
 }
 
-/// A backup survives a crash at any of its writes, and `commitkernel` never covers
-/// events before their copies exist.
+/// A backup survives a crash at any of its writes. BulkOrders are indexed before they
+/// are uploaded, and uploaded before `commitkernel` covers their events.
 #[test]
-fn backups_copy_events_before_they_commit() -> Result<()> {
+fn backups_archive_events_before_they_commit() -> Result<()> {
     const WIDTH: usize = 4;
     for first in (0..).step_by(WIDTH) {
         let finished = std::thread::scope(|scope| {
@@ -731,36 +822,36 @@ fn backups_copy_events_before_they_commit() -> Result<()> {
             Ok::<_, anyhow::Error>(finished)
         })?;
         if let Some(writes) = finished {
-            assert!(writes > 4, "the backup made only {writes} writes");
+            assert!(writes > 8, "the backup made only {writes} writes");
             return Ok(());
         }
     }
     unreachable!()
 }
 
-/// A copy that exists already must be the same event, or the backup waits.
+/// A BulkOrder that exists already must hold the same events, or the backup waits.
 #[test]
-fn backups_never_accept_another_event_as_their_copy() -> Result<()> {
+fn backups_never_accept_another_bulk_order_as_their_own() -> Result<()> {
     with_servers(async |fake, mut one, _two| {
         one.start(settings()).await?;
         let sent = request(&[("a", 0, 0, &[1, 2])]);
         assert_eq!(one.client().await?.ask(sent).await?.code(), "ok");
         one.crash();
-        let basin = timeline::recover(&Site::basin(&one.bucket)).await?;
-        let revision = basin.flow_revision("a")?.context("no revision")?;
-        let key = flow_copies::key("a", &revision, &2u8.into())?;
-        // The copy lands with its metadata, but holds something else when checked.
+        // It lands with its metadata and footer, but holds something else when checked.
         let (tries, tried) = watch::channel(0);
         let store = fake.clone();
         one.when(move |held| {
-            if held.key != key {
+            if !is_order(&held.key) {
                 return Action::Serve;
             }
             if held.kind == Kind::PutNew {
                 tries.send_modify(|tries| *tries += 1);
                 return Action::Fail { store: true };
             }
-            store.store().objects.get_mut(&key).unwrap().bytes = event(9).1;
+            let mut store = store.store();
+            let held = store.objects.get_mut(&held.key).unwrap();
+            // The last byte of the first event's message.
+            held.bytes[16 + 16] = 99;
             Action::Serve
         });
         one.start(backing_up()).await?;
@@ -770,58 +861,44 @@ fn backups_never_accept_another_event_as_their_copy() -> Result<()> {
     })
 }
 
-/// BulkOrders of a Flow's events are best effort: without them backups still finish.
+/// Backups wait for every BulkOrder, though clients do not; what was planned keeps its
+/// place while later events arrive.
 #[test]
-fn flow_analogues_never_hold_up_a_backup() -> Result<()> {
-    for fails in [false, true] {
-        with_servers(async |fake, mut one, _two| {
-            one.when(move |held| {
-                let order = held.key.starts_with(FLOWS) && held.key.contains("/analogue/");
-                if fails && order {
-                    Action::Hold
-                } else {
-                    Action::Serve
-                }
-            });
-            let analogue = analogue::Config {
-                max_age: Duration::from_secs(3600),
-                ..settings().analogue
-            };
-            one.start(settings()).await?;
-            let sent = request(&[("a", 0, 0, &[1, 2, 3]), ("b", 0, 0, &[4])]);
-            assert_eq!(one.client().await?.ask(sent).await?.code(), "ok");
-            one.crash();
-            one.start(Settings {
-                analogue,
-                ..backing_up()
-            })
-            .await?;
-            until("anchor", || anchors(&fake) > 0).await?;
-            check_copies(
-                &fake,
-                &BTreeMap::from([("a", vec![1, 2, 3]), ("b", vec![4])]),
-            )?;
-            if fails {
-                assert!(sequence(&fake, "analogue", "a").is_empty());
-                return Ok(());
+fn backups_wait_for_every_bulk_order() -> Result<()> {
+    with_servers(async |fake, mut one, _two| {
+        let (tries, tried) = watch::channel(0);
+        one.when(move |held| {
+            if held.kind == Kind::PutNew && held.key.starts_with("userspace/flows/a/") {
+                tries.send_modify(|tries| *tries += 1);
+                Action::Fail { store: false }
+            } else {
+                Action::Serve
             }
-            until("BulkOrder", || !sequence(&fake, "analogue", "a").is_empty()).await?;
-            let orders = sequence(&fake, "analogue", "a");
-            let (key, bytes, meta) = &orders[0];
-            let prefix = &key[..key.find("/analogue/").unwrap() + "/analogue/".len()];
-            let order = analogue::Order::from_key(prefix, key)?;
-            assert_eq!((order.lowest, order.highest), (1u8.into(), 4u8.into()));
-            let (index, footer) = analogue::footer(bytes)?;
-            let events: Vec<_> = [1, 2, 3].iter().flat_map(|&n| event(n).1).collect();
-            assert_eq!(bytes[..footer.start], events);
-            assert_eq!(index.coordinate, BigUint::ZERO);
-            assert_eq!(meta["x-amz-meta-base-crc32c"], checksum::format(0));
-            assert_eq!(
-                meta["x-amz-meta-crc32c"],
-                checksum::format(checksum::append(0, &events))
-            );
-            Ok(())
-        })?;
-    }
-    Ok(())
+        });
+        one.start(backing_up()).await?;
+        let mut client = one.client().await?;
+        let sent = request(&[("a", 0, 0, &[1, 2, 3]), ("b", 0, 0, &[4])]);
+        assert_eq!(client.ask(sent).await?.code(), "ok");
+        until("tries", || *tried.borrow() > 1).await?;
+        let sent = request(&[("a", 3, 3, &[5]), ("b", 1, 4, &[6])]);
+        assert_eq!(client.ask(sent).await?.code(), "ok");
+        let before = *tried.borrow();
+        until("later tries", || *tried.borrow() > before + 1).await?;
+        assert_eq!(anchors(&fake), 0);
+        let all = BTreeMap::from([("a", vec![1, 2, 3, 5]), ("b", vec![4, 6])]);
+        check_readable(&fake, &all)?;
+
+        one.when(|_| Action::Serve);
+        until("anchor", || anchors(&fake) > 0).await?;
+        until("BulkOrders", || archived(&fake, "a").unwrap().len() == 4).await?;
+        one.crash();
+        check_readable(&fake, &all)?;
+        check_index(&one.bucket, &fake).await?;
+        let first = orders(&fake).into_keys().rfind(|key| key.contains("/a/"));
+        let first = first.context("no BulkOrder")?;
+        let at = first.find("/analogue/").unwrap() + "/analogue/".len();
+        let order = analogue::Order::from_key(&first[..at], &first)?;
+        assert_eq!((order.lowest, order.highest), (1u8.into(), 4u8.into()));
+        Ok(())
+    })
 }

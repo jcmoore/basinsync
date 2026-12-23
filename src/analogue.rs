@@ -95,12 +95,14 @@ pub fn seek(prefix: &str, milestone: &BigUint) -> String {
     )
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Index {
     pub coordinate: BigUint,
     pub lowest: BigUint,
     /// Exclusive event ends, shared by logical coordinates and physical offsets.
     pub ends: Vec<usize>,
+    /// Each event's update id, in a Flow's; otherwise none.
+    pub updates: Vec<Vec<u8>>,
 }
 impl Index {
     pub fn order(&self) -> Order {
@@ -138,7 +140,14 @@ impl Index {
             "invalid BulkOrder tuple"
         );
         let query = tuple.index(3)?.get_map()?;
-        ensure!(query.len() == 3, "invalid BulkOrder query");
+        let fields: Vec<_> = query.iter_keys().collect();
+        ensure!(
+            matches!(
+                fields[..],
+                ["coordinate", "ends", "lowest"] | ["coordinate", "ends", "lowest", "updates"]
+            ),
+            "invalid BulkOrder query"
+        );
         let Extension::BigInt(lowest) = flexbuffer::read(query.index("lowest")?)? else {
             anyhow::bail!("lowest must be a bigint")
         };
@@ -165,10 +174,25 @@ impl Index {
             ends.push(end);
         }
         ensure!(!ends.is_empty(), "empty BulkOrder ends");
+        let mut updates = vec![];
+        if fields.contains(&"updates") {
+            for update in query.index("updates")?.get_vector()?.iter() {
+                ensure!(
+                    update.flexbuffer_type() == flexbuffers::FlexBufferType::Blob,
+                    "an update id must be a blob"
+                );
+                updates.push(update.get_blob()?.0.to_vec());
+            }
+            ensure!(
+                updates.len() == ends.len() && updates.iter().all(|update| !update.is_empty()),
+                "each event needs one update id"
+            );
+        }
         Ok(Self {
             lowest,
             coordinate,
             ends,
+            updates,
         })
     }
 }
@@ -178,6 +202,8 @@ struct Query {
     coordinate: Vec<u8>,
     lowest: Vec<u8>,
     ends: Vec<i64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    updates: Vec<serde_bytes::ByteBuf>,
 }
 
 pub struct Builder {
@@ -192,6 +218,7 @@ impl Builder {
                 lowest,
                 coordinate: BigUint::default(),
                 ends: vec![],
+                updates: vec![],
             },
             bytes: vec![],
         })
@@ -248,6 +275,7 @@ pub fn seal(index: Index, mut bytes: Vec<u8>) -> Result<(Order, Vec<u8>, Range<u
             .iter()
             .map(|end| Ok(i64::try_from(*end)?))
             .collect::<Result<_>>()?,
+        updates: index.updates.into_iter().map(Into::into).collect(),
     };
     let message = flexbuffer::command(
         COMMAND,
@@ -636,8 +664,55 @@ pub async fn run(
 
 #[cfg(test)]
 mod tests {
-    use super::gets_after;
-    use num_bigint::BigUint;
+    use super::*;
+
+    /// A Flow's manifests carry an update id for each event, and others none.
+    #[test]
+    fn shared_manifest_vectors() -> Result<()> {
+        #[derive(serde::Deserialize)]
+        struct Vectors {
+            manifests: Vec<Manifest>,
+            invalid: Vec<Invalid>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Manifest {
+            message: String,
+            lowest: String,
+            coordinate: String,
+            ends: Vec<usize>,
+            updates: Vec<String>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Invalid {
+            why: String,
+            message: String,
+        }
+        let bytes = |hex: &str| -> Vec<u8> {
+            let digits = (0..hex.len()).step_by(2);
+            digits
+                .map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap())
+                .collect()
+        };
+        let vectors: Vectors =
+            serde_json::from_str(include_str!("../tests/vectors/bulk-manifest.json"))?;
+        for vector in vectors.manifests {
+            let index = Index {
+                lowest: vector.lowest.parse()?,
+                coordinate: vector.coordinate.parse()?,
+                ends: vector.ends,
+                updates: vector.updates.iter().map(|id| bytes(id)).collect(),
+            };
+            assert_eq!(Index::decode(&bytes(&vector.message))?, index);
+            let events = vec![0; *index.ends.last().unwrap()];
+            let (_, sealed, footer) = seal(index.clone(), events)?;
+            let frame = envbuf::before(&sealed, footer.end)?;
+            assert_eq!(Index::decode(frame.content)?, index);
+        }
+        for Invalid { why, message } in vectors.invalid {
+            assert!(Index::decode(&bytes(&message)).is_err(), "{why}");
+        }
+        Ok(())
+    }
 
     fn chain(links: &[(u32, u32)]) -> Vec<(BigUint, BigUint)> {
         links.iter().map(|&(l, h)| (l.into(), h.into())).collect()

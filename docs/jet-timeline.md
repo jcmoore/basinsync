@@ -2,13 +2,16 @@
 [basin]: <glossary/basin.md>
 [basin-backup]: <basin-backup.md>
 [basin-timeline]: <basin-timeline.md>
+[bulk-manifest]: <glossary/bulk-manifest.md>
 [bulk-order]: <glossary/bulk-order.md>
 [byte-coordinate]: <glossary/byte-coordinate.md>
+[commit-marker]: <glossary/commit-marker.md>
 [conditional-write]: <glossary/conditional-write.md>
 [crc32c]: <glossary/crc32c.md>
 [delta-event]: <glossary/delta-event.md>
 [envbuf]: <glossary/envbuf.md>
 [epilogue]: <glossary/epilogue.md>
+[etag]: <glossary/etag.md>
 [flexbuffers]: <glossary/flexbuffers.md>
 [flow]: <glossary/flow.md>
 [jet]: <glossary/jet.md>
@@ -30,7 +33,8 @@
 # Jet Timeline
 
 A *Jet*[~][jet] appends clients' *DeltaEvents*[~][delta-event] to one or more
-*Flow*[~][flow] *Timelines*[~][timeline] atomically. It follows the
+*Flows*[~][flow] atomically, and arranges them in each *Flow's*[~][flow]
+*Analogue*[~][analogue]. It follows the
 *Basin Timeline*[~][basin-timeline] and *Basin backup*[~][basin-backup]
 protocols, with its own *Timeline*[~][timeline], *Analogue*[~][analogue],
 *Epilogue*[~][epilogue], and *KernelSpace*[~][kernelspace] databases under the
@@ -66,7 +70,7 @@ Shared definitions such as `command` and `decimal`, and TypeScript ones such as
 `Command` and `Decimal`, are in the *message schemas*[~][message-schemas].
 
 `milestone` and the first of `updates` name the last *DeltaEvent*[~][delta-event]
-the client has seen in that *Flow's*[~][flow] *Timeline*[~][timeline]: its
+the client has seen in that *Flow*[~][flow]: its
 *Lexidecimal*[~][lexidecimal] *Milestone*[~][milestone] and its
 *update id*[~][update-id], which is empty at *Milestone*[~][milestone] zero. Each
 event in the feed takes the next *Milestone*[~][milestone] and the next of
@@ -143,8 +147,8 @@ they did, and another server's event after it.
 
 A connection lost before a reply means the same as `stopped`. Resend the request: a
 conflict whose `latest` holds its own last *update id*[~][update-id] means it had
-succeeded. If others have appended since, look for that id on the
-*Flow's*[~][flow] *Timeline*[~][timeline].
+succeeded. If others have appended since, look for that id among the
+*Flow's*[~][flow] events, as under "Reading a Flow" below.
 
 ## Events
 
@@ -157,7 +161,8 @@ connections, and refuse new ones until the server restarts, while the
 *Basin*[~][basin] carries on. When the *Basin*[~][basin] stops, the server does.
 
 `kernel.turso` is the *Basin's*[~][basin], with `jet` as the internal owner.
-`default.turso` holds what validation and copying need. In both, `jet` replaces
+`default.turso` holds what validation needs, and the index of every
+*Flow's*[~][flow] *BulkOrders*[~][bulk-order]. In both, `jet` replaces
 `basin` as the table of the applied *Milestone*[~][milestone]:
 
 ```sql
@@ -173,37 +178,77 @@ CREATE TABLE flows (
   coordinate TEXT NOT NULL,
   crc32c TEXT NOT NULL
 );
+CREATE TABLE bulk_orders (
+  flow TEXT NOT NULL,
+  lowest TEXT NOT NULL,
+  highest TEXT NOT NULL,
+  coordinate TEXT NOT NULL,
+  bulkmanifest_start INTEGER NOT NULL CHECK (bulkmanifest_start > 0),
+  base_crc32c TEXT NOT NULL,
+  crc32c TEXT NOT NULL,
+  etag TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (flow, lowest)
+);
+CREATE INDEX bulk_orders_etag ON bulk_orders (etag, flow, lowest);
 INSERT INTO jet VALUES (1, '0');
 ```
 
 `jet.milestone` and `coordinate` are decimal, and `flows.milestone` positive
 *Lexidecimal*[~][lexidecimal]. `coordinate` and `crc32c` are the exclusive end of the
 *Flow's*[~][flow] own *coordinate run*[~][byte-coordinate] and its
-*CRC32C*[~][crc32c]. Capture *state edits*[~][turso-state] as the
-*Basin*[~][basin] does.
+*CRC32C*[~][crc32c]. A `bulk_orders` row has what its *object key*[~][object-keys]
+and metadata need: `lowest` and the exclusive `highest` as positive
+*Lexidecimal*[~][lexidecimal], and the decimal `coordinate` and the *CRC32C*[~][crc32c]
+at its start and exclusive end. An empty `etag` means that its object may not exist
+yet. Capture *state edits*[~][turso-state] as the *Basin*[~][basin] does.
 
 ## Backup
 
 The *Jet*[~][jet] backs up as the *Basin*[~][basin] does, with the same root
-message. Before requesting `commitkernel` for *Milestone*[~][milestone] `M`, copy
-every *DeltaEvent*[~][delta-event] that deltaflows through `M` carry into its
-*Flow's*[~][flow] *Timeline*[~][timeline], byte for byte, in each
-*Flow's*[~][flow] *Milestone*[~][milestone] order. Use
-*conditional creation*[~][conditional-write], verify existing bytes on retry, and
-record:
+message. Where the *Basin*[~][basin] first replicates *markers*[~][commit-marker],
+the *Jet*[~][jet] first makes each *Flow's*[~][flow] *Analogue*[~][analogue] cover
+the backup. A *Flow's*[~][flow] *BulkOrders*[~][bulk-order] are the only objects
+that hold its events once the *Jet's*[~][jet] own are gone, so they are planned
+before they are uploaded:
 
-```text
-x-amz-meta-update-id: <lowercase hexadecimal>
-x-amz-meta-sha384: <SHA-384 of the complete event>
-x-amz-meta-coordinate: <starting byte coordinate in the Flow, canonical decimal>
-x-amz-meta-base-crc32c: <cumulative CRC32C at its start>
-x-amz-meta-crc32c: <cumulative CRC32C at its exclusive end>
-```
+1. Insert a row in `bulk_orders`, without an *ETag*[~][etag], for each
+   *BulkOrder*[~][bulk-order] to come. A *Flow's*[~][flow] first starts at
+   *Milestone*[~][milestone] one, and each later one exactly where the previous row
+   ends; none passes the *Flow's*[~][flow] *published*[~][publication]
+   *Milestone*[~][milestone]. Start another at `BASINSYNC_BULK_TARGET_BYTES`.
+2. Once the event whose `ingestturso` has those rows is *published*[~][publication],
+   upload them, in any order, with *conditional creation*[~][conditional-write].
+   An object already there must hold the same events, *update ids*[~][update-id], and
+   *CRC32C*[~][crc32c].
+3. Record each object's *ETag*[~][etag] in its row.
+4. Request `commitkernel` for *Milestone*[~][milestone] `M` once rows with
+   *ETags*[~][etag] cover every *Flow's*[~][flow] events through `M`. Refuse it
+   while any row lacks one.
 
-A *recovery anchor*[~][recovery-anchor] therefore covers only copied events, and
-later backups copy only those after it.
+A server that finds rows without *ETags*[~][etag], after a restart or on taking over,
+rebuilds those *BulkOrders*[~][bulk-order] from the *Jet's*[~][jet] events and
+uploads them, never planning their events again. So a *Flow's*[~][flow]
+*BulkOrders*[~][bulk-order] neither overlap nor leave a gap, whichever servers wrote
+them. The events of steps 1 and 3 have no deltaflow, and like a backup's own they
+call for no further backup.
 
-Also coalesce each *Flow's*[~][flow] copied events into
-*BulkOrders*[~][bulk-order] in its *Analogue*[~][analogue]. This is best effort:
-it never delays or fails a backup, so readers must expect gaps and use the
-*Timeline*[~][timeline] for them.
+Give each of these *BulkManifests*[~][bulk-manifest] the `updates` field.
+
+## Reading a Flow
+
+A reader needs no server, nor any object but these:
+
+1. Take `M` from the metadata of the *Jet's*[~][jet] latest
+   *recovery anchor*[~][recovery-anchor], or zero if it has none.
+2. LIST the *Flow's*[~][flow] *Analogue*[~][analogue], and read its
+   *BulkOrders*[~][bulk-order] from *Milestone*[~][milestone] one for as long as each
+   starts where the last ended. They reach at least the *Flow's*[~][flow] last event
+   through `M`. Ignore any past a gap, which is an upload still under way.
+3. Read the *Jet's*[~][jet] events after `M`, from its *Analogue*[~][analogue] and
+   *Timeline*[~][timeline], and take from their deltaflows the *Flow's*[~][flow] events
+   past those.
+
+If an event after `M` is gone, a later backup has covered it: start again. The last
+event's *Milestone*[~][milestone] and *update id*[~][update-id] are what a request that
+builds on it names. With a later `M`, a reader that kept its place needs only what
+follows it.

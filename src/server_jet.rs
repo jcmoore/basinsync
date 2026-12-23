@@ -5,7 +5,7 @@ use super::{
 };
 use basinsync::{
     deltaflow::{Code, Draft, Outcome, Request, Row, Verdict},
-    flow_copies,
+    flow_orders,
 };
 use basinsync_rsocket::{
     Error as SocketError, Failure as Refusal, Payload, Setup,
@@ -369,7 +369,7 @@ impl Endpoint {
     async fn submit(&self, payload: Payload) -> Pending {
         let trace = obs::Submission::new("deltaflow");
         let request = Request::decode(payload.data.into()).and_then(|request| {
-            flow_copies::check_keys(&request)?;
+            flow_orders::check_keys(&request)?;
             Ok(request)
         });
         let request = match request {

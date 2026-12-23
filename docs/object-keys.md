@@ -47,7 +47,6 @@ All S3 key patterns, relative to the configured bucket:
 | *Jet*[~][jet] *Heap*[~][heap] *old-generation*[~][old-generation] *node*[~][node] | `kernelspace/jet/heap/old/${node_id}/${node_revision}` |
 | *Flow*[~][flow] *CommitMarker*[~][commit-marker] | `userspace/flows/${flow}/${flow_revision}/epilogue/${lex(~viewpoint)}` |
 | *Flow*[~][flow] *PromotionSign*[~][promotion-sign] | `userspace/flows/${flow}/${flow_revision}/epilogue/${lex(viewpoint)}` |
-| *Flow*[~][flow] *DeltaEvent*[~][delta-event] | `userspace/flows/${flow}/${flow_revision}/timeline/${lex(~milestone)}` |
 | *Flow*[~][flow] *Analogue*[~][analogue] *BulkOrder*[~][bulk-order] | `userspace/flows/${flow}/${flow_revision}/analogue/${lex(~lowest)}/${lex(~highest)}/v0/${bulkmanifest_start}/${coordinate}` |
 | *UserSpace*[~][userspace] *Heap*[~][heap] *young-generation*[~][young-generation] *node*[~][node] | `userspace/heap/young/${node_id}/${node_revision}` |
 | *UserSpace*[~][userspace] *Heap*[~][heap] *old-generation*[~][old-generation] *node*[~][node] | `userspace/heap/old/${node_id}/${node_revision}` |

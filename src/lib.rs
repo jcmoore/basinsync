@@ -9,7 +9,7 @@ pub mod event;
 #[cfg(test)]
 mod fake_s3;
 pub mod flexbuffer;
-pub mod flow_copies;
+pub mod flow_orders;
 pub mod heap;
 pub mod json0;
 pub mod lexidecimal;

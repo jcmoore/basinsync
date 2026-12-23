@@ -1,11 +1,11 @@
-//! A coalescing background consumer: copy to Flows what a Reservoir carries for them,
+//! A coalescing background consumer: give Flows what a Reservoir carries for them,
 //! then back it up.
 use crate::object_read::Retrying;
 use crate::{
     epilogue, event,
-    flow_copies::{Archiver, Copies},
+    flow_orders::Archive,
     lexidecimal::Viewpoint,
-    reservoir::Site,
+    reservoir::{Reservoir, Site},
     timeline::{self, Snapshot},
     turso,
 };
@@ -14,11 +14,13 @@ use num_bigint::BigUint;
 use std::time::Duration;
 use tokio::sync::watch;
 
-/// Copy every Flow marker and event through this immutable, durable snapshot.
+/// Copy every Flow marker, and archive every event, through this immutable, durable
+/// snapshot.
 async fn replicate_flows(
     bucket: &Site,
     snapshot: &Snapshot,
-    archiver: Option<&Archiver>,
+    queue: &tokio::sync::mpsc::Sender<crate::kernel::Request>,
+    order_bytes: usize,
 ) -> Result<()> {
     let previous = epilogue::latest_checkpoint(bucket).await?;
     let mut milestone = previous
@@ -28,7 +30,10 @@ async fn replicate_flows(
         return Ok(());
     }
     let conn = snapshot.view.connect()?;
-    let mut copies_of_events = Copies::new(bucket, snapshot, archiver);
+    let mut archive = match bucket.reservoir {
+        Reservoir::Basin => None,
+        Reservoir::Jet => Some(Archive::new(bucket, snapshot, queue, order_bytes)?),
+    };
     let mut parent = previous.as_ref().map(|cp| cp.digest.clone());
     while milestone < *snapshot.prefix.milestone() {
         let next = &milestone + 1u8;
@@ -54,7 +59,9 @@ async fn replicate_flows(
                 edit.validate_version()?;
                 edit.physical
                     .validate_binding(&milestone, parent.as_deref())?;
-                copies_of_events.push(deltas).await?;
+                if let Some(archive) = &mut archive {
+                    archive.push(deltas).await?;
+                }
                 commands
             }
         };
@@ -89,7 +96,10 @@ async fn replicate_flows(
         parent.as_deref() == snapshot.prefix.digest(),
         "backup prefix disagrees with Timeline"
     );
-    copies_of_events.finish().await
+    match archive {
+        Some(archive) => archive.finish().await,
+        None => Ok(()),
+    }
 }
 
 pub(crate) async fn internal(
@@ -190,7 +200,7 @@ async fn backup_graph(
     snapshot: &Snapshot,
     queue: &tokio::sync::mpsc::Sender<crate::kernel::Request>,
     cache: &mut crate::kernel::roots::Cache,
-    archiver: Option<&Archiver>,
+    order_bytes: usize,
     thresholds: Option<&Cadence>,
 ) -> Result<()> {
     // Complete roots whose Timeline command survived a crash before Epilogue publication.
@@ -206,7 +216,7 @@ async fn backup_graph(
     if thresholds.is_some_and(|t| !t.due(previous.as_ref(), snapshot)) {
         return Ok(());
     }
-    replicate_flows(bucket, snapshot, archiver).await?;
+    replicate_flows(bucket, snapshot, queue, order_bytes).await?;
     let views = [
         (turso::ID, snapshot.view.clone()),
         (
@@ -273,40 +283,13 @@ pub fn hold(hold: Hold) {
 #[allow(clippy::too_many_arguments)]
 pub async fn run(
     bucket: Site,
-    targets: watch::Receiver<Option<Snapshot>>,
-    cadence: Cadence,
-    queue: tokio::sync::mpsc::Sender<crate::kernel::Request>,
-    shutdown: watch::Receiver<bool>,
-    backup_on_shutdown: bool,
-    promotion: crate::kernel::promotion::Limits,
-    archiver: Option<Archiver>,
-) {
-    passes(
-        bucket,
-        targets,
-        cadence,
-        queue,
-        shutdown,
-        backup_on_shutdown,
-        promotion,
-        archiver.as_ref(),
-    )
-    .await;
-    if let Some(archiver) = archiver {
-        archiver.finish().await;
-    }
-}
-
-#[allow(clippy::too_many_arguments)] // those of `run`
-async fn passes(
-    bucket: Site,
     mut targets: watch::Receiver<Option<Snapshot>>,
     cadence: Cadence,
     queue: tokio::sync::mpsc::Sender<crate::kernel::Request>,
     mut shutdown: watch::Receiver<bool>,
     backup_on_shutdown: bool,
     promotion: crate::kernel::promotion::Limits,
-    archiver: Option<&Archiver>,
+    order_bytes: usize,
 ) {
     let interval = cadence.interval;
     let driven = HOLD.get().and_then(|hold| (hold.passes)(&bucket.name()));
@@ -353,7 +336,7 @@ async fn passes(
                     &snapshot,
                     &queue,
                     &mut cache,
-                    archiver,
+                    order_bytes,
                     (!closing).then_some(&cadence),
                 ),
             )

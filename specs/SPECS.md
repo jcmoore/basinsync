@@ -15,9 +15,9 @@ and converged on 2026-12-10; change a protocol here before changing the server.
 - `rsocket.qnt`: one RSocket connection, following `../docs/rsocket.md`; no clean
   room has checked it;
 - `jet.qnt`: atomic appends to several Flows, following `../docs/jet-timeline.md`:
-  update ids, pipelined and null requests, and copies before a backup. It leaves
-  what a Jet shares with the Basin to `timeline.qnt`, and has no driver or clean
-  room yet;
+  update ids, pipelined and null requests, and the BulkOrders that a backup waits
+  for. It leaves what a Jet shares with the Basin to `timeline.qnt`, and has no
+  driver or clean room yet;
 - `mutants.json`: the safety and trace mutants `check.py` and `compare-specs.py`
   apply.
 

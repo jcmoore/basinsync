@@ -14,7 +14,10 @@ use turso_core::{Connection, Value};
 use uuid::Uuid;
 
 pub const COMMAND: &str = "sts/0/databasin/deltaflow";
-pub const SCHEMA: &str = "CREATE TABLE jet (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); CREATE TABLE flows (id TEXT PRIMARY KEY NOT NULL, revision TEXT NOT NULL CHECK (revision <> ''), milestone TEXT NOT NULL, update_id BLOB NOT NULL, coordinate TEXT NOT NULL, crc32c TEXT NOT NULL); INSERT INTO jet VALUES (1, '0');";
+const SCHEMA: &str = "CREATE TABLE jet (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); CREATE TABLE flows (id TEXT PRIMARY KEY NOT NULL, revision TEXT NOT NULL CHECK (revision <> ''), milestone TEXT NOT NULL, update_id BLOB NOT NULL, coordinate TEXT NOT NULL, crc32c TEXT NOT NULL); INSERT INTO jet VALUES (1, '0');";
+pub fn schema() -> String {
+    format!("{SCHEMA} {}", crate::flow_orders::SCHEMA)
+}
 const MAX_UPDATE_ID: usize = 64;
 /// The nested, eight-byte-aligned EnvBuf that each event must be.
 const EVENT_DESCRIPTOR: u8 = envbuf::NESTED << 5 | 3;
@@ -40,7 +43,7 @@ pub struct Request {
     deltas: Arc<BTreeMap<String, Delta>>,
 }
 
-/// One client event, as its Flow's Timeline holds it.
+/// One client event, as its Flow's BulkOrders hold it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Event<'a> {
     pub update: &'a [u8],

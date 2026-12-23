@@ -1110,12 +1110,7 @@ impl<W: Work> Worker<W> {
                     nodes: self.settings.cleanup.marking,
                     concurrency: self.settings.cleanup.concurrency,
                 },
-                (analogue_enabled && self.bucket.reservoir == Reservoir::Jet).then(|| {
-                    basinsync::flow_copies::Archiver::new(
-                        self.bucket.clone(),
-                        self.settings.analogue.target_bytes,
-                    )
-                }),
+                self.settings.analogue.target_bytes,
             )))
         } else {
             drop(kernel_queue);

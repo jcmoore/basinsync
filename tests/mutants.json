@@ -214,24 +214,54 @@
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::a_jet_told_to_stop_finishes_what_it_took"]
   },
   {
-    "name": "jet: commitkernel does not wait for copies",
-    "edits": [["src/backup.rs", "copies_of_events.finish().await", "drop(copies_of_events);\n    Ok(())"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_copy_events_before_they_commit"]
+    "name": "jet: commitkernel does not wait for BulkOrders",
+    "edits": [["src/backup.rs", "Some(archive) => archive.finish().await,", "Some(archive) => {\n            drop(archive);\n            Ok(())\n        }"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_archive_events_before_they_commit"]
   },
   {
-    "name": "jet: later copies repeat coordinates",
-    "edits": [["src/flow_copies.rs", "coordinate: start + u64::try_from(length)?,", "coordinate: start + 0 * u64::try_from(length)?,"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_copy_events_before_they_commit"]
+    "name": "jet: BulkOrders are uploaded before their plan is published",
+    "edits": [["src/flow_orders.rs", "            publish(self.queue, Change::Plan(rows)).await?;\n            self.upload(orders).await?;", "            let plan = publish(self.queue, Change::Plan(rows));\n            let (planned, uploaded) = tokio::join!(plan, self.upload(orders));\n            planned.and(uploaded)?;"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_archive_events_before_they_commit"]
   },
   {
-    "name": "jet: a copy's bytes are not checked",
-    "edits": [["src/flow_copies.rs", "existing.status_code() == 200 && existing.as_slice() == event.bytes,", "existing.status_code() == 200,"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_never_accept_another_event_as_their_copy"]
+    "name": "jet: a later backup forgets planned BulkOrders",
+    "edits": [["src/flow_orders.rs", "self.unfinished.remove(name).unwrap_or_default(),", "self.unfinished.remove(name).map(|_| VecDeque::new()).unwrap_or_default(),"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_wait_for_every_bulk_order"]
   },
   {
-    "name": "jet: Flows get no BulkOrders",
-    "edits": [["src/flow_copies.rs", "        self.flush();\n        Ok(())", "        Ok(())"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::flow_analogues_never_hold_up_a_backup"]
+    "name": "jet: a backup is accepted while a BulkOrder is missing",
+    "edits": [["src/timeline.rs", "crate::flow_orders::unfinished(conn)?.is_empty(),", "true,"]],
+    "cargo": ["test", "--locked", "--lib", "flow_orders::tests::the_index_only_grows_from_its_end"]
+  },
+  {
+    "name": "jet: a BulkOrder may start at another coordinate",
+    "edits": [["src/flow_orders.rs", "                && self.coordinate == last.coordinate\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "flow_orders::tests::the_index_only_grows_from_its_end"]
+  },
+  {
+    "name": "jet: BulkOrders may pass a Flow's last event",
+    "edits": [["src/flow_orders.rs", "self.order.highest <= &row.at.milestone + 1u8,", "true,"]],
+    "cargo": ["test", "--locked", "--lib", "flow_orders::tests::the_index_only_grows_from_its_end"]
+  },
+  {
+    "name": "jet: an existing BulkOrder's events are not checked",
+    "edits": [["src/flow_orders.rs", "            && existing.as_slice()[..range.start] == bytes[..footer.start]\n", "            && range.start == footer.start\n"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_never_accept_another_bulk_order_as_their_own"]
+  },
+  {
+    "name": "jet: the index keeps other ETags",
+    "edits": [["src/flow_orders.rs", "Ok::<_, anyhow::Error>((flow, lowest, etag))", "Ok::<_, anyhow::Error>((flow, lowest, format!(\"other {etag}\")))"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_archive_events_before_they_commit"]
+  },
+  {
+    "name": "jet: BulkOrders carry no update ids",
+    "edits": [["src/flow_orders.rs", "        updates: body.updates,", "        updates: vec![],"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_archive_events_before_they_commit"]
+  },
+  {
+    "name": "jet: manifests may lack update ids",
+    "edits": [["src/analogue.rs", "updates.len() == ends.len() && updates", "updates"]],
+    "cargo": ["test", "--locked", "--lib", "analogue::tests::shared_manifest_vectors"]
   },
   {
     "name": "jet: a conflict's positions are not the Flow's",

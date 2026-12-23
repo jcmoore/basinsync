@@ -244,9 +244,9 @@ pub struct State {
 
 impl State {
     pub fn genesis(reservoir: Reservoir) -> Result<Self> {
-        Self::genesis_schema(match reservoir {
-            Reservoir::Basin => SCHEMA,
-            Reservoir::Jet => crate::deltaflow::SCHEMA,
+        Self::genesis_schema(&match reservoir {
+            Reservoir::Basin => SCHEMA.into(),
+            Reservoir::Jet => crate::deltaflow::schema(),
         })
     }
     /// The Reservoir this database belongs to.

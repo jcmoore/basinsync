@@ -239,6 +239,8 @@ impl From<Commit> for CommitWire {
 pub enum Operation {
     Reserve(Graph),
     Promote(promotion::Change),
+    /// Change a Jet's index of its Flows' BulkOrders.
+    Orders(crate::flow_orders::Change),
     Commit {
         command: Commit,
         etags: BTreeMap<String, String>,

@@ -1,6 +1,7 @@
 /**
  * The Jet Timeline: atomic appends to several Flows, optimistic pipelining,
- * racing servers, and copies into Flow Timelines before a backup.
+ * racing servers, and the BulkOrders that hold each Flow's events before a
+ * backup covers them.
  *
  * Docs: jet-timeline.md; diy/0zg8/261223-jet-deltaflow.
  *
@@ -17,13 +18,15 @@ module jet {
   pure val FLOWS = Set("f1", "f2")
   pure val BATCH_MAX = 2
   pure val PIPELINE = 2
-  pure val MILESTONES = 1.to(5)
+  pure val MILESTONES = 1.to(6)
 
   type Position = { milestone: int, id: int }
   // `at` is the last event the client saw, and `ids` name the events it adds;
   // none for a null feed.
   type Delta = { at: Position, ids: List[int] }
   type Append = { req: str, flow: str, milestone: int, id: int }
+  // A BulkOrder of a Flow's events from `lowest` to below `highest`.
+  type Order = { flow: str, lowest: int, highest: int }
 
   pure val ZERO: Position = { milestone: 0, id: 0 }
   // "both" appends to two Flows; "next" builds on it unanswered, and "third" on
@@ -44,18 +47,21 @@ module jet {
   // status: "" while unanswered, "success", "conflict", "stopped", or "lost" when
   // the connection ends first. `latest` is a conflict's.
   type Reply = { status: str, milestone: int, latest: str -> Position }
+  // What an event records of BulkOrders: those to upload, and those found uploaded.
   // `covered`: the Milestone a backup's event covers, or -1.
-  type Event = { writer: str, appends: Set[Append], covered: int }
+  type Upkeep = { planned: Set[Order], uploaded: Set[Order], covered: int }
+  type Event = { writer: str, appends: Set[Append], upkeep: Upkeep }
   // `landed`: the event is written, though its server may not know. `durable`:
   // it knows, or the batch has none.
   type Batch = { n: int, milestone: int, appends: Set[Append], accepted: Set[str],
-    rejected: str -> (str -> Position), landed: bool, durable: bool, covered: int }
+    rejected: str -> (str -> Position), landed: bool, durable: bool, upkeep: Upkeep }
 
+  pure val NONE: Upkeep = { planned: Set(), uploaded: Set(), covered: -1 }
   pure val NO_REPLY: Reply = { status: "", milestone: 0, latest: Map() }
 
-  // Observable. `copies`: each Flow's own Timeline, by Milestone.
+  // Observable. `objects`: the BulkOrders in Flow Analogues, and their events.
   var timeline: int -> Event
-  var copies: str -> (int -> int)
+  var objects: Order -> Set[Append]
   var up: str -> bool
   var applied: str -> int
   var replies: str -> Reply
@@ -83,7 +89,17 @@ module jet {
       if (c.milestone > p.milestone) { milestone: c.milestone, id: c.id } else p))
   pure def replay(tl: int -> Event, upto: int): str -> Position =
     advance(FLOWS.mapBy(_ => ZERO), MILESTONES.filter(m => m <= upto and isEvent(tl, m)).map(m => tl.get(m).appends).flatten())
-  pure def writes(b: Batch): bool = b.appends != Set() or b.covered >= 0
+  pure def writes(b: Batch): bool = b.appends != Set() or b.upkeep != NONE
+
+  // The index of BulkOrders after replaying events through `upto`.
+  pure def upkeeps(tl: int -> Event, upto: int): Set[Upkeep] =
+    MILESTONES.filter(m => m <= upto and isEvent(tl, m)).map(m => tl.get(m).upkeep)
+  pure def plannedBy(tl: int -> Event, upto: int): Set[Order] = upkeeps(tl, upto).map(u => u.planned).flatten()
+  pure def uploadedBy(tl: int -> Event, upto: int): Set[Order] = upkeeps(tl, upto).map(u => u.uploaded).flatten()
+  // Where a Flow's next BulkOrder starts.
+  pure def endOf(orders: Set[Order], f: str): int =
+    orders.filter(o => o.flow == f).fold(1, (a, o) => if (o.highest > a) o.highest else a)
+  pure def holds(o: Order, a: Append): bool = a.flow == o.flow and a.milestone >= o.lowest and a.milestone < o.highest
 
   def published: Set[Append] = timeline.keys().map(m => timeline.get(m).appends).flatten()
   def open(s: str): List[Batch] = pipeline.get(s).select(b => not(b.durable))
@@ -97,7 +113,7 @@ module jet {
 
   action init = all {
     timeline' = Map(),
-    copies' = FLOWS.mapBy(_ => Map()),
+    objects' = Map(),
     up' = SERVERS.mapBy(_ => true),
     applied' = SERVERS.mapBy(_ => 0),
     replies' = NAMES.mapBy(_ => NO_REPLY),
@@ -121,7 +137,7 @@ module jet {
     holder' = holder.set(r, s),
     replies' = replies.set(r, NO_REPLY),
     arrived' = arrived.set(r, replay(timeline, tailOf(timeline))),
-    timeline' = timeline, copies' = copies, pipeline' = pipeline, batches' = batches, happened' = happened,
+    timeline' = timeline, objects' = objects, pipeline' = pipeline, batches' = batches, happened' = happened,
     sameServers,
   }
 
@@ -136,7 +152,7 @@ module jet {
         appends: st.appends.union(appendsOf(q)), accepted: st.accepted.union(Set(q)) }
       else { ...st, rejected: st.rejected.put(q, REQUESTS.get(q).keys().mapBy(f => st.flows.get(f))) })
     val b: Batch = { n: batches, milestone: reached(s) + 1, appends: r.appends, accepted: r.accepted,
-      rejected: r.rejected, landed: false, durable: r.appends == Set(), covered: -1 }
+      rejected: r.rejected, landed: false, durable: r.appends == Set(), upkeep: NONE }
     all {
       up.get(s),
       n <= queue.get(s).length(),
@@ -148,7 +164,7 @@ module jet {
       queue' = queue.set(s, queue.get(s).slice(n, queue.get(s).length())),
       batches' = batches + 1,
       happened' = if (writes(b) and open(s).length() == 1) happened.union(Set("twoInFlight")) else happened,
-      timeline' = timeline, copies' = copies, replies' = replies, holder' = holder, arrived' = arrived,
+      timeline' = timeline, objects' = objects, replies' = replies, holder' = holder, arrived' = arrived,
       sameServers,
     }
   }
@@ -176,7 +192,7 @@ module jet {
     pipeline' = pipeline.set(s, []),
     queue' = queue.set(s, []),
     holder' = NAMES.mapBy(r => if (holder.get(r) == s) "" else holder.get(r)),
-    copies' = copies, arrived' = arrived, batches' = batches,
+    objects' = objects, arrived' = arrived, batches' = batches,
   }
 
   // Conditionally create the oldest open batch's event, or lose the race.
@@ -187,10 +203,10 @@ module jet {
     {
       val b = open(s)[0]
       if (not(isEvent(timeline, b.milestone))) all {
-        timeline' = timeline.put(b.milestone, { writer: s, appends: b.appends, covered: b.covered }),
+        timeline' = timeline.put(b.milestone, { writer: s, appends: b.appends, upkeep: b.upkeep }),
         pipeline' = pipeline.set(s, pipeline.get(s).foldl([], (a, x) =>
           a.append(if (x.n == b.n) { ...x, landed: true } else x))),
-        up' = up, applied' = applied, copies' = copies, replies' = replies, queue' = queue, holder' = holder,
+        up' = up, applied' = applied, objects' = objects, replies' = replies, queue' = queue, holder' = holder,
         arrived' = arrived, batches' = batches, happened' = happened,
       } else all {
         timeline' = timeline,
@@ -211,7 +227,7 @@ module jet {
         pipeline' = pipeline.set(s, pipeline.get(s).foldl([], (a, x) =>
           a.append(if (x.n == b.n) { ...x, durable: true } else x))),
         applied' = applied.set(s, b.milestone),
-        up' = up, timeline' = timeline, copies' = copies, replies' = replies, queue' = queue, holder' = holder,
+        up' = up, timeline' = timeline, objects' = objects, replies' = replies, queue' = queue, holder' = holder,
         arrived' = arrived, batches' = batches, happened' = happened,
       }
     },
@@ -224,7 +240,7 @@ module jet {
     {
       val b = open(s)[0]
       timeline' = if (written and not(b.landed) and not(isEvent(timeline, b.milestone)))
-        timeline.put(b.milestone, { writer: s, appends: b.appends, covered: b.covered }) else timeline
+        timeline.put(b.milestone, { writer: s, appends: b.appends, upkeep: b.upkeep }) else timeline
     },
     stopping(s),
     happened' = happened,
@@ -243,7 +259,7 @@ module jet {
       }
     },
     pipeline' = pipeline.set(s, pipeline.get(s).slice(1, pipeline.get(s).length())),
-    timeline' = timeline, copies' = copies, queue' = queue, arrived' = arrived, batches' = batches,
+    timeline' = timeline, objects' = objects, queue' = queue, arrived' = arrived, batches' = batches,
     happened' = happened,
     sameServers,
   }
@@ -254,7 +270,7 @@ module jet {
     drained(s),
     isEvent(timeline, applied.get(s) + 1),
     applied' = applied.set(s, applied.get(s) + 1),
-    up' = up, timeline' = timeline, copies' = copies, replies' = replies, pipeline' = pipeline, queue' = queue,
+    up' = up, timeline' = timeline, objects' = objects, replies' = replies, pipeline' = pipeline, queue' = queue,
     holder' = holder, arrived' = arrived, batches' = batches, happened' = happened,
   }
 
@@ -270,48 +286,79 @@ module jet {
     not(up.get(s)),
     up' = up.set(s, true),
     applied' = applied.set(s, tailOf(timeline)),
-    timeline' = timeline, copies' = copies, replies' = replies, pipeline' = pipeline, queue' = queue,
+    timeline' = timeline, objects' = objects, replies' = replies, pipeline' = pipeline, queue' = queue,
     holder' = holder, arrived' = arrived, batches' = batches, happened' = happened,
   }
 
-  // Appends that events through `m` carry and Flow Timelines lack.
-  def uncopied(m: int): Set[Append] = MILESTONES.filter(k => k <= m and isEvent(timeline, k))
-    .map(k => timeline.get(k).appends).flatten().filter(a => not(copies.get(a.flow).keys().contains(a.milestone)))
+  // The worker awaits each event of its own before the next.
+  def workerIdle(s: str): bool = pipeline.get(s).foldl(true, (none, p) => none and p.upkeep == NONE)
+  action upkeepOf(s: str, u: Upkeep): bool = {
+    val b: Batch = { n: batches, milestone: reached(s) + 1, appends: Set(), accepted: Set(), rejected: Map(),
+      landed: false, durable: false, upkeep: u }
+    all {
+      up.get(s),
+      workerIdle(s),
+      open(s).length() < PIPELINE,
+      MILESTONES.contains(b.milestone),
+      probes(s),
+      pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
+      batches' = batches + 1,
+      timeline' = timeline, objects' = objects, replies' = replies, queue' = queue, holder' = holder,
+      arrived' = arrived, happened' = happened,
+      sameServers,
+    }
+  }
 
-  // Copy a published event to its Flow, after every earlier one. A concurrent
-  // server's copy is the same.
-  action copy(s: str, f: str): bool = {
-    val waiting = uncopied(applied.get(s)).filter(a => a.flow == f)
+  // Plan each Flow's next BulkOrder, from where its last one ends to `cuts` or
+  // the last event known to be published, before uploading any of them.
+  action plan(s: str, cuts: str -> int): bool = {
+    val latest = replay(timeline, applied.get(s))
+    val planned = FLOWS.map(f => { flow: f, lowest: endOf(plannedBy(timeline, applied.get(s)), f), highest: cuts.get(f) })
+      .filter(o => o.lowest < o.highest and o.highest <= latest.get(o.flow).milestone + 1)
+    all {
+      planned != Set(),
+      upkeepOf(s, { ...NONE, planned: planned }),
+    }
+  }
+
+  // Upload a planned BulkOrder, whichever server planned it. One that exists is
+  // the same.
+  action upload(s: str): bool = {
+    val waiting = plannedBy(timeline, applied.get(s)).exclude(uploadedBy(timeline, applied.get(s)))
     all {
       up.get(s),
       waiting != Set(),
-      nondet a = waiting.filter(a => waiting.forall(b => a.milestone <= b.milestone)).oneOf()
-      copies' = copies.setBy(f, c => c.put(a.milestone, a.id)),
+      nondet o = waiting.oneOf()
+      objects' = if (objects.keys().contains(o)) objects else objects.put(o,
+        MILESTONES.filter(m => m <= applied.get(s)).map(m => timeline.get(m).appends).flatten().filter(a => holds(o, a))),
       timeline' = timeline, replies' = replies, pipeline' = pipeline, queue' = queue, holder' = holder,
       arrived' = arrived, batches' = batches, happened' = happened,
       sameServers,
     }
   }
 
-  // Request `commitkernel` for the applied Milestone once its events are copied.
-  // It must cover more appends than the last backup did.
-  action backup(s: str): bool = {
-    val b: Batch = { n: batches, milestone: reached(s) + 1, appends: Set(), accepted: Set(), rejected: Map(),
-      landed: false, durable: false, covered: applied.get(s) }
-    val prior = MILESTONES.filter(m => isEvent(timeline, m)).map(m => timeline.get(m).covered).fold(0, (a, m) => if (m > a) m else a)
+  // Record the ETags of planned BulkOrders that are there.
+  action complete(s: str): bool = {
+    val waiting = plannedBy(timeline, applied.get(s)).exclude(uploadedBy(timeline, applied.get(s)))
+      .filter(o => objects.keys().contains(o))
     all {
-      up.get(s),
-      pipeline.get(s).foldl(true, (none, p) => none and p.covered < 0),
-      MILESTONES.exists(m => m > prior and m <= applied.get(s) and timeline.get(m).appends != Set()),
-      uncopied(applied.get(s)) == Set(),
-      open(s).length() < PIPELINE,
-      MILESTONES.contains(b.milestone),
-      probes(s),
-      pipeline' = pipeline.set(s, pipeline.get(s).append(b)),
-      batches' = batches + 1,
-      timeline' = timeline, copies' = copies, replies' = replies, queue' = queue, holder' = holder,
-      arrived' = arrived, happened' = happened,
-      sameServers,
+      waiting != Set(),
+      nondet done = waiting.powerset().exclude(Set(Set())).oneOf()
+      upkeepOf(s, { ...NONE, uploaded: done }),
+    }
+  }
+
+  // Request `commitkernel` for a published Milestone once uploaded BulkOrders hold
+  // every event through it. It must cover more appends than the last backup did.
+  action backup(s: str, m: int): bool = {
+    val prior = upkeeps(timeline, applied.get(s)).map(u => u.covered).fold(0, (a, c) => if (c > a) c else a)
+    val done = uploadedBy(timeline, applied.get(s))
+    all {
+      m > prior,
+      m <= applied.get(s),
+      MILESTONES.exists(k => k > prior and k <= m and timeline.get(k).appends != Set()),
+      MILESTONES.filter(k => k <= m).forall(k => timeline.get(k).appends.forall(a => done.exists(o => holds(o, a)))),
+      upkeepOf(s, { ...NONE, covered: m }),
     }
   }
 
@@ -330,9 +377,12 @@ module jet {
       catchUp(s),
       crash(s),
       restart(s),
-      nondet f = FLOWS.oneOf()
-      copy(s, f),
-      backup(s),
+      nondet cuts = FLOWS.setOfMaps(2.to(4)).oneOf()
+      plan(s, cuts),
+      upload(s),
+      complete(s),
+      nondet m = MILESTONES.oneOf()
+      backup(s, m),
     }
   }
 
@@ -353,7 +403,7 @@ module jet {
     own == Set() or own == appendsOf(r)
   }))
   // Null feeds alone journal nothing.
-  val noEmptyEvents = timeline.keys().forall(m => timeline.get(m).appends != Set() or timeline.get(m).covered >= 0)
+  val noEmptyEvents = timeline.keys().forall(m => timeline.get(m).appends != Set() or timeline.get(m).upkeep != NONE)
   val appendedOnce = NAMES.forall(r => timeline.keys().filter(m => timeline.get(m).appends.exists(c => c.req == r)).size() <= 1)
   // What a request built on is there, under the id it named, so a request built
   // on a failed one never succeeds.
@@ -384,18 +434,36 @@ module jet {
         (ids.length() > 0 and p.id == last(ids)) implies appendsOf(r).subseteq(published),
       }
     }))
-  // Flow Timelines hold a gapless prefix of what was published.
-  val copiesAreTrue = FLOWS.forall(f => copies.get(f).keys().forall(m => and {
-    published.exists(c => c.flow == f and c.milestone == m and c.id == copies.get(f).get(m)),
-    1.to(m).forall(k => copies.get(f).keys().contains(k)),
-  }))
-  // `commitkernel` follows the copies of everything it covers.
-  val coveredIsCopied = timeline.keys().forall(m =>
-    timeline.get(m).covered >= 0 implies (timeline.get(m).covered < m and uncopied(timeline.get(m).covered) == Set()))
+  // Planned BulkOrders tile each Flow's Milestones from one: no gap, no overlap.
+  val ordersTile = {
+    val planned = plannedBy(timeline, tailOf(timeline))
+    planned.forall(o => and {
+      o.lowest < o.highest,
+      o.lowest == 1 or planned.exists(p => p.flow == o.flow and p.highest == o.lowest),
+      planned.forall(p => (p.flow == o.flow and p != o) implies (p.highest <= o.lowest or o.highest <= p.lowest)),
+    })
+  }
+  // Nothing is uploaded that the Timeline does not plan, and each BulkOrder holds
+  // exactly the events its key says.
+  val objectsAreTrue = objects.keys().forall(o => and {
+    plannedBy(timeline, tailOf(timeline)).contains(o),
+    objects.get(o) == published.filter(a => holds(o, a)),
+    objects.get(o).size() == o.highest - o.lowest,
+  })
+  val uploadedAreThere = timeline.keys().forall(m =>
+    timeline.get(m).upkeep.uploaded.forall(o => objects.keys().contains(o) and plannedBy(timeline, m - 1).contains(o)))
+  // What a backup covers needs no Timeline: BulkOrders that its event's prefix
+  // records as uploaded hold it. With the events after it, clients have everything.
+  val coveredIsArchived = timeline.keys().forall(m => {
+    val covered = timeline.get(m).upkeep.covered
+    covered >= 0 implies (covered < m and MILESTONES.filter(k => k <= covered).forall(k =>
+      timeline.get(k).appends.forall(a => uploadedBy(timeline, m - 1).exists(o => holds(o, a) and objects.get(o).contains(a)))))
+  })
 
   val safety = and {
     gapless, pipelineBound, publishesNext, flowsGapless, atomic, noEmptyEvents, appendedOnce,
-    buildsOnSeen, successIsDurable, successIsFresh, conflictIsTrue, copiesAreTrue, coveredIsCopied,
+    buildsOnSeen, successIsDurable, successIsFresh, conflictIsTrue, ordersTile, objectsAreTrue,
+    uploadedAreThere, coveredIsArchived,
   }
 
   // ------------------------------------------- witnesses, each reachable
@@ -418,5 +486,13 @@ module jet {
   val witness_unknownSuccess = not(NAMES.exists(r => replies.get(r).status.in(Set("stopped", "lost"))
     and published.exists(c => c.req == r)))
   val witness_resolved = not(refused("both") and replies.get("both").latest.get("f1").id == 11)
-  val witness_backedUp = not(timeline.keys().exists(m => timeline.get(m).covered >= 2))
+  val witness_backedUp = not(timeline.keys().exists(m => timeline.get(m).upkeep.covered >= 2))
+  // Another server finishes what one planned.
+  val witness_resumed = not(timeline.keys().exists(m => timeline.keys().exists(k =>
+    timeline.get(m).writer != timeline.get(k).writer and
+    timeline.get(k).upkeep.planned.intersect(timeline.get(m).upkeep.uploaded) != Set())))
+  // A Flow's second BulkOrder, and an event appended after what a backup covers.
+  val witness_secondOrder = not(plannedBy(timeline, tailOf(timeline)).exists(o => o.lowest > 1))
+  val witness_tail = not(timeline.keys().exists(m => timeline.keys().exists(k =>
+    k < m and timeline.get(m).upkeep.covered >= 1 and timeline.get(m).upkeep.covered < k and timeline.get(k).appends != Set())))
 }

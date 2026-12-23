@@ -217,14 +217,23 @@ fn measure(run: BTreeMap<String, u64>) -> Result<serde_json::Value> {
         let index = ((latencies.len() - 1) as f64 * q) as usize;
         (latencies[index] * 10.0).round() / 10.0
     };
-    let timelines = {
+    let (timelines, flow_objects, covered) = {
         let prefix = basinsync::reservoir::Reservoir::Jet.timeline();
         let store = fake.store();
-        store
-            .objects
-            .keys()
-            .filter(|key| key.starts_with(&prefix))
-            .count()
+        let count =
+            |wanted: &dyn Fn(&str) -> bool| store.objects.keys().filter(|key| wanted(key)).count();
+        let milestone = |(name, value): &(String, String)| {
+            (name == "x-amz-meta-milestone").then(|| value.clone())
+        };
+        let backups = store.objects.iter();
+        let mut backups = backups
+            .filter(|(key, _)| key.starts_with(&basinsync::reservoir::Reservoir::Jet.epilogue()));
+        (
+            count(&|key| key.starts_with(&prefix)),
+            count(&|key| key.starts_with("userspace/") && !key.contains("/epilogue/")),
+            // The latest backup sorts first.
+            backups.find_map(|(_, object)| object.meta.iter().find_map(milestone)),
+        )
     };
     let requests = latencies.len() as u64 / run["seconds"];
     let result = serde_json::json!({
@@ -232,6 +241,8 @@ fn measure(run: BTreeMap<String, u64>) -> Result<serde_json::Value> {
         "events_per_second": requests * run["events"] * run["flows"],
         "p50_ms": at(0.5), "p99_ms": at(0.99),
         "jet_events": timelines,
+        // What backups wrote for Flows, and the last event they cover.
+        "flow_objects": flow_objects, "covered": covered,
     });
     runtime.shutdown_background();
     Ok(serde_json::json!({"run": run, "result": result}))

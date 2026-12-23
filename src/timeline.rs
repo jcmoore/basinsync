@@ -70,6 +70,27 @@ impl State {
         }
     }
 
+    fn connection(&self) -> Result<Option<&std::sync::Arc<turso_core::Connection>>> {
+        let Some(writer) = &self.writer else {
+            return Ok(self.database.as_ref().map(|db| db.connection()));
+        };
+        ensure!(
+            writer.cursor() == &self.milestone,
+            "unpublished database state"
+        );
+        Ok(Some(writer.connection()))
+    }
+    /// A Flow that this Jet has recorded.
+    pub fn flow(&self, flow: &str) -> Result<Option<crate::deltaflow::Row>> {
+        self.connection()?
+            .map_or(Ok(None), |conn| crate::deltaflow::Row::load(conn, flow))
+    }
+    /// A Jet's index of its Flows' BulkOrders.
+    pub fn bulk_orders(&self) -> Result<Vec<crate::flow_orders::Planned>> {
+        self.connection()?
+            .map_or(Ok(vec![]), crate::flow_orders::all)
+    }
+
     pub fn latest(&self, flow: &str) -> Result<Option<Viewpoint>> {
         if let Some(writer) = &self.writer {
             ensure!(
@@ -319,6 +340,7 @@ impl Stager {
                         );
                         crate::kernel::reserve(conn, graph, &viewpoint)
                     }
+                    crate::kernel::Operation::Orders(_) => Ok(()),
                     crate::kernel::Operation::Commit { command, etags } => {
                         ensure!(
                             command.graph.milestone.parse::<BigUint>()? < upstream,
@@ -328,14 +350,28 @@ impl Stager {
                     }
                 },
             )?;
-            if let crate::kernel::Operation::Commit { command, .. } = operation {
-                kernels.push(command);
-            }
+            let reservoir = state.reservoir;
             let primary = state.writer.as_mut().unwrap().transaction(
                 &state.milestone,
                 state.head.as_deref(),
-                |_| Ok(()),
+                |conn| match &operation {
+                    crate::kernel::Operation::Orders(change) => {
+                        ensure!(reservoir == Reservoir::Jet, "only a Jet indexes BulkOrders");
+                        crate::flow_orders::apply(conn, change)
+                    }
+                    crate::kernel::Operation::Commit { .. } if reservoir == Reservoir::Jet => {
+                        ensure!(
+                            crate::flow_orders::unfinished(conn)?.is_empty(),
+                            "a backup before its BulkOrders"
+                        );
+                        Ok(())
+                    }
+                    _ => Ok(()),
+                },
             )?;
+            if let crate::kernel::Operation::Commit { command, .. } = operation {
+                kernels.push(command);
+            }
             let bytes = event::FlowChunks::new(&[])?.finish_group(
                 BTreeMap::from([
                     (crate::turso::ID.into(), primary),
