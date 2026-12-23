@@ -13,6 +13,8 @@ const IDS: [u32; 3] = [1, 2, 3];
 const LIMITS: Limits = Limits {
     mtu: MIN_MTU,
     max_payload: 1 << 10,
+    max_streams: 1024,
+    max_unfinished: 1 << 20,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

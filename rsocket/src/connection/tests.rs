@@ -5,6 +5,8 @@ use proptest::prelude::*;
 const SMALL: Limits = Limits {
     mtu: MIN_MTU,
     max_payload: 1000,
+    max_streams: 1024,
+    max_unfinished: 1 << 20,
 };
 
 fn events(c: &mut Connection) -> Vec<Event> {
@@ -315,4 +317,69 @@ fn a_peer_must_read_the_replies_it_provokes() {
         })
         .count();
     assert!((16..64).contains(&unread), "{unread}");
+}
+
+/// A peer cannot make this endpoint hold more by opening more streams, and one
+/// refused request leaves the others and the connection alone.
+#[test]
+fn a_peer_can_hold_only_so_much_open() {
+    let refusal = |b: &mut Connection| {
+        let reply = b.poll_frame().expect("a refusal is explained");
+        let Ok(Frame {
+            stream,
+            body: Body::Error { code, .. },
+        }) = Frame::decode(&reply)
+        else {
+            panic!("unexpected {reply:?}");
+        };
+        (stream, code)
+    };
+    let request = |stream, follows, size| {
+        let data = vec![7; size];
+        Frame {
+            stream,
+            body: Body::Request {
+                interaction: Interaction::Channel,
+                n: 1,
+                follows,
+                complete: false,
+                content: Content {
+                    metadata: None,
+                    data: &data,
+                },
+            },
+        }
+        .encode()
+        .unwrap()
+    };
+    let limits = Limits {
+        max_streams: 2,
+        ..SMALL
+    };
+    let (_, mut b) = pair(SMALL, limits);
+    // Its own streams do not count against the peer's.
+    b.request(Interaction::Response, 0, &Payload::new("b"), false)
+        .unwrap();
+    b.poll_frame();
+    for id in [1, 3, 5] {
+        b.receive(&request(id, false, 1));
+    }
+    assert_eq!(refusal(&mut b), (5, code::REJECTED));
+    b.receive(&frame(1, Body::Cancel));
+    b.receive(&request(7, false, 1));
+    assert!(b.is_live(3) && b.is_live(7) && b.poll_frame().is_none());
+
+    let limits = Limits {
+        max_unfinished: 1000,
+        ..SMALL
+    };
+    let (_, mut b) = pair(SMALL, limits);
+    for id in [1, 3] {
+        b.receive(&request(id, true, 600));
+    }
+    assert_eq!(refusal(&mut b), (3, code::REJECTED));
+    // Finishing the first makes room; its payloads are bounded by credit.
+    b.receive(&frame(1, text("!")));
+    b.receive(&request(5, true, 1000));
+    assert!(b.is_live(1) && b.is_live(5) && b.poll_frame().is_none());
 }

@@ -43,6 +43,9 @@ Ignore a later SETUP; answer a later RESUME with `CONNECTION_ERROR`.
 - A peer that exceeds its credit, or the receiver's limit on a reassembled
   payload, loses the stream: a requester sends CANCEL, a responder ERROR with
   `CANCELED`.
+- Requests need no credit, so limit how many streams a peer has open and how many
+  bytes of its fragmented requests are unfinished. Answer requests past either
+  limit with `REJECTED`.
 
 ## Ending streams
 

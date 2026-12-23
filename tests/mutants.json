@@ -55,7 +55,7 @@
   },
   {
     "name": "rsocket: reassembly has no limit",
-    "edits": [["rsocket/src/connection.rs", "self.data.len() <= limit", "self.data.len() <= limit.max(usize::MAX)"]],
+    "edits": [["rsocket/src/connection.rs", "partial.push(content, self.limits.max_payload)", "partial.push(content, usize::MAX)"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::payloads_beyond_the_limit_end_only_their_stream"]
   },
   {
@@ -142,5 +142,20 @@
     "name": "rsocket: text messages are skipped",
     "edits": [["rsocket/src/websocket.rs", "Some(Err(Error::Closed(\"frames must be binary messages\".into())))", "continue"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "text_messages_are_refused"]
+  },
+  {
+    "name": "rsocket: a peer opens streams without limit",
+    "edits": [["rsocket/src/connection.rs", ".count() >= self.limits.max_streams", ".count() == usize::MAX"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::a_peer_can_hold_only_so_much_open"]
+  },
+  {
+    "name": "rsocket: this endpoint's streams use up the peer's",
+    "edits": [["rsocket/src/connection.rs", ".filter(|&&id| !self.mine(id)).count()", ".count()"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::a_peer_can_hold_only_so_much_open"]
+  },
+  {
+    "name": "rsocket: unfinished requests have no common limit",
+    "edits": [["rsocket/src/connection.rs", "if !asked && self.unfinished()", "if false && self.unfinished()"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::a_peer_can_hold_only_so_much_open"]
   }
 ]

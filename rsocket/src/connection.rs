@@ -41,6 +41,11 @@ pub struct Limits {
     pub mtu: usize,
     /// The largest payload to reassemble from fragments.
     pub max_payload: usize,
+    /// Streams the peer may have open at once.
+    pub max_streams: usize,
+    /// Bytes to hold of all the peer's requests whose fragments are still
+    /// arriving. Later payloads need credit instead.
+    pub max_unfinished: usize,
 }
 
 impl Default for Limits {
@@ -48,6 +53,8 @@ impl Default for Limits {
         Self {
             mtu: MAX_FRAME,
             max_payload: 64 << 20,
+            max_streams: 1024,
+            max_unfinished: 64 << 20,
         }
     }
 }
@@ -104,7 +111,10 @@ impl Partial {
                 .extend_from_slice(metadata);
         }
         self.data.extend_from_slice(content.data);
-        self.metadata.as_ref().map_or(0, |m| m.len()) + self.data.len() <= limit
+        self.len() <= limit
+    }
+    fn len(&self) -> usize {
+        self.metadata.as_ref().map_or(0, |m| m.len()) + self.data.len()
     }
     fn finish(self) -> Payload {
         Payload {
@@ -521,6 +531,12 @@ impl Connection {
             }
             return;
         }
+        if self.streams.keys().filter(|&&id| !self.mine(id)).count() >= self.limits.max_streams {
+            if answered {
+                self.push_error(id, code::REJECTED, "too many open streams");
+            }
+            return;
+        }
         let credited = matches!(interaction, Interaction::Stream | Interaction::Channel);
         if credited && n == 0 {
             return self.push_error(id, code::INVALID, "the initial request n must be positive");
@@ -615,6 +631,16 @@ impl Connection {
         self.reassemble(id, content, last);
     }
 
+    /// The bytes held of requests that are not whole yet.
+    fn unfinished(&self) -> usize {
+        self.streams
+            .values()
+            .filter(|s| !s.asked)
+            .filter_map(|s| s.partial.as_ref())
+            .map(Partial::len)
+            .sum()
+    }
+
     /// Add a fragment. `last` is set on the final one, to whether it also
     /// completes the peer's side.
     fn reassemble(&mut self, id: u32, content: Content, last: Option<bool>) {
@@ -623,9 +649,18 @@ impl Connection {
         if !partial.push(content, self.limits.max_payload) {
             return self.overrun(id);
         }
+        let (asked, interaction) = (s.asked, s.interaction);
+        if !asked && self.unfinished() > self.limits.max_unfinished {
+            self.streams.remove(&id);
+            if interaction != Interaction::FireAndForget {
+                self.push_error(id, code::REJECTED, "too many unfinished requests");
+            }
+            return;
+        }
         if let Some(last) = last {
+            let s = self.streams.get_mut(&id).expect("the stream is live");
             let payload = s.partial.take().expect("just used").finish();
-            if s.asked {
+            if asked {
                 self.deliver(id, payload, last);
             } else {
                 self.ask(id, payload, last);
