@@ -716,8 +716,11 @@ async fn main() -> Result<()> {
                 ..settings
             };
             let listener = tokio::net::TcpListener::bind(address.parse::<SocketAddr>()?).await?;
+            let origins = env::var("BASINSYNC_JET_ORIGINS").unwrap_or_default();
+            let origins = origins.split(',').map(|origin| origin.trim().to_owned());
+            let origins = origins.filter(|origin| !origin.is_empty()).collect();
             let site = Site::new(&bucket, Reservoir::Jet);
-            Some(server_jet::start(listener, site, settings, basin, jet_stop_rx).await?)
+            Some(server_jet::start(listener, origins, site, settings, basin, jet_stop_rx).await?)
         }
         Err(_) => {
             drop(basin);

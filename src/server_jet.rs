@@ -10,8 +10,9 @@ use basinsync::{
 use basinsync_rsocket::{
     Error as SocketError, Failure as Refusal, Payload, Setup,
     connection::Limits,
+    memory::Memory,
     socket::{RSocket, Receiver, Responder, Sender},
-    websocket,
+    websocket::{self, Policy},
 };
 use num_bigint::BigUint;
 use std::{
@@ -26,8 +27,13 @@ use tokio::{
 };
 use uuid::Uuid;
 
+const CONNECTIONS: usize = 1024;
 /// Channels open at once, on all connections.
 const CHANNELS: usize = 1024;
+/// Bytes of requests held at once, until their batch is prepared, and connections
+/// that may be sending long ones.
+const HELD_BYTES: usize = 32 * MAX_BODY;
+const LONG_MESSAGES: usize = 8;
 /// Requests all channels may have unanswered, beyond one each.
 const SHARED_CREDIT: usize = 4096;
 /// Bytes one channel may have unanswered, judging by its largest request so far.
@@ -363,12 +369,14 @@ struct Endpoint {
 enum Pending {
     Answered(Outcome),
     Queued(oneshot::Receiver<Answered>),
+    /// Its reply waits for the client to take it.
+    Settled(Payload, Option<Code>),
 }
 
 impl Endpoint {
     async fn submit(&self, payload: Payload) -> Pending {
         let trace = obs::Submission::new("deltaflow");
-        let request = Request::decode(payload.data.into()).and_then(|request| {
+        let request = Request::decode(payload.data).and_then(|request| {
             flow_orders::check_keys(&request)?;
             Ok(request)
         });
@@ -391,15 +399,21 @@ impl Endpoint {
         Pending::Queued(answer)
     }
 
-    async fn answer(&self, pending: &mut Pending) -> Answered {
+    /// The reply, and its error if any. It keeps its progress when dropped.
+    async fn answer(&self, pending: &mut Pending) -> Result<(Payload, Option<Code>), Refusal> {
         let published = || self.published.borrow().milestone().clone();
-        match pending {
+        let (outcome, milestone) = match pending {
+            Pending::Settled(reply, code) => return Ok((reply.clone(), *code)),
             Pending::Answered(outcome) => (outcome.clone(), published()),
             // A worker that fails drops what it had not answered.
             Pending::Queued(answer) => {
                 (answer.await).unwrap_or_else(|_| (unknown_outcome(), published()))
             }
-        }
+        };
+        let reply = outcome.encode(&milestone);
+        let reply = Payload::new(reply.map_err(|error| Refusal::application(error.to_string()))?);
+        *pending = Pending::Settled(reply.clone(), outcome.code());
+        Ok((reply, outcome.code()))
     }
 }
 
@@ -430,9 +444,14 @@ impl Responder for Endpoint {
                     None => pending().await,
                 }
             };
+            // While the client leaves a reply untaken, go on taking its requests, so
+            // that they do not keep the memory all clients share.
             let answer = async {
                 match unanswered.front_mut() {
-                    Some(first) => self.answer(first).await,
+                    Some(first) => {
+                        let (reply, code) = self.answer(first).await?;
+                        Ok::<_, Refusal>((output.send(reply).await, code))
+                    }
                     None => pending().await,
                 }
             };
@@ -441,15 +460,10 @@ impl Responder for Endpoint {
             tokio::select! {
                 biased;
                 () = stopped_by(&mut stop), if open => input = None,
-                (outcome, milestone) = answer => {
+                answered = answer => {
+                    let (sent, code) = answered?;
                     unanswered.pop_front();
-                    let reply = outcome
-                        .encode(&milestone)
-                        .map_err(|error| Refusal::application(error.to_string()))?;
-                    if output.send(Payload::new(reply)).await.is_err() {
-                        return Ok(());
-                    }
-                    if outcome.code() == Some(Code::Stopped) {
+                    if sent.is_err() || code == Some(Code::Stopped) {
                         return Ok(());
                     }
                     // Give back borrowed credit that is too much or that others need.
@@ -489,16 +503,29 @@ impl Responder for Endpoint {
     }
 }
 
-async fn connection(stream: TcpStream, endpoint: Endpoint) -> Result<(), SocketError> {
-    let mut stop = endpoint.stop.clone();
+/// What the Jet allows a client, and what all of them share.
+fn policy(origins: Arc<[String]>) -> Policy {
     let limits = Limits {
         max_payload: MAX_BODY,
         max_streams: 64,
         max_unfinished: 2 * MAX_BODY,
         ..Limits::default()
     };
+    Policy {
+        limits,
+        memory: Memory::new(HELD_BYTES, LONG_MESSAGES),
+        origins,
+    }
+}
+
+async fn connection(
+    stream: TcpStream,
+    policy: Policy,
+    endpoint: Endpoint,
+) -> Result<(), SocketError> {
+    let mut stop = endpoint.stop.clone();
     let (open, opened) = oneshot::channel::<RSocket>();
-    let serving = websocket::serve(stream, limits, |_: Setup, socket| async move {
+    let serving = websocket::serve_public(stream, &policy, |_: Setup, socket| async move {
         let _ = open.send(socket);
         Ok(endpoint)
     });
@@ -520,7 +547,7 @@ async fn connection(stream: TcpStream, endpoint: Endpoint) -> Result<(), SocketE
 }
 
 /// Serve connections until told to stop, then let each answer what it can.
-async fn listen(listener: TcpListener, endpoint: Endpoint) {
+async fn listen(listener: TcpListener, policy: Policy, endpoint: Endpoint) {
     let mut connections = JoinSet::new();
     let mut stop = endpoint.stop.clone();
     loop {
@@ -532,10 +559,11 @@ async fn listen(listener: TcpListener, endpoint: Endpoint) {
                 Ok(Err(error)) => tracing::debug!(%error, "Jet connection ended"),
                 Err(error) => tracing::error!(%error, "Jet connection panicked"),
             },
-            accepted = listener.accept() => match accepted {
+            // The rest wait in the listener's backlog.
+            accepted = listener.accept(), if connections.len() < CONNECTIONS => match accepted {
                 Ok((stream, _)) => {
                     let _ = stream.set_nodelay(true);
-                    connections.spawn(connection(stream, endpoint.clone()));
+                    connections.spawn(connection(stream, policy.clone(), endpoint.clone()));
                 }
                 Err(error) => {
                     tracing::warn!(%error, "Jet accept failed");
@@ -555,6 +583,7 @@ async fn listen(listener: TcpListener, endpoint: Endpoint) {
 /// alone. The returned task ends once its connections and pipeline have.
 pub async fn start(
     listener: TcpListener,
+    origins: Arc<[String]>,
     site: Site,
     settings: Settings,
     basin: Basin,
@@ -592,7 +621,7 @@ pub async fn start(
     };
     tracing::info!(address = %listener.local_addr()?, next_milestone = %next, "Jet ready");
     let mut worker = tokio::spawn(worker.run(receiver, published, shutdown_rx));
-    let listening = tokio::spawn(listen(listener, endpoint));
+    let listening = tokio::spawn(listen(listener, policy(origins), endpoint));
     Ok(tokio::spawn(async move {
         let ended = tokio::select! {
             ended = &mut worker => Some(ended),

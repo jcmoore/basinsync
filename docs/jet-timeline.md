@@ -103,7 +103,13 @@ Clients open an *RSocket*[~][rsocket] channel and send one deltaflow tuple
 per payload, as a bare *FlexBuffers*[~][flexbuffers] message in its data. Ignore
 payload metadata and SETUP's MIME types. A channel keeps requests in order even when large
 ones are fragmented, and its credit is the server's admission limit: grant only
-what admission can hold. Separate channels are independent.
+what admission can hold. Separate channels are independent. However much credit is
+out, hold at most about 512 MiB of all clients' requests: past that, stop reading
+from connections. A client that leaves replies untaken still has its requests
+decided, so that they do not keep that room.
+
+Refuse every browser origin that `BASINSYNC_JET_ORIGINS`, comma-separated, does not
+list.
 
 Answer each request with one payload, in order:
 

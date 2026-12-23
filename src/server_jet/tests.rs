@@ -16,6 +16,8 @@ use tokio::runtime::Runtime;
 
 const PATIENCE: Duration = Duration::from_secs(20);
 const FLOWS: &str = "userspace/flows/";
+/// The only origin whose pages may connect.
+const LISTED: &str = "https://app.example";
 
 /// What to do with a request that reached S3.
 enum Action {
@@ -140,7 +142,15 @@ impl Server {
             let listener = TcpListener::bind("127.0.0.1:0").await?;
             let address = listener.local_addr()?;
             let site = Site::new(&bucket, Reservoir::Jet);
-            let jet = super::start(listener, site, jet, basin, stop_rx).await?;
+            let jet = super::start(
+                listener,
+                Arc::new([LISTED.into()]),
+                site,
+                jet,
+                basin,
+                stop_rx,
+            )
+            .await?;
             Ok::<_, anyhow::Error>((address, queue, jet))
         });
         let (address, basin, jet) = timeout(PATIENCE, started).await???;
@@ -387,6 +397,78 @@ fn pipelined_requests_are_answered_in_order() -> Result<()> {
         );
         assert_eq!(answers[58].latest()["a"], at(53, 53));
         Ok(())
+    })
+}
+
+/// A request past the limit ends its channel unanswered, even whole in one frame,
+/// and leaves its connection's others alone.
+#[test]
+fn oversized_requests_change_nothing() -> Result<()> {
+    with_servers(async |_, mut one, _two| {
+        one.start(settings()).await?;
+        let mut client = one.client().await?;
+        assert_eq!(
+            client.ask(request(&[("a", 0, 0, &[1])])).await?.code(),
+            "ok"
+        );
+        let big = envbuf::nest(&envbuf::wrap(&vec![0; MAX_BODY])?)?;
+        let append = Append {
+            at: at(1, 1),
+            events: vec![(event(2).0, big)],
+        };
+        client
+            .send(encode(&BTreeMap::from([("a".into(), append)]))?)
+            .await?;
+        assert!(client.answer().await.is_err(), "answered");
+        client.channel = None;
+        assert_eq!(
+            client.ask(request(&[("a", 1, 1, &[2])])).await?.code(),
+            "ok"
+        );
+        Ok(())
+    })
+}
+
+/// A client that takes no replies cannot keep its requests in memory: they are
+/// decided all the same.
+#[test]
+fn untaken_replies_do_not_hold_requests() -> Result<()> {
+    with_servers(async |_, mut one, _two| {
+        one.start(settings()).await?;
+        let client = one.client().await?;
+        let mut other = one.client().await?;
+        let mut decided = async |last: u64| {
+            timeout(PATIENCE, async {
+                let confirm = request(&[("a", 0, 0, &[])]);
+                while other.ask(confirm.clone()).await?.latest()["a"].milestone < last.into() {}
+                anyhow::Ok(())
+            })
+            .await?
+        };
+        let first = Payload::new(request(&[("a", 0, 0, &[1])]));
+        let (mut sender, mut receiver) = client.socket.request_channel(first, 1)?;
+        let mut last = 1;
+        for n in 2..=60u64 {
+            let sent = timeout(
+                Duration::from_millis(300),
+                sender.send(Payload::new(request(&[("a", n - 1, n - 1, &[n])]))),
+            );
+            let Ok(sent) = sent.await else { break };
+            sent?;
+            last = n;
+            // Each reply taken lets the client have more requests unanswered.
+            if n < 20 {
+                receiver.recv().await.context("ended")??;
+                receiver.grant(1)?;
+            }
+            // One reply waits for the client before it sends the rest.
+            if n == 21 {
+                decided(n).await?;
+            }
+        }
+        // Out of credit, so whatever it sent is with the server.
+        assert!((25..60).contains(&last), "{last}");
+        decided(last).await
     })
 }
 
