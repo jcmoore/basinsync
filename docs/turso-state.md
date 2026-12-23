@@ -1,3 +1,4 @@
+[auth-protocol]: <auth-protocol.md>
 [delta-event]: <glossary/delta-event.md>
 [logical-frame]: <glossary/logical-frame.md>
 [message-schemas]: <message-schemas.md>
@@ -21,7 +22,9 @@ truncates them.
 An `sts/0/databasin/ingestturso` command carries `{ turso: { [id]: edit } }`,
 keyed by database id. Every event carries an edit for both `default.turso` and
 `kernel.turso`, since every event's transaction records its *Milestone*[~][milestone]
-in each database's `basin` row. Every edit must:
+in each database's `basin` row. An event that changes who may do what has one for
+`auth.turso` too, which skips other events by the
+*authorization protocol*[~][auth-protocol]. Every edit must:
 
 - name its build in `version`, `0.9.0-pre.1+032f5bb2c7e74107f7ef9b66d576312379000a88`,
   and readers reject versions they cannot apply;
@@ -79,7 +82,8 @@ including its header, *page frames*[~][physical-frame], and commit boundary. Val
 salts, page size, and committed boundaries before installing pages.
 
 `physical.base` and `physical.milestone` are consecutive decimal
-*Milestones*[~][milestone]. `parent` is the hexadecimal *SHA-384*[~][sha384] of the
+*Milestones*[~][milestone], except that an edit of `auth.turso` has its last edit's
+as `base`, or zero. `parent` is the hexadecimal *SHA-384*[~][sha384] of the
 preceding encoded *DeltaEvent*[~][delta-event], or `null` at the
 beginning. Each database's first edit also carries the initialized database in
 `logical.base` and its checksum in `base_sha384`; both are `null` thereafter. That
@@ -88,7 +92,7 @@ before its first transaction; readers adopt whichever image the event carries. T
 to a verified initial image and ordered history without hashing whole database
 files per transaction.
 
-All participants in one group share the same base, resulting *Milestone*[~][milestone],
-and predecessor digest. Validate every candidate before advancing the visible
+All participants in one group share the same base (`auth.turso` aside), resulting
+*Milestone*[~][milestone], and predecessor digest. Validate every candidate before advancing the visible
 prefix. Local rollback restores the whole group, including writers' engine state
 and sidecars; the published *Timeline event*[~][delta-event] remains the boundary.
