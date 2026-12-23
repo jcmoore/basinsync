@@ -618,7 +618,8 @@ struct Plan {
     recovery: basinsync::recovery::Config,
     heap_limits: heap::Limits,
     basin: Settings,
-    jet: Option<(tokio::net::TcpListener, Settings)>,
+    /// Where clients connect, and the origins whose pages may.
+    jet: Option<(tokio::net::TcpListener, Arc<[String]>, Settings)>,
     metrics: metrics_exporter_prometheus::PrometheusHandle,
 }
 
@@ -633,6 +634,8 @@ struct Running {
     failure: watch::Receiver<bool>,
     followers: Option<tokio::task::JoinHandle<()>>,
     followers_stop: watch::Sender<bool>,
+    #[cfg(test)]
+    jet_memory: Option<basinsync_rsocket::memory::Memory>,
 }
 
 impl Running {
@@ -701,7 +704,7 @@ async fn start(
     });
     let (jet_stop, jet_stopped) = watch::channel(false);
     let jet = match plan.jet {
-        Some((listener, settings)) => {
+        Some((listener, origins, settings)) => {
             let mut site = Site::new(&bucket, Reservoir::Jet);
             site.identity = identity();
             let basin = server_jet::Basin {
@@ -709,13 +712,16 @@ async fn start(
                 published: recorded,
             };
             let jet =
-                server_jet::start(listener, site, settings, basin, peers, jet_stopped).await?;
+                server_jet::start(listener, origins, site, settings, basin, peers, jet_stopped)
+                    .await?;
             reports.push(jet.report);
             Some((jet.task, (jet.post, jet.endpoint)))
         }
         None => None,
     };
     let (jet, jet_desk) = jet.unzip();
+    #[cfg(test)]
+    let jet_memory = jet_desk.as_ref().map(|(_, desk)| desk.memory.clone());
     let app = Arc::new(App {
         route,
         held: presence.map(|_| Arc::new(Semaphore::new(capacity))),
@@ -748,6 +754,8 @@ async fn start(
         failure,
         followers,
         followers_stop,
+        #[cfg(test)]
+        jet_memory,
     })
 }
 
@@ -888,7 +896,10 @@ async fn main() -> Result<()> {
                 ..settings.clone()
             };
             let listener = tokio::net::TcpListener::bind(address.parse::<SocketAddr>()?).await?;
-            Some((listener, settings))
+            let origins = env::var("BASINSYNC_JET_ORIGINS").unwrap_or_default();
+            let origins = origins.split(',').map(|origin| origin.trim().to_owned());
+            let origins = origins.filter(|origin| !origin.is_empty()).collect();
+            Some((listener, origins, settings))
         }
         Err(_) => None,
     };

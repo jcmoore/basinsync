@@ -6,6 +6,7 @@ use crate::{
     lexidecimal, turso,
 };
 use anyhow::{Context, Result, ensure};
+use bytes::Bytes;
 use flexbuffers::{FlexBufferType, MapReader, Reader};
 use num_bigint::{BigInt, BigUint};
 use serde::Serialize;
@@ -39,7 +40,7 @@ struct Delta {
 /// A valid request, whose exact bytes its Jet journals. Clones share them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request {
-    bytes: Arc<[u8]>,
+    bytes: Bytes,
     deltas: Arc<BTreeMap<String, Delta>>,
 }
 
@@ -67,10 +68,11 @@ fn blob<'a>(reader: Reader<&'a [u8]>, what: &str) -> Result<&'a [u8]> {
 }
 
 impl Request {
-    pub fn decode(bytes: Vec<u8>) -> Result<Self> {
+    pub fn decode(bytes: impl Into<Bytes>) -> Result<Self> {
+        let bytes = bytes.into();
         let deltas = Self::deltas(&bytes)?;
         Ok(Self {
-            bytes: bytes.into(),
+            bytes,
             deltas: deltas.into(),
         })
     }
@@ -169,6 +171,11 @@ impl Request {
 
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
+    }
+    /// The same request, with its bytes counted by `hold`.
+    pub fn held_by(mut self, hold: impl FnOnce(Bytes) -> Bytes) -> Self {
+        self.bytes = hold(self.bytes);
+        self
     }
     pub fn flows(&self) -> impl Iterator<Item = &String> {
         self.deltas.keys()

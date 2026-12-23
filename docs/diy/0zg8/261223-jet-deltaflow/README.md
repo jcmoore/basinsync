@@ -38,8 +38,9 @@ recover. Follow the *Jet Timeline protocol*[~][jet-timeline].
    plan; and `commitkernel` follows the *BulkOrders*[~][bulk-order] it covers.
 2. Listen for *RSocket*[~][rsocket] connections in the same server as the HTTP
    API, at `BASINSYNC_JET_LISTEN`; without it, run no *Jet*[~][jet]. First bound
-   what one connection can make the server hold: its open streams, and the bytes of
-   its unfinished requests. Reject requests past either limit with `REJECTED`.
+   what clients can make the server hold: each connection's open streams and
+   unfinished payloads, and the bytes of all their requests together. Refuse pages
+   of origins that `BASINSYNC_JET_ORIGINS` does not list; the default lists none.
 3. Give the *Jet*[~][jet] the *Basin's*[~][basin] two-batch pipeline and
    *Timeline*[~][timeline], with deltaflow in place of commitflow, and its own
    `default.turso` and `kernel.turso`. Clients pipeline requests without awaiting
@@ -66,6 +67,9 @@ a failed one, lost replies, restart at every step of a backup, and
 *BulkOrder*[~][bulk-order] uploads that fail or meet other bytes. After each, a
 reader with only the bucket finds every event of every *Flow*[~][flow]. Run the
 *development checks*[~][development].
+
+Test clients that send only long requests, stop halfway through one, or take no
+replies: memory stays bounded, and other clients' short requests go on.
 
 Leave authentication, serving *Flow*[~][flow] *Analogues*[~][analogue] to readers,
 merging small *BulkOrders*[~][bulk-order], and any *Flow*[~][flow]

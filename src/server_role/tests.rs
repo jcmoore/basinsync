@@ -5,7 +5,8 @@ use super::*;
 use crate::{
     fake_s3::{Fake, Gate, Held, Kind},
     server_jet::tests::{
-        Action, Client, PATIENCE, Policy, backing_up, commit, commit_as, request, settings,
+        Action, Client, PATIENCE, Policy, at, backing_up, commit, commit_as, event, request,
+        settings,
     },
 };
 use axum::{
@@ -13,6 +14,10 @@ use axum::{
     http::Request,
 };
 use base64::Engine;
+use basinsync::{
+    deltaflow::{Append, encode},
+    envbuf,
+};
 use std::sync::Mutex;
 use tokio::{runtime::Runtime, time::timeout};
 use tower::ServiceExt;
@@ -116,7 +121,7 @@ impl Server {
                 recovery: Default::default(),
                 heap_limits: Default::default(),
                 basin: settings.clone(),
-                jet: Some((listener, settings)),
+                jet: Some((listener, Arc::new([]), settings)),
                 metrics: recorder.handle(),
             };
             let running = crate::start(bucket, Some((&presence, peers)), plan).await?;
@@ -757,6 +762,46 @@ fn long_pipelines_pass_through_followers() -> Result<()> {
         }
         assert!(one.leads() && two.follows());
         Ok(())
+    })
+}
+
+/// What followers forward fills the same memory as the leader's own clients.
+#[test]
+fn forwarded_requests_count_as_the_leaders_own() -> Result<()> {
+    const BIG: usize = 1 << 20;
+    with_servers(async |[mut one, mut two, _]| {
+        one.start().await?;
+        one.commits("first").await?;
+        let mut client = one.client().await?;
+        let first = client.ask(request(&[("a", 0, 0, &[1])])).await?;
+        assert_eq!(first.code(), "ok");
+        two.start().await?;
+        until("a follower", || two.follows()).await?;
+        let memory = one.process().running.jet_memory.clone().context("no Jet")?;
+        one.hold_events();
+        let mut client = two.client().await?;
+        // The Jet looks up an unknown Flow behind whatever the Basin is writing.
+        let late = one.commit("late");
+        let held = one.held().await;
+        for n in 1..=3 {
+            let big = envbuf::nest(&envbuf::wrap(&vec![0; BIG])?)?;
+            let append = Append {
+                at: at(n - 1, n - 1),
+                events: vec![(event(n).0, big)],
+            };
+            client
+                .send(encode(&BTreeMap::from([("nowhere".into(), append)]))?)
+                .await?;
+        }
+        until("requests held", || memory.held() >= 3 * BIG).await?;
+        one.serve();
+        held.serve();
+        assert_eq!(late.await??.0, 201);
+        for _ in 1..=3 {
+            let answer = client.answer().await?.context("channel ended")?;
+            assert_eq!(answer.code(), "flow_not_found");
+        }
+        until("requests dropped", || memory.held() == 0).await
     })
 }
 

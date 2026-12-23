@@ -12,8 +12,9 @@ use basinsync::{
 use basinsync_rsocket::{
     Error as SocketError, Failure as Refusal, Payload, Setup,
     connection::Limits,
+    memory::Memory,
     socket::{RSocket, Receiver, Responder, Sender},
-    websocket,
+    websocket::{self, Policy},
 };
 use iroh::endpoint::{RecvStream, SendStream};
 use num_bigint::BigUint;
@@ -29,8 +30,13 @@ use tokio::{
 };
 use uuid::Uuid;
 
+const CONNECTIONS: usize = 1024;
 /// Channels open at once, on all connections.
 const CHANNELS: usize = 1024;
+/// Bytes of requests held at once, until their batch is prepared, and connections
+/// that may be sending long ones.
+const HELD_BYTES: usize = 32 * MAX_BODY;
+const LONG_MESSAGES: usize = 8;
 /// Requests all channels may have unanswered, beyond one each.
 const SHARED_CREDIT: usize = 4096;
 /// Bytes one channel may have unanswered, judging by its largest request so far.
@@ -380,12 +386,15 @@ pub struct Endpoint {
     stop: watch::Receiver<bool>,
     channels: Arc<Semaphore>,
     credit: Arc<Semaphore>,
+    /// Shared by clients and followers.
+    pub memory: Memory,
     /// The most requests one channel may have unanswered.
     window: usize,
 }
 
 /// A request handed on, and how its answer comes back.
 enum Waiting {
+    /// No term need see it.
     Refused(Outcome),
     /// No one took it.
     Unapplied,
@@ -403,7 +412,7 @@ enum Settled {
 
 impl Endpoint {
     fn checked(&self, payload: Payload) -> Result<Request, Outcome> {
-        Request::decode(payload.data.into())
+        Request::decode(payload.data)
             .and_then(|request| {
                 flow_orders::check_keys(&request)?;
                 Ok(request)
@@ -517,12 +526,22 @@ async fn upstream(term: Arc<Term<Message>>, mut requests: mpsc::UnboundedReceive
     }
 }
 
+enum Entry {
+    /// Kept until it is settled, in case a term hands it back. A malformed one is
+    /// already `Refused`, and settled in its turn: replies never go back in time.
+    Open(Option<Request>, Waiting),
+    /// Its reply waits for the client to take it. `true` for `stopped`.
+    Settled(Bytes, bool),
+}
+
 /// One client channel's unanswered requests, in order. Those a term hands back go
 /// to the next, still in order.
 #[derive(Default)]
 struct Lane {
-    entries: VecDeque<(Result<Request, Outcome>, Waiting)>,
-    /// How many entries, from the front, are with `term` or refused.
+    entries: VecDeque<Entry>,
+    /// How many entries, from the front, are settled.
+    settled: usize,
+    /// How many are settled or with `term`.
     sent: usize,
     term: Option<Arc<Term<Message>>>,
     /// The leader's end, if `term` follows one.
@@ -531,10 +550,42 @@ struct Lane {
     after: Option<u64>,
 }
 impl Lane {
+    fn push(&mut self, entry: Entry) {
+        self.entries.push_back(entry);
+    }
+    /// The first reply that the client may take.
+    fn first(&self) -> Option<(Payload, bool)> {
+        match self.entries.front() {
+            Some(Entry::Settled(reply, stopped)) => Some((Payload::new(reply.clone()), *stopped)),
+            _ => None,
+        }
+    }
+    /// The client took that.
+    fn pop(&mut self) {
+        self.entries.pop_front();
+        self.settled -= 1;
+        self.sent -= 1;
+    }
+    /// The first request not settled, unless it has yet to be sent.
+    fn unsettled(&mut self) -> Option<&mut Waiting> {
+        match self.entries.get_mut(self.settled) {
+            Some(Entry::Open(request, waiting))
+                if request.is_none() || self.settled < self.sent =>
+            {
+                Some(waiting)
+            }
+            _ => None,
+        }
+    }
+    fn settle(&mut self, reply: Vec<u8>, stopped: bool) {
+        self.entries[self.settled] = Entry::Settled(reply.into(), stopped);
+        self.settled += 1;
+        self.sent = self.sent.max(self.settled);
+    }
     /// Whether to send more. Another term's requests must be settled first.
     fn ready(&self, endpoint: &Endpoint) -> bool {
         self.sent < self.entries.len()
-            && (self.sent == 0
+            && (self.sent == self.settled
                 || (self.term.as_ref())
                     .is_some_and(|term| term.number == endpoint.route.current().number))
     }
@@ -548,11 +599,14 @@ impl Lane {
             }
             self.term = Some(term.clone());
         }
-        for (request, waiting) in self.entries.iter_mut().skip(self.sent) {
-            *waiting = match (&*request, &term.role) {
-                (Err(refused), _) => Waiting::Refused(refused.clone()),
-                (_, Role::Stopped) => Waiting::Unknown,
-                (Ok(request), Role::Following(link, _)) => {
+        for entry in self.entries.iter_mut().skip(self.sent) {
+            self.sent += 1;
+            let Entry::Open(Some(request), waiting) = entry else {
+                continue;
+            };
+            *waiting = match &term.role {
+                Role::Stopped => Waiting::Unknown,
+                Role::Following(link, _) => {
                     let (reply, answer) = oneshot::channel();
                     let forward = (request.clone(), reply);
                     match self.leader.as_ref().map(|leader| leader.send(forward)) {
@@ -561,17 +615,20 @@ impl Lane {
                         _ => Waiting::Unknown,
                     }
                 }
-                (Ok(request), _) => endpoint.submit(&term, request.clone()).await,
+                _ => endpoint.submit(&term, request.clone()).await,
             };
-            self.sent += 1;
         }
     }
     /// Take back everything `term` had.
     fn retract(&mut self) {
-        self.sent = 0;
+        self.sent = self.settled;
         self.leader = None;
         self.after = self.term.take().map(|term| term.number);
     }
+}
+
+fn refusable<T>(result: Result<T>) -> Result<T, Refusal> {
+    result.map_err(|error| Refusal::application(error.to_string()))
 }
 
 async fn stopped_by(stop: &mut watch::Receiver<bool>) {
@@ -613,10 +670,19 @@ impl Responder for Endpoint {
                     } => Term::stopped(),
                 }
             };
-            let answer = async {
-                match lane.entries.front_mut() {
-                    Some((_, waiting)) if lane.sent > 0 => self.settled(waiting).await,
-                    _ => pending().await,
+            // While the client leaves a reply untaken, go on settling and taking its
+            // requests, so that they do not keep the memory all clients share.
+            let first = lane.first();
+            let send = async {
+                match first {
+                    Some((reply, stopped)) => (output.send(reply).await, stopped),
+                    None => pending().await,
+                }
+            };
+            let settle = async {
+                match lane.unsettled() {
+                    Some(waiting) => self.settled(waiting).await,
+                    None => pending().await,
                 }
             };
             let mut grant = 0;
@@ -624,23 +690,9 @@ impl Responder for Endpoint {
             tokio::select! {
                 biased;
                 () = stopped_by(&mut stop), if open => input = None,
-                settled = answer => {
-                    let (reply, stopped) = match settled {
-                        Settled::Unapplied => {
-                            lane.retract();
-                            continue;
-                        }
-                        Settled::Relayed(reply) => (reply, false),
-                        Settled::Answered(outcome, milestone) => (
-                            outcome
-                                .encode(&milestone)
-                                .map_err(|error| Refusal::application(error.to_string()))?,
-                            outcome.code() == Some(Code::Stopped),
-                        ),
-                    };
-                    lane.entries.pop_front();
-                    lane.sent -= 1;
-                    if output.send(Payload::new(reply)).await.is_err() || stopped {
+                (sent, stopped) = send => {
+                    lane.pop();
+                    if sent.is_err() || stopped {
                         return Ok(());
                     }
                     // Give back borrowed credit that is too much or that others need.
@@ -650,11 +702,22 @@ impl Responder for Endpoint {
                         None => grant += 1,
                     }
                 }
+                settled = settle => match settled {
+                    Settled::Unapplied => lane.retract(),
+                    Settled::Relayed(reply) => lane.settle(reply, false),
+                    Settled::Answered(outcome, milestone) => {
+                        let stopped = outcome.code() == Some(Code::Stopped);
+                        lane.settle(refusable(outcome.encode(&milestone))?, stopped);
+                    }
+                },
                 term = next, if ready => lane.send(self, term).await,
                 payload = receive => match payload {
                     Some(Ok(payload)) => {
                         window = window.min((CHANNEL_BYTES / payload.data.len().max(1)).max(1));
-                        lane.entries.push_back((self.checked(payload), Waiting::Unapplied));
+                        lane.push(match self.checked(payload) {
+                            Ok(request) => Entry::Open(Some(request), Waiting::Unapplied),
+                            Err(outcome) => Entry::Open(None, Waiting::Refused(outcome)),
+                        });
                         // A busy channel doubles its credit until it has a window.
                         for _ in held..window.min(held + 2) {
                             if let Ok(more) = self.credit.try_acquire() {
@@ -701,10 +764,15 @@ impl Desk for Endpoint {
         let submit = async {
             // Dropped where this ends, so that the replies end too.
             let submitted = submitted;
-            while let Some(message) = Tuple::read(&mut recv).await? {
+            loop {
+                self.memory.room().await;
+                let Some(message) = Tuple::read(&mut recv).await? else {
+                    break;
+                };
                 let Tuple::Deltaflow(request) = message else {
                     bail!("not a deltaflow request");
                 };
+                let request = request.held_by(|bytes| self.memory.hold(bytes));
                 let size = request.bytes().len().min(CHANNEL_BYTES) as u32;
                 let room = held.clone().acquire_many_owned(size).await?;
                 let waiting = self.submit(&term, request).await;
@@ -742,16 +810,29 @@ impl Desk for Endpoint {
     }
 }
 
-async fn connection(stream: TcpStream, endpoint: Endpoint) -> Result<(), SocketError> {
-    let mut stop = endpoint.stop.clone();
+/// What the Jet allows a client, and what all of them share.
+fn policy(origins: Arc<[String]>, memory: Memory) -> Policy {
     let limits = Limits {
         max_payload: MAX_BODY,
         max_streams: 64,
         max_unfinished: 2 * MAX_BODY,
         ..Limits::default()
     };
+    Policy {
+        limits,
+        memory,
+        origins,
+    }
+}
+
+async fn connection(
+    stream: TcpStream,
+    policy: Policy,
+    endpoint: Endpoint,
+) -> Result<(), SocketError> {
+    let mut stop = endpoint.stop.clone();
     let (open, opened) = oneshot::channel::<RSocket>();
-    let serving = websocket::serve(stream, limits, |_: Setup, socket| async move {
+    let serving = websocket::serve_public(stream, &policy, |_: Setup, socket| async move {
         let _ = open.send(socket);
         Ok(endpoint)
     });
@@ -773,7 +854,7 @@ async fn connection(stream: TcpStream, endpoint: Endpoint) -> Result<(), SocketE
 }
 
 /// Serve connections until told to stop, then let each answer what it can.
-async fn listen(listener: TcpListener, endpoint: Endpoint) {
+async fn listen(listener: TcpListener, policy: Policy, endpoint: Endpoint) {
     let mut connections = JoinSet::new();
     let mut stop = endpoint.stop.clone();
     loop {
@@ -785,10 +866,11 @@ async fn listen(listener: TcpListener, endpoint: Endpoint) {
                 Ok(Err(error)) => tracing::debug!(%error, "Jet connection ended"),
                 Err(error) => tracing::error!(%error, "Jet connection panicked"),
             },
-            accepted = listener.accept() => match accepted {
+            // The rest wait in the listener's backlog.
+            accepted = listener.accept(), if connections.len() < CONNECTIONS => match accepted {
                 Ok((stream, _)) => {
                     let _ = stream.set_nodelay(true);
-                    connections.spawn(connection(stream, endpoint.clone()));
+                    connections.spawn(connection(stream, policy.clone(), endpoint.clone()));
                 }
                 Err(error) => {
                     tracing::warn!(%error, "Jet accept failed");
@@ -817,6 +899,7 @@ pub struct Jet {
 /// alone.
 pub async fn start(
     listener: TcpListener,
+    origins: Arc<[String]>,
     site: Site,
     settings: Settings,
     basin: Basin,
@@ -843,12 +926,14 @@ pub async fn start(
         stop: closed,
         channels: Arc::new(Semaphore::new(CHANNELS)),
         credit: Arc::new(Semaphore::new(SHARED_CREDIT)),
+        memory: Memory::new(HELD_BYTES, LONG_MESSAGES),
         window,
     };
     let (report, post) = (station.report(), station.post());
     tracing::info!(address = %listener.local_addr()?, next_milestone = %next, "Jet ready");
     let mut worker = tokio::spawn(station.run(state, shutdown_rx));
-    let listening = tokio::spawn(listen(listener, endpoint.clone()));
+    let policy = policy(origins, endpoint.memory.clone());
+    let listening = tokio::spawn(listen(listener, policy, endpoint.clone()));
     let task = tokio::spawn(async move {
         let ended = tokio::select! {
             ended = &mut worker => Some(ended),

@@ -155,7 +155,7 @@
   },
   {
     "name": "rsocket: unfinished requests have no common limit",
-    "edits": [["rsocket/src/connection.rs", "if !asked && self.unfinished()", "if false && self.unfinished()"]],
+    "edits": [["rsocket/src/connection.rs", "if self.unfinished() > self.limits.max_unfinished {", "if false {"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::a_peer_can_hold_only_so_much_open"]
   },
   {
@@ -400,5 +400,58 @@
     "name": "follower: a follower that is dialled names no leader",
     "edits": [["src/server_role.rs", "redirect(&connection, term.leader())", "redirect(&connection, None)"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_role::tests::losers_name_their_successor"]
+  },
+  {
+    "name": "follower: forwarded requests have no common limit",
+    "edits": [["src/server_jet.rs", "request.held_by(|bytes| self.memory.hold(bytes))", "request.held_by(|bytes| bytes)"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_role::tests::forwarded_requests_count_as_the_leaders_own"]
+  },
+  {
+    "name": "rsocket: whole requests may exceed the payload limit",
+    "edits": [["rsocket/src/connection.rs", "            if content.size() > self.limits.max_payload {\n                return self.overrun(id);\n            }\n            self.ask", "            self.ask"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::payloads_beyond_the_limit_end_only_their_stream"]
+  },
+  {
+    "name": "rsocket: whole payloads may exceed the payload limit",
+    "edits": [["rsocket/src/connection.rs", "                if content.size() > self.limits.max_payload {\n                    return self.overrun(id);\n                }\n                return self.deliver", "                return self.deliver"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::payloads_beyond_the_limit_end_only_their_stream"]
+  },
+  {
+    "name": "rsocket: unfinished payloads of open streams are not counted",
+    "edits": [["rsocket/src/connection.rs", "            .values()\n            .filter_map(|s| s.partial.as_ref())", "            .values()\n            .filter(|s| !s.asked)\n            .filter_map(|s| s.partial.as_ref())"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--lib", "connection::tests::a_peer_can_hold_only_so_much_open"]
+  },
+  {
+    "name": "rsocket: a full server goes on reading",
+    "edits": [["rsocket/src/memory.rs", "held.wait_for(|held| *held < self.limit)", "held.wait_for(|_| true)"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "a_full_server_stops_reading"]
+  },
+  {
+    "name": "rsocket: long messages need no turn",
+    "edits": [["rsocket/src/memory.rs", "if input.turn.is_some() || input.unfinished < SMALL {", "if true || input.turn.is_some() {"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "long_messages_take_turns"]
+  },
+  {
+    "name": "rsocket: a peer whose turn has not come is taken for silent",
+    "edits": [["rsocket/src/memory.rs", "self.input().waiting ||", "self.input().waiting && false ||"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "long_messages_take_turns"]
+  },
+  {
+    "name": "rsocket: any page may connect",
+    "edits": [["rsocket/src/websocket.rs", "match policy.admits(request) {", "match policy.admits(request) || true {"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "unlisted_pages_are_refused"]
+  },
+  {
+    "name": "jet: oversized requests are decided",
+    "edits": [["src/server_jet.rs", "        max_payload: MAX_BODY,", "        max_payload: 2 * MAX_BODY,"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::oversized_requests_change_nothing"]
+  },
+  {
+    "name": "jet: requests wait for the client to take replies",
+    "edits": [
+      ["src/server_jet.rs", "payload = receive => match payload {", "payload = receive, if !untaken => match payload {"],
+      ["src/server_jet.rs", "let open = input.is_some();", "let open = input.is_some();\n            let untaken = lane.first().is_some();"]
+    ],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::untaken_replies_do_not_hold_requests"]
   }
 ]
