@@ -1,9 +1,12 @@
 [api-key]: <../docs/glossary/api-key.md>
 [basin]: <../docs/glossary/basin.md>
 [development]: <../docs/development.md>
+[flow]: <../docs/glossary/flow.md>
+[flow-reads]: <../docs/flow-reads.md>
 [follower]: <../docs/glossary/follower.md>
 [iroh]: <../docs/glossary/iroh.md>
 [jet]: <../docs/glossary/jet.md>
+[milestone]: <../docs/glossary/milestone.md>
 [openfga]: <../docs/glossary/openfga.md>
 [rsocket]: <../docs/glossary/rsocket.md>
 [turso]: <../docs/glossary/turso.md>
@@ -89,6 +92,17 @@ changes between the two Reservoirs, and serves both of its APIs; its tests run w
 servers as `src/server_role/tests.rs` does. `tests/clients/auth-integration.ts` runs
 OpenFGA's own client against it. No driver replays `specs/auth.qnt` yet. The
 benchmark's `keys=1` turns authorization on, and `changes=20` times changes to it.
+
+*Reads of Flows*[~][flow-reads] are in four places. `src/spool.rs` keeps the events
+that no backup covers in files beside the databases of `src/turso.rs`, for readers and for
+both kinds of BulkOrder; `src/feeds.rs` indexes them by *Flow*[~][flow] in `recent.turso`;
+`src/flow_reads.rs` has the messages and turns *Milestones*[~][milestone] into links and feeds; and
+`src/server_reads.rs` serves them from the `Edition` that every reader of a published
+prefix shares. `tests/clients/reads-integration.ts` reads from a real S3 server with the
+TypeScript client. No driver replays `specs/reads.qnt` yet. The benchmark's `tails=N`
+follows its clients' *Flows*[~][flow] while they append, and `scans=N` then reads the first *Flow*[~][flow]
+that many times over. `drain=1` times a backup of everything once the clients stop, and
+`restart=1` times recovery; every run shows the server's peak memory.
 
 ## The `rsocket/` crate
 
