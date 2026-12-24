@@ -1,11 +1,16 @@
 use super::*;
 use crate::cleanup::{Command, Task};
 
-pub(super) fn enqueue_sweeping(
-    conn: &Arc<Connection>,
-    flow: &str,
-    viewpoint: &Viewpoint,
-) -> Result<()> {
+/// What was staged for a Viewpoint is over once that is committed.
+pub(super) fn end_staging(conn: &Arc<Connection>, flow: &str, viewpoint: &Viewpoint) -> Result<()> {
+    execute(
+        conn,
+        "DELETE FROM staging_areas WHERE flow=?1 AND viewpoint=?2",
+        &[flow, &viewpoint.decimal()],
+    )?;
+    enqueue_sweeping(conn, flow, viewpoint)
+}
+fn enqueue_sweeping(conn: &Arc<Connection>, flow: &str, viewpoint: &Viewpoint) -> Result<()> {
     execute(
         conn,
         "INSERT INTO sweeping_tasks(flow,viewpoint) VALUES(?1,?2) ON CONFLICT(flow,viewpoint) DO NOTHING",
@@ -453,6 +458,30 @@ mod tests {
             "stale acknowledgments cannot remove the new allocation"
         );
         assert!(replay.database.as_ref().unwrap().heap_node(id)?.is_some());
+        Ok(())
+    }
+    /// Commits that share an event end what was staged for the first of them, and a
+    /// commit to one Flow ends nothing of another's.
+    #[test]
+    fn commits_leave_no_staging_area() -> Result<()> {
+        for commits in [&["2"][..], &["2", "3"]] {
+            let mut writer = timeline::State::default().into_stager();
+            let mut replay = timeline::State::default();
+            initialize(&mut writer, &mut replay, &["f", "g"])?;
+            for flow in ["f", "g"] {
+                let (prepared, _) = writer.prepare_heap(&reserve(flow, &[1]))?;
+                apply(&mut replay, prepared.unwrap())?;
+            }
+            let area = |replay: &timeline::State, flow| {
+                replay.database.as_ref().unwrap().staging_area(flow)
+            };
+            assert_eq!(area(&replay, "f")?.unwrap().viewpoint, "2");
+            let other = area(&replay, "g")?;
+            let commits = commits.iter().map(|vp| commit("f", vp)).collect();
+            apply(&mut replay, writer.prepare(commits)?)?;
+            assert_eq!(area(&replay, "f")?, None);
+            assert_eq!(area(&replay, "g")?, other);
+        }
         Ok(())
     }
     #[test]

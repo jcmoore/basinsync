@@ -68,7 +68,9 @@ type Action = { url: string; headers: Record<string, string> };
 Successful *reservations*[~][heap-reservation] are *published*[~][publication] before returning. One
 that changes nothing, such as a repeat of a published one, publishes no
 *DeltaEvent*[~][delta-event], like a batch with none accepted, and still
-waits for every earlier batch.
+waits for every earlier batch. After an hour in which none was published for its
+*Flow*[~][flow], a repeat with accepted *nodes*[~][node] is published too, to show that
+the client is still at work.
 `write` is a *conditional PUT*[~][conditional-write] to the
 *young generation*[~][young-generation], signing `If-None-Match: *` and the
 specified `Content-Length` plus every `x-amz-meta-ctx-${key}` header from that

@@ -412,6 +412,13 @@ impl SpecState<HeapDriver> for HeapState {
                     edges.insert((driver.name(&child)?, label.clone()));
                 }
             }
+            let next = driver.next_viewpoint()?;
+            let staged = !db.heap_children(&heap::retainer(FLOW, &next))?.is_empty();
+            let area = db.staging_area(FLOW)?.map(|area| area.viewpoint);
+            ensure!(
+                area == staged.then(|| next.decimal()),
+                "the staging area is for {area:?}, not {next:?}"
+            );
             let total = db.heap_counts()?["userspace_edges"];
             ensure!(
                 total == edges.len() as u64,
