@@ -691,5 +691,110 @@
     "name": "files: the engine syncs its logs",
     "edits": [["src/turso/cow.rs", "Ok(Arc::new(Sidecar(inner)))", "Ok(inner)"]],
     "cargo": ["test", "--locked", "--lib", "turso::cow::branch_tests::the_engine_syncs_no_file"]
+  },
+  {
+    "name": "rsocket.ts: a channel's first grant leaves out the request",
+    "edits": [["rsocket/typescript/connection.ts", "if (s.first && n < MAX_N) n--;", ""]],
+    "bun": ["test", "rsocket/typescript/traces.test.ts", "-t", "start_channel"]
+  },
+  {
+    "name": "rsocket.ts: a responder's cancel ends its channel",
+    "edits": [["rsocket/typescript/connection.ts", "          if (!s.outOpen) break;\n          s.outOpen = false;", "          this.streams.delete(id);"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "still answers on it"]
+  },
+  {
+    "name": "rsocket.ts: a refused client goes on",
+    "edits": [["rsocket/typescript/connection.ts", "if (isSetupCode(body.code) && this.accepted) return;", "if (isSetupCode(body.code)) return;"]],
+    "bun": ["test", "rsocket/typescript/traces.test.ts", "-t", "traces from init"]
+  },
+  {
+    "name": "rsocket.ts: a draining end takes requests",
+    "edits": [["rsocket/typescript/connection.ts", "if (this.phase === \"draining\") return refuse(\"the connection is closing\");", ""]],
+    "bun": ["test", "rsocket/typescript/traces.test.ts", "-t", "valid"]
+  },
+  {
+    "name": "rsocket.ts: fragments overrun the mtu by their metadata length",
+    "edits": [["rsocket/typescript/frame.ts", "      room -= 3;\n", ""]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "any size"]
+  },
+  {
+    "name": "rsocket.ts: lengths are trusted",
+    "edits": [["rsocket/typescript/frame.ts", "if (at + n > this.bytes.length) throw new Malformed(this.ignore);", ""]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "no frame breaks"]
+  },
+  {
+    "name": "rsocket.ts: a resuming client is refused with rsocket-java's code",
+    "edits": [["rsocket/typescript/connection.ts", "return [CODE.REJECTED_SETUP, \"resume", "return [CODE.UNSUPPORTED_SETUP, \"resume"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "documented codes"]
+  },
+  {
+    "name": "rsocket.ts: ignorable malformed frames close",
+    "edits": [["rsocket/typescript/connection.ts", "return error.ignore ? undefined : this.fatal", "return this.fatal"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "unknown and malformed"]
+  },
+  {
+    "name": "rsocket.ts: the largest n is counted down",
+    "edits": [["rsocket/typescript/connection.ts", "n === MAX_N ? Infinity : credit + n", "credit + n"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "largest n"]
+  },
+  {
+    "name": "rsocket.ts: payloads have no limit",
+    "edits": [["rsocket/typescript/connection.ts", "if (partial.size > this.limits.maxPayload)", "if (false)"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "beyond the limit"]
+  },
+  {
+    "name": "rsocket.ts: stream ids run past the last",
+    "edits": [["rsocket/typescript/connection.ts", "if (id > MAX_N) throw", "if (false) throw"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "not reused"]
+  },
+  {
+    "name": "rsocket.ts: replies pile up unread",
+    "edits": [["rsocket/typescript/connection.ts", "this.unread > MAX_UNREAD", "this.unread > 100 * MAX_UNREAD"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "replies it provokes"]
+  },
+  {
+    "name": "rsocket.ts: a peer opens streams without limit",
+    "edits": [["rsocket/typescript/connection.ts", "if (theirs >= this.limits.maxStreams)", "if (false)"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "only so much open"]
+  },
+  {
+    "name": "rsocket.ts: a reader never grants again",
+    "edits": [["rsocket/typescript/socket.ts", "++this.taken >= Math.ceil(this.window / 2)", "false"]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "a reader grants"]
+  },
+  {
+    "name": "rsocket.ts: a reader that leaves cancels nothing",
+    "edits": [["rsocket/typescript/socket.ts", "    if (this.end === undefined) this.act((connection, id) => connection.cancel(id));\n", ""]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "a reader grants"]
+  },
+  {
+    "name": "rsocket.ts: a sender does not hear that it should stop",
+    "edits": [["rsocket/typescript/socket.ts", "stop(): void { this.isStopped = true; this.wake(); }", "stop(): void {}"]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "a sender sends"]
+  },
+  {
+    "name": "rsocket.ts: a stream's end overtakes its payloads",
+    "edits": [["rsocket/typescript/socket.ts", "for (const event of events) this.hear(event);", "for (const event of events.toReversed()) this.hear(event);"]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "stay in order"]
+  },
+  {
+    "name": "rsocket.ts: a channel's handler fails and nobody hears",
+    "edits": [["rsocket/typescript/socket.ts", "this.act(id, connection => connection.abort(id, code ?? CODE.APPLICATION_ERROR, message));", "void [code, message];"]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "answers what"]
+  },
+  {
+    "name": "rsocket.ts: text messages are read past",
+    "edits": [["rsocket/typescript/socket.ts", ": this.connection.reject(\"text messages are not supported\")", ": undefined"]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "end reaches"]
+  },
+  {
+    "name": "rsocket.ts: silence never ends a connection",
+    "edits": [["rsocket/typescript/socket.ts", "this.step(() => this.connection.expire())", "void 0"]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "silence"]
+  },
+  {
+    "name": "rsocket.ts: a client sends no keepalives",
+    "edits": [["rsocket/typescript/socket.ts", "setInterval(() => this.step(() => this.connection.keepalive()), keepalive)", "setInterval(() => {}, keepalive)"]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "silence"]
   }
 ]

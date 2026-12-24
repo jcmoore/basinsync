@@ -30,7 +30,7 @@ both read them. Dependencies build optimized in the dev profile. Set
 
 `specs/` holds the protocols' Quint specs; change a protocol there before the
 server. The checks need the Quint CLI (`quint`, 0.33) on `PATH`: `specs/check.py`
-checks types, invariants, witnesses, and mutants (about twelve minutes). Four
+checks types, invariants, witnesses, and mutants (about twelve minutes). Five
 drivers replay the specs' traces against this server, comparing state after
 every step:
 
@@ -45,7 +45,9 @@ every step:
   reservations out of the Timeline it compares and numbers Milestones as the
   spec does;
 - `rsocket/src/connection/mbt.rs` runs `specs/rsocket.qnt` against two of the
-  `rsocket/` crate's connections, from each of the spec's starting states.
+  `rsocket/` crate's connections, from each of the spec's starting states;
+- `rsocket/typescript/traces.test.ts` does the same with the TypeScript client's
+  `Connection`, which plays both roles there.
 
 The Epilogue and Timeline drivers share an in-process S3 (`src/fake_s3.rs`) that holds requests
 until the trace's step releases them. A `*_server.qnt` module pins the choices
@@ -95,9 +97,13 @@ and proofs build without Turso. `frame` is the codec, `connection` the protocol
 without I/O, `socket` its Tokio driver, and `websocket` the transport. Change
 `specs/rsocket.qnt` before `connection`.
 
+`rsocket/typescript/` is a client for browsers and Bun, written from the same spec:
+`frame` and `connection` are as above, and `socket` runs one over a standard
+`WebSocket`. It has no dependencies, and accepts no connections.
+
 `rsocket/interop/run.py` runs every client against every server among this
-crate, rsocket-java 1.1.5, and rsocket-go, about ten seconds once built. It needs
-Java 17 or later, fetches the jars locked in `interop/java/jars.txt` into
+crate, the TypeScript client, rsocket-java 1.1.5, and rsocket-go, about ten seconds once
+built. It needs Bun, Java 17 or later, fetches the jars locked in `interop/java/jars.txt` into
 `.local/`, and builds Go's peer from `interop/go`, pinned to a commit after its
 last release. It names rsocket-go's known defects and fails on anything else.
 
