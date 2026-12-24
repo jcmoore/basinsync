@@ -460,10 +460,11 @@ fn readers_hold_little() -> Result<()> {
         until("all given back", || held() == 0).await?;
 
         // With room for one ordinary reply, there is none for the largest event.
+        // Room goes to whoever asked first, so the ordinary one asks before.
         let taken = HELD_REPLIES - SIZE - REST;
         let others = reads.held.clone().acquire_many_owned(taken as u32).await?;
-        let mut largest = Reading::open(&client, "a", 8, Some(9), false)?;
         assert!(read(&client, "a", 0, Some(1)).await?.events == events[..1]);
+        let mut largest = Reading::open(&client, "a", 8, Some(9), false)?;
         let early = timeout(Duration::from_millis(100), largest.step()).await;
         assert!(early.is_err(), "a reply without room");
         drop(others);
