@@ -250,8 +250,7 @@ the intents not yet in effect applied. Keep that in `auth-preview.turso`, a
 the first change. Add each new intent to it, and go back with the other databases when an
 event fails to be prepared: the next intent may have the same number and say something
 else. Discard it once no intent is pending, as `auth.turso` then says the same. No event
-or *backup*[~][basin-backup] has it, nothing need sync it, and it can always be made
-again. The *Jet*[~][jet] needs none.
+or *backup*[~][basin-backup] has it, and it can always be made again. The *Jet*[~][jet] needs none.
 
 ## Key API
 

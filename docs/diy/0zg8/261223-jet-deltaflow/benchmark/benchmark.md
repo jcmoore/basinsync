@@ -5,6 +5,7 @@
 [measurements]: <measurements.json>
 [milestone]: <../../../../glossary/milestone.md>
 [timeline]: <../../../../glossary/timeline.md>
+[turso-state]: <../../../../turso-state.md>
 
 # Deltaflow measurements
 
@@ -13,9 +14,9 @@ every request, unless noted. Each client pipelines on one channel to a *Flow*[~]
 its own, one 256-byte event per request. Runs last 3 seconds after a 1-second warm-up,
 once each: read differences of a few percent as noise.
 
-The servers' own files were in memory, where `fsync` is free. On an encrypted SSD, whose
-`fsync` takes 1.6 ms, an event takes about 27 ms more: 64 clients with 16 unanswered requests got
-about 6,000 requests/s instead of 6,500, and with no added S3 latency 6,200 instead of 17,000.
+The servers' own files were in memory. Since servers *sync none of them*[~][turso-state], an
+encrypted SSD serves as well: 64 clients with 16 unanswered requests got about 6,500 requests/s
+there, and 17,500 with no added S3 latency. With syncs those were 6,000 and 6,400.
 
 ## Batches
 

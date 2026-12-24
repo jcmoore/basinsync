@@ -44,8 +44,8 @@ One administrator makes 20 keys, each once the last is in effect everywhere:
 | None | memory | 45 | 84 |
 | 30 ms | memory | 231 | 256 |
 | 100 ms | memory | 652 | 733 |
-| None | encrypted SSD | 147 | 192 |
-| 30 ms | encrypted SSD | 327 | 381 |
+| None | encrypted SSD | 50 | 91 |
+| 30 ms | encrypted SSD | 235 | 291 |
 
 A change takes three events, one after another: the *Basin's*[~][basin], the *Jet's*[~][jet],
 and the *Basin's*[~][basin] confirmation. Each takes a probe and a PUT, so S3's share is six round trips.
@@ -57,9 +57,9 @@ With `auth.turso` on the encrypted SSD, and its pages in the system's cache:
 
 | Keys | *Grants*[~][grant] | `auth.turso` | First check, p50 | The same again | Making a preview | Each change to it | Going back |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 200 | 2,000 | 0.7 MiB | 23 µs | 1.4 µs | 8 ms | 5 ms | 6 ms |
-| 2,000 | 20,000 | 5.3 MiB | 24 µs | 1.5 µs | 9 ms | 5 ms | 6 ms |
-| 20,000 | 200,000 | 51.8 MiB | 25 µs | 25 µs | 9 ms | 5 ms | 6 ms |
+| 200 | 2,000 | 0.7 MiB | 23 µs | 1.4 µs | 4 ms | 2 ms | 2 ms |
+| 2,000 | 20,000 | 5.3 MiB | 23 µs | 1.5 µs | 4 ms | 2 ms | 2 ms |
+| 20,000 | 200,000 | 51.8 MiB | 24 µs | 24 µs | 4 ms | 2 ms | 2 ms |
 
 The *Basin*[~][basin] prepares nothing else while it makes a preview, with one pending change
 here, or goes back to one. A preview shares the pages of `auth.turso`, so neither grows with it.

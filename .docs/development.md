@@ -69,8 +69,7 @@ BASINSYNC_SERVER=target/release/basinsync \
 
 `follower=1` measures through a second server that follows the first, and
 `takeover=1` or `2` times that server's succession after a kill or a clean stop.
-Servers keep their files in `.local/state` under the directory it is started in: on a
-disk, their `fsync`s take most of the time that S3 doesn't.
+Servers keep their files in `.local/state` under the directory it is started in.
 
 *Followers*[~][follower] are in four places: `src/follower.rs` has their messages
 and endpoint objects; `src/server_role.rs` runs each Reservoir through its terms of

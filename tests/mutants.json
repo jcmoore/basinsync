@@ -676,5 +676,10 @@
     "name": "files: a new leader copies its databases",
     "edits": [["src/turso/wal.rs", "match view.latest() {", "match view.latest().filter(|_| false) {"]],
     "cargo": ["test", "--locked", "--lib", "timeline::tests::a_follower_that_leads_goes_on_in_its_files"]
+  },
+  {
+    "name": "files: the engine syncs its logs",
+    "edits": [["src/turso/cow.rs", "Ok(Arc::new(Sidecar(inner)))", "Ok(inner)"]],
+    "cargo": ["test", "--locked", "--lib", "turso::cow::branch_tests::the_engine_syncs_no_file"]
   }
 ]

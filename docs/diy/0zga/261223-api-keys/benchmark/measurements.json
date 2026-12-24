@@ -31,10 +31,9 @@
   {"result": {"max_ms": 733.0, "p50_ms": 652.0}, "run": {"backup_ms": 1000, "batch": 256, "bytes": 256, "changes": 20, "clients": 16, "depth": 16, "events": 1, "flows": 1, "follower": 0, "grants": 0, "keys": 1, "latency_ms": 100, "seconds": 3, "takeover": 0, "timeout_ms": 10000, "wait_ms": 2}}
  ],
  "disk": [
-  {"result": {"covered": null, "events_per_second": 6080, "flow_objects": 0, "jet_events": 92, "p50_ms": 168.8, "p99_ms": 185.5, "requests_per_second": 6080}, "run": {"backup_ms": 1000, "batch": 256, "bytes": 256, "changes": 0, "clients": 64, "depth": 16, "events": 1, "flows": 1, "follower": 0, "grants": 0, "keys": 0, "latency_ms": 30, "seconds": 3, "takeover": 0, "timeout_ms": 10000, "wait_ms": 2}},
-  {"result": {"covered": null, "events_per_second": 5994, "flow_objects": 0, "jet_events": 92, "p50_ms": 169.5, "p99_ms": 220.1, "requests_per_second": 5994}, "run": {"backup_ms": 1000, "batch": 256, "bytes": 256, "changes": 0, "clients": 64, "depth": 16, "events": 1, "flows": 1, "follower": 0, "grants": 0, "keys": 1, "latency_ms": 30, "seconds": 3, "takeover": 0, "timeout_ms": 10000, "wait_ms": 2}},
-  {"result": {"max_ms": 192.0, "p50_ms": 147.0}, "run": {"backup_ms": 1000, "batch": 256, "bytes": 256, "changes": 20, "clients": 16, "depth": 16, "events": 1, "flows": 1, "follower": 0, "grants": 0, "keys": 1, "latency_ms": 0, "seconds": 3, "takeover": 0, "timeout_ms": 10000, "wait_ms": 2}},
-  {"result": {"max_ms": 381.0, "p50_ms": 327.0}, "run": {"backup_ms": 1000, "batch": 256, "bytes": 256, "changes": 20, "clients": 16, "depth": 16, "events": 1, "flows": 1, "follower": 0, "grants": 0, "keys": 1, "latency_ms": 30, "seconds": 3, "takeover": 0, "timeout_ms": 10000, "wait_ms": 2}}
+  {"result": {"covered": null, "events_per_second": 6544, "flow_objects": 0, "jet_events": 76, "p50_ms": 157.5, "p99_ms": 163.3, "requests_per_second": 6544}, "run": {"backup_ms": 1000, "batch": 256, "bytes": 256, "changes": 0, "clients": 64, "depth": 16, "events": 1, "flows": 1, "follower": 0, "grants": 0, "keys": 0, "latency_ms": 30, "seconds": 2, "takeover": 0, "timeout_ms": 10000, "wait_ms": 2}},
+  {"result": {"max_ms": 91.0, "p50_ms": 50.0}, "run": {"backup_ms": 1000, "batch": 256, "bytes": 256, "changes": 20, "clients": 16, "depth": 16, "events": 1, "flows": 1, "follower": 0, "grants": 0, "keys": 1, "latency_ms": 0, "seconds": 2, "takeover": 0, "timeout_ms": 10000, "wait_ms": 2}},
+  {"result": {"max_ms": 291.0, "p50_ms": 234.5}, "run": {"backup_ms": 1000, "batch": 256, "bytes": 256, "changes": 20, "clients": 16, "depth": 16, "events": 1, "flows": 1, "follower": 0, "grants": 0, "keys": 1, "latency_ms": 30, "seconds": 2, "takeover": 0, "timeout_ms": 10000, "wait_ms": 2}}
  ],
  "alternating": [
   {"auth": "in memory", "keys": 0, "requests_per_second": [18080, 15732, 15264, 16266]},
@@ -45,8 +44,8 @@
   {"auth": "on disk", "keys": 200, "requests_per_second": [14968, 13096, 14624, 12832]}
  ],
  "database": [
-  {"keys": 200, "grants": 2000, "kib": 688, "first_p50_us": 23.4, "first_p99_us": 49.8, "again_p50_us": 1.4, "preview_ms": 8.3, "preview_change_ms": 5.1, "preview_back_ms": 5.8},
-  {"keys": 2000, "grants": 20000, "kib": 5424, "first_p50_us": 23.6, "first_p99_us": 43.1, "again_p50_us": 1.5, "preview_ms": 8.7, "preview_change_ms": 5.2, "preview_back_ms": 6.5},
-  {"keys": 20000, "grants": 200000, "kib": 53040, "first_p50_us": 25.3, "first_p99_us": 50.3, "again_p50_us": 25.3, "preview_ms": 8.6, "preview_change_ms": 5.4, "preview_back_ms": 5.9}
+  {"keys": 200, "grants": 2000, "kib": 688, "first_p50_us": 22.8, "first_p99_us": 49.9, "again_p50_us": 1.4, "preview_ms": 4.0, "preview_change_ms": 2.4, "preview_back_ms": 1.9},
+  {"keys": 2000, "grants": 20000, "kib": 5424, "first_p50_us": 23.0, "first_p99_us": 47.4, "again_p50_us": 1.5, "preview_ms": 4.1, "preview_change_ms": 2.4, "preview_back_ms": 2.0},
+  {"keys": 20000, "grants": 200000, "kib": 53040, "first_p50_us": 24.3, "first_p99_us": 48.5, "again_p50_us": 24.3, "preview_ms": 4.2, "preview_change_ms": 2.5, "preview_back_ms": 2.0}
  ]
 }

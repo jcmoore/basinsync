@@ -430,7 +430,7 @@ impl IO for CowIO {
                 store: self.store.clone(),
             }))
         } else {
-            Ok(inner)
+            Ok(Arc::new(Sidecar(inner)))
         }
     }
     fn remove_file(&self, path: &str) -> turso_core::Result<()> {
@@ -474,8 +474,8 @@ impl File for CowFile {
     fn size(&self) -> turso_core::Result<u64> {
         self.inner.size()
     }
-    fn sync(&self, c: Completion, kind: FileSyncType) -> turso_core::Result<Completion> {
-        self.inner.sync(c, kind)
+    fn sync(&self, c: Completion, _: FileSyncType) -> turso_core::Result<Completion> {
+        Ok(unsynced(c))
     }
     fn pwrite(&self, pos: u64, b: Arc<Buffer>, c: Completion) -> turso_core::Result<Completion> {
         let mut s = self.store.state.lock().unwrap();
@@ -515,6 +515,45 @@ impl File for CowFile {
         let done = self.inner.truncate(len, c)?;
         self.io.wait_for_completion(done.clone())?;
         Ok(done)
+    }
+}
+/// Nothing reads a file again once its server stops, as the Timeline and backups have
+/// all that it had. So none is synced, whatever the engine asks.
+fn unsynced(c: Completion) -> Completion {
+    c.complete(0);
+    c
+}
+/// A writer's log.
+struct Sidecar(Arc<dyn File>);
+impl File for Sidecar {
+    fn lock_file(&self, e: bool) -> turso_core::Result<()> {
+        self.0.lock_file(e)
+    }
+    fn unlock_file(&self) -> turso_core::Result<()> {
+        self.0.unlock_file()
+    }
+    fn pread(&self, pos: u64, c: Completion) -> turso_core::Result<Completion> {
+        self.0.pread(pos, c)
+    }
+    fn pwrite(&self, pos: u64, b: Arc<Buffer>, c: Completion) -> turso_core::Result<Completion> {
+        self.0.pwrite(pos, b, c)
+    }
+    fn pwritev(
+        &self,
+        pos: u64,
+        b: Vec<Arc<Buffer>>,
+        c: Completion,
+    ) -> turso_core::Result<Completion> {
+        self.0.pwritev(pos, b, c)
+    }
+    fn sync(&self, c: Completion, _: FileSyncType) -> turso_core::Result<Completion> {
+        Ok(unsynced(c))
+    }
+    fn size(&self) -> turso_core::Result<u64> {
+        self.0.size()
+    }
+    fn truncate(&self, len: u64, c: Completion) -> turso_core::Result<Completion> {
+        self.0.truncate(len, c)
     }
 }
 struct ViewIO {
@@ -563,8 +602,7 @@ impl File for ViewFile {
         Ok(self.0.size)
     }
     fn sync(&self, c: Completion, _: FileSyncType) -> turso_core::Result<Completion> {
-        c.complete(0);
-        Ok(c)
+        Ok(unsynced(c))
     }
     fn pwrite(&self, _: u64, _: Arc<Buffer>, _: Completion) -> turso_core::Result<Completion> {
         Err(turso_core::LimboError::ReadOnly)
@@ -686,6 +724,81 @@ impl FileExt for fs::File {
 #[cfg(test)]
 mod branch_tests {
     use super::*;
+    /// Files that cannot be synced.
+    struct Unsyncable(PlatformIO);
+    struct UnsyncableFile(Arc<dyn File>);
+    impl Clock for Unsyncable {
+        fn current_time_monotonic(&self) -> MonotonicInstant {
+            self.0.current_time_monotonic()
+        }
+        fn current_time_wall_clock(&self) -> WallClockInstant {
+            self.0.current_time_wall_clock()
+        }
+    }
+    impl IO for Unsyncable {
+        fn open_file(
+            &self,
+            path: &str,
+            flags: OpenFlags,
+            direct: bool,
+        ) -> turso_core::Result<Arc<dyn File>> {
+            Ok(Arc::new(UnsyncableFile(
+                self.0.open_file(path, flags, direct)?,
+            )))
+        }
+        fn remove_file(&self, path: &str) -> turso_core::Result<()> {
+            self.0.remove_file(path)
+        }
+        fn file_id(&self, path: &str) -> turso_core::Result<FileId> {
+            self.0.file_id(path)
+        }
+        fn step(&self) -> turso_core::Result<()> {
+            self.0.step()
+        }
+    }
+    impl File for UnsyncableFile {
+        fn lock_file(&self, e: bool) -> turso_core::Result<()> {
+            self.0.lock_file(e)
+        }
+        fn unlock_file(&self) -> turso_core::Result<()> {
+            self.0.unlock_file()
+        }
+        fn pread(&self, pos: u64, c: Completion) -> turso_core::Result<Completion> {
+            self.0.pread(pos, c)
+        }
+        fn pwrite(
+            &self,
+            pos: u64,
+            b: Arc<Buffer>,
+            c: Completion,
+        ) -> turso_core::Result<Completion> {
+            self.0.pwrite(pos, b, c)
+        }
+        fn sync(&self, _: Completion, _: FileSyncType) -> turso_core::Result<Completion> {
+            Err(turso_core::LimboError::InternalError("synced".into()))
+        }
+        fn size(&self) -> turso_core::Result<u64> {
+            self.0.size()
+        }
+        fn truncate(&self, len: u64, c: Completion) -> turso_core::Result<Completion> {
+            self.0.truncate(len, c)
+        }
+    }
+    #[test]
+    fn the_engine_syncs_no_file() -> Result<()> {
+        let genesis = State::genesis(crate::reservoir::Reservoir::Basin)?;
+        let store = Store::fork(genesis.view()?.clone())?;
+        let io = Arc::new(CowIO {
+            inner: Arc::new(Unsyncable(PlatformIO::new()?)),
+            store: store.clone(),
+        });
+        let native = Native::connect_at(io, store.path().into(), None, true)?;
+        native
+            .conn
+            .execute("UPDATE basin SET milestone = '1' WHERE id = 1")?;
+        assert_eq!(native.settle(&store)?.milestone()?, "1");
+        Ok(())
+    }
 
     proptest::proptest! {
         // Each run draws new cases; set PROPTEST_CASES for a deeper search.

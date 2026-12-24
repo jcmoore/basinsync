@@ -302,7 +302,6 @@ impl Writer {
         });
         let native = Native::connect_at(io, store.path().into(), None, true)?;
         native.conn.pragma_update("cache_size", -2048)?;
-        native.conn.pragma_update("synchronous", "FULL")?;
         let state = State { native, view: None };
         let cursor: BigUint = state.milestone()?.parse()?;
         let bootstrap = match cursor == 0u8.into() {

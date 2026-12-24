@@ -7,7 +7,9 @@
 [message-schemas]: <message-schemas.md>
 [milestone]: <glossary/milestone.md>
 [physical-frame]: <glossary/physical-frame.md>
+[reservoir]: <glossary/reservoir.md>
 [sha384]: <glossary/sha384.md>
+[timeline]: <glossary/timeline.md>
 [turso]: <glossary/turso.md>
 [turso-source]: <https://github.com/tursodatabase/turso/tree/032f5bb2c7e74107f7ef9b66d576312379000a88>
 [virtual-file-system]: <glossary/virtual-file-system.md>
@@ -108,6 +110,10 @@ go on from the prior one if the event is refused. A *follower*[~][follower] that
 *lead*[~][leader] writes to the files it has. Branch a database, when needed, by sharing
 its unchanged pages. Stream a *backup's*[~][basin-backup] images to and from files, and
 compute their checksums on the way.
+
+Sync none of these files, whatever the engine asks. A server that starts reads only its
+*Reservoir's*[~][reservoir] backup and *Timeline*[~][timeline], never what an earlier one left in a file, so a
+crash can lose nothing that counts.
 
 ## Groups
 

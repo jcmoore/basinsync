@@ -712,7 +712,7 @@ fn local_directory() -> Result<tempfile::TempDir> {
         .tempdir_in(root)?)
 }
 
-/// A branch of a database that no event or backup has, so nothing captures or syncs it.
+/// A branch of a database that no event or backup has, so nothing captures it.
 pub(crate) struct Branch {
     native: Native,
     store: Arc<cow::Store>,
@@ -722,7 +722,6 @@ impl Branch {
         let store = cow::Store::fork_as(view, name)?;
         let native = Native::connect_at(store.io(), store.path().into(), None, false)?;
         native.conn.pragma_update("cache_size", -2048)?;
-        native.conn.pragma_update("synchronous", "OFF")?;
         Ok(Self { native, store })
     }
     /// Make its next version. Go back to a branch of the one before if that fails.
@@ -749,11 +748,9 @@ struct Native {
     storage: Arc<CapturedStorage>,
 }
 impl Native {
-    /// To change what `store` has, once, without syncing it.
+    /// To change what `store` has, once.
     fn connect(store: &Arc<cow::Store>, log: Option<&[u8]>) -> Result<Self> {
-        let native = Self::connect_at(store.io(), store.path().into(), log, true)?;
-        native.conn.pragma_update("synchronous", "OFF")?;
-        Ok(native)
+        Self::connect_at(store.io(), store.path().into(), log, true)
     }
     fn read(view: &Arc<cow::View>) -> Result<Self> {
         let (conn, io) = view.open()?;
