@@ -352,7 +352,7 @@ impl Source {
             coordinate: planned.manifest.coordinate.clone(),
             crc32c: planned.run.before,
         });
-        (self.feeds).walk(&self.spool, &planned.flow, &after, |event| {
+        (self.feeds).walk(&self.spool, &planned.flow, &after, usize::MAX, |event| {
             let more = *event.milestone < last;
             draft.push(event);
             Ok(more)
@@ -373,7 +373,7 @@ impl Source {
         let mut draft = None;
         if end.milestone < row.at.milestone {
             let after = end.milestone.clone();
-            (self.feeds).walk(&self.spool, flow, &after, |event| {
+            (self.feeds).walk(&self.spool, flow, &after, usize::MAX, |event| {
                 let more = *event.milestone < row.at.milestone;
                 let drafted = draft.get_or_insert_with(|| Draft::new(end.clone()));
                 drafted.push(event);
@@ -681,7 +681,7 @@ mod tests {
             let count = flow.events.len();
             for after in flow.archived()..=count {
                 let mut found = vec![];
-                (source.feeds).walk(&source.spool, name, &after.into(), |event| {
+                (source.feeds).walk(&source.spool, name, &after.into(), usize::MAX, |event| {
                     assert_eq!(*event.milestone, (after + found.len() + 1).into());
                     assert_eq!(event.piece.read()?, event.bytes);
                     found.push((event.update.to_vec(), event.bytes.to_vec()));

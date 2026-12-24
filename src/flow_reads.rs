@@ -2,7 +2,7 @@
 //! databases has for it, and replies. Nothing here reads S3.
 use crate::{
     auth::{Auth, Refusal},
-    deltaflow::{Position, positive},
+    deltaflow::{self, Position, positive},
     event::{self, NAMESPACE},
     feeds::{self, Touched},
     flexbuffer::{self, Extension},
@@ -21,13 +21,19 @@ use std::{
     sync::{Arc, Mutex, OnceLock},
 };
 use turso_core::Value;
-use uuid::Uuid;
 
 pub const COMMAND: &str = "sts/0/databasin/readflow";
-/// Bytes of events and update ids at which to end a reply that has them.
+/// Bytes that the events of a reply may take, unless it has only one.
 pub const SIZE: usize = 1 << 20;
-/// Bytes of events that are kept for others who want them.
+/// Bytes that the rest of a reply may take, such as its URL.
+pub const REST: usize = 16 << 10;
+/// Bytes that an event's update id may take beyond its own, in memory or in a reply.
+const ID: usize = 32;
+/// Bytes of events that are kept for others who want them, and how many such replies.
 const SHORT: usize = 16 << 10;
+const SHARED: usize = 1024;
+/// Characters of a Milestone. An object's key could not have as many.
+const DIGITS: usize = 1024;
 
 /// What a client asks for.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,7 +48,12 @@ pub struct Request {
 }
 
 fn milestone(reader: Reader<&[u8]>) -> Result<BigUint> {
-    lexidecimal::decode(reader.get_str()?)?
+    let text = reader.get_str()?;
+    ensure!(
+        text.len() <= DIGITS,
+        "a Milestone has at most {DIGITS} characters"
+    );
+    lexidecimal::decode(text)?
         .to_biguint()
         .context("a Milestone cannot be negative")
 }
@@ -106,6 +117,13 @@ pub struct Feed {
     pub updates: Vec<Vec<u8>>,
     pub events: Vec<u8>,
 }
+impl Feed {
+    /// Bytes that it takes, at most, once encoded.
+    fn size(&self) -> usize {
+        let ids = self.updates.iter().map(|update| update.len() + ID);
+        ids.sum::<usize>() + self.events.len()
+    }
+}
 
 /// Consecutive events, or where they are.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -115,7 +133,7 @@ pub enum Part {
 }
 impl Part {
     fn is_short(&self) -> bool {
-        matches!(self, Self::Feed(feed) if feed.events.len() <= SHORT)
+        matches!(self, Self::Feed(feed) if feed.size() <= SHORT)
     }
     pub fn updates(&self) -> &[Vec<u8>] {
         match self {
@@ -133,9 +151,14 @@ pub struct Found {
     /// The next events, or none if it has no more that are wanted.
     pub part: Option<Part>,
 }
+/// What there is, or the room that its next event needs, which is more than there was.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Look {
+    Unrecorded,
+    Found(Arc<Found>),
+    Larger(usize),
+}
 
-/// A Flow, and the bounds of what is wanted of it.
-type Range = (String, BigUint, Option<BigUint>);
 /// Filled by whoever looks for it first, while others wait.
 type Shared = Arc<Mutex<Option<Arc<Found>>>>;
 
@@ -149,8 +172,9 @@ pub struct Edition {
     feeds: feeds::Index,
     spool: Spool,
     touched: Touched,
-    /// What tails that wait for the same event find, which is short.
-    found: Mutex<HashMap<Range, Shared>>,
+    /// What tails that wait for the same event find, by their Flow and their last event.
+    /// Only so much is kept, and only if it is short.
+    found: Mutex<HashMap<(String, BigUint), Shared>>,
 }
 impl Edition {
     pub fn of(snapshot: &Snapshot) -> Self {
@@ -165,29 +189,39 @@ impl Edition {
             found: Mutex::default(),
         }
     }
-    /// Find the events after `after` that `request` wants, or `None` if the Jet has not
-    /// recorded its Flow.
-    pub fn find(&self, request: &Request, after: &BigUint) -> Result<Option<Arc<Found>>> {
-        if !request.tail {
-            return Ok(self.look(request, after)?.map(Arc::new));
+    /// Find the events after `after` that `request` wants, for a reply of up to `room`
+    /// bytes besides its `REST`, which is `SIZE` or what this last asked for.
+    pub fn find(&self, request: &Request, after: &BigUint, room: usize) -> Result<Look> {
+        if !request.tail || request.through.is_some() || room > SIZE {
+            return self.look(request, after, room);
         }
-        let range = (request.flow.clone(), after.clone(), request.through.clone());
-        let shared = self.found.lock().unwrap().entry(range).or_default().clone();
+        let shared = {
+            let mut found = self.found.lock().unwrap();
+            let key = (request.flow.clone(), after.clone());
+            match found.get(&key) {
+                Some(shared) => shared.clone(),
+                None if found.len() < SHARED => found.entry(key).or_default().clone(),
+                None => {
+                    drop(found);
+                    return self.look(request, after, room);
+                }
+            }
+        };
         let mut shared = shared.lock().unwrap();
         if let Some(found) = &*shared {
-            return Ok(Some(found.clone()));
+            return Ok(Look::Found(found.clone()));
         }
-        let found = self.look(request, after)?.map(Arc::new);
-        if let Some(found) = &found
+        let look = self.look(request, after, room)?;
+        if let Look::Found(found) = &look
             && found.part.as_ref().is_none_or(Part::is_short)
         {
             *shared = Some(found.clone());
         }
-        Ok(found)
+        Ok(look)
     }
-    fn look(&self, request: &Request, after: &BigUint) -> Result<Option<Found>> {
+    fn look(&self, request: &Request, after: &BigUint, room: usize) -> Result<Look> {
         let Some(view) = &self.view else {
-            return Ok(None);
+            return Ok(Look::Unrecorded);
         };
         if self.rows.get().is_none() {
             let _ = self.rows.set(Rows::of(view.connect()?));
@@ -207,41 +241,45 @@ impl Edition {
             Ok((turso::revision(row.get::<&str>(0)?)?, last))
         })?;
         let Some((revision, last)) = found.into_iter().next() else {
-            return Ok(None);
+            return Ok(Look::Unrecorded);
         };
-        let part = self.part(request, &revision, after, &last)?;
-        Ok(Some(Found { last, part }))
-    }
-    fn part(
-        &self,
-        request: &Request,
-        revision: &Uuid,
-        after: &BigUint,
-        last: &Position,
-    ) -> Result<Option<Part>> {
+        let found = |last, part| Ok(Look::Found(Arc::new(Found { last, part })));
         let through = request.through.as_ref();
         if *after >= last.milestone || through.is_some_and(|through| after >= through) {
-            return Ok(None);
+            return found(last, None);
         }
-        let rows = self.rows.get().context("just set")?;
-        let flow = request.flow.as_str();
-        if let Some(part) = flow_orders::find(rows, (flow, revision), after, through)? {
-            return Ok(Some(Part::Link(part)));
+        if let Some(part) = flow_orders::find(rows, (flow, &revision), after, through)? {
+            return found(last, Some(Part::Link(part)));
         }
-        let last = through.map_or(&last.milestone, |through| through.min(&last.milestone));
+        let end = through.map_or(&last.milestone, |through| through.min(&last.milestone));
         let (mut feed, mut length) = (Feed::default(), 0);
-        self.feeds.walk(&self.spool, flow, after, |event| {
+        let mut larger = None;
+        let next = (self.feeds).walk(&self.spool, flow, after, room, |event| {
+            let with = length + event.update.len() + ID + event.bytes.len();
+            if feed.updates.is_empty() {
+                larger = (with > room).then_some(with);
+            } else if with > SIZE {
+                return Ok(false);
+            }
+            if larger.is_some() {
+                return Ok(false);
+            }
+            length = with;
             feed.updates.push(event.update.to_vec());
             feed.events.extend_from_slice(event.bytes);
-            length += event.update.len() + event.bytes.len();
-            Ok(length < SIZE && event.milestone < last)
+            Ok(event.milestone < end)
         })?;
+        // The walk does not say how long its update id is.
+        let larger = larger.or(next.map(|length| length + deltaflow::MAX_UPDATE_ID + ID));
+        if let (true, Some(larger)) = (feed.updates.is_empty(), larger) {
+            return Ok(Look::Larger(larger));
+        }
         ensure!(
             !feed.updates.is_empty(),
             "event {} of Flow {flow:?} is neither in a BulkOrder nor on disk",
             after + 1u8
         );
-        Ok(Some(Part::Feed(feed)))
+        found(last, Some(Part::Feed(feed)))
     }
     /// The Flows that events since `edition` append to, or `None` if any may be.
     pub fn touched(&self, edition: &Self) -> Option<BTreeSet<String>> {
@@ -342,5 +380,35 @@ impl Reply<'_> {
                 .map(|id| serde_bytes::Bytes::new(id))
                 .collect(),
         })?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a client asks for takes little, for as long as it reads, and what tails share
+    /// is bounded however many different ones ask.
+    #[test]
+    fn requests_take_little() -> Result<()> {
+        let request = |after: BigUint| Request {
+            flow: "a".into(),
+            after,
+            through: None,
+            tail: true,
+        };
+        let known = request(BigUint::from(1u8) << 512);
+        assert_eq!(Request::decode(&known.encode()?)?, known);
+        let long = request(BigUint::from(1u8) << (4 * DIGITS));
+        assert!(Request::decode(&long.encode()?).is_err());
+
+        let edition = Edition::default();
+        for after in 0..2 * SHARED {
+            let request = request(after.into());
+            let look = edition.find(&request, &request.after, SIZE)?;
+            assert_eq!(look, Look::Unrecorded);
+        }
+        assert!(edition.found.lock().unwrap().len() <= SHARED);
+        Ok(())
     }
 }

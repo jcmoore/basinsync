@@ -802,8 +802,31 @@
   },
   {
     "name": "reads: feeds have no end",
-    "edits": [["src/flow_reads.rs", "Ok(length < SIZE && event.milestone < last)", "Ok(event.milestone < last)"]],
+    "edits": [["src/flow_reads.rs", "} else if with > SIZE {", "} else if false {"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_reads::tests::readers_hold_little"]
+  },
+  {
+    "name": "reads: a large event takes no more room than others",
+    "edits": [
+      ["src/flow_reads.rs", "after, room, |event| {", "after, usize::MAX, |event| {"],
+      ["src/flow_reads.rs", "larger = (with > room).then_some(with);", "larger = None;"]
+    ],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_reads::tests::readers_hold_little"]
+  },
+  {
+    "name": "reads: a quiet tail keeps the version it read",
+    "edits": [["src/server_reads.rs", "            let (step, lasts) = match self.look(edition, room, size).await {", "            let _kept = edition.clone();\n            let (step, lasts) = match self.look(edition, room, size).await {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_reads::tests::readers_hold_little"]
+  },
+  {
+    "name": "reads: tails share without limit",
+    "edits": [["src/flow_reads.rs", "None if found.len() < SHARED =>", "None if found.len() < usize::MAX =>"]],
+    "cargo": ["test", "--locked", "--lib", "flow_reads::tests::requests_take_little"]
+  },
+  {
+    "name": "reads: a Milestone may have any length",
+    "edits": [["src/flow_reads.rs", "text.len() <= DIGITS,", "text.len() <= DIGITS || !text.is_empty(),"]],
+    "cargo": ["test", "--locked", "--lib", "flow_reads::tests::requests_take_little"]
   },
   {
     "name": "reads: a later request's events are looked for in the first's",
@@ -837,7 +860,7 @@
   },
   {
     "name": "analogue: events that are on disk are read from S3",
-    "edits": [["src/analogue.rs", "            gathering.latest.follow(&snapshot.spool);\n", "            let _ = snapshot;\n"]],
+    "edits": [["src/analogue.rs", "        if let Some(snapshot) = &target {\n            gathering.latest.follow(&snapshot.spool);\n", "        if let Some(snapshot) = &target {\n            let _ = snapshot;\n"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::the_analogue_needs_no_event_from_s3"]
   },
   {
@@ -959,6 +982,16 @@
     "name": "reads: a tail outlives its grant for clients of the binary",
     "edits": [["src/server_reads.rs", "(before.auth == edition.auth)\n", "(before.auth == edition.auth || edition.milestone > BigUint::ZERO)\n"]],
     "scenarios": ["reads-integration", "a tail has"]
+  },
+  {
+    "name": "reads: a quiet tail outlives its key",
+    "edits": [["src/server_reads.rs", "lasts.unwrap_or(RECHECK).min(RECHECK)", "lasts.map_or(RECHECK, |_| RECHECK)"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_reads::tests::reads_never_mix_versions"]
+  },
+  {
+    "name": "analogue: a worker keeps the files it has gathered",
+    "edits": [["src/analogue.rs", "        self.latest.covered(coordinate);\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "analogue::tests::gathering_lets_go_of_events"]
   },
   {
     "name": "rsocket.ts: a canceled channel's handler waits on",

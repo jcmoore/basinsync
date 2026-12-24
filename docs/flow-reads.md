@@ -54,8 +54,9 @@ readflow-command = command<"sync.memoremix.com", "sts/0/databasin/readflow", {
 ```
 
 Shared definitions such as `command` are in the *message schemas*[~][message-schemas].
-`through` is never below `after`. The stream completes after `through`; without `tail`, it
-also completes after the *Flow's*[~][flow] last event.
+`through` is never below `after`, and each has at most 1,024 characters. The stream
+completes after `through`; without `tail`, it also completes after the *Flow's*[~][flow]
+last event.
 
 ## Replies
 
@@ -100,8 +101,9 @@ which ask again from `after`. A browser also needs the bucket to allow its origi
 
 Send a payload only when the client has credit for it, choosing its events then. So a slow
 client delays no other, and one that falls far behind gets links instead of a backlog.
-End a feed at about 1 MiB of events and *update ids*[~][update-id], or after one larger
-event, and a link at the end of its *BulkOrder*[~][bulk-order] or at `through`. Close a connection whose client takes nothing that waits for it for 30 seconds.
+End a feed before it passes 1 MiB of events and *update ids*[~][update-id], unless its only
+event is larger, and a link at the end of its *BulkOrder*[~][bulk-order] or at `through`.
+Close a connection whose client takes nothing that waits for it for 30 seconds.
 
 An `error` ends the stream:
 

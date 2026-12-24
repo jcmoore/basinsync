@@ -9,7 +9,7 @@ use super::{
 };
 use basinsync::{
     deltaflow::Position,
-    flow_reads::{Code, Edition, Found, Part, Reply, Request, SIZE},
+    flow_reads::{Code, Edition, Found, Look, Part, REST, Reply, Request, SIZE},
     range_get,
 };
 use basinsync_rsocket::{Error as SocketError, Failure as Refusal, Payload, socket::Sender};
@@ -28,6 +28,8 @@ const HELD_REPLIES: usize = 256 << 20;
 pub const UNTAKEN_REPLIES: usize = 4;
 /// How long a stopping server waits to say so.
 const PARTING: Duration = Duration::from_millis(500);
+/// How long a tail waits before it looks at the clock, which may be set, and its key again.
+const RECHECK: Duration = Duration::from_secs(600);
 
 /// The current edition, and who waits for which Flow.
 #[derive(Default)]
@@ -157,6 +159,8 @@ enum Step {
     /// The Flow has no more that is wanted.
     Nothing(Arc<Found>),
     Next(Arc<Found>, Room),
+    /// The next event needs so much room, besides the reply's `REST`.
+    Larger(usize),
 }
 
 struct Read<'a> {
@@ -195,7 +199,7 @@ pub async fn serve(
                 ..Reply::default()
             };
             if output.ready().await.is_ok() {
-                let _ = send(output, reply, None).await;
+                let _ = send(output, reply).await;
             }
             return Ok(());
         }
@@ -236,11 +240,7 @@ impl Drop for Open {
     }
 }
 
-async fn send(
-    output: &mut Sender,
-    reply: Reply<'_>,
-    room: Option<Room>,
-) -> Result<(), SocketError> {
+fn encode(reply: Reply<'_>) -> Result<Vec<u8>, SocketError> {
     let outcome = match (&reply.error, reply.part) {
         (Some((code, _)), _) => code.name(),
         (None, Some(Part::Feed(_))) => "feed",
@@ -248,43 +248,33 @@ async fn send(
         (None, None) => "empty",
     };
     metrics::counter!("basinsync_read_replies_total", "outcome" => outcome).increment(1);
-    let bytes = reply
-        .encode()
-        .map_err(|error| SocketError::Closed(format!("encoding a reply: {error:#}")))?;
-    let bytes = match room {
-        Some(mut room) => {
-            // Give back what it does not need, or take more if there is any.
-            let had = room.held.num_permits();
-            match had.checked_sub(bytes.len()) {
-                Some(excess) => drop(room.held.split(excess)),
-                None => {
-                    let more = (bytes.len() - had) as u32;
-                    if let Ok(more) = room.held.semaphore().clone().try_acquire_many_owned(more) {
-                        room.held.merge(more);
-                    }
-                }
-            }
-            Bytes::from_owner(Held { bytes, _room: room })
-        }
-        None => bytes.into(),
-    };
-    output.send(Payload::new(bytes)).await
+    let bytes = reply.encode();
+    bytes.map_err(|error| SocketError::Closed(format!("encoding a reply: {error:#}")))
+}
+/// Send a reply without events.
+async fn send(output: &mut Sender, reply: Reply<'_>) -> Result<(), SocketError> {
+    output.send(Payload::new(encode(reply)?)).await
 }
 
 impl Read<'_> {
     async fn run(&mut self) -> Result<(), SocketError> {
         let hub = self.endpoint.reads.hub.clone();
         let mut bell = hub.listen(&self.request.flow);
+        let mut size = SIZE;
         loop {
             // Choose events only for a client that will take them now.
             self.output.ready().await?;
+            if let Some(milestone) = &self.fresh {
+                hub.edition(milestone).await;
+            }
+            let room = self.room(size).await?;
             bell.hush();
-            let edition = match &self.fresh {
-                Some(milestone) => hub.edition(milestone).await,
-                None => hub.current.borrow().clone(),
-            };
-            let step = match self.look(edition.clone()).await {
-                Ok(step) => step,
+            // Only `look` has the edition. One kept here would keep its files for as long
+            // as the client is slow, or its Flow quiet.
+            let edition = hub.current.borrow().clone();
+            let milestone = edition.milestone.clone();
+            let (step, lasts) = match self.look(edition, room, size).await {
+                Ok(found) => found,
                 Err(error) => {
                     tracing::error!(error = format!("{error:#}"), "read failed");
                     return self.fail(Code::Internal, "unable to read the Flow").await;
@@ -292,10 +282,15 @@ impl Read<'_> {
             };
             let last = match step {
                 Step::Next(found, room) => {
-                    self.give(&edition, &found, room).await?;
+                    size = SIZE;
+                    self.give(milestone, found, room).await?;
                     if self.request.through.as_ref() == Some(&self.after) {
                         return Ok(());
                     }
+                    continue;
+                }
+                Step::Larger(larger) => {
+                    size = larger;
                     continue;
                 }
                 // Another server may have more to say, or something else.
@@ -334,31 +329,49 @@ impl Read<'_> {
             let reply = Reply {
                 after: self.after.clone(),
                 latest: Some(&last),
-                milestone: edition.milestone.clone(),
+                milestone,
                 ..Reply::default()
             };
             if last.milestone < self.after {
                 let why = "the Flow has no such event".into();
                 let error = Some((Code::Conflict, why));
-                return send(self.output, Reply { error, ..reply }, None).await;
+                return send(self.output, Reply { error, ..reply }).await;
             }
             if !self.begun {
                 self.begun = true;
-                send(self.output, reply, None).await?;
+                send(self.output, reply).await?;
             }
             if !self.request.tail || self.request.through.as_ref() == Some(&self.after) {
                 return Ok(());
             }
-            bell.heard().await;
+            // The Flow may stay quiet for longer than the key works.
+            let expired = tokio::time::sleep(lasts.unwrap_or(RECHECK).min(RECHECK));
+            tokio::select! {
+                () = bell.heard() => {}
+                () = expired => {}
+            }
         }
     }
 
-    /// Decide by `edition` alone.
-    async fn look(&self, edition: Arc<Edition>) -> Result<Step> {
-        let turn = self.endpoint.untaken.clone().acquire_owned().await?;
+    /// Wait for room for a reply, before there is one and without any other.
+    async fn room(&self, size: usize) -> Result<Room, SocketError> {
+        let closed = |_| SocketError::Closed("no more replies".into());
+        let turn = self.endpoint.untaken.clone().acquire_owned().await;
         let held = self.endpoint.reads.held.clone();
-        let held = held.acquire_many_owned(SIZE as u32).await?;
-        let room = Room { _turn: turn, held };
+        let held = held.acquire_many_owned((size + REST) as u32).await;
+        Ok(Room {
+            _turn: turn.map_err(closed)?,
+            held: held.map_err(closed)?,
+        })
+    }
+
+    /// Decide by `edition` alone, and say how long the key has, if it expires.
+    async fn look(
+        &self,
+        edition: Arc<Edition>,
+        room: Room,
+        size: usize,
+    ) -> Result<(Step, Option<Duration>)> {
         let (gate, key) = (self.endpoint.door.gate.clone(), self.endpoint.key.clone());
         let (request, after) = (self.request.clone(), self.after.clone());
         tokio::task::spawn_blocking(move || {
@@ -366,13 +379,16 @@ impl Read<'_> {
             if let Err(refusal) =
                 gate.decide(&edition.auth, key.as_ref(), [("reader", flow.as_str())])
             {
-                return Ok(Step::Refused(refusal));
+                return Ok((Step::Refused(refusal), None));
             }
-            Ok(match edition.find(&request, &after)? {
-                None => Step::Unrecorded,
-                Some(found) if found.part.is_none() => Step::Nothing(found),
-                Some(found) => Step::Next(found, room),
-            })
+            let lasts = gate.lasts(&edition.auth, key.as_ref());
+            let step = match edition.find(&request, &after, size)? {
+                Look::Unrecorded => Step::Unrecorded,
+                Look::Larger(size) => Step::Larger(size),
+                Look::Found(found) if found.part.is_none() => Step::Nothing(found),
+                Look::Found(found) => Step::Next(found, room),
+            };
+            Ok((step, lasts))
         })
         .await
         .context("reading panicked")?
@@ -380,9 +396,9 @@ impl Read<'_> {
 
     async fn give(
         &mut self,
-        edition: &Edition,
-        found: &Found,
-        room: Room,
+        milestone: BigUint,
+        found: Arc<Found>,
+        mut room: Room,
     ) -> Result<(), SocketError> {
         let access = match &found.part {
             None | Some(Part::Feed(_)) => None,
@@ -405,11 +421,23 @@ impl Read<'_> {
             part: found.part.as_ref(),
             access,
             latest: Some(&found.last),
-            milestone: edition.milestone.clone(),
+            milestone,
         };
-        send(self.output, reply, Some(room)).await?;
+        let count = found.part.as_ref().map_or(0, |part| part.updates().len());
+        let bytes = encode(reply)?;
+        drop(found);
+        debug_assert!(
+            bytes.len() <= room.held.num_permits(),
+            "a reply without room"
+        );
+        // Give back what it does not need.
+        if let Some(excess) = room.held.num_permits().checked_sub(bytes.len()) {
+            drop(room.held.split(excess));
+        }
+        let bytes = Bytes::from_owner(Held { bytes, _room: room });
+        self.output.send(Payload::new(bytes)).await?;
         self.begun = true;
-        self.after += found.part.as_ref().map_or(0, |part| part.updates().len());
+        self.after += count;
         Ok(())
     }
 
@@ -420,6 +448,6 @@ impl Read<'_> {
             milestone: self.endpoint.published.borrow().milestone().clone(),
             ..Reply::default()
         };
-        send(self.output, reply, None).await
+        send(self.output, reply).await
     }
 }

@@ -20,7 +20,7 @@ const SCHEMA: &str = "CREATE TABLE jet (id INTEGER PRIMARY KEY CHECK (id = 1), m
 pub fn schema() -> String {
     format!("{SCHEMA} {}", crate::flow_orders::SCHEMA)
 }
-const MAX_UPDATE_ID: usize = 64;
+pub(crate) const MAX_UPDATE_ID: usize = 64;
 /// The nested, eight-byte-aligned EnvBuf that each event must be.
 const EVENT_DESCRIPTOR: u8 = envbuf::NESTED << 5 | 3;
 

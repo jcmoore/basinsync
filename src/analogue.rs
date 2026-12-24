@@ -581,6 +581,8 @@ impl Gathering {
             *coordinate += bytes.len();
             *crc32c = builder.body.run.after;
         }
+        // The BulkOrder has its own hold on what it is made of.
+        self.latest.covered(coordinate);
         self.older.covered(coordinate);
         ensure!(
             *milestone != target.milestone() + 1u8
@@ -796,6 +798,46 @@ mod tests {
         for Invalid { why, message } in vectors.invalid {
             assert!(Index::decode(&bytes(&message)).is_err(), "{why}");
         }
+        Ok(())
+    }
+
+    /// A worker keeps no file whose events it has gathered, once no snapshot does.
+    #[test]
+    fn gathering_lets_go_of_events() -> Result<()> {
+        let mut stager = timeline::State::default().into_stager();
+        let mut gathering = Gathering {
+            next: Next::genesis(),
+            builder: None,
+            latest: Spool::default(),
+            older: Spool::default(),
+        };
+        let mut starts = vec![];
+        for n in 0..8 {
+            let marker = event::Marker {
+                viewpoint: n.to_string(),
+                sha384: event::digest(&[n]),
+                blob: vec![n],
+                edges: Default::default(),
+                context: Default::default(),
+                verified: Default::default(),
+            };
+            let markers = [("f".into(), marker)].into();
+            let prepared = stager.prepare(vec![event::FlowCommand { markers }])?;
+            let snapshot = prepared.snapshot().context("no snapshot")?;
+            gathering.latest.follow(&snapshot.spool);
+            starts.push(gathering.next.coordinate.clone());
+            assert!(!gathering.gather(&snapshot.prefix, usize::MAX)?);
+            let held = |start| gathering.latest.has(start) || gathering.older.has(start);
+            assert!(!starts.iter().any(held), "events up to {n} are kept");
+        }
+        // They can still be uploaded.
+        let sealed = gathering.builder.context("no BulkOrder")?.finish()?;
+        assert_eq!(
+            decode(&sealed.body.read()?, &sealed.index.order())?
+                .ends
+                .len(),
+            8
+        );
         Ok(())
     }
 

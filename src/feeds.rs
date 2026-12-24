@@ -20,7 +20,7 @@ use turso_core::{Connection, Value};
 
 pub(crate) const ID: &str = "recent.turso";
 const SCHEMA: &str = "CREATE TABLE feeds (flow TEXT NOT NULL, lowest TEXT NOT NULL, highest TEXT NOT NULL, coordinate TEXT NOT NULL, ranges TEXT NOT NULL, updates BLOB NOT NULL, PRIMARY KEY (flow, highest));";
-/// Bytes of events at which to end a row.
+/// Bytes of events at which to end a row. An event with more has one of its own.
 const ROW: usize = if cfg!(test) { 100 } else { 256 << 10 };
 
 /// Consecutive events of one Flow, in one of the Jet's.
@@ -38,6 +38,17 @@ impl Entry {
     fn highest(&self) -> BigUint {
         &self.after + self.updates.len() + 1u8
     }
+    /// Take what it has, and leave one for what follows.
+    fn split(&mut self) -> Self {
+        let next = Self {
+            flow: self.flow.clone(),
+            after: self.highest() - 1u8,
+            coordinate: self.coordinate.clone(),
+            ranges: vec![],
+            updates: vec![],
+        };
+        std::mem::replace(self, next)
+    }
 }
 
 /// What these requests append, each of which is so far into the Jet's event at
@@ -51,6 +62,13 @@ pub(crate) fn entries<'a>(
     for (start, request) in requests {
         for (flow, at, events) in request.appends() {
             for event in events {
+                if event.bytes.len() > ROW
+                    && let Some((length, entry)) = last.get_mut(flow.as_str())
+                    && !entry.updates.is_empty()
+                {
+                    *length = 0;
+                    entries.push(entry.split());
+                }
                 let begun = last.entry(flow).or_insert_with(|| {
                     let entry = Entry {
                         flow: flow.clone(),
@@ -70,14 +88,8 @@ pub(crate) fn entries<'a>(
                 entry.updates.push(event.update.to_vec());
                 *length += event.bytes.len();
                 if *length >= ROW {
-                    let next = Entry {
-                        after: entry.highest() - 1u8,
-                        ranges: vec![],
-                        updates: vec![],
-                        ..entry.clone()
-                    };
-                    let full = std::mem::replace(begun, (0, next));
-                    entries.push(full.1);
+                    *length = 0;
+                    entries.push(entry.split());
                 }
             }
         }
@@ -192,15 +204,18 @@ impl Version {
 pub struct Index(Vec<Arc<Version>>);
 impl Index {
     /// Read the Flow's events after `after`, for as long as `take` returns `true` and
-    /// the next is here.
+    /// the next is here. If the next has more than `most` bytes, and more than any that
+    /// share a row, return its length instead of reading it.
     pub fn walk(
         &self,
         spool: &Spool,
         flow: &str,
         after: &BigUint,
+        most: usize,
         mut take: impl FnMut(Found) -> Result<bool>,
-    ) -> Result<()> {
+    ) -> Result<Option<usize>> {
         let mut last = after.clone();
+        let mut larger = None;
         let mut wanted = true;
         for file in &self.0 {
             if !wanted {
@@ -214,6 +229,11 @@ impl Index {
                 }
                 let mut updates = entry.updates.iter();
                 for range in entry.ranges {
+                    if range.len() > most.max(2 * ROW) {
+                        larger = Some(range.len());
+                        wanted = false;
+                        return Ok(false);
+                    }
                     let piece = spool.piece(&(&entry.coordinate + range.start), range.len())?;
                     let bytes = piece.read()?;
                     for event in crate::envbuf::all(&bytes)? {
@@ -238,7 +258,7 @@ impl Index {
                 Ok(true)
             })?;
         }
-        Ok(())
+        Ok(larger)
     }
     /// Every Flow that it has any of, though BulkOrders may have those too.
     pub fn flows(&self) -> Result<BTreeSet<String>> {

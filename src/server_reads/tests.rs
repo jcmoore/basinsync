@@ -15,6 +15,7 @@ use basinsync::{
 use basinsync_rsocket::socket::Receiver;
 use serde_json::json;
 use std::collections::BTreeMap;
+use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
@@ -407,12 +408,24 @@ fn reads_never_mix_versions() -> Result<()> {
         assert_eq!(status, 200, "{body}");
         assert_eq!(tail.finish().await?.end, "unauthenticated");
         assert_eq!(read(&keeper, "a", 0, None).await?.end, "unauthenticated");
+
+        // So does one that expires, though nothing is published then.
+        let mut tail = Reading::open(&gainer, "a", 4, None, true)?;
+        tail.step().await?;
+        let expires = OffsetDateTime::now_utc() + Duration::from_secs(2);
+        let change = json!({ "expires": expires.format(&Rfc3339)? });
+        let (status, body) = api(&two, "PATCH", &gained, change).await?;
+        assert_eq!(status, 200, "{body}");
+        // `one` catches up to answer this.
+        assert_eq!(read(&keeper, "a", 0, None).await?.end, "unauthenticated");
+        assert_eq!(tail.finish().await?.end, "unauthenticated");
+        assert!(OffsetDateTime::now_utc() >= expires);
         Ok(())
     })
 }
 
 /// Replies are of a bounded size, are made only when wanted, and take a bounded part
-/// of what all of them share. One event may be larger.
+/// of what all of them share. One event may be larger, and waits for as much room.
 #[test]
 fn readers_hold_little() -> Result<()> {
     with_servers(async |[mut one, _, _]| {
@@ -426,18 +439,36 @@ fn readers_hold_little() -> Result<()> {
             .map(|n| large(n, 400_000))
             .chain([large(9, 3 << 20)])
             .collect();
-        for (n, some) in events.iter().enumerate() {
+        // Events that take less than what comes with them.
+        let small = (0..60_000).map(|n| (vec![1 + (n % 7) as u8], large(1, 1).1));
+        let small: Vec<_> = small.collect();
+        let requests = events.iter().map(|some| ("a", vec![some.clone()]));
+        for (n, (flow, events)) in requests.chain([("b", small.clone())]).enumerate() {
+            let n = if flow == "a" { n as u64 } else { 0 };
             let append = Append {
-                at: at(n as u64, n as u64),
-                events: vec![some.clone()],
+                at: at(n, n),
+                events,
             };
-            let request = encode(&BTreeMap::from([("a".into(), append)]))?;
+            let request = encode(&BTreeMap::from([(flow.into(), append)]))?;
             assert_eq!(client.ask(request).await?.code(), "ok");
         }
         let reads = one.process().running.reads.clone().context("no Jet")?;
         let held = || HELD_REPLIES - reads.held.available_permits();
         let got = read(&client, "a", 0, None).await?;
-        assert!(got.events == events && got.by == [0, 3, 0], "{:?}", got.by);
+        assert!(got.events == events && got.by == [0, 5, 0], "{:?}", got.by);
+        assert!(read(&client, "b", 0, None).await?.events == small);
+        until("all given back", || held() == 0).await?;
+
+        // With room for one ordinary reply, there is none for the largest event.
+        let taken = HELD_REPLIES - SIZE - REST;
+        let others = reads.held.clone().acquire_many_owned(taken as u32).await?;
+        let mut largest = Reading::open(&client, "a", 8, Some(9), false)?;
+        assert!(read(&client, "a", 0, Some(1)).await?.events == events[..1]);
+        let early = timeout(Duration::from_millis(100), largest.step()).await;
+        assert!(early.is_err(), "a reply without room");
+        drop(others);
+        while largest.step().await? {}
+        assert!(largest.got.events == events[8..]);
         until("all given back", || held() == 0).await?;
 
         // Many reads that each want a payload, and no more.
@@ -455,6 +486,17 @@ fn readers_hold_little() -> Result<()> {
             assert!(timeout(PATIENCE, receiver.recv()).await?.is_some());
         }
         until("nothing held", || held() == 0).await?;
+        // Nor does a slow or quiet one keep what others have left behind.
+        let mut quiet = Reading::open(&client, "b", small.len() as u64, None, true)?;
+        assert!(quiet.step().await?);
+        let old = Arc::downgrade(&reads.hub.current.borrow().clone());
+        append(&mut client, "a", 10, 10, 1).await?;
+        until("nothing kept", || old.strong_count() == 0).await?;
+        drop(quiet);
+        until("its place", || {
+            reads.places.available_permits() >= READS - 32
+        })
+        .await?;
         assert_eq!(reads.places.available_permits(), READS - 32);
         drop(open);
         until("every place", || reads.places.available_permits() == READS).await?;
