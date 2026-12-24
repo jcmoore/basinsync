@@ -296,7 +296,7 @@ mod tests {
     fn reserve(flow: &str, nodes: &[u8]) -> heap::Request {
         heap::Request {
             flow: flow.into(),
-            viewpoint: Viewpoint::zero().next(),
+            viewpoint: Viewpoint::first().next(),
             proofs: BTreeMap::new(),
             nodes: nodes
                 .iter()
@@ -360,9 +360,9 @@ mod tests {
         replay: &mut timeline::State,
         flows: &[&str],
     ) -> Result<()> {
-        let initial = writer.prepare(flows.iter().map(|f| commit(f, "0")).collect())?;
+        let initial = writer.prepare(flows.iter().map(|f| commit(f, "1")).collect())?;
         apply(replay, initial)?;
-        let tasks = flows.iter().map(|f| task(f, "0")).collect();
+        let tasks = flows.iter().map(|f| task(f, "1")).collect();
         apply(replay, writer.prepare_cleanup(sweep(tasks, 1))?.unwrap())
     }
     #[test]
@@ -376,7 +376,7 @@ mod tests {
         let (prepared, _) = writer.prepare_heap(&reserve("g", &[1]))?;
         apply(&mut replay, prepared.unwrap())?;
         let prepared =
-            writer.prepare(vec![commit("f", "1"), commit("f", "2"), commit("g", "1")])?;
+            writer.prepare(vec![commit("f", "2"), commit("f", "3"), commit("g", "2")])?;
         let snapshot = prepared.snapshot().unwrap();
         apply(&mut replay, prepared)?;
         let work = cleanup::scan(&snapshot, 16, 32)?;
@@ -389,11 +389,11 @@ mod tests {
         apply(
             &mut replay,
             writer
-                .prepare_cleanup(sweep(vec![task("f", "1")], 1))?
+                .prepare_cleanup(sweep(vec![task("f", "2")], 1))?
                 .unwrap(),
         )?;
         let db = replay.database.as_ref().unwrap();
-        assert!(db.sweeping_task(&task("f", "1"))?);
+        assert!(db.sweeping_task(&task("f", "2"))?);
         let id = &request.nodes[0].as_ref().unwrap().id;
         assert!(
             db.heap_node(id)?.unwrap().freed.is_empty(),
@@ -402,7 +402,7 @@ mod tests {
         let mut last_snapshot = snapshot;
         for _ in 0..4 {
             if let Some(prepared) = writer.prepare_cleanup(sweep(
-                vec![task("f", "1"), task("f", "2"), task("g", "1")],
+                vec![task("f", "2"), task("f", "3"), task("g", "2")],
                 1,
             ))? {
                 last_snapshot = prepared.snapshot().unwrap();
@@ -425,7 +425,7 @@ mod tests {
             );
         }
         let mut retry = reserve("f", &[1]);
-        retry.viewpoint = Viewpoint::parse("3")?;
+        retry.viewpoint = Viewpoint::parse("4")?;
         let (prepared, outcome) = writer.prepare_heap(&retry)?;
         assert!(prepared.is_none());
         assert_eq!(outcome.errors[&0].code, "node_freed");
@@ -462,10 +462,10 @@ mod tests {
         initialize(&mut writer, &mut replay, &["f"])?;
         let (prepared, _) = writer.prepare_heap(&reserve("f", &[9]))?;
         apply(&mut replay, prepared.unwrap())?;
-        let prepared = writer.prepare(vec![commit("f", "1")])?;
+        let prepared = writer.prepare(vec![commit("f", "2")])?;
         let old_snapshot = prepared.snapshot().unwrap();
         apply(&mut replay, prepared)?;
-        let mut command = sweep(vec![task("f", "1")], 1);
+        let mut command = sweep(vec![task("f", "2")], 1);
         let before = State::from_image(&replay.database.as_ref().unwrap().image()?)?;
         let prepared = writer.prepare_cleanup(command.clone())?.unwrap();
         apply(&mut replay, prepared)?;
@@ -474,7 +474,7 @@ mod tests {
         command.freed_at = "2000-01-01T00:00:00Z".into();
         assert!(after.verify_cleanup(Some(&before), &command).is_err());
         let old_work = cleanup::scan(&old_snapshot, 16, 32)?;
-        assert_eq!(old_work.tasks, vec![task("f", "1")]);
+        assert_eq!(old_work.tasks, vec![task("f", "2")]);
         assert!(
             old_work.freed.is_empty(),
             "background readers keep a stable pre-cleanup view"

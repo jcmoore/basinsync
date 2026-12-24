@@ -321,6 +321,7 @@ impl State {
         })?;
         Ok(empty)
     }
+    /// Every Flow, with zero for one that has no commit yet.
     pub fn flows(&self) -> Result<BTreeMap<String, Viewpoint>> {
         let mut query = self
             .native
@@ -345,6 +346,7 @@ impl State {
         Ok(result)
     }
 
+    /// The Flow's latest committed Viewpoint, if it exists and has one.
     pub fn latest(&self, flow: &str) -> Result<Option<Viewpoint>> {
         let mut query = self
             .native
@@ -364,7 +366,7 @@ impl State {
                     ),
                     "duplicate Flow"
                 );
-                Ok(Some(viewpoint))
+                Ok((!viewpoint.is_none()).then_some(viewpoint))
             }
             StepResult::Done => Ok(None),
             other => anyhow::bail!("unexpected in-memory query result: {other:?}"),
@@ -940,7 +942,7 @@ mod tests {
         };
         let (first, edit) = genesis.stage(
             "1",
-            &BTreeMap::from([("a".into(), make("0")), ("b".into(), make("0"))]),
+            &BTreeMap::from([("a".into(), make("1")), ("b".into(), make("1"))]),
             true,
         )?;
         let a = first.flow_revision("a")?.unwrap();
@@ -948,7 +950,7 @@ mod tests {
         assert_eq!(a.get_version_num(), 4);
         assert_ne!(a, b);
         assert_eq!(edit.ingest_logical(&genesis)?.flow_revision("a")?, Some(a));
-        let (next, edit) = first.stage("2", &BTreeMap::from([("a".into(), make("1"))]), false)?;
+        let (next, edit) = first.stage("2", &BTreeMap::from([("a".into(), make("2"))]), false)?;
         assert_eq!(next.flow_revision("a")?, Some(a));
         assert_eq!(next.flow_revision("b")?, Some(b));
         assert_eq!(edit.ingest_logical(&first)?.image()?, next.image()?);
@@ -965,7 +967,7 @@ mod tests {
             context: Default::default(),
             edges: Default::default(),
             verified: Default::default(),
-            viewpoint: "0".into(),
+            viewpoint: "1".into(),
             sha384: hash(&[]),
             blob: vec![],
         };
@@ -974,7 +976,7 @@ mod tests {
         let physical = edit.physical.ingest(&state)?.image()?;
         assert_eq!(next.image()?, physical);
         assert_eq!(logical.image()?, physical);
-        assert_eq!(logical.flows()?["a"].decimal(), "0");
+        assert_eq!(logical.flows()?["a"].decimal(), "1");
         Ok(())
     }
     fn assert_reconstruction(base: &State, next: &State, edit: &Edit) -> Result<()> {
@@ -1041,7 +1043,7 @@ mod tests {
                         context: Default::default(),
                         edges: Default::default(),
                         verified: Default::default(),
-                        viewpoint: "0".into(),
+                        viewpoint: "1".into(),
                         sha384: hash(&[]),
                         blob: vec![],
                     },
@@ -1083,7 +1085,7 @@ mod tests {
                 let mut markers = BTreeMap::new();
                 for id in batch {
                     let flow = format!("{id}/\"/雪/{}", "z".repeat(id as usize));
-                    let viewpoint = expected.get(&flow).map_or_else(Viewpoint::zero, Viewpoint::next);
+                    let viewpoint = expected.get(&flow).map_or_else(Viewpoint::first, Viewpoint::next);
                     markers.insert(flow.clone(), Marker { context: Default::default(),
             edges: Default::default(), verified: Default::default(), viewpoint: viewpoint.decimal(), sha384: hash(&[]), blob: vec![] });
                 }
@@ -1105,7 +1107,7 @@ mod tests {
                 context: Default::default(),
                 edges: Default::default(),
                 verified: Default::default(),
-                viewpoint: "0".into(),
+                viewpoint: "1".into(),
                 sha384: hash(&[]),
                 blob: vec![],
             },

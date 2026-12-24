@@ -161,11 +161,9 @@ impl State {
         Ok(None)
     }
     fn check_reservation(&self, flow: &str, viewpoint: &Viewpoint) -> Result<()> {
-        let Some(latest) = self.latest(flow)? else {
-            anyhow::bail!("heap reservation requires an existing Flow");
-        };
+        let latest = self.latest(flow)?;
         ensure!(
-            *viewpoint == latest.next(),
+            *viewpoint == latest.map_or_else(Viewpoint::first, |v| v.next()),
             "heap reservation Viewpoint mismatch"
         );
         Ok(())
@@ -324,6 +322,11 @@ impl State {
         conn.set_portable_logical_changes_enabled(true);
         conn.execute("BEGIN CONCURRENT")?;
         let owner = retainer(&command.flow, &Viewpoint::parse(&command.viewpoint)?);
+        cleanup::execute(
+            conn,
+            "INSERT INTO flows(id,viewpoint) VALUES(?1,'0') ON CONFLICT(id) DO NOTHING",
+            &[&command.flow],
+        )?;
         for (id, child) in &command.children {
             let row = self
                 .heap_node(id)?
@@ -510,7 +513,7 @@ mod tests {
     }
     fn request(flow: &str, token: &[u8], length: u64) -> Request {
         use base64::Engine;
-        Request::parse(serde_json::json!({"flow":flow,"viewpoint":"0x1","nodes":[{"auth":[0,0,format!("0*{}",base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(token))],"length":length,"edges":[]}]}).to_string().as_bytes(),&crate::heap::Limits::default()).unwrap()
+        Request::parse(serde_json::json!({"flow":flow,"viewpoint":"0x2","nodes":[{"auth":[0,0,format!("0*{}",base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(token))],"length":length,"edges":[]}]}).to_string().as_bytes(),&crate::heap::Limits::default()).unwrap()
     }
     #[test]
     fn collision_flags_retainer_uniqueness_and_edge_ordering() -> Result<()> {

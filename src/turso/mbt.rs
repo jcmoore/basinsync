@@ -129,7 +129,7 @@ impl HeapDriver {
         Ok(
             match self.db().map(|db| db.latest(FLOW)).transpose()?.flatten() {
                 Some(v) => v.next(),
-                None => Viewpoint::zero(),
+                None => Viewpoint::first(),
             },
         )
     }
@@ -402,7 +402,7 @@ impl SpecState<HeapDriver> for HeapState {
                 .iter()
                 .map(|n| (driver.id(n), n.to_string()))
                 .collect();
-            for vp in 0..3u8 {
+            for vp in 1..=3u8 {
                 let viewpoint = Viewpoint::parse(&vp.to_string())?;
                 retainers.push((heap::retainer(FLOW, &viewpoint), format!("_a_{vp}")));
                 retainers.push((heap::marker_retainer(FLOW, &viewpoint), format!("_m_{vp}")));

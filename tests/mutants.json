@@ -1,13 +1,33 @@
 [
   {
-    "name": "missing Flow reservations bypass the HTTP rejection",
-    "edits": [["src/server_pipeline.rs", "if expected == Viewpoint::zero() {", "if false {"]],
-    "scenarios": ["integration", "shallow heap reservations, partial errors"]
+    "name": "a reservation does not create its Flow",
+    "edits": [["src/turso/heap.rs", "\"INSERT INTO flows(id,viewpoint) VALUES(?1,'0') ON CONFLICT(id) DO NOTHING\"", "\"DELETE FROM flows WHERE id=?1 AND viewpoint='none'\""]],
+    "scenarios": ["integration", "a reservation creates its Flow"]
   },
   {
-    "name": "heap planner allows reservations before the first commit",
+    "name": "a Flow without a CommitMarker has one at Viewpoint zero",
+    "edits": [["src/turso.rs", "Ok((!viewpoint.is_none()).then_some(viewpoint))", "Ok(Some(viewpoint))"]],
+    "cargo": ["test", "--locked", "--lib", "heap::tests::a_reservation_creates_its_flow"]
+  },
+  {
+    "name": "a first commit replaces the revision that a reservation gave its Flow",
+    "edits": [["src/turso.rs", "ON CONFLICT (id) DO UPDATE SET viewpoint = excluded.viewpoint\")?", "ON CONFLICT (id) DO UPDATE SET viewpoint = excluded.viewpoint, revision = excluded.revision\")?"]],
+    "cargo": ["test", "--locked", "--lib", "heap::tests::a_reservation_creates_its_flow"]
+  },
+  {
+    "name": "reservations are planned at any Viewpoint",
     "edits": [["src/turso/heap.rs", "self.check_reservation(&request.flow, &request.viewpoint)?;", ""]],
-    "cargo": ["test", "--locked", "--lib", "heap::tests::heap_frames_reconstruct_without_tokens_and_reject_false_commands"]
+    "cargo": ["test", "--locked", "--lib", "heap::tests::a_reservation_creates_its_flow"]
+  },
+  {
+    "name": "jet: a Flow without a CommitMarker takes no events",
+    "edits": [["src/turso.rs", "\"SELECT revision FROM flows WHERE id=?1\"", "\"SELECT revision FROM flows WHERE id=?1 AND viewpoint<>'0'\""]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::pipelined_requests_are_answered_in_order"]
+  },
+  {
+    "name": "backups start at Viewpoint zero",
+    "edits": [["src/kernel.rs", "INSERT INTO kernel_state VALUES(1,'1','0')", "INSERT INTO kernel_state VALUES(1,'0','0')"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::group_tests::kernel_reservations_commits_and_both_change_feeds_recover"]
   },
   {
     "name": "sequence writes drop their conditional headers",
