@@ -101,6 +101,22 @@ test("the client answers what its responder can, and rejects the rest", async ()
   expect((await events("payload")).map(({ id, payload }) => [id, payload])).toEqual([[echo, payload(7)], [channel, payload(1)], [channel, payload(2)]]);
 });
 
+test("a canceled channel's handler hears of it as it waits, and not as the end", async () => {
+  const left = Promise.withResolvers<unknown>();
+  const { client, connection, step, events } = await serve({ responder: {
+    async *requestChannel(input) {
+      try { for await (const next of input) yield next; left.resolve("complete"); } catch (error) { left.resolve(error); throw error; }
+    },
+  } });
+  client.fireAndForget(payload(0));
+  await events("request");
+  let id = 0;
+  step(() => { id = connection.request("channel", 9, payload(1)); });
+  await events("payload");
+  step(() => connection.cancel(id));
+  expect(await left.promise).toMatchObject({ kind: "canceled" });
+});
+
 test("a connection's end reaches its requests, and says why", async () => {
   const refused = await serve({}, false);
   await expect(refused.client.requestResponse(payload(0))).rejects.toMatchObject({ kind: "closed" });

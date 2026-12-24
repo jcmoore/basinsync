@@ -917,7 +917,7 @@
   },
   {
     "name": "rsocket.ts: a reader that leaves cancels nothing",
-    "edits": [["rsocket/typescript/socket.ts", "    if (this.end === undefined) this.act((connection, id) => connection.cancel(id));\n", ""]],
+    "edits": [["rsocket/typescript/socket.ts", "    if (wanted) this.act((connection, id) => connection.cancel(id));\n", ""]],
     "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "a reader grants"]
   },
   {
@@ -959,5 +959,10 @@
     "name": "reads: a tail outlives its grant for clients of the binary",
     "edits": [["src/server_reads.rs", "(before.auth == edition.auth)\n", "(before.auth == edition.auth || edition.milestone > BigUint::ZERO)\n"]],
     "scenarios": ["reads-integration", "a tail has"]
+  },
+  {
+    "name": "rsocket.ts: a canceled channel's handler waits on",
+    "edits": [["rsocket/typescript/socket.ts", "      receiver?.finish(new RSocketError(\"canceled\", \"the peer canceled the request\"));\n", ""]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "hears of it"]
   }
 ]

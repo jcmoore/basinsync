@@ -71,9 +71,10 @@ export class Receiver implements AsyncIterableIterator<Payload, undefined> {
   }
   /** Want no more. */
   cancel(): void {
-    if (this.end === undefined) this.act((connection, id) => connection.cancel(id));
+    const wanted = this.end === undefined;
     this.items.length = 0;
     this.finish(null);
+    if (wanted) this.act((connection, id) => connection.cancel(id));
   }
   async return(): Promise<Result> {
     this.cancel();
@@ -264,7 +265,10 @@ export class RSocket {
   /** Drop what belonged to streams that have ended. */
   private forget(): void {
     for (const id of this.touched) if (!this.connection.isLive(id)) {
-      this.entries.get(id)?.demand?.stop();
+      const { receiver, demand } = this.entries.get(id) ?? {};
+      demand?.stop();
+      // What the peer canceled is not complete.
+      receiver?.finish(new RSocketError("canceled", "the peer canceled the request"));
       this.entries.delete(id);
     }
     this.touched.clear();
