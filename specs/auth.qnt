@@ -27,8 +27,9 @@ module auth {
   type BasinEvent = { intents: List[Intent], effect: int }
   type JetEvent = { intents: List[Intent] }
   // A request by `key`, since when `known` was the last change its client could
-  // know to be made; `number` is the last in effect where it was decided.
-  type Request = { half: str, key: str, known: int, allowed: bool, number: int }
+  // know to be made; `number` is the last in effect where it was decided. A Basin
+  // status shows what the first `shown` events of its Timeline hold.
+  type Request = { half: str, status: bool, key: str, known: int, allowed: bool, number: int, shown: int }
 
   // Observable.
   var basin: List[BasinEvent]
@@ -146,20 +147,27 @@ module auth {
   }
 
   // A client sends a request, knowing of every change reported so far.
-  action request(half: str, key: str): bool = all {
-    asking' = asking.union(Set({ half: half, key: key, known: largest(answered), allowed: false, number: 0 })),
+  action request(half: str, status: bool, key: str): bool = all {
+    status implies half == "basin",
+    asking' = asking.union(Set({ half: half, status: status, key: key, known: largest(answered),
+      allowed: false, number: 0, shown: 0 })),
     basin' = basin, jet' = jet, answered' = answered, decided' = decided, applied' = applied,
     waiting' = waiting, pushes' = pushes, happened' = happened,
   }
 
   // Decide it by what the Reservoir's own Timeline has put in effect, once an
-  // event or a probe has shown that no server is ahead.
+  // event or a probe has shown that no server is ahead. A status that is allowed
+  // may reuse an earlier probe, however late: it shows only what that found.
   action decide(s: str, r: Request): bool = {
     val number = if (r.half == "basin") inBasin(s) else inJet(s)
     val changes = if (r.half == "basin") through(journaled(basinOf(s)), number) else intentsOf(jetOf(s))
-    val decision = { ...r, number: number, allowed: granted(changes).contains(r.key) }
+    val decision = { ...r, number: number, allowed: granted(changes).contains(r.key),
+      shown: if (r.status) applied.get(s).basin else 0 }
     all {
-      if (r.half == "basin") basinCurrent(s) else jetCurrent(s),
+      or {
+        r.status and decision.allowed,
+        if (r.half == "basin") basinCurrent(s) else jetCurrent(s),
+      },
       decided' = decided.union(Set(decision)),
       asking' = asking.exclude(Set(r)),
       basin' = basin, jet' = jet, answered' = answered, applied' = applied, waiting' = waiting,
@@ -189,13 +197,14 @@ module auth {
     nondet key = KEYS.oneOf()
     nondet grant = Set(true, false).oneOf()
     nondet half = HALVES.oneOf()
+    nondet status = Set(true, false).oneOf()
     any {
       change(s, { key: key, grant: grant }),
       push(s),
       all { pushes != Set(), { nondet i = pushes.oneOf() any { accept(s, i), lose(i) } } },
       confirm(s),
       all { waiting.get(s) != Set(), { nondet n = waiting.get(s).oneOf() answer(s, n) } },
-      request(half, key),
+      request(half, status, key),
       all { asking != Set(), { nondet r = asking.oneOf() decide(s, r) } },
       catchUp(s, half),
       restart(s),
@@ -211,8 +220,11 @@ module auth {
   // A change reported as made is in effect in both.
   val answersAreMade = answered.forall(n => n <= effective(basin) and n <= intentsOf(jet).length())
   // So requests sent afterwards all see it, wherever they go: a new key works, and
-  // a revoked one does not.
-  val changesShow = decided.forall(r => r.number >= r.known)
+  // a revoked one does not, except for a status answered from before.
+  val changesShow = decided.forall(r => r.number >= r.known or (r.status and r.allowed))
+  // Such a status shows nothing written since its key was revoked.
+  val nothingNewer = decided.forall(r => (r.status and r.allowed) implies
+    granted(through(journaled(basin), effective(basin.slice(0, r.shown)))).contains(r.key))
   // One order of changes explains every decision.
   val oneOrder = decided.forall(r =>
     r.allowed == granted(through(journaled(basin), r.number)).contains(r.key))
@@ -221,13 +233,15 @@ module auth {
     val c = journaled(basin)[n].change
     c.grant != granted(journaled(basin).slice(0, n)).contains(c.key)
   })
-  val safety = and { jetFollows, numbered, jetFirst, answersAreMade, changesShow, oneOrder, changesAreValid }
+  val safety = and { jetFollows, numbered, jetFirst, answersAreMade, changesShow, nothingNewer, oneOrder, changesAreValid }
 
   // ----------------------------------------------------------------- witnesses
   val witness_revoked = not(decided.exists(r => r.known >= 2 and not(r.allowed)
     and granted(through(journaled(basin), r.known - 1)).contains(r.key)))
   val witness_halvesDisagree = not(effective(basin) < intentsOf(jet).length() and decided.exists(r =>
     r.half == "jet" and r.number > effective(basin)))
+  val witness_statusFromBefore = not(decided.exists(r => r.status and r.number < r.known
+    and not(granted(through(journaled(basin), r.known)).contains(r.key))))
   val witness_changedWhilePending = not(happened.contains("changedWhilePending") and effective(basin) >= 2)
   val witness_finishedForAnother = not(happened.contains("finishedForAnother") and happened.contains("forgot"))
   val witness_allMade = not(answered.size() >= 3)

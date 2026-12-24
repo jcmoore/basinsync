@@ -3,6 +3,7 @@
 [authintent]: <glossary/authintent.md>
 [basin]: <glossary/basin.md>
 [basin-backup]: <basin-backup.md>
+[basin-timeline]: <basin-timeline.md>
 [bearer]: <https://www.rfc-editor.org/rfc/rfc6750>
 [commit-marker]: <glossary/commit-marker.md>
 [datashed]: <glossary/datashed.md>
@@ -27,6 +28,7 @@
 [sha384]: <glossary/sha384.md>
 [timeline]: <glossary/timeline.md>
 [turso-state]: <turso-state.md>
+[zanzibar]: <https://www.usenix.org/conference/atc19/presentation/pang>
 
 # Authorization protocol
 
@@ -117,6 +119,13 @@ proven as a conflict is: answer it only once the prefix it was decided against i
 *published*[~][publication], and no other server had gone past it when the
 request arrived.
 
+Only a *status*[~][epilogue-protocol] that is allowed may be answered from a prefix
+that another server has gone past, for as long as a *probe*[~][basin-timeline] may be
+reused. Take its *grants*[~][grant] and what it shows from the same prefix. A server that
+hasn't learned of a change then shows nothing that was written after it, so whoever
+lost a *grant*[~][grant] never sees what came later. This avoids what Zanzibar calls
+the *"new enemy" problem*[~][zanzibar].
+
 Without a key, or with one that is unknown, malformed, expired, or disabled,
 answer 401 `unauthenticated` with `WWW-Authenticate: Bearer`; without a needed
 *grant*[~][grant], 403 `forbidden`. A deltaflow's reply has the same codes. A check that
@@ -191,8 +200,9 @@ every intent, so a *Jet*[~][jet] that starts later is brought up to date the sam
 Until then it refuses keys it doesn't know, authorization being on wherever the
 *Basin*[~][basin] beside it has an intent.
 
-So a client that hears of a change finds it in effect everywhere. Until then,
-the *Jet*[~][jet] may be ahead of the *Basin*[~][basin], never behind.
+So a client that hears of a change finds it in effect everywhere, except that a
+*status*[~][epilogue-protocol] may still be allowed from before it. Until the client
+hears, the *Jet*[~][jet] may be ahead of the *Basin*[~][basin], never behind.
 
 A server without a *Jet*[~][jet] confirms an intent in the event that journals it, with an
 empty *Milestone*[~][milestone], if the bucket has no *Jet*[~][jet] *Timeline*[~][timeline], and

@@ -41,7 +41,7 @@ pub(crate) struct Server {
     pub(crate) jet: bool,
     held: mpsc::UnboundedReceiver<Held>,
     /// Addresses to publish instead of its own.
-    advertise: Vec<String>,
+    pub(crate) advertise: Vec<String>,
     timeout: Duration,
     pub(crate) settings: Settings,
     process: Option<Process>,

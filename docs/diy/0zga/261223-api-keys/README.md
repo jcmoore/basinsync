@@ -25,7 +25,8 @@ Let only clients with an *API key*[~][api-key] use the *Basin*[~][basin] and the
 1. Specify the protocol in Quint, with servers that crash and pushes that are lost,
    late, or repeated. The *Jet*[~][jet] makes the changes the *Basin*[~][basin]
    journaled, in that order; none takes effect in the *Basin*[~][basin] first; and
-   requests sent once a change is reported all see it.
+   requests sent once a change is reported all see it. Only a status may be allowed from
+   before the change, and then it shows nothing written since.
 2. Add `auth.turso` to both, as a database that takes part in some events only,
    through backup, recovery, and *followers'*[~][follower] updates. Read it on disk, and
    check changes against a branch with those that are pending.

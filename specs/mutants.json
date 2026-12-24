@@ -122,6 +122,8 @@
     ["answers once the Jet has the intent", "n <= inBasin(s),\n    answered'", "n <= inJet(s),\n    answered'"],
     ["ignores pending intents", "c.grant != granted(before).contains(c.key),", "c.grant != granted(through(before, inBasin(s))).contains(c.key),"],
     ["decides without a probe", "if (r.half == \"basin\") basinCurrent(s) else jetCurrent(s),", "r.known >= 0,"],
+    ["refuses a status without a probe", "r.status and decision.allowed,", "r.status,"],
+    ["a status shows more than its grants cover", "shown: if (r.status) applied.get(s).basin else 0", "shown: if (r.status) basin.length() else 0"],
     ["the Basin decides by pending intents", "through(journaled(basinOf(s)), number) else", "journaled(basinOf(s)) else"]
   ]
 }

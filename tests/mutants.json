@@ -658,6 +658,16 @@
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_take_effect_in_order_and_replay_from_every_prefix"]
   },
   {
+    "name": "auth: a status shows more than its grants cover",
+    "edits": [["src/server_pipeline.rs", "                        let latest = if let Some(viewpoint) = basin.latest(&flow)? {", "                        self.stager = Some(basin.into_stager());\n                        basin = self.refreshed(true).await?;\n                        let latest = if let Some(viewpoint) = basin.latest(&flow)? {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_status_shows_nothing_newer_than_its_grants"]
+  },
+  {
+    "name": "auth: a status is refused without a probe",
+    "edits": [["src/server_pipeline.rs", "                            basin = self.refreshed(true).await?;\n                        }\n                        if let", "                            basin = self.refreshed(false).await?;\n                        }\n                        if let"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_status_shows_nothing_newer_than_its_grants"]
+  },
+  {
     "name": "auth: pages of grants start over",
     "edits": [["src/auth.rs", "        }) = after\n", "        }) = after.filter(|_| false)\n"]],
     "scenarios": ["auth-integration", "OpenFGA's own client"]

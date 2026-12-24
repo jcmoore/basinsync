@@ -153,6 +153,44 @@ fn an_answered_change_holds_at_every_server() -> Result<()> {
     })
 }
 
+/// A server that lost the lead unawares may still allow a status by grants since revoked,
+/// but shows nothing written after that; and it refuses none by what it has not learned.
+#[test]
+fn a_status_shows_nothing_newer_than_its_grants() -> Result<()> {
+    with_servers(async |[mut one, mut two, _]| {
+        administered(&mut [&mut one, &mut two]);
+        // A port that nothing answers: neither hears of the other but through the bucket.
+        one.advertise = vec!["127.0.0.1:9".into()];
+        two.advertise = one.advertise.clone();
+        one.start().await?;
+        let (lost, loser) = create(&one, grants(&[("reader", "flow:new")])).await?;
+        let (gained, gainer) = create(&one, json!([])).await?;
+        two.start().await?;
+        for (path, now) in [
+            (lost, json!([])),
+            (gained, grants(&[("reader", "flow:new")])),
+        ] {
+            let (status, body) = api(&two, "PATCH", &path, json!({ "grants": now })).await?;
+            assert_eq!(status, 200, "{body}");
+        }
+        two.commits("new").await?;
+
+        one.key = Some(loser.clone());
+        let (status, body) = one.status("new").await??;
+        assert_eq!((status, &body["latest"]), (200, &Value::Null), "{body}");
+        one.key = Some(gainer);
+        let (status, body) = one.status("new").await??;
+        assert!(
+            status == 200 && !body["latest"].is_null(),
+            "{status} {body}"
+        );
+        // It has learned of both by now.
+        one.key = Some(loser);
+        assert_eq!(one.status("new").await??.0, 403);
+        Ok(())
+    })
+}
+
 /// Until the Jet has a change the Basin decides without it, and then never forgets it,
 /// though the server is lost at either step.
 #[test]
