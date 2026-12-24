@@ -1,4 +1,5 @@
 [auth-protocol]: <auth-protocol.md>
+[commit-marker]: <glossary/commit-marker.md>
 [conditional-read]: <glossary/conditional-read.md>
 [conditional-write]: <glossary/conditional-write.md>
 [context]: <glossary/context.md>
@@ -44,13 +45,12 @@ length, *context*[~][context], and child-id set, even when already referenced by
 their children are not checked again, and `write` repeats the same revision until
 its *etag*[~][etag] is cached. Only these child checks and commit edge checks cache *etags*[~][etag].
 
-*Authorization*[~][auth-protocol] comes first. Then require an existing `flows` row. If it is absent at preparation, reject the whole
-request with HTTP 404 (`flow_not_found`)
-without changing state or issuing actions, even at *Viewpoint*[~][viewpoint]
-zero. The first successful *commit*[~][epilogue-protocol] creates the row.
-
-For an existing *Flow*[~][flow], a wrong *Viewpoint*[~][viewpoint] returns the *common 409 response*[~][epilogue-protocol],
-decided when the reservation is prepared, as for a commit.
+*Authorization*[~][auth-protocol] comes first. Then a wrong *Viewpoint*[~][viewpoint]
+returns the *common 409 response*[~][epilogue-protocol], decided when the reservation is
+prepared, as for a commit. A *Flow*[~][flow] without a *marker*[~][commit-marker],
+or that does not exist, expects *Viewpoint*[~][viewpoint] one. There, a reservation
+that accepts any *node*[~][node] creates the *Flow*[~][flow] if it does not exist; one
+that accepts none does not.
 Otherwise return HTTP 200 with maps indexed by input position, keyed by its decimal
 string and `null` when empty:
 
