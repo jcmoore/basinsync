@@ -23,7 +23,7 @@ pub struct StagingArea {
     pub viewpoint: String,
     pub opened: String,
     /// When its latest reservation was published.
-    pub active: String,
+    pub heartbeat: String,
 }
 
 fn date(text: &str) -> Result<time::OffsetDateTime> {
@@ -180,7 +180,7 @@ impl State {
     /// What is staged for the Flow's next Viewpoint, if anything is.
     pub fn staging_area(&self, flow: &str) -> Result<Option<StagingArea>> {
         let mut query = (self.native.conn)
-            .prepare("SELECT viewpoint,opened,active FROM staging_areas WHERE flow=?1")?;
+            .prepare("SELECT viewpoint,opened,heartbeat FROM staging_areas WHERE flow=?1")?;
         let first = NonZeroUsize::new(1).unwrap();
         query.bind_at(first, Value::build_text(flow.to_owned()))?;
         let mut area = None;
@@ -188,7 +188,7 @@ impl State {
             area = Some(StagingArea {
                 viewpoint: row.get(0)?,
                 opened: row.get(1)?,
-                active: row.get(2)?,
+                heartbeat: row.get(2)?,
             });
             Ok(())
         })?;
@@ -339,7 +339,7 @@ impl State {
         // Except that one now and then shows that a client is still at work.
         if !changed && !outcome.results.is_empty() {
             changed = match self.staging_area(&request.flow)? {
-                Some(area) => date(&reserved)? - date(&area.active)? > QUIET,
+                Some(area) => date(&reserved)? - date(&area.heartbeat)? > QUIET,
                 None => true,
             };
         }
@@ -370,7 +370,7 @@ impl State {
         )?;
         cleanup::execute(
             conn,
-            "INSERT INTO staging_areas(flow,viewpoint,opened,active) VALUES(?1,?2,?3,?3) ON CONFLICT(flow) DO UPDATE SET active=excluded.active",
+            "INSERT INTO staging_areas(flow,viewpoint,opened,heartbeat) VALUES(?1,?2,?3,?3) ON CONFLICT(flow) DO UPDATE SET heartbeat=excluded.heartbeat",
             &[&command.flow, &command.viewpoint, &command.reserved],
         )?;
         for (id, child) in &command.children {
@@ -464,7 +464,9 @@ impl State {
         );
         let area = self.staging_area(&command.flow)?;
         ensure!(
-            area.is_some_and(|a| a.viewpoint == command.viewpoint && a.active == command.reserved),
+            area.is_some_and(
+                |a| a.viewpoint == command.viewpoint && a.heartbeat == command.reserved
+            ),
             "heap reservation left no activity"
         );
         let owner = retainer(&command.flow, &viewpoint);
@@ -577,7 +579,7 @@ mod tests {
             at.format(&time::format_description::well_known::Rfc3339)
         };
         let idle = |minutes| -> Result<()> {
-            let sql = "UPDATE staging_areas SET opened=?1,active=?1";
+            let sql = "UPDATE staging_areas SET opened=?1,heartbeat=?1";
             cleanup::execute(&state.native.conn, sql, &[&ago(minutes)?])
         };
         let staged = request("f", b"node", 4);
@@ -592,7 +594,7 @@ mod tests {
         state.transact_heap("3", &repeat)?;
         let after = state.staging_area("f")?.unwrap();
         assert_eq!(
-            (after.opened, after.active),
+            (after.opened, after.heartbeat),
             (before.opened, repeat.reserved)
         );
         assert!(state.plan_heap(&staged)?.0.is_none());
@@ -600,7 +602,7 @@ mod tests {
         idle(1)?;
         let more = state.plan_heap(&request("f", b"another", 4))?.0.unwrap();
         state.transact_heap("4", &more)?;
-        assert_eq!(state.staging_area("f")?.unwrap().active, more.reserved);
+        assert_eq!(state.staging_area("f")?.unwrap().heartbeat, more.reserved);
         Ok(())
     }
     #[test]

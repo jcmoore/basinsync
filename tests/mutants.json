@@ -7,12 +7,12 @@
   },
   {
     "name": "repeated reservations are never recorded",
-    "edits": [["src/turso/heap.rs", "date(&reserved)? - date(&area.active)? > QUIET", "false"]],
+    "edits": [["src/turso/heap.rs", "date(&reserved)? - date(&area.heartbeat)? > QUIET", "false"]],
     "cargo": ["test", "--locked", "--lib", "turso::heap::tests::repeats_are_recorded_hourly"]
   },
   {
     "name": "repeated reservations are always recorded",
-    "edits": [["src/turso/heap.rs", "date(&reserved)? - date(&area.active)? > QUIET", "true"]],
+    "edits": [["src/turso/heap.rs", "date(&reserved)? - date(&area.heartbeat)? > QUIET", "true"]],
     "cargo": ["test", "--locked", "--lib", "turso::heap::tests::repeats_are_recorded_hourly"]
   },
   {
@@ -22,7 +22,7 @@
   },
   {
     "name": "a staging area forgets when it was opened",
-    "edits": [["src/turso/heap.rs", "DO UPDATE SET active=excluded.active", "DO UPDATE SET opened=excluded.opened,active=excluded.active"]],
+    "edits": [["src/turso/heap.rs", "DO UPDATE SET heartbeat=excluded.heartbeat", "DO UPDATE SET opened=excluded.opened,heartbeat=excluded.heartbeat"]],
     "cargo": ["test", "--locked", "--lib", "turso::heap::tests::repeats_are_recorded_hourly"]
   },
   {

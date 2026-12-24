@@ -72,17 +72,17 @@ CREATE TABLE staging_areas (
   flow TEXT PRIMARY KEY NOT NULL,
   viewpoint TEXT NOT NULL,
   opened DATETIME NOT NULL,
-  active DATETIME NOT NULL
+  heartbeat DATETIME NOT NULL
 );
-CREATE INDEX staging_areas_active ON staging_areas(active, flow);
+CREATE INDEX staging_areas_heartbeat ON staging_areas(heartbeat, flow);
 ```
 
 A *Flow*[~][flow] has at most one staging area: what is reserved for its next
 *Viewpoint*[~][viewpoint]. The first *reservation*[~][heap-reservation] that accepts a
-*node*[~][node] inserts its row, and each one that is published sets `active` to the
+*node*[~][node] inserts its row, and each one that is published sets `heartbeat` to the
 current time. A commit deletes the row in its own transaction if the `viewpoint` is the
 one committed. When a batch commits several *Viewpoints*[~][viewpoint] of a
-*Flow*[~][flow], check each, since the area belongs to the first. `staging_areas_active`
+*Flow*[~][flow], check each, since the area belongs to the first. `staging_areas_heartbeat`
 then finds the areas that have been inactive longest, across all *Flows*[~][flow].
 
 For each valid *node*[~][node], insert its id, length, current reservation time,
@@ -104,7 +104,7 @@ while retaining valid entries in the same transaction.
 Derive ids before queuing work. Never persist *access tokens*[~][access-token],
 including in logs or the *Timeline*[~][timeline]. Persist reservation changes
 through the existing *Turso*[~][turso] frame-ingestion command; a repeated
-reservation that changes nothing publishes no event unless its staging area's `active`
+reservation that changes nothing publishes no event unless its staging area's `heartbeat`
 is over an hour old. Return actions
 only after ordered publication; recover through captured frames.
 
