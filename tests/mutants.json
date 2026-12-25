@@ -1108,7 +1108,7 @@
   {
     "name": "leases: a task that ends another leaves what that staged",
     "edits": [["src/turso/cleanup.rs", "match held(conn, &owner, 1)?.is_empty() {", "match true {"]],
-    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
+    "cargo": ["test", "--locked", "--lib", "ending_a_waiting_task_leaves_nothing_staged"]
   },
   {
     "name": "leases: a task ends before its last weaker lease",

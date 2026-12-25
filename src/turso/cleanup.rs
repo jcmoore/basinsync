@@ -556,6 +556,42 @@ mod tests {
         }
         Ok(())
     }
+    /// A task that a later one ends still releases what was staged for its Viewpoint, and
+    /// then waits for no BulkOrder.
+    #[test]
+    fn ending_a_waiting_task_leaves_nothing_staged() -> Result<()> {
+        let mut writer = timeline::State::default().into_stager();
+        let mut replay = timeline::State::default();
+        initialize(&mut writer, &mut replay, &["f"])?;
+        let request = reserve("f", &[1, 2]);
+        apply(&mut replay, writer.prepare_heap(&request)?.0.unwrap())?;
+        let covering = |viewpoint, covers: &str| {
+            let mut command = commit("f", viewpoint);
+            command.markers.get_mut("f").unwrap().covers = Some(covers.into());
+            command
+        };
+        let commits = vec![covering("2", "99"), covering("3", "1")];
+        apply(&mut replay, writer.prepare(commits)?)?;
+        let raise = Sweep {
+            task: task("f", "3"),
+            then: Then::Raise(vec![1]),
+        };
+        let wait = Sweep {
+            task: task("f", "2"),
+            then: Then::Wait(cleanup::after(std::time::Duration::from_secs(3600))?),
+        };
+        for sweep in [raise, wait.clone(), wait] {
+            let command = cleanup::Command {
+                tasks: vec![sweep],
+                ..self::sweep(vec![], 1)
+            };
+            apply(&mut replay, writer.prepare_cleanup(command)?.unwrap())?;
+        }
+        let db = replay.database.as_ref().unwrap();
+        assert_eq!(db.heap_counts()?["sweeping_tasks"], 0);
+        assert_eq!(db.heap_counts()?["userspace_edges"], 0);
+        Ok(())
+    }
     #[test]
     fn cleanup_frames_match_internal_operation_and_preserve_snapshot() -> Result<()> {
         let mut writer = timeline::State::default().into_stager();
