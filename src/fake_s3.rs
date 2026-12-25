@@ -39,7 +39,10 @@ pub enum Kind {
 enum Verdict {
     Serve,
     /// Serve, but answer only once this ends.
-    Land(oneshot::Receiver<()>),
+    Land {
+        stored: oneshot::Sender<()>,
+        answer: oneshot::Receiver<()>,
+    },
     /// Answer 500; a PUT first stores its bytes if `store` and its condition holds.
     Fail {
         store: bool,
@@ -62,10 +65,12 @@ impl Held {
     }
     /// Serve the request, but keep the answer until the returned sender is used
     /// or dropped.
-    pub fn land(self) -> oneshot::Sender<()> {
-        let (answer, answered) = oneshot::channel();
-        let _ = self.release.send(Verdict::Land(answered));
-        answer
+    pub async fn land(self) -> oneshot::Sender<()> {
+        let (stored, landed) = oneshot::channel();
+        let (release, answer) = oneshot::channel();
+        let _ = self.release.send(Verdict::Land { stored, answer });
+        let _ = landed.await;
+        release
     }
     /// Fail with 500, storing a PUT's bytes first if `store`.
     pub fn fail(self, store: bool) -> bool {
@@ -129,7 +134,7 @@ impl Store {
     ) -> Response {
         let header = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
         let fail = match verdict {
-            Verdict::Serve | Verdict::Land(_) => None,
+            Verdict::Serve | Verdict::Land { .. } => None,
             Verdict::Fail { store } => Some(store),
         };
         if method != Method::PUT && fail.is_some() {
@@ -352,8 +357,8 @@ async fn object(
     } else {
         Verdict::Serve
     };
-    let (verdict, answered) = match verdict {
-        Verdict::Land(answered) => (Verdict::Serve, Some(answered)),
+    let (verdict, landing) = match verdict {
+        Verdict::Land { stored, answer } => (Verdict::Serve, Some((stored, answer))),
         verdict => (verdict, None),
     };
     let response = {
@@ -364,8 +369,9 @@ async fn object(
         }
         response
     };
-    if let Some(answered) = answered {
-        let _ = answered.await;
+    if let Some((stored, answer)) = landing {
+        let _ = stored.send(());
+        let _ = answer.await;
     }
     response
 }
