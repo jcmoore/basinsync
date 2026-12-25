@@ -13,6 +13,7 @@ use std::{
 
 /// How the names of directories start, by what is in them. Others there are left alone.
 pub(crate) const DATABASE: &str = "database-";
+pub(crate) const ENDPOINT: &str = "endpoint-";
 /// A file to lock, in the folder and in each directory.
 const LOCK: &str = "lock";
 
@@ -55,6 +56,10 @@ impl Directory {
     }
     pub(crate) fn path(&self) -> &Path {
         self.files.path()
+    }
+    /// Whether to only unlock it when this is dropped, for a sweep to find.
+    pub(crate) fn outlive(&mut self, outlive: bool) {
+        self.files.disable_cleanup(outlive);
     }
 }
 
@@ -99,6 +104,9 @@ pub(crate) fn delete(path: &Path) -> Result<()> {
     }
 }
 /// Directories that nobody has locked. Nobody ever will, so they stay abandoned.
+pub(crate) fn abandoned(prefix: &str) -> Result<Vec<PathBuf>> {
+    abandoned_within(&root()?, prefix)
+}
 fn abandoned_within(root: &Path, prefix: &str) -> Result<Vec<PathBuf>> {
     let still = lock_file(root)?;
     still.lock().context("lock the scratch folder")?;

@@ -26,6 +26,7 @@
 [reservoir]: <glossary/reservoir.md>
 [revision]: <glossary/revision.md>
 [timeline]: <glossary/timeline.md>
+[turso-state]: <turso-state.md>
 
 # Follower protocol
 
@@ -63,6 +64,13 @@ The object is one bare *FlexBuffers*[~][flexbuffers] message. Addresses are thos
 the endpoint finds, or `BASINSYNC_IROH_ADVERTISE`, comma-separated, if set.
 `BASINSYNC_IROH_RELAY` names a relay to use as well. By default use no relay, and
 never a discovery service: the bucket is one.
+
+A server that is killed can't delete its object. So before writing it, leave a note of
+the endpoint and the bucket with the server's other *files*[~][turso-state], locked
+until the object is deleted. A server that starts with the same folder deletes the
+objects in its own bucket that unlocked notes name. An object may still outlive its
+server, such as when the folder is lost too, so never take it to mean that the server
+runs.
 
 Every *DeltaEvent*[~][delta-event] in a *KernelSpace*[~][kernelspace]
 *Timeline*[~][timeline] names its server's endpoint:

@@ -5,7 +5,7 @@
 //! and tracks its updates until it can lead again.
 use super::{server_pipeline::Work, *};
 use basinsync::{
-    follower::{EndpointRecord, Identity, Lost, Message as Tuple, Persistence, author},
+    follower::{Claim, EndpointRecord, Identity, Lost, Message as Tuple, Persistence, author},
     object_read::Unreachable,
 };
 use iroh::{
@@ -299,6 +299,7 @@ pub struct Presence {
     pub endpoint: iroh::Endpoint,
     name: String,
     bucket: Box<Bucket>,
+    claim: Claim,
     upkeep: JoinHandle<()>,
 }
 impl Presence {
@@ -356,6 +357,7 @@ impl Presence {
             !record.addresses.is_empty(),
             "no address to publish; set BASINSYNC_IROH_ADVERTISE"
         );
+        let claim = Claim::new(bucket, &name)?;
         record.write(bucket, &name).await?;
         tracing::info!(endpoint = %name, addresses = ?record.addresses, "iroh endpoint ready");
         let upkeep = tokio::spawn({
@@ -378,6 +380,7 @@ impl Presence {
             endpoint,
             name,
             bucket: Box::new(bucket.clone()),
+            claim,
             upkeep,
         })
     }
@@ -390,7 +393,7 @@ impl Presence {
     }
     pub async fn stop(self) {
         self.upkeep.abort();
-        if let Err(error) = EndpointRecord::delete(&self.bucket, &self.name).await {
+        if let Err(error) = self.claim.settle(&self.bucket).await {
             tracing::warn!(%error, "endpoint object remains");
         }
         self.endpoint.close().await;
@@ -406,7 +409,7 @@ enum Dialled {
     Redirected(Option<String>),
     /// It gave no answer.
     Silent,
-    /// Its server stopped cleanly.
+    /// Its server stopped cleanly, or is known to have died.
     Gone,
 }
 

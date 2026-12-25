@@ -1206,8 +1206,33 @@
     "scenarios": ["integration", "servers share a scratch folder"]
   },
   {
+    "name": "a sweep forgets the endpoints of other buckets' servers",
+    "edits": [["src/follower.rs", "            return Ok(());\n        }\n    }\n    scratch::delete(path)", "        }\n    }\n    scratch::delete(path)"]],
+    "cargo": ["test", "--locked", "--lib", "follower::tests::a_dead_servers_endpoint"]
+  },
+  {
+    "name": "a sweep deletes an endpoint through any bucket",
+    "edits": [["src/follower.rs", "if noted == bucket.url() {", "if noted == bucket.url() || true {"]],
+    "cargo": ["test", "--locked", "--lib", "follower::tests::a_dead_servers_endpoint"]
+  },
+  {
+    "name": "a killed server leaves no note of its endpoint",
+    "edits": [["src/follower.rs", "        directory.outlive(true);\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "follower::tests::a_dead_servers_endpoint"]
+  },
+  {
+    "name": "a server that starts leaves the endpoints of killed ones",
+    "edits": [["src/main.rs", "async move { basinsync::follower::sweep(&bucket).await }", "async move { drop(bucket) }"]],
+    "cargo": ["test", "--locked", "--test", "jet", "binaries_follow_and_succeed_each_other"]
+  },
+  {
     "name": "the recovery cache's files have names",
     "edits": [["src/scratch.rs", "Some(folder) => tempfile::tempfile_in(folder)?", "Some(folder) => tempfile::NamedTempFile::new_in(folder)?.keep()?.0"]],
     "cargo": ["test", "--locked", "--lib", "recovery_cache::tests::unavailable_cache"]
+  },
+  {
+    "name": "notes of other buckets' endpoints are kept for good",
+    "edits": [["src/follower.rs", "unwrap_or_default() < NOTED", "unwrap_or_default() < NOTED * 100"]],
+    "cargo": ["test", "--locked", "--lib", "follower::tests::a_dead_servers_endpoint"]
   }
 ]
