@@ -1207,12 +1207,12 @@
   },
   {
     "name": "a sweep forgets the endpoints of other buckets' servers",
-    "edits": [["src/follower.rs", "            return Ok(());\n        }\n    }\n    scratch::delete(path)", "        }\n    }\n    scratch::delete(path)"]],
+    "edits": [["src/follower.rs", "            return Ok(());\n        }\n        EndpointRecord::delete(bucket, &endpoint)", "            return scratch::delete(path);\n        }\n        EndpointRecord::delete(bucket, &endpoint)"]],
     "cargo": ["test", "--locked", "--lib", "follower::tests::a_dead_servers_endpoint"]
   },
   {
     "name": "a sweep deletes an endpoint through any bucket",
-    "edits": [["src/follower.rs", "if noted == bucket.url() {", "if noted == bucket.url() || true {"]],
+    "edits": [["src/follower.rs", "if noted != bucket.url() {", "if noted.is_empty() {"]],
     "cargo": ["test", "--locked", "--lib", "follower::tests::a_dead_servers_endpoint"]
   },
   {
@@ -1229,10 +1229,5 @@
     "name": "the recovery cache's files have names",
     "edits": [["src/scratch.rs", "Some(folder) => tempfile::tempfile_in(folder)?", "Some(folder) => tempfile::NamedTempFile::new_in(folder)?.keep()?.0"]],
     "cargo": ["test", "--locked", "--lib", "recovery_cache::tests::unavailable_cache"]
-  },
-  {
-    "name": "notes of other buckets' endpoints are kept for good",
-    "edits": [["src/follower.rs", "unwrap_or_default() < NOTED", "unwrap_or_default() < NOTED * 100"]],
-    "cargo": ["test", "--locked", "--lib", "follower::tests::a_dead_servers_endpoint"]
   }
 ]

@@ -179,8 +179,6 @@ impl EndpointRecord {
 
 /// The file in a claim's directory.
 const NOTE: &str = "endpoint.json";
-/// How long to leave a note that is about another bucket.
-const NOTED: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 #[derive(Serialize, Deserialize)]
 struct Note {
     bucket: String,
@@ -235,15 +233,13 @@ async fn settle(bucket: &Bucket, path: &Path) -> Result<()> {
         endpoint,
     }) = note
     {
-        if noted == bucket.url() {
-            EndpointRecord::delete(bucket, &endpoint).await?;
-            tracing::info!(%endpoint, "deleted a dead server's endpoint object");
-        } else if let Ok(metadata) = path.metadata()
-            && metadata.modified()?.elapsed().unwrap_or_default() < NOTED
-        {
-            // Leave it to a server of that bucket.
+        if noted != bucket.url() {
+            // Leave it to a server of that bucket, or to an operator.
+            tracing::info!(path = %path.display(), bucket = %noted, %endpoint, "kept a dead server's note about another bucket");
             return Ok(());
         }
+        EndpointRecord::delete(bucket, &endpoint).await?;
+        tracing::info!(%endpoint, "deleted a dead server's endpoint object");
     }
     scratch::delete(path)
 }
@@ -581,15 +577,7 @@ mod tests {
             drop(Claim::new(&one, &dead)?);
             record.write(&one, &dead).await?;
 
-            // Nobody has used this one's bucket for long.
-            let old = Claim::new(&one, &"c".repeat(64))?;
-            let forgotten = old.directory.path().to_owned();
-            let long_ago = std::time::SystemTime::now() - 2 * NOTED;
-            std::fs::File::open(&forgotten)?.set_modified(long_ago)?;
-            drop(old);
-
             sweep(&two).await;
-            assert!(!forgotten.exists());
             assert!(left(&live) && left(&dead), "not its bucket");
             sweep(&one).await;
             assert!(left(&live) && !left(&dead));

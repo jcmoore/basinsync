@@ -68,7 +68,8 @@ never a discovery service: the bucket is one.
 A server that is killed can't delete its object. So before writing it, leave a note of
 the endpoint and the bucket with the server's other *files*[~][turso-state], locked
 until the object is deleted. A server that starts with the same folder deletes the
-objects in its own bucket that unlocked notes name. An object may still outlive its
+objects in its own bucket that unlocked notes name, then those notes. It keeps the
+others, however old, for a server of their bucket or an operator to delete. An object may still outlive its
 server, such as when the folder is lost too, so never take it to mean that the server
 runs.
 
