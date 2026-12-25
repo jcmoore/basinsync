@@ -12,7 +12,7 @@ use turso_core::{
 pub(crate) struct Store {
     path: String,
     state: Mutex<History>,
-    _directory: Option<tempfile::TempDir>,
+    _directory: Option<crate::scratch::Directory>,
 }
 struct Pin {
     count: usize,
@@ -68,7 +68,7 @@ impl Store {
 }
 /// A database file that is still being written.
 pub(crate) struct Incoming {
-    directory: tempfile::TempDir,
+    directory: crate::scratch::Directory,
     pub(crate) path: std::path::PathBuf,
 }
 impl Incoming {
@@ -84,7 +84,7 @@ impl Incoming {
             ),
             "invalid database filename"
         );
-        let directory = local_directory()?;
+        let directory = crate::scratch::Directory::new()?;
         let path = directory.path().join(name);
         fs::File::create(&path)?;
         Ok(Self { directory, path })

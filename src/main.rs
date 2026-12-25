@@ -824,6 +824,8 @@ async fn start(
 #[tokio::main]
 async fn main() -> Result<()> {
     let metrics = obs::init()?;
+    // It need not finish before the server starts.
+    tokio::task::spawn_blocking(basinsync::scratch::sweep);
     s3::set_retries(0);
     basinsync::object_read::set_read_retry_limit(
         env::var("BASINSYNC_READ_RETRY_LIMIT")

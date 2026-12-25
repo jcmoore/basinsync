@@ -1179,5 +1179,30 @@
     "name": "leases: times have as many digits as they need",
     "edits": [["src/cleanup.rs", ".format(format)?)", ".format(if false { format } else { time::macros::format_description!(\"[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond]Z\") })?)"]],
     "cargo": ["test", "--locked", "--lib", "times_sort_as_text"]
+  },
+  {
+    "name": "a sweep deletes the scratch directories of live servers",
+    "edits": [["src/scratch.rs", "Err(TryLockError::WouldBlock) => false", "Err(TryLockError::WouldBlock) => true"]],
+    "cargo": ["test", "--locked", "--lib", "scratch::tests::a_sweep_deletes_only_what_nobody_uses"]
+  },
+  {
+    "name": "scratch directories are never locked",
+    "edits": [["src/scratch.rs", "        lock.lock().context(\"lock a scratch directory\")?;\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "scratch::tests::a_sweep_deletes_only_what_nobody_uses"]
+  },
+  {
+    "name": "a sweep deletes what is not a database's in the scratch folder",
+    "edits": [["src/scratch.rs", "if !ours || !entry", "if !entry"]],
+    "cargo": ["test", "--locked", "--lib", "scratch::tests::a_sweep_deletes_only_what_nobody_uses"]
+  },
+  {
+    "name": "a sweep may see a scratch directory before it is locked",
+    "edits": [["src/scratch.rs", "        making.lock_shared().context(\"lock the scratch folder\")?;\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "scratch::tests::sweeps_spare_directories_that_are_being_made"]
+  },
+  {
+    "name": "a server that starts sweeps nothing",
+    "edits": [["src/main.rs", "    tokio::task::spawn_blocking(basinsync::scratch::sweep);\n", ""]],
+    "scenarios": ["integration", "servers share a scratch folder"]
   }
 ]
