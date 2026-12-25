@@ -73,6 +73,13 @@ others, however old, for a server of their bucket or an operator to delete. An o
 server, such as when the folder is lost too, so never take it to mean that the server
 runs.
 
+Nor does a missing one always mean that its server stopped: a copy of the folder has
+unlocked notes of servers that run. While it is missing, others neither follow its server
+nor let it follow them. So check about every 30 seconds that the server's own is there,
+and write it again if not. Use a *conditional read*[~][conditional-read] with an
+`If-Modified-Since` of its last modification, once known, as most checks then find it
+unmodified.
+
 Every *DeltaEvent*[~][delta-event] in a *KernelSpace*[~][kernelspace]
 *Timeline*[~][timeline] names its server's endpoint:
 

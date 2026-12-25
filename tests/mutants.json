@@ -1226,6 +1226,16 @@
     "cargo": ["test", "--locked", "--test", "jet", "binaries_follow_and_succeed_each_other"]
   },
   {
+    "name": "a running server does not notice that its endpoint is gone",
+    "edits": [["src/server_role.rs", "                                there = false;\n", ""]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_role::tests::a_running_server_restores_its_endpoint"]
+  },
+  {
+    "name": "a running server's checks of its endpoint are all charged for",
+    "edits": [["src/object_read.rs", "200 => *seen = head.last_modified,", "200 => *seen = None,"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_role::tests::a_running_server_restores_its_endpoint"]
+  },
+  {
     "name": "the recovery cache's files have names",
     "edits": [["src/scratch.rs", "Some(folder) => tempfile::tempfile_in(folder)?", "Some(folder) => tempfile::NamedTempFile::new_in(folder)?.keep()?.0"]],
     "cargo": ["test", "--locked", "--lib", "recovery_cache::tests::unavailable_cache"]

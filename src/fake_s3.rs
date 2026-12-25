@@ -17,7 +17,7 @@ use axum::{
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{Arc, Mutex, MutexGuard},
 };
 use tokio::sync::{mpsc, oneshot};
@@ -78,6 +78,9 @@ impl Held {
     }
 }
 
+/// When every object was last modified.
+const MODIFIED: &str = "Thu, 01 Jan 2026 00:00:00 GMT";
+
 pub struct Object {
     pub bytes: Vec<u8>,
     pub etag: String,
@@ -92,6 +95,8 @@ pub struct Object {
 pub struct Store {
     pub objects: BTreeMap<String, Object>,
     etags: u64,
+    /// Those that a read found not modified since the time it gave.
+    pub unmodified: BTreeSet<String>,
     /// The status of each bucket's last released gated request.
     pub last: BTreeMap<String, u16>,
     /// Keys that servers got, but not their clients, which say that they are.
@@ -166,6 +171,10 @@ impl Store {
             } else {
                 (StatusCode::NOT_MODIFIED, [("etag", object.etag.clone())]).into_response()
             };
+        }
+        if header("if-modified-since") == Some(MODIFIED) && current.is_some() {
+            self.unmodified.insert(key.to_owned());
+            return StatusCode::NOT_MODIFIED.into_response();
         }
         if method == Method::PUT {
             if fail == Some(false) {
@@ -244,6 +253,7 @@ impl Store {
         };
         let headers = response.headers_mut();
         headers.insert("etag", object.etag.parse().unwrap());
+        headers.insert(header::LAST_MODIFIED, MODIFIED.parse().unwrap());
         headers.insert(header::CONTENT_LENGTH, length.into());
         for (name, value) in &object.meta {
             headers.insert(

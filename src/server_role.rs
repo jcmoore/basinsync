@@ -6,7 +6,7 @@
 use super::{server_pipeline::Work, *};
 use basinsync::{
     follower::{Claim, EndpointRecord, Identity, Lost, Message as Tuple, Persistence, author},
-    object_read::Unreachable,
+    object_read::{self, Unreachable},
 };
 use iroh::{
     EndpointAddr, EndpointId, RelayMode, RelayUrl, TransportAddr,
@@ -36,6 +36,8 @@ const DIAL: Duration = Duration::from_secs(2);
 const REDIAL: Duration = Duration::from_millis(250);
 /// How many servers in a row may send a follower on before it waits.
 const REDIRECTS: usize = 3;
+/// How often to check that this server's endpoint object is there.
+const PRESENT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 30 });
 /// How long followers may take to leave a server that has stopped leading.
 const LEAVING: Duration = Duration::from_secs(10);
 /// How long to wait to lead after a leader that stopped cleanly, at most.
@@ -363,14 +365,32 @@ impl Presence {
         let upkeep = tokio::spawn({
             let (bucket, name) = (bucket.clone(), name.clone());
             async move {
+                let key = EndpointRecord::key(&name);
+                let (mut checked, mut seen) = (Instant::now(), None);
+                let mut there = true;
                 loop {
                     tokio::time::sleep(Duration::from_secs(1)).await;
-                    let now = found();
-                    if now == record || now.addresses.is_empty() {
+                    // Another server may have taken this one for dead.
+                    if there && checked.elapsed() >= PRESENT {
+                        checked = Instant::now();
+                        match object_read::remains(&bucket, &key, &mut seen).await {
+                            Ok(true) => {}
+                            Ok(false) => {
+                                tracing::warn!(endpoint = %name, "endpoint object was deleted");
+                                there = false;
+                            }
+                            Err(error) => tracing::warn!(%error, "endpoint object unchecked"),
+                        }
+                    }
+                    let mut now = found();
+                    if now.addresses.is_empty() {
+                        now = record.clone();
+                    }
+                    if there && now == record {
                         continue;
                     }
                     match now.write(&bucket, &name).await {
-                        Ok(()) => record = now,
+                        Ok(()) => (record, there) = (now, true),
                         Err(error) => tracing::warn!(%error, "endpoint addresses will retry"),
                     }
                 }
