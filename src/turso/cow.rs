@@ -84,7 +84,7 @@ impl Incoming {
             ),
             "invalid database filename"
         );
-        let directory = crate::scratch::Directory::new()?;
+        let directory = crate::scratch::Directory::new(crate::scratch::DATABASE)?;
         let path = directory.path().join(name);
         fs::File::create(&path)?;
         Ok(Self { directory, path })
@@ -377,8 +377,8 @@ impl View {
         Ok(format!("{:x}", digest.finalize()))
     }
     /// Spool one consistent image with bounded read/lock sizes and memory.
-    pub fn export(self: &Arc<Self>) -> Result<(tempfile::NamedTempFile, String)> {
-        let mut file = tempfile::NamedTempFile::new()?;
+    pub fn export(self: &Arc<Self>) -> Result<(fs::File, String)> {
+        let mut file = crate::scratch::file()?;
         let digest = self.copy_to(&mut file)?;
         Ok((file, digest))
     }

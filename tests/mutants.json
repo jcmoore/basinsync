@@ -1204,5 +1204,10 @@
     "name": "a server that starts sweeps nothing",
     "edits": [["src/main.rs", "    tokio::task::spawn_blocking(basinsync::scratch::sweep);\n", ""]],
     "scenarios": ["integration", "servers share a scratch folder"]
+  },
+  {
+    "name": "the recovery cache's files have names",
+    "edits": [["src/scratch.rs", "Some(folder) => tempfile::tempfile_in(folder)?", "Some(folder) => tempfile::NamedTempFile::new_in(folder)?.keep()?.0"]],
+    "cargo": ["test", "--locked", "--lib", "recovery_cache::tests::unavailable_cache"]
   }
 ]

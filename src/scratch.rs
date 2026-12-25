@@ -1,6 +1,7 @@
 //! Files that a server may lose, in a folder that servers may share.
 //!
-//! Each database has a directory there, which its server keeps locked. A server that is
+//! Files without names are deleted by the system, whatever happens to their server. A
+//! file that needs a name has a directory, which its server keeps locked. A server that is
 //! killed leaves its directories behind, unlocked, so another can tell that nobody
 //! uses them.
 use anyhow::{Context, Result};
@@ -10,8 +11,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// How the names of databases' directories start. Others there are left alone.
-const PREFIX: &str = "database-";
+/// How the names of directories start, by what is in them. Others there are left alone.
+pub(crate) const DATABASE: &str = "database-";
 /// A file to lock, in the folder and in each directory.
 const LOCK: &str = "lock";
 
@@ -33,21 +34,21 @@ fn lock_file(of: &Path) -> std::io::Result<File> {
         .open(of.join(LOCK))
 }
 
-/// A directory for one database, deleted when this is dropped.
+/// A directory that nobody else deletes. It is deleted when this is dropped.
 pub(crate) struct Directory {
     files: tempfile::TempDir,
     /// Kept until they are deleted.
     _lock: File,
 }
 impl Directory {
-    pub(crate) fn new() -> Result<Self> {
-        Self::within(&root()?)
+    pub(crate) fn new(prefix: &str) -> Result<Self> {
+        Self::within(&root()?, prefix)
     }
-    fn within(root: &Path) -> Result<Self> {
+    fn within(root: &Path, prefix: &str) -> Result<Self> {
         // No sweep may see the directory before it is locked.
         let making = lock_file(root)?;
         making.lock_shared().context("lock the scratch folder")?;
-        let files = tempfile::Builder::new().prefix(PREFIX).tempdir_in(root)?;
+        let files = tempfile::Builder::new().prefix(prefix).tempdir_in(root)?;
         let lock = lock_file(files.path())?;
         lock.lock().context("lock a scratch directory")?;
         Ok(Self { files, _lock: lock })
@@ -59,10 +60,17 @@ impl Directory {
 
 /// A file without a name. The system deletes it once nobody has it open.
 pub(crate) fn file() -> Result<File> {
-    Ok(tempfile::tempfile_in(root()?)?)
+    file_in(None)
+}
+/// The same, but in another folder if one is given.
+pub(crate) fn file_in(folder: Option<&Path>) -> Result<File> {
+    Ok(match folder {
+        Some(folder) => tempfile::tempfile_in(folder)?,
+        None => tempfile::tempfile_in(root()?)?,
+    })
 }
 
-/// Delete the directories of servers that have died.
+/// Delete the databases of servers that have died.
 pub fn sweep() {
     match root().and_then(|root| sweep_within(&root)) {
         Ok(0) => {}
@@ -72,11 +80,9 @@ pub fn sweep() {
 }
 fn sweep_within(root: &Path) -> Result<usize> {
     let mut count = 0;
-    for path in abandoned(root)? {
-        match std::fs::remove_dir_all(&path) {
+    for path in abandoned_within(root, DATABASE)? {
+        match delete(&path) {
             Ok(()) => count += 1,
-            // Another sweep, or a server that is done with it, got there first.
-            Err(error) if error.kind() == ErrorKind::NotFound => {}
             Err(error) => {
                 tracing::warn!(?error, path = %path.display(), "cannot delete a scratch directory");
             }
@@ -84,14 +90,22 @@ fn sweep_within(root: &Path) -> Result<usize> {
     }
     Ok(count)
 }
+/// Delete a directory that was abandoned.
+pub(crate) fn delete(path: &Path) -> Result<()> {
+    match std::fs::remove_dir_all(path) {
+        // Another sweep, or a server that is done with it, got there first.
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        result => Ok(result?),
+    }
+}
 /// Directories that nobody has locked. Nobody ever will, so they stay abandoned.
-fn abandoned(root: &Path) -> Result<Vec<PathBuf>> {
+fn abandoned_within(root: &Path, prefix: &str) -> Result<Vec<PathBuf>> {
     let still = lock_file(root)?;
     still.lock().context("lock the scratch folder")?;
     let mut found = vec![];
     for entry in std::fs::read_dir(root)? {
         let entry = entry?;
-        let ours = entry.file_name().to_string_lossy().starts_with(PREFIX);
+        let ours = entry.file_name().to_string_lossy().starts_with(prefix);
         if !ours || !entry.file_type()?.is_dir() {
             continue;
         }
@@ -119,7 +133,7 @@ mod tests {
 
     /// What a server that was killed leaves: its files, but no lock.
     fn killed(root: &Path) -> Result<PathBuf> {
-        let Directory { files, _lock } = Directory::within(root)?;
+        let Directory { files, _lock } = Directory::within(root, DATABASE)?;
         std::fs::write(files.path().join("default.turso"), "rows")?;
         Ok(files.keep())
     }
@@ -128,13 +142,13 @@ mod tests {
     fn a_sweep_deletes_only_what_nobody_uses() -> Result<()> {
         let root = tempfile::tempdir()?;
         let root = root.path();
-        let used = Directory::within(root)?;
+        let used = Directory::within(root, DATABASE)?;
         std::fs::write(used.path().join("default.turso"), "rows")?;
         let left = killed(root)?;
-        let unlocked = root.join(format!("{PREFIX}unlocked"));
+        let unlocked = root.join(format!("{DATABASE}unlocked"));
         std::fs::create_dir(&unlocked)?;
-        // A recovery cache may be in the same folder.
-        let other = root.join("basinsync-recovery-other");
+        // Someone else's.
+        let other = root.join("other");
         std::fs::create_dir(&other)?;
 
         assert_eq!(sweep_within(root)?, 2);
@@ -163,7 +177,7 @@ mod tests {
             let made = (0..4).map(|_| {
                 scope.spawn(|| -> Result<()> {
                     for _ in 0..500 {
-                        let directory = Directory::within(root)?;
+                        let directory = Directory::within(root, DATABASE)?;
                         std::fs::write(directory.path().join("default.turso"), "rows")?;
                         std::thread::yield_now();
                         anyhow::ensure!(directory.path().join(LOCK).exists(), "swept");
