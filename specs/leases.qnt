@@ -203,7 +203,7 @@ module leases {
   // No lease weaker than the Basin's strength outlives the sweeps that raised it.
   val nothingWeakStays = tasks.intersect(raised) != Set() or leases.forall(l => l.strength >= basin)
   // An event that has waited its hour gets its BulkOrder next, however quiet its Flow
-  // is, so every sweep of a published event ends.
+  // is. orders.qnt checks that it does get one, and sweeps.qnt that sweeps then end.
   val nothingWaitsForever = (pending > 0 and aged) implies due
   val flushedWhole = flushed == 0 or events[flushed - 1].last
 

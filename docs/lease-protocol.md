@@ -37,7 +37,9 @@ the *Flow's*[~][flow] *strength*[~][strength] passes it.
    includes in `covers`. Cover only a *Milestone*[~][milestone] that the *Jet*[~][jet]
    confirmed to you or that you have read, as the *Basin*[~][basin] does not check it. If
    another client's event took that *Milestone*[~][milestone] instead, covering it would
-   release leases which that event still needs.
+   release leases which that event still needs. Cover no less than the *marker*[~][commit-marker]
+   before did, or nothing: leases that only the earlier one would release may otherwise wait
+   for another that covers as much.
 
 Every later delta needs a `weakness` no lower than the *Flow's*[~][flow]
 *strength*[~][strength], so raising that ends the use of weaker leases, other clients'

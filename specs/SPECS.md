@@ -32,6 +32,10 @@ and converged on 2026-12-10; change a protocol here before changing the server.
   sweep that releases them by what the Flow's BulkOrders say, following
   `../docs/lease-protocol.md`. It takes the Jet's pipeline from `jet.qnt` and reclamation
   from `heap.qnt`, and has no driver or clean room yet;
+- `orders.qnt` and `sweeps.qnt`: that enough happens, where the others check that nothing
+  wrong does. Once servers stop failing, every event a Jet has published reaches a
+  BulkOrder, and every sweep of one ends, with the weaker leases gone. The first follows
+  `../docs/jet-timeline.md`, and the second `../docs/lease-protocol.md`;
 - `mutants.json`: the safety and trace mutants `check.py` and `compare-specs.py`
   apply.
 
@@ -42,6 +46,15 @@ Mutants marked `trace` break behaviour that no invariant sees;
 `../scripts/cleanroom/compare-specs.py --mutants` requires another spec to
 reject their traces. Mutants marked `internal` show only in private state, and
 `compare-specs.py` skips them.
+
+TLC checks each `temporal live_…` property, in every behaviour of its spec's model:
+one Flow of up to 5 events and two servers in `orders`, and 3 events and two markers in
+`sweeps`. `check.py` always runs it, in about a minute and a half with their mutants.
+
+`sweeps` found that a marker which covers less than the one before may end the earlier
+one's sweep before its BulkOrder is there, and so leave its leases for a later marker.
+The sweep can't tell that from a Milestone that never comes, so clients must not do it,
+and `live_released` assumes as much.
 
 `quint verify` (Apalache) finds no violation of `safety` in any behaviour of up
 to 5 steps of `epilogue` and `timeline` and 6 of `heap` (for kit v2, `epilogue`

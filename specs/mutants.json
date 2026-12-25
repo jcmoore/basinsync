@@ -152,5 +152,18 @@
     ["sweeps without finding the event", "coversOf(vp) <= flushed,", "coversOf(vp) <= events.length(),"],
     ["plans BulkOrders by size alone", "pending >= TARGET or (pending > 0 and aged)", "pending >= TARGET"],
     ["frees a node that is still leased", "if (gone) freed", "if (true) freed"]
+  ],
+  "orders": [
+    ["plans BulkOrders by size alone", "def due: bool = aged or pending >= TARGET", "def due: bool = pending >= TARGET"],
+    ["leaves what another server planned", "    leader != \"\", planned != uploaded,\n", "    leader == \"s1\", planned != uploaded,\n"],
+    ["nobody takes over from a leader that is gone", "leader == \"\" or not(calm),", "leader != \"\" and not(calm),"],
+    ["plans whole BulkOrders only", "    ends.contains(through), through > last(planned),\n", "    ends.contains(through), through >= last(planned) + TARGET,\n"]
+  ],
+  "sweeps": [
+    ["a task without a BulkOrder keeps its place", "due' = due.slice(1, due.length()),", "due' = due,"],
+    ["reserves by a lease that is too weak", "    strength >= basin,\n", ""],
+    ["leaves tasks that never end", "tasks.filter(t => t < vp and coversOf(t) > flushed)", "Set()"],
+    ["ends a sweep that isn't done", "covers == 0 or weak.size() <= 1)", "covers == 0 or weak.size() <= 2)", "with", "leases.exclude(weak),", "leases.exclude(Set(last(weak))),"],
+    ["leaves the Basin's strength as it was", "        basin' = raised,\n", "        basin' = basin,\n", "with", "basin' = if (covers == 0) basin else raised,", "basin' = basin,"]
   ]
 }

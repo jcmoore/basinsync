@@ -32,7 +32,9 @@ recover. Follow the *Jet Timeline protocol*[~][jet-timeline].
 
 1. Specify the protocol in Quint. A request appends to every *Flow*[~][flow] it
    names or to none; a *Flow's*[~][flow] events, and its *BulkOrders*[~][bulk-order],
-   have no gaps or overlaps; a request built on one that failed never succeeds;
+   have no gaps or overlaps; no *BulkOrder*[~][bulk-order] splits a delta; every
+   *published*[~][publication] event reaches one in the end, while some *Jet*[~][jet] can
+   lead; a request built on one that failed never succeeds;
    success is answered only after *publication*[~][publication]; no
    *BulkOrder*[~][bulk-order] is uploaded that the *Timeline*[~][timeline] does not
    plan; and `commitkernel` follows the *BulkOrders*[~][bulk-order] it covers.
@@ -50,7 +52,8 @@ recover. Follow the *Jet Timeline protocol*[~][jet-timeline].
    *Epilogue*[~][epilogue] backups, and recovery. For each backup, index the
    *Flow*[~][flow] *BulkOrders*[~][bulk-order] it needs in `default.turso`, upload them
    once that is *published*[~][publication], and record their *ETags*[~][etag]
-   before `commitkernel`. Finish what an earlier server indexed. Do the same between
+   before `commitkernel`. End each between two deltas, once it reaches
+   `BASINSYNC_BULK_TARGET_BYTES` or 8,192 events. Finish what an earlier server indexed. Do the same between
    backups for a *Flow*[~][flow] with much to index, or something old.
    `BASINSYNC_JET_RECOVERY_MODE` defaults to `bidirectional`, with the choices of
    *Recovering from BulkOrders*[~][diy/0zg4/261117-timeline-recovery-acceleration/0zg6/261117-recovering-from-bulk-orders].

@@ -25,8 +25,9 @@ the *lease protocol*[~][lease-protocol].
 1. Specify the protocol in Quint. A *node*[~][node] that an accepted event relies on, by a
    lease at or above its `weakness`, stays until a *marker*[~][commit-marker] covers that
    event; the *Basin's*[~][basin] *strength*[~][strength] for a *Flow*[~][flow] never
-   passes the *Jet's*[~][jet] published one; and every published event reaches a
-   *BulkOrder*[~][bulk-order] while some *Jet*[~][jet] can lead.
+   passes the *Jet's*[~][jet] published one; and every sweep of a published event ends,
+   with the weaker leases gone, since every such event reaches a
+   *BulkOrder*[~][bulk-order].
 2. Check `weakness` and `strength` in the *Jet*[~][jet], in the order requests are
    prepared, and answer with the *strength*[~][strength] in `latest`.
 3. Record *strengths*[~][strength] with every *BulkOrder*[~][bulk-order] planned.
