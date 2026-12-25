@@ -8,7 +8,8 @@ use crate::{
     deltaflow::{Request, Row, positive},
     event,
     feeds::{self, Found},
-    kernel, lexidecimal,
+    kernel, lexidecimal, object_read,
+    recovery::{Candidate, get_manifest},
     reservoir::Site,
     spool::{Body, Spool},
     timeline::Snapshot,
@@ -40,6 +41,40 @@ pub const SCHEMA: &str = "CREATE TABLE bulk_orders (flow TEXT NOT NULL, lowest T
 
 pub fn prefix(flow: &str, revision: &Uuid) -> String {
     format!("userspace/flows/{flow}/{revision}/analogue/")
+}
+
+/// A BulkManifest may have this much, whatever the deltas in it.
+const MANIFEST: usize = 64 << 20;
+
+/// What an event left its Flow at, as the BulkOrder that holds it says. None if there is
+/// none yet.
+pub async fn strength_at(
+    bucket: &Bucket,
+    flow: &str,
+    revision: &Uuid,
+    milestone: &BigUint,
+) -> Result<Option<Vec<u8>>> {
+    let prefix = prefix(flow, revision);
+    let after = analogue::seek(&prefix, milestone);
+    let (page, status) = object_read::list(bucket, &prefix, Some(after), 1).await?;
+    ensure!(status == 200, "Analogue LIST returned HTTP {status}");
+    let Some(object) = page.contents.into_iter().next() else {
+        return Ok(None);
+    };
+    let order = analogue::Order::from_key(&prefix, &object.key)?;
+    if !order.covers(milestone) {
+        return Ok(None);
+    }
+    let candidate = Candidate {
+        key: object.key,
+        order,
+        size: object.size,
+    };
+    let index = get_manifest(bucket, &candidate, MANIFEST).await?;
+    let strength = index.strength_at(milestone);
+    Ok(Some(
+        strength.context("BulkManifest without strengths")?.to_vec(),
+    ))
 }
 
 /// Whether S3 has room for the key of any BulkOrder of what a request appends.

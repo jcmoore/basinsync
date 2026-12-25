@@ -924,6 +924,7 @@ mod tests {
         let mut starts = vec![];
         for n in 0..8 {
             let marker = event::Marker {
+                covers: None,
                 viewpoint: (n + 1).to_string(),
                 sha384: event::digest(&[n]),
                 blob: vec![n],

@@ -4,7 +4,9 @@ use super::*;
 use crate::{
     fake_s3::CLIENT,
     server_auth::tests::{administered, api, create, grants},
-    server_jet::tests::{Client, PATIENCE, STRENGTH, at, backing_up, covered, event, id, request},
+    server_jet::tests::{
+        Client, PATIENCE, STRENGTH, at, backing_up, covered, event, id, request, settings,
+    },
     server_role::tests::{Server, until, with_servers},
 };
 use basinsync::{
@@ -241,10 +243,10 @@ fn every_range_is_whole_everywhere() -> Result<()> {
             backed_up(&one, last).await?;
         }
         one.crash();
-        // The next events stay out of any backup.
+        // The next events stay out of any BulkOrder.
         one.settings = Settings {
             backup_interval: Duration::ZERO,
-            ..archiving()
+            ..settings()
         };
         one.start().await?;
         until("a leader", || one.leads()).await?;
@@ -430,6 +432,8 @@ fn reads_never_mix_versions() -> Result<()> {
 #[test]
 fn readers_hold_little() -> Result<()> {
     with_servers(async |[mut one, _, _]| {
+        // Nothing gets a BulkOrder, so every reply has its events.
+        one.settings.analogue.target_bytes = 1 << 30;
         one.start().await?;
         let mut client = one.client().await?;
         let large = |n: u64, length: usize| {

@@ -15,7 +15,7 @@ use basinsync::{
     cleanup,
     details::CommitDetails,
     event::{self, Marker},
-    heap,
+    heap::{self, Position},
     lexidecimal::Viewpoint,
     observability as obs,
     reservoir::{Reservoir, Site},
@@ -204,6 +204,7 @@ impl Commit {
         }
         let CommitDetails {
             context,
+            covers,
             flow,
             viewpoint,
             sha384,
@@ -231,6 +232,7 @@ impl Commit {
             flow,
             marker: Marker {
                 context,
+                covers: covers.map(|milestone| milestone.to_string()),
                 edges,
                 verified: Default::default(),
                 viewpoint: viewpoint.decimal(),
@@ -240,12 +242,6 @@ impl Commit {
             viewpoint,
         })
     }
-}
-
-#[derive(Clone, Serialize)]
-struct Position {
-    #[serde(serialize_with = "basinsync::json0::serialize_viewpoint")]
-    viewpoint: Viewpoint,
 }
 
 #[derive(Serialize)]
@@ -512,7 +508,7 @@ async fn heap_reserve(
             .nodes
             .iter()
             .filter_map(|n| n.as_ref().ok())
-            .any(|n| !n.edges.is_empty())
+            .any(|n| !n.node.edges.is_empty())
         {
             let (reply, inspected) = oneshot::channel();
             term.queue()?
@@ -527,9 +523,13 @@ async fn heap_reserve(
                 .verify_children(&app.bucket, app.heap_heads.clone())
                 .await;
         }
-        tracing::Span::current()
-            .record("flow", &request.flow)
-            .record("viewpoint", request.viewpoint.decimal());
+        // The first of its retainers stands for them all.
+        if let Some(retainer) = request.retainers.first() {
+            tracing::Span::current().record("flow", retainer.flow());
+            if let heap::Retainer::Stage { viewpoint, .. } = retainer {
+                tracing::Span::current().record("viewpoint", viewpoint.decimal());
+            }
+        }
         let (reply, result) = oneshot::channel();
         term.queue()?
             .send(Message::Reserve(QueuedReservation {

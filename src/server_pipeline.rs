@@ -8,7 +8,7 @@ use basinsync::{
     follower::{Lost, author},
     object_read::Retrying,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use tokio::sync::broadcast;
 
 /// Test-only progress reports for the pipeline's model-based tests, which
@@ -104,6 +104,8 @@ macro_rules! progress {
 }
 #[cfg(test)]
 mod mbt;
+#[cfg(test)]
+mod tests;
 fn submission_outcome<T>(
     result: &std::result::Result<T, Failure>,
     published: bool,
@@ -1144,21 +1146,14 @@ fn prepare_reservation(
     let mut trace = obs::BatchTrace::new("reserve");
     let _entered = trace.span.clone().entered();
     reservation.trace.assigned(&trace);
-    let expected = stager.expected(&reservation.request.flow)?;
-    let object = format!("flow:{}", reservation.request.flow);
-    let needs = [("writer", object.as_str())];
+    let retainers = reservation.request.retainers.iter();
+    let objects: BTreeSet<_> = retainers
+        .map(|retainer| (retainer.relation(), format!("flow:{}", retainer.flow())))
+        .collect();
+    let needs = (objects.iter()).map(|(relation, object)| (*relation, object.as_str()));
     let refusal = gate.decide(stager.auth(), reservation.key.as_ref(), needs);
     let (prepared, result) = if let Err(refusal) = refusal {
         (None, Err(refusal.into()))
-    } else if reservation.request.viewpoint != expected {
-        (
-            None,
-            Err(Failure::Mismatch(ViewpointMismatch {
-                next: Position {
-                    viewpoint: expected,
-                },
-            })),
-        )
     } else {
         match stager.prepare_heap(&reservation.request) {
             Ok((prepared, outcome)) => (prepared, Ok(outcome)),
@@ -1487,6 +1482,7 @@ async fn cleanup_loop(
     mut halted: watch::Receiver<bool>,
     mut shutdown: watch::Receiver<bool>,
 ) {
+    let mut waits = cleanup::Waits::new(config.interval * 8);
     loop {
         if *halted.borrow() || *shutdown.borrow() {
             return;
@@ -1502,10 +1498,12 @@ async fn cleanup_loop(
                 .await
                 .context("cleanup scan panicked")??;
             if !work.tasks.is_empty() {
+                let concurrency = config.concurrency;
+                let tasks = cleanup::decide(&bucket, work.tasks, &mut waits, concurrency).await?;
                 maintenance(
                     &queue,
                     cleanup::Command {
-                        tasks: work.tasks,
+                        tasks,
                         erased: vec![],
                         detaching: vec![],
                         freed_at: cleanup::now()?,

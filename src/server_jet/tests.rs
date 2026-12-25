@@ -330,6 +330,7 @@ pub(crate) async fn commit_as(site: &Site, flow: &str) -> Result<()> {
     let state = timeline::recover(site).await?;
     let prefix = state.prefix();
     let marker = Marker {
+        covers: None,
         context: Default::default(),
         edges: Default::default(),
         verified: Default::default(),
@@ -350,9 +351,9 @@ async fn reserve(bucket: &Bucket, flow: &str) -> Result<()> {
     let site = Site::basin(bucket);
     let state = timeline::recover(&site).await?;
     let prefix = state.prefix();
-    let node = serde_json::json!({ "auth": [0, 0, "0*"], "length": 0, "edges": [] });
-    let request =
-        serde_json::json!({ "flow": flow, "viewpoint": "0x1", "nodes": [node] }).to_string();
+    let node = serde_json::json!({ "roots": [0], "auth": [0, 0, "0*"], "length": 0, "edges": [] });
+    let stage = serde_json::json!([0, "stage", { "flow": flow, "viewpoint": "0x1" }]);
+    let request = serde_json::json!({ "retainers": [stage], "nodes": [node] }).to_string();
     let request = basinsync::heap::Request::parse(request.as_bytes(), &Default::default()).unwrap();
     let (prepared, _) = state.into_stager().prepare_heap(&request)?;
     prepared.unwrap().publish(&site, &prefix).await?;
@@ -1094,6 +1095,18 @@ fn events_reach_bulk_orders_between_backups() -> Result<()> {
         let all = BTreeMap::from([("a", [long, vec![2]].concat()), ("b", vec![1, 3])]);
         check_readable(&fake, &all)?;
         check_index(&one.bucket, &fake).await?;
+        // The bucket alone tells what each event left its Flow at.
+        let index = timeline::recover(&Site::new(&one.bucket, Reservoir::Jet)).await?;
+        for (flow, raised, count) in [("a", 8, 9u64), ("b", 1, 2)] {
+            let revision = index.flow(flow)?.context("no Flow")?.revision;
+            for n in 1..=count + 2 {
+                let at = n.into();
+                let found = flow_orders::strength_at(&one.bucket, flow, &revision, &at).await?;
+                let expected = if n < raised { &[] } else { STRENGTH };
+                let expected = (n <= count).then_some(expected);
+                assert_eq!(found.as_deref(), expected, "event {n} of {flow}");
+            }
+        }
         Ok(())
     })
 }

@@ -222,9 +222,19 @@ impl Server {
         flow: &str,
         blob: &str,
     ) -> tokio::task::JoinHandle<Result<(u16, serde_json::Value)>> {
+        self.commit_covering(flow, 1, blob, None)
+    }
+    pub(crate) fn commit_covering(
+        &self,
+        flow: &str,
+        viewpoint: u64,
+        blob: &str,
+        covers: Option<u64>,
+    ) -> tokio::task::JoinHandle<Result<(u16, serde_json::Value)>> {
         let digest = base64::prelude::BASE64_STANDARD.encode(Sha384::digest(blob));
         let details = serde_json::json!({
-            "flow": flow, "viewpoint": "0x1", "sha384": format!("0%{digest}"), "edges": [],
+            "flow": flow, "viewpoint": format!("0x{viewpoint:x}"), "edges": [],
+            "sha384": format!("0%{digest}"), "covers": covers.map(|at| format!("0x{at:x}")),
         });
         let part = |name, body: &str| {
             format!("--X\r\ncontent-disposition: form-data; name=\"{name}\"\r\n\r\n{body}\r\n")

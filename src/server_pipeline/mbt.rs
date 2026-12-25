@@ -660,6 +660,7 @@ impl PipelineDriver {
                 proofs: Default::default(),
                 flow: flow.into(),
                 marker: Marker {
+                    covers: None,
                     context: Default::default(),
                     edges: Default::default(),
                     verified: Default::default(),

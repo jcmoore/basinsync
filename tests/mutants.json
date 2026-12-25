@@ -1,9 +1,8 @@
 [
   {
     "name": "only the last of a batch's commits to a Flow ends its staging area",
-    "edits": [["src/turso.rs", "end_staging(conn, &range.flow, &range.viewpoint)?;", "cleanup::enqueue_sweeping(conn, &range.flow, &range.viewpoint)?;"],
-      ["src/turso/cleanup.rs", "\nfn enqueue_sweeping(", "\npub(super) fn enqueue_sweeping("]],
-    "cargo": ["test", "--locked", "--lib", "turso::cleanup::tests::commits_leave_no_staging_area"]
+    "edits": [["src/turso.rs", "            end_staging(&range.flow, &range.viewpoint.decimal())?;\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "turso::cleanup::tests"]
   },
   {
     "name": "repeated reservations are never recorded",
@@ -17,7 +16,7 @@
   },
   {
     "name": "reservations that accept nothing count as activity",
-    "edits": [["src/turso/heap.rs", "if !changed && !outcome.results.is_empty() {", "if !changed {"]],
+    "edits": [["src/turso/heap.rs", "            if let Some(error) = error {\n                outcome.errors", "            if let Some(error) = error {\n                changed = true;\n                outcome.errors"]],
     "cargo": ["test", "--locked", "--lib", "turso::heap::tests::repeats_are_recorded_hourly"]
   },
   {
@@ -42,7 +41,7 @@
   },
   {
     "name": "reservations are planned at any Viewpoint",
-    "edits": [["src/turso/heap.rs", "self.check_reservation(&request.flow, &request.viewpoint)?;", ""]],
+    "edits": [["src/turso/heap.rs", "let mismatch = *viewpoint != next;", "let mismatch = false;"]],
     "cargo": ["test", "--locked", "--lib", "heap::tests::a_reservation_creates_its_flow"]
   },
   {
@@ -286,7 +285,7 @@
   },
   {
     "name": "jet: a later backup forgets planned BulkOrders",
-    "edits": [["src/flow_orders.rs", "    while !old.is_empty() {\n", "    while !old.is_empty() && flows.is_empty() {\n"]],
+    "edits": [["src/flow_orders.rs", "    while !old.is_empty() {\n", "    while old.len() > CHANGES {\n"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_wait_for_every_bulk_order"]
   },
   {
@@ -1085,5 +1084,100 @@
     "name": "rsocket.ts: a canceled channel's handler waits on",
     "edits": [["rsocket/typescript/socket.ts", "      receiver?.finish(new RSocketError(\"canceled\", \"the peer canceled the request\"));\n", ""]],
     "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "hears of it"]
+  },
+  {
+    "name": "leases: a sweep raises no strength",
+    "edits": [["src/turso/cleanup.rs", "if *strength > *current {", "if *strength > *current && false {"]],
+    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
+  },
+  {
+    "name": "leases: a sweep takes leases as strong as the Flow",
+    "edits": [["src/heap.rs", "leasing_windows(flow)..leasing_window(flow, strength)", "leasing_windows(flow)..leasing_window(flow, strength) + \"~\""]],
+    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
+  },
+  {
+    "name": "leases: tasks wait forever for events that never come",
+    "edits": [["src/turso/cleanup.rs", "        earlier.truncate(*budget);\n", "        earlier.clear();\n"]],
+    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
+  },
+  {
+    "name": "leases: a waiting task is due at once",
+    "edits": [["src/cleanup.rs", "WHERE prioritized<=?1 ORDER", "WHERE prioritized<=?1 OR 1 ORDER"]],
+    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
+  },
+  {
+    "name": "leases: a task that ends another leaves what that staged",
+    "edits": [["src/turso/cleanup.rs", "match held(conn, &owner, 1)?.is_empty() {", "match true {"]],
+    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
+  },
+  {
+    "name": "leases: a task ends before its last weaker lease",
+    "edits": [["src/turso/cleanup.rs", "if !weaker(conn, flow, &current, 1)?.is_empty() {", "if false {"]],
+    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
+  },
+  {
+    "name": "leases: a commit forgets what it covers",
+    "edits": [["src/turso.rs", "covers.and_then(Option::as_deref).unwrap_or_default();", "covers.and_then(Option::as_deref).filter(|_| false).unwrap_or_default();"]],
+    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
+  },
+  {
+    "name": "leases: a lease as strong as its Flow is refused",
+    "edits": [["src/turso/heap.rs", "if *strength < least =>", "if *strength <= least =>"]],
+    "cargo": ["test", "--locked", "--lib", "nodes_are_held_by_every_retainer_they_name"]
+  },
+  {
+    "name": "leases: any lease is strong enough",
+    "edits": [["src/turso/heap.rs", "if *strength < least =>", "if false =>"]],
+    "cargo": ["test", "--locked", "--lib", "nodes_are_held_by_every_retainer_they_name"]
+  },
+  {
+    "name": "leases: another retainer of a reserved node is not recorded",
+    "edits": [["src/turso/heap.rs", "                changed |= !self.heap_edge(&node.id, &key)?;\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "nodes_are_held_by_every_retainer_they_name"]
+  },
+  {
+    "name": "leases: a node keeps only its last mention's retainers",
+    "edits": [["src/turso/heap.rs", "            allocation.retainers.extend(retainers);\n", "            allocation.retainers = retainers;\n"]],
+    "cargo": ["test", "--locked", "--lib", "nodes_are_held_by_every_retainer_they_name"]
+  },
+  {
+    "name": "leases: a node is held although a retainer it names is invalid",
+    "edits": [["src/turso/heap.rs", "*root >= request.retainers.len() || outcome.retainers.contains_key(root)", "*root >= request.retainers.len()"]],
+    "cargo": ["test", "--locked", "--lib", "nodes_are_held_by_every_retainer_they_name"]
+  },
+  {
+    "name": "leases: any strength is short enough",
+    "edits": [["src/heap.rs", "strength.len() <= crate::deltaflow::MAX_STRENGTH,\n                    \"strength exceeds its limit\"\n                );\n                let flow", "true,\n                    \"strength exceeds its limit\"\n                );\n                let flow"]],
+    "cargo": ["test", "--locked", "--lib", "nodes_are_held_by_every_retainer_they_name"]
+  },
+  {
+    "name": "leases: a lease needs the right to commit",
+    "edits": [["src/heap.rs", "Self::Lease { .. } => \"appender\",", "Self::Lease { .. } => \"writer\","]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::an_answered_change_holds_at_every_server"]
+  },
+  {
+    "name": "leases: a BulkOrder that starts before an event is taken to have it",
+    "edits": [["src/flow_orders.rs", "    if !order.covers(milestone) {\n        return Ok(None);", "    if false {\n        return Ok(None);"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "events_reach_bulk_orders_between_backups"]
+  },
+  {
+    "name": "leases: sweeps never look for BulkOrders",
+    "edits": [["src/cleanup.rs", "(task, strength.map(Then::Raise))", "(task, strength.map(Then::Raise).filter(|_| false))"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "leases_end_once_a_bulk_order_has_what_a_marker_covers"]
+  },
+  {
+    "name": "leases: a marker may cover Milestone zero",
+    "edits": [["src/json0.rs", "if milestone == 0u8.into() {", "if false {"]],
+    "cargo": ["test", "--locked", "--lib", "covers_is_a_milestone_or_null"]
+  },
+  {
+    "name": "leases: waits stay short",
+    "edits": [["src/cleanup.rs", "(*wait * 2).min(Self::LONGEST)", "(*wait).min(Self::LONGEST)"]],
+    "cargo": ["test", "--locked", "--lib", "waits_double_up_to_an_hour"]
+  },
+  {
+    "name": "leases: times have as many digits as they need",
+    "edits": [["src/cleanup.rs", ".format(format)?)", ".format(if false { format } else { time::macros::format_description!(\"[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond]Z\") })?)"]],
+    "cargo": ["test", "--locked", "--lib", "times_sort_as_text"]
   }
 ]

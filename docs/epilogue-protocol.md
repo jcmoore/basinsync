@@ -33,8 +33,8 @@
 and a required `edges` array (`[]` for an empty graph), using the
 *reservation API's*[~][heap-protocol] authenticated child descriptors. An optional
 `covers: bigint | null` (default `null`) is the *Milestone*[~][milestone] of the last of
-the *Flow's*[~][flow] events that the *marker's*[~][commit-marker] state includes, one or
-more. Record it without checking that there is such an event; it
+the *Flow's*[~][flow] events that the *marker's*[~][commit-marker] state includes, from
+one to below 2^4096. Record it without checking that there is such an event; it
 *releases leases*[~][lease-protocol] later. Unknown
 `details` fields, and a `context`, `edges`, or `covers` of the wrong JSON type, are malformed.
 Accept request bodies up to 8 MiB, answering larger ones with 413 and the usual failure body, with the two parts in either order; a missing,

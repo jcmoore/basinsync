@@ -1506,6 +1506,7 @@ mod tests {
     fn marker(viewpoint: &str) -> event::Marker {
         use sha2::{Digest, Sha384};
         event::Marker {
+            covers: None,
             context: Default::default(),
             edges: Default::default(),
             verified: Default::default(),
@@ -1735,6 +1736,7 @@ mod group_tests {
             markers: BTreeMap::from([(
                 "group".into(),
                 event::Marker {
+                    covers: None,
                     context: Default::default(),
                     edges: Default::default(),
                     verified: Default::default(),
@@ -1819,7 +1821,7 @@ mod group_tests {
             let state=&mut this.state;
             state.writer.as_ref().unwrap().fail_checkpoint_after(1);
             state.writer.as_mut().unwrap().transaction(&state.milestone,state.head.as_deref(),|conn|{
-                for n in 0..500 {conn.execute(format!("INSERT INTO flows VALUES ('growth-{n}-{}','1','00000000-0000-4000-8000-000000000000')","x".repeat(128)))?;}
+                for n in 0..500 {conn.execute(format!("INSERT INTO flows VALUES ('growth-{n}-{}','1',x'','00000000-0000-4000-8000-000000000000')","x".repeat(128)))?;}
                 Ok(())
             })?;
             Ok(())
@@ -2198,6 +2200,7 @@ mod auth_tests {
             markers: BTreeMap::from([(
                 "flow".into(),
                 event::Marker {
+                    covers: None,
                     context: Default::default(),
                     edges: Default::default(),
                     verified: Default::default(),
