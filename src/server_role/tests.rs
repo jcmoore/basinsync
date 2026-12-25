@@ -5,8 +5,7 @@ use super::*;
 use crate::{
     fake_s3::{Fake, Gate, Held, Kind, Object},
     server_jet::tests::{
-        Action, Client, PATIENCE, Policy, at, backing_up, commit, commit_as, event, request,
-        settings,
+        Action, Client, PATIENCE, Policy, at, backing_up, commit, commit_as, id, request, settings,
     },
 };
 use axum::{
@@ -38,7 +37,6 @@ pub(crate) struct Server {
     pub(crate) admin: Option<&'static str>,
     /// What its clients present.
     pub(crate) key: Option<String>,
-    pub(crate) jet: bool,
     held: mpsc::UnboundedReceiver<Held>,
     /// Addresses to publish instead of its own.
     pub(crate) advertise: Vec<String>,
@@ -74,7 +72,6 @@ impl Server {
             policy,
             admin: None,
             key: None,
-            jet: true,
             held,
             advertise: vec![],
             timeout: PATIENT,
@@ -115,7 +112,7 @@ impl Server {
             relay: None,
         };
         let (patience, settings) = (self.timeout, self.settings.clone());
-        let (gate, has_jet) = (basinsync::auth::Gate::new(self.admin)?, self.jet);
+        let gate = basinsync::auth::Gate::new(self.admin)?;
         let started = runtime.spawn(async move {
             let presence = Presence::start(listen, &bucket).await?;
             let peers = Peers {
@@ -131,7 +128,7 @@ impl Server {
                 recovery: Default::default(),
                 heap_limits: Default::default(),
                 basin: settings.clone(),
-                jet: has_jet.then_some((listener, Arc::new([]), settings)),
+                jet: (listener, Arc::new([]), settings),
                 metrics: recorder.handle(),
             };
             let running = crate::start(bucket, Some((&presence, peers)), plan).await?;
@@ -183,7 +180,7 @@ impl Server {
             _ => None,
         }
     }
-    fn milestone(&self) -> BigUint {
+    pub(crate) fn milestone(&self) -> BigUint {
         let published = &self.process().running.app.published;
         published.borrow().milestone().clone()
     }
@@ -843,7 +840,7 @@ fn forwarded_requests_count_as_the_leaders_own() -> Result<()> {
         assert_eq!(first.code(), "ok");
         two.start().await?;
         until("a follower", || two.follows()).await?;
-        let memory = one.process().running.jet_memory.clone().context("no Jet")?;
+        let memory = one.process().running.jet_memory.clone();
         one.hold_events();
         let mut client = two.client().await?;
         // The Jet looks up an unknown Flow behind whatever the Basin is writing.
@@ -853,7 +850,9 @@ fn forwarded_requests_count_as_the_leaders_own() -> Result<()> {
             let big = envbuf::nest(&envbuf::wrap(&vec![0; BIG])?)?;
             let append = Append {
                 at: at(n - 1, n - 1),
-                events: vec![(event(n).0, big)],
+                update: id(n),
+                events: vec![big],
+                ..Default::default()
             };
             client
                 .send(encode(&BTreeMap::from([("nowhere".into(), append)]))?)

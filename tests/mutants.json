@@ -206,12 +206,27 @@
   },
   {
     "name": "jet: a request appends to the Flows that match",
-    "edits": [["src/deltaflow.rs", "if request.appends().any(|(flow, at, _)| rows[flow].at != *at)", "if request.appends().all(|(flow, at, _)| rows[flow].at != *at)"]],
+    "edits": [["src/deltaflow.rs", "if request.deltas.iter().any(differs)", "if request.deltas.iter().all(differs)"]],
     "cargo": ["test", "--locked", "--lib", "deltaflow::tests::batches_append_atomically_and_replay"]
   },
   {
     "name": "jet: only Milestones are compared",
-    "edits": [["src/deltaflow.rs", "rows[flow].at != *at)", "rows[flow].at.milestone != at.milestone)"]],
+    "edits": [["src/deltaflow.rs", "row.at != delta.at ||", "row.at.milestone != delta.at.milestone ||"]],
+    "cargo": ["test", "--locked", "--lib", "deltaflow::tests::batches_append_atomically_and_replay"]
+  },
+  {
+    "name": "jet: a weakness is not compared",
+    "edits": [["src/deltaflow.rs", " || row.strength > delta.weakness", ""]],
+    "cargo": ["test", "--locked", "--lib", "deltaflow::tests::batches_append_atomically_and_replay"]
+  },
+  {
+    "name": "jet: a delta may leave its Flow weaker",
+    "edits": [["src/deltaflow.rs", " || row.strength > delta.strength", ""]],
+    "cargo": ["test", "--locked", "--lib", "deltaflow::tests::batches_append_atomically_and_replay"]
+  },
+  {
+    "name": "jet: deltas leave a Flow no stronger",
+    "edits": [["src/deltaflow.rs", "            self.strength = strength.to_vec();\n", ""]],
     "cargo": ["test", "--locked", "--lib", "deltaflow::tests::batches_append_atomically_and_replay"]
   },
   {
@@ -226,7 +241,7 @@
   },
   {
     "name": "jet: events need no update id",
-    "edits": [["src/deltaflow.rs", "events.iter().all(|(update, _)| !update.is_empty()),", "true,"]],
+    "edits": [["src/deltaflow.rs", "update.as_ref().is_none_or(|update| !update.is_empty()),", "true,"]],
     "cargo": ["test", "--locked", "--lib", "deltaflow::tests::requests_that_break_a_rule_are_malformed"]
   },
   {
@@ -261,7 +276,7 @@
   },
   {
     "name": "jet: commitkernel does not wait for BulkOrders",
-    "edits": [["src/backup.rs", "Reservoir::Jet => flow_orders::archive(bucket, snapshot, queue, order_bytes).await?,", "Reservoir::Jet => drop(flow_orders::archive(bucket, snapshot, queue, order_bytes)),"]],
+    "edits": [["src/backup.rs", "Some(target) => flow_orders::archive(bucket, snapshot, queue, target, None).await?,", "Some(target) => drop(flow_orders::archive(bucket, snapshot, queue, target, None)),"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_archive_events_before_they_commit"]
   },
   {
@@ -300,18 +315,23 @@
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_archive_events_before_they_commit"]
   },
   {
-    "name": "jet: BulkOrders carry no update ids",
-    "edits": [["src/flow_orders.rs", "analogue::seal(manifest, self.body)?", "analogue::seal(Index { updates: vec![], ..manifest }, self.body)?"]],
+    "name": "jet: BulkOrders carry no update id",
+    "edits": [["src/flow_orders.rs", "analogue::seal(manifest, self.body, Some(update))?", "analogue::seal(manifest, self.body, Some(update[..0].into()))?"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::backups_archive_events_before_they_commit"]
   },
   {
-    "name": "jet: manifests may lack update ids",
-    "edits": [["src/analogue.rs", "updates.len() == ends.len() && updates", "updates"]],
+    "name": "jet: manifests may lack strengths",
+    "edits": [["src/analogue.rs", "ensure!(index.has_strengths(), \"each", "ensure!(true, \"each"]],
+    "cargo": ["test", "--locked", "--lib", "analogue::tests::shared_manifest_vectors"]
+  },
+  {
+    "name": "jet: strengths may share less than they could",
+    "edits": [["src/analogue.rs", "*last < strength[..] && last.get(shared) != suffix.first()", "*last < strength[..]"]],
     "cargo": ["test", "--locked", "--lib", "analogue::tests::shared_manifest_vectors"]
   },
   {
     "name": "jet: a conflict's positions are not the Flow's",
-    "edits": [["src/deltaflow.rs", "rows.into_iter().map(|(flow, row)| (flow, row.at)).collect(),", "rows.into_keys().map(|flow| (flow, Position::default())).collect(),"]],
+    "edits": [["src/deltaflow.rs", "(flow, Latest { at, strength })", "(flow, Latest { at: Position { update: vec![], ..at }, strength })"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::resending_a_request_settles_a_lost_reply"]
   },
   {
@@ -545,7 +565,7 @@
   },
   {
     "name": "auth: nothing confirms what the Jet has",
-    "edits": [["src/server_auth.rs", "            && through > effect\n", "            && through > effect && false\n"]],
+    "edits": [["src/server_auth.rs", "if through > effect && (", "if false && through > effect && ("]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::journaled_changes_outlive_their_server"]
   },
   {
@@ -591,20 +611,12 @@
   {
     "name": "auth: a Jet is open until it has a change",
     "edits": [["src/auth.rs", "|| (self.basin.as_ref())", "|| false && (self.basin.as_ref())"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_later_jet_learns_every_change"]
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_jet_learns_what_it_missed"]
   },
   {
-    "name": "auth: a server without a Jet leaves that of others behind",
-    "edits": [["src/server_auth.rs", "if beside == Beside::Elsewhere {", "if false && beside == Beside::Elsewhere {"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_later_jet_learns_every_change"]
-  },
-  {
-    "name": "auth: a Basin alone waits for a Jet",
-    "edits": [
-      ["src/server_auth.rs", "(beside == Beside::Nothing).then_some", "(beside == Beside::Elsewhere).then_some"],
-      ["src/server_auth.rs", "Ok(Beside::Nothing) => Some((tentative, String::new())),", "Ok(Beside::Nothing) if false => Some((tentative, String::new())),"]
-    ],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_later_jet_learns_every_change"]
+    "name": "auth: a Jet gets only the first of many changes",
+    "edits": [["src/server_auth.rs", "snapshot.intents(sent, PUSHED)", "snapshot.intents(sent.min(0), PUSHED)"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_jet_learns_what_it_missed"]
   },
   {
     "name": "auth: backups omit keys",
@@ -787,9 +799,39 @@
     "cargo": ["test", "--locked", "--lib", "flow_orders::tests::every_event_is_in_a_bulk_order_or_on_disk"]
   },
   {
-    "name": "reads: a BulkOrder's row may describe another",
-    "edits": [["src/flow_orders.rs", "                && manifest.updates.len() == manifest.ends.len()\n                && self.etag", "                && self.etag"]],
+    "name": "jet: a BulkOrder's row may lack strengths",
+    "edits": [["src/flow_orders.rs", "                && manifest.has_strengths()\n", ""]],
     "cargo": ["test", "--locked", "--lib", "flow_orders::tests::the_index_only_grows_from_its_end"]
+  },
+  {
+    "name": "jet: a BulkOrder's row may have another update id",
+    "edits": [["src/flow_orders.rs", "self.end().milestone < row.at.milestone || self.update == row.at.update,", "self.end().milestone <= row.at.milestone,"]],
+    "cargo": ["test", "--locked", "--lib", "flow_orders::tests::the_index_only_grows_from_its_end"]
+  },
+  {
+    "name": "jet: a BulkOrder may end within a delta",
+    "edits": [["src/flow_orders.rs", "                if ends\n                    && (full || !more)", "                if (full || !more)"]],
+    "cargo": ["test", "--locked", "--lib", "flow_orders::tests::every_event_is_in_a_bulk_order_or_on_disk"]
+  },
+  {
+    "name": "jet: events forget how strong their Flow was",
+    "edits": [["src/feeds.rs", "strength: strengths.get(flow).cloned().unwrap_or_default(),", "strength: vec![],"]],
+    "cargo": ["test", "--locked", "--lib", "flow_orders::tests::every_event_is_in_a_bulk_order_or_on_disk"]
+  },
+  {
+    "name": "jet: a long tail waits for a backup",
+    "edits": [["src/flow_orders.rs", "if row.coordinate >= end.coordinate + target || old(since)", "if old(since)"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::events_reach_bulk_orders_between_backups"]
+  },
+  {
+    "name": "jet: a quiet Flow's last events wait for a backup",
+    "edits": [["src/flow_orders.rs", "flows.extend(aged.map(|(flow, _)| flow.clone()));", "drop(aged);"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::events_reach_bulk_orders_between_backups"]
+  },
+  {
+    "name": "jet: a restart leaves BulkOrders unfinished between backups",
+    "edits": [["src/flow_orders.rs", "            waiting: Waiting::default(),\n            unfinished: true,", "            waiting: Waiting::default(),\n            unfinished: false,"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::restarts_finish_bulk_orders_between_backups"]
   },
   {
     "name": "reads: links go to objects not known to be there",

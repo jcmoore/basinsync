@@ -12,7 +12,7 @@ import {report,scenario} from "./scenarios";
 const tag="0zgb",ADMIN="an administrator known to nobody else";
 type Link={url:string;headers:Record<string,string>};
 type Observed={timelines:{jet:{milestone:string}}};
-type Reply=Observed&{error:{code:string}|null;after:string;updates:Uint8Array[];events:Uint8Array|null;link:Link|null;latest:{milestone:string;update:Uint8Array}|null};
+type Reply=Observed&{error:{code:string}|null;after:string;through:string;events:Uint8Array|null;link:Link|null;latest:{milestone:string;update:Uint8Array;strength:Uint8Array}|null};
 type Range={flow:string;after?:number;through?:number|null;tail?:boolean};
 const tuple=(command:string,query:unknown):Payload=>({metadata:null,data:encode([Symbol.species,"sync.memoremix.com",`sts/0/databasin/${command}`,query])});
 const text=new TextEncoder(),none=async function*():AsyncGenerator<Payload>{};
@@ -35,14 +35,14 @@ async function events(reply:Reply):Promise<number[]>{
     feed=new Uint8Array(await response.arrayBuffer());
   }
   const found=all(feed).map(frame=>nestedMessage(feed.slice(frame.start,frame.end)));
-  assert.deepEqual(reply.updates.map(id=>Buffer.from(id).toString()),found.map(content=>`u${content[8]}`));
+  assert.equal(unlex(reply.through)-unlex(reply.after),BigInt(found.length));
   return found.map(content=>content[8]!);
 }
 /** Append events numbered from `from` to `to`, in one request. */
 async function append(socket:RSocket,flow:string,from:number,to:number,size=1000):Promise<void>{
-  const numbers=Array.from({length:to-from+1},(_,i)=>from+i),id=(n:number)=>text.encode(n===0?"":`u${n}`);
+  const numbers=Array.from({length:to-from+1},(_,i)=>from+i),id=(n:number)=>text.encode(n===0?"":`u${n}`),level=new Uint8Array([7]);
   const feed=concat(numbers.map(n=>wrap(wrap(new Uint8Array(size).fill(n)),NESTED)));
-  const deltas={[flow]:{milestone:lex(BigInt(from-1)),updates:[from-1,...numbers].map(id),events:feed}};
+  const deltas={[flow]:{milestone:lex(BigInt(from-1)),updates:[from-1,to].map(id),events:feed,weakness:level,strength:level}};
   const [answer]=await Array.fromAsync(socket.requestChannel(tuple("deltaflow",{deltas}),none()));
   assert.equal(toObject<Reply>(answer!.data).error,null);
 }
@@ -66,7 +66,7 @@ try{
       const got:number[]=[];
       for await(const reply of stream(socket,readflow({flow:"flow",after,through}))){
         assert.deepEqual([reply.error,Number(unlex(reply.after))],[null,after+got.length]);
-        assert.equal(Number(unlex(reply.latest!.milestone)),12);
+        assert.deepEqual([Number(unlex(reply.latest!.milestone)),Buffer.from(reply.latest!.update).toString(),[...reply.latest!.strength]],[12,"u12",[7]]);
         got.push(...await events(reply));links+=Number(reply.link!==null);
       }
       assert.deepEqual(got,upTo(after,through??12));
@@ -89,7 +89,7 @@ try{
     const {key,secret}=await keys("POST","",{name:"a reader",grants:[{relation:"reader",object:"flow:flow"}]});
     const writer=await connect(app.jet,ADMIN),reader=await connect(app.jet,secret);
     const tail=stream(reader,readflow({flow:"flow",tail:true})),got:number[]=[];
-    assert.deepEqual((await tail.next()).value!.updates,[],"it says at once that there is nothing");
+    assert.deepEqual(await events((await tail.next()).value!),[],"it says at once that there is nothing");
     for(let from=1;from<=30;from+=3){
       await append(writer,"flow",from,from+2,from===16?500_000:1000);
       while(got.length<from+2)got.push(...await events((await within(tail.next(),"an event",15000)).value!));

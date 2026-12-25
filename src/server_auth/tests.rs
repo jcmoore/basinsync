@@ -2,7 +2,7 @@
 //! effect at every one, and what is journaled takes effect whoever is lost.
 use super::*;
 use crate::{
-    fake_s3::Kind,
+    fake_s3::{Held, Kind},
     server_jet::tests::{Action, PATIENCE, backing_up, request},
     server_role::{
         alpn,
@@ -249,15 +249,18 @@ fn journaled_changes_outlive_their_server() -> Result<()> {
     })
 }
 
-/// Without a Jet the Basin decides alone. One that starts later has every change since
-/// the first, and from then on a server without one makes none.
+/// Everyone needs a key once there is a change, even at a Jet that can't have that yet.
+/// Such a Jet learns every change in the end, though its server is lost meanwhile.
 #[test]
-fn a_later_jet_learns_every_change() -> Result<()> {
+fn a_jet_learns_what_it_missed() -> Result<()> {
     with_servers(async |[mut one, mut two, _]| {
         // Nobody needs a key yet, nor can make one.
-        two.jet = false;
         two.start().await?;
         assert!(two.commits("open").await.is_ok());
+        assert_eq!(
+            two.client().await?.ask(probe("a")).await?.code(),
+            "conflict"
+        );
         let refused = api(&two, "GET", "", Value::Null).await?;
         assert_eq!(
             (refused.0, &refused.1["error"]),
@@ -265,23 +268,48 @@ fn a_later_jet_learns_every_change() -> Result<()> {
         );
         two.crash();
 
-        administered(&mut [&mut one, &mut two]);
-        one.jet = false;
+        administered(&mut [&mut one]);
+        let unwritten = |held: &Held| {
+            let event = held.key.starts_with(&Reservoir::Jet.timeline());
+            match event && held.kind == Kind::PutNew {
+                true => Action::Hold,
+                false => Action::Serve,
+            }
+        };
+        one.when(unwritten);
         one.start().await?;
-        let (_, other) = create(&one, json!([])).await?;
-        let (path, key) = create(&one, grants(&[("appender", "datashed:default")])).await?;
-        // More than are pushed at once.
-        for n in 0..PUSHED {
-            let name = json!({ "name": format!("name {n}") });
-            assert_eq!(api(&one, "PATCH", &path, name).await?.0, 200);
-        }
+        let before = one.milestone();
+        let fields = json!({ "name": "the first", "grants": [] }).to_string();
+        one.ask("POST", "/api/v0/keys", "application/json", fields.into());
+        until("a change", || one.milestone() > before).await?;
         one.crash();
-        // Keys are needed from now on, whether or not there is an administrator.
-        one.jet = true;
+        // It matters no more whether there is an administrator.
         one.admin = None;
-        one.key = Some(key.clone());
         one.start().await?;
         assert_eq!(asks(&mut one, None, "a").await?, all(401, 401, "refused"));
+        one.crash();
+        one.serve();
+        one.admin = Some(ADMIN);
+        one.start().await?;
+        let (_, other) = create(&one, json!([])).await?;
+        let (path, key) = create(&one, json!([])).await?;
+
+        // More than are pushed at once.
+        one.when(unwritten);
+        let names = (0..PUSHED).map(|n| json!({ "name": format!("name {n}") }));
+        let granted = json!({ "grants": grants(&[("appender", "datashed:default")]) });
+        let path = format!("/api/v0/keys{path}");
+        for fields in names.chain([granted]) {
+            let before = one.milestone();
+            let fields = fields.to_string().into();
+            let asked = one.ask("PATCH", &path, "application/json", fields);
+            until("a change", || one.milestone() > before).await?;
+            asked.abort();
+        }
+        one.crash();
+        one.serve();
+        one.key = Some(key.clone());
+        one.start().await?;
         let give_up = Instant::now() + PATIENCE;
         while asks(&mut one, Some(&key), "a").await?.2 != "conflict" {
             assert!(Instant::now() < give_up, "the Jet never learned");
@@ -292,15 +320,6 @@ fn a_later_jet_learns_every_change() -> Result<()> {
         assert_eq!(
             asks(&mut one, Some(&other), "a").await?,
             all(403, 403, "forbidden")
-        );
-        one.crash();
-
-        two.start().await?;
-        let fields = json!({ "name": "renamed" });
-        let refused = api(&two, "PATCH", &path, fields).await?;
-        assert_eq!(
-            (refused.0, &refused.1["error"]),
-            (503, &json!("jet_unavailable"))
         );
         Ok(())
     })

@@ -509,6 +509,7 @@ impl PipelineDriver {
                     max_age: Duration::ZERO,
                 },
                 // Every status request probes, so `backup` catches up first.
+                flow_order_max_age: Duration::from_secs(3600),
                 status_probe_max_age: Duration::ZERO,
             },
         };
