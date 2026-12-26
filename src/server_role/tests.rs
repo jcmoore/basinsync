@@ -134,7 +134,15 @@ impl Server {
             let running = crate::start(bucket, Some((&presence, peers)), plan).await?;
             Ok::<_, anyhow::Error>((running, presence, jet))
         });
-        let (running, presence, jet) = timeout(PATIENCE, started).await???;
+        let started = async { timeout(PATIENCE, started).await?? }.await;
+        let (running, presence, jet) = match started {
+            Ok(started) => started,
+            Err(error) => {
+                // Dropping it here would panic, and hide why.
+                runtime.shutdown_background();
+                return Err(error);
+            }
+        };
         self.process = Some(Process {
             runtime,
             running,
