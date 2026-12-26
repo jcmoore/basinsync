@@ -254,6 +254,40 @@ fn a_round_outlives_its_leaders() -> Result<()> {
     })
 }
 
+/// A Jet leader that was replaced unawares, and has every event but not the BulkOrders that
+/// its successor made of them, learns of both without having anything to write.
+#[test]
+fn a_replaced_jet_leader_lets_go_too() -> Result<()> {
+    with_servers_held_at(&HELD, async |[mut one, mut two, _]| {
+        for server in [&mut one, &mut two] {
+            server.settings = hurried(PATIENCE * 100);
+            // A port that nothing answers.
+            server.advertise = vec!["127.0.0.1:9".into()];
+        }
+        one.settings.flow_order_max_age = PATIENCE * 100;
+        one.start().await?;
+        one.commits("first").await?;
+        let mut client = one.client().await?;
+        let mut last = 0;
+        for delta in DELTAS {
+            let sent = request(&[("a", last, last, delta)]);
+            assert_eq!(client.ask(sent).await?.code(), "ok");
+            last += delta.len() as u64;
+        }
+        let (status, body) = one.commit_covering("a", 2, "second", COVERED).await??;
+        assert_eq!(status, 201, "{body}");
+        assert!(orders(&one.fake).is_empty());
+        two.start().await?;
+        until("a BulkOrder", || orders(&two.fake).len() == 1).await?;
+        let (status, body) = compact(&one, "a", "0x2").await?;
+        assert_eq!(status, 202, "{body}");
+        finished(&one, "a", "0x2").await?;
+        let (events, _) = bulk_orders(&one.fake, "a", sent(1..=COVERED))?;
+        assert_eq!(events, sent(1..=6));
+        Ok(())
+    })
+}
+
 /// Only administrators of a Flow may compact it. Its readers may then no longer start before
 /// that point, whichever server they ask, and what comes back is deleted.
 #[test]

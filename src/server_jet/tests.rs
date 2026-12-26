@@ -1252,7 +1252,10 @@ fn a_flow_begins_wherever_it_was_cut() -> Result<()> {
         let sent = request(&[("a", 7, 7, &[8, 9])]);
         assert_eq!(one.client().await?.ask(sent).await?.code(), "ok");
         until("a later BulkOrder", || orders(&fake).len() == 4).await?;
+        // The server still has what was let go of, and yet does not upload it again.
         let events: Vec<_> = (1..=9).collect();
+        let all: Vec<_> = events.iter().map(|&n| event(n)).collect();
+        assert_eq!(bulk_orders(&fake, "a", all[..7].to_vec())?.0, all);
         assert_eq!(let_go(&one, "a").await?, 7u8.into());
         cut(&fake, &mut one, ("a", &events, 4), 8).await?;
         assert_eq!(archived(&fake, "b")?.len(), 3);

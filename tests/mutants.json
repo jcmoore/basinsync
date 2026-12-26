@@ -719,7 +719,7 @@
   },
   {
     "name": "auth: a status shows more than its grants cover",
-    "edits": [["src/server_pipeline.rs", "                        let latest = if let Some(viewpoint) = basin.latest(&flow)? {", "                        self.stager = Some(basin.into_stager());\n                        basin = self.refreshed(true).await?;\n                        let latest = if let Some(viewpoint) = basin.latest(&flow)? {"]],
+    "edits": [["src/server_pipeline.rs", "                        let latest = if let Some(viewpoint) = basin.latest(&flow)? {", "                        self.stager = Some(basin.into_stager());\n                        let basin = self.refreshed(true).await?;\n                        let latest = if let Some(viewpoint) = basin.latest(&flow)? {"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_status_shows_nothing_newer_than_its_grants"]
   },
   {
@@ -1313,12 +1313,12 @@
   {
     "name": "compaction: a BulkOrder that may still be uploading is let go of",
     "edits": [["src/flow_orders.rs", "if orders.iter().any(|(_, etag)| etag.is_empty()) {", "if orders.iter().all(|(flow, _)| flow.is_empty()) {"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_jet::tests::restarts_finish_cuts"]
+    "cargo": ["test", "--locked", "--lib", "flow_orders::tests::every_event_is_in_a_bulk_order_or_on_disk"]
   },
   {
     "name": "compaction: a Jet leader that was replaced never learns of it",
     "edits": [["src/server_compaction.rs", "                    if looks {\n", "                    if looks && flow.is_empty() {\n"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_compaction::tests::a_round_outlives_its_leaders"]
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_compaction::tests::a_replaced_jet_leader_lets_go_too"]
   },
   {
     "name": "compaction: the marker that stays is not copied to the Epilogue",

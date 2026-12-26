@@ -542,6 +542,9 @@ enum Step {
     Compact(usize),
     /// Take the next step of its round.
     Round(usize),
+    /// Once nothing is to be swept or marked, ask for these Viewpoints in turn, each
+    /// followed by some steps of a round.
+    Requests(Vec<(usize, usize)>),
     Restart,
 }
 
@@ -703,6 +706,12 @@ impl Leases {
             }
         }
     }
+    /// Leave nothing to sweep or mark.
+    fn settle(&mut self) -> Result<()> {
+        self.mark()?;
+        while self.sweep(8)? {}
+        Ok(())
+    }
     fn compaction(&mut self, at: usize, limit: usize, step: compaction::Step) -> Result<bool> {
         let command = compaction::Command {
             flow: Self::FLOWS[at].into(),
@@ -794,6 +803,17 @@ impl Leases {
             Step::Compact(asked) => self.compact(at, asked)?,
             Step::Round(limit) => {
                 self.round(at, limit)?;
+            }
+            Step::Requests(requests) => {
+                self.settle()?;
+                for (asked, steps) in requests {
+                    self.compact(at, asked)?;
+                    self.check()?;
+                    for _ in 0..steps {
+                        self.round(at, 4)?;
+                        self.check()?;
+                    }
+                }
             }
             Step::Restart => self.world.restart()?,
         }
@@ -895,7 +915,33 @@ impl Leases {
             });
             assert_eq!(self.live(n)?, retained, "node {n}");
         }
-        self.check()
+        self.check()?;
+        // A request that is taken back before its round begins is no longer due.
+        for at in [0, 1] {
+            if self.flows[at].finished == 0 {
+                self.compact(at, 0)?;
+                while self.round(at, 2)? {}
+            }
+            let covers = *self.flows[at].covers.last().unwrap();
+            self.commit(at, &BTreeSet::new(), &[covers])?;
+            let (finished, latest) = (self.flows[at].finished, self.flows[at].covers.len());
+            for asked in [latest, finished] {
+                self.compact(at, asked - 1)?;
+                self.check()?;
+            }
+            assert_eq!(self.flows[at].asked, Some(finished));
+            // One for later than a round that has begun is due once that is finished.
+            self.settle()?;
+            self.compact(at, latest - 1)?;
+            assert!(self.round(at, 2)? && self.flows[at].begun == latest);
+            self.commit(at, &BTreeSet::new(), &[covers])?;
+            self.compact(at, latest)?;
+            while self.flows[at].finished != latest {
+                assert!(self.round(at, 2)?);
+                self.check()?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -934,6 +980,7 @@ fn steps() -> impl proptest::strategy::Strategy<Value = Step> {
         3 => Just(Step::Mark),
         2 => (0..8usize).prop_map(Step::Compact),
         6 => (1..4usize).prop_map(Step::Round),
+        2 => proptest::collection::vec((0..8usize, 0..6usize), 1..5).prop_map(Step::Requests),
         1 => Just(Step::Restart),
     ]
 }
