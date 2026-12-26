@@ -96,8 +96,12 @@ impl Server {
         self.when(|_| Action::Fail { store: false });
     }
     pub(crate) async fn held(&mut self) -> Held {
-        let held = timeout(PATIENCE, self.held.recv()).await;
-        held.expect("no request to hold").unwrap()
+        let held = timeout(PATIENCE, self.next_held()).await;
+        held.expect("no request to hold")
+    }
+    /// The same, however long that takes, beside something else that ends.
+    pub(crate) async fn next_held(&mut self) -> Held {
+        self.held.recv().await.unwrap()
     }
 
     pub(crate) async fn start(&mut self) -> Result<()> {

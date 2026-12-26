@@ -204,7 +204,7 @@ fn a_round_outlives_its_leaders() -> Result<()> {
             };
             let done = finished(other, "a", "0x2");
             let held = tokio::select! {
-                held = victim.held() => Some(held),
+                held = victim.next_held() => Some(held),
                 done = done => { done?; None }
             };
             if let Some(held) = held {
