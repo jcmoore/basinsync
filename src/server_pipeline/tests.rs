@@ -1,11 +1,10 @@
 //! What a server's own upkeep of its Basin does, over an in-process S3.
 use super::*;
 use crate::{
-    server_jet::tests::{Action, PATIENCE, request},
+    server_jet::tests::{Action, request},
     server_role::tests::{Server, until, with_servers},
 };
 use serde_json::{Value, json};
-use tokio::time::timeout;
 
 /// Reserve one node with one retainer. The path of its object, or why there is none.
 async fn reserve(server: &Server, retainer: Value) -> Result<Result<String, String>> {
@@ -26,16 +25,15 @@ async fn reserve(server: &Server, retainer: Value) -> Result<Result<String, Stri
     })
 }
 
-/// A commit waits neither for the event that it covers nor for that one's BulkOrder. Once
-/// the bucket has the BulkOrder, the leases that it passes end, whichever server looks.
+/// A commit waits neither for the event that it covers nor for that one's BulkOrder, and
+/// covers no less than the marker before it. It ends no lease.
 #[test]
-fn leases_end_once_a_bulk_order_has_what_a_marker_covers() -> Result<()> {
+fn a_marker_covers_no_less_than_the_one_before() -> Result<()> {
     with_servers(async |[mut one, _two, _three]| {
         one.settings.cleanup.interval = Duration::from_millis(5);
-        one.settings.flow_order_max_age = PATIENCE * 100;
         one.start().await?;
-        let weak = json!([0, "lease", { "flow": "a", "strength": "0*" }]);
-        let leased = reserve(&one, weak.clone()).await?;
+        let lease = json!([0, "lease", { "flow": "a", "strength": "0*" }]);
+        let leased = reserve(&one, lease.clone()).await?;
         assert!(leased.is_ok(), "{leased:?}");
         let events = Reservoir::Jet.timeline();
         one.when(move |held| match held.key.starts_with(&events) {
@@ -44,38 +42,29 @@ fn leases_end_once_a_bulk_order_has_what_a_marker_covers() -> Result<()> {
         });
         let mut client = one.client().await?;
         client.send(request(&[("a", 0, 0, &[1])])).await?;
-        let event = one.held().await;
-        let (status, body) = one.commit_covering("a", 2, "", Some(1)).await??;
+        let _event = one.held().await;
+        let (status, body) = one.commit_covering("a", 2, "", 2).await??;
         assert_eq!(status, 201, "{body}");
-        let committed = one.milestone();
-        assert!(event.serve());
-        one.serve();
-        assert_eq!(client.answer().await?.context("no answer")?.code(), "ok");
-        until("a sweep that waits", || one.milestone() > committed).await?;
-        assert_eq!(reserve(&one, weak.clone()).await?, leased);
-
-        one.crash();
-        one.settings.flow_order_max_age = Duration::from_millis(10);
-        one.start().await?;
-        let ended = async {
-            while reserve(&one, weak.clone()).await? == leased {
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
-            assert_eq!(reserve(&one, weak).await?, Err("lease_too_weak".into()));
-            // Its node goes too, so another reservation gets another object.
-            let stage = json!([0, "stage", { "flow": "a", "viewpoint": "0x3" }]);
-            loop {
-                match reserve(&one, stage.clone()).await? {
-                    Err(code) if code == "node_freed" => {}
-                    other => break Ok::<_, anyhow::Error>(other),
-                }
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
+        let latest = async |server: &Server| -> Result<Value> {
+            let (status, body) = server.status("a").await??;
+            anyhow::ensure!(status == 200, "{status} {body}");
+            let latest = &body["latest"];
+            Ok(json!([latest["viewpoint"], latest["covers"]]))
         };
-        let next = timeout(PATIENCE, ended)
-            .await
-            .context("the lease did not end")??;
-        assert!(next.is_ok() && next != leased, "{next:?}");
+        assert_eq!(latest(&one).await?, json!(["0x2", "0x2"]));
+        one.crash();
+        one.serve();
+        one.start().await?;
+        let (status, body) = one.commit_covering("a", 3, "", 1).await??;
+        assert_eq!((status, &body["error"]), (422, &json!("covers_too_low")));
+        assert_eq!(body["covers"], "0x2");
+        assert_eq!(latest(&one).await?, json!(["0x2", "0x2"]));
+        let (status, body) = one.commit_covering("a", 3, "", 2).await??;
+        assert_eq!(status, 201, "{body}");
+        assert_eq!(latest(&one).await?, json!(["0x3", "0x2"]));
+        let committed = one.milestone();
+        until("a sweep", || one.milestone() > committed).await?;
+        assert_eq!(reserve(&one, lease).await?, leased);
         Ok(())
     })
 }

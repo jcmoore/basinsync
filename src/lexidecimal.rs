@@ -98,7 +98,7 @@ pub fn decode(encoded: &str) -> Result<BigInt> {
     Ok(value)
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Viewpoint(BigUint);
 
 impl Viewpoint {

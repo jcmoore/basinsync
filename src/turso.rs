@@ -28,7 +28,7 @@ mod promotion;
 pub const ID: &str = "default.turso";
 pub const VERSION: &str = "0.9.0-pre.1+032f5bb2c7e74107f7ef9b66d576312379000a88";
 pub const PAGE_SIZE: usize = 16384;
-pub const SCHEMA: &str = "CREATE TABLE basin (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); CREATE TABLE flows (id TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, strength BLOB NOT NULL DEFAULT x'', revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK(revision<>'')); CREATE TABLE marker_ranges (flow TEXT NOT NULL, downstream TEXT NOT NULL, upstream TEXT NOT NULL, blob_offset INTEGER NOT NULL CHECK(blob_offset>=0), content_length INTEGER NOT NULL CHECK(content_length>=0), sha384 TEXT NOT NULL, PRIMARY KEY(flow, downstream)); CREATE INDEX marker_ranges_upstream ON marker_ranges(upstream); CREATE TABLE userspace_nodes (id TEXT PRIMARY KEY NOT NULL, content_length INTEGER NOT NULL CHECK(content_length>=0), reserved DATETIME NOT NULL, etag TEXT NOT NULL, promoted DATETIME NOT NULL, revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK(revision<>''), freed DATETIME NOT NULL DEFAULT '', marked DATETIME NOT NULL DEFAULT '', context TEXT NOT NULL DEFAULT '{}'); CREATE INDEX userspace_nodes_promotion ON userspace_nodes(promoted,marked); CREATE INDEX userspace_nodes_freed ON userspace_nodes(freed,id); CREATE TABLE sweeping_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, covers TEXT NOT NULL DEFAULT '', prioritized DATETIME NOT NULL, PRIMARY KEY(flow,viewpoint)); CREATE INDEX sweeping_tasks_prioritized ON sweeping_tasks(prioritized,flow,viewpoint); CREATE TABLE marking_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, upstream TEXT NOT NULL, prioritized DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(flow,viewpoint)); CREATE INDEX marking_tasks_prioritized ON marking_tasks(prioritized,flow,viewpoint); CREATE TABLE userspace_edges (node TEXT NOT NULL, retainer TEXT NOT NULL, PRIMARY KEY(node, retainer), CHECK(retainer<node)); CREATE TABLE staging_areas (flow TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, opened DATETIME NOT NULL, heartbeat DATETIME NOT NULL); CREATE INDEX staging_areas_heartbeat ON staging_areas(heartbeat, flow); CREATE INDEX userspace_edges_retainer ON userspace_edges(retainer, node); CREATE TABLE authintents (number INTEGER PRIMARY KEY, command BLOB NOT NULL, confirmed TEXT); INSERT INTO basin VALUES (1, '0');";
+pub const SCHEMA: &str = "CREATE TABLE basin (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); CREATE TABLE flows (id TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, strength BLOB NOT NULL DEFAULT x'', revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK(revision<>'')); CREATE TABLE marker_ranges (flow TEXT NOT NULL, downstream TEXT NOT NULL, upstream TEXT NOT NULL, blob_offset INTEGER NOT NULL CHECK(blob_offset>=0), content_length INTEGER NOT NULL CHECK(content_length>=0), sha384 TEXT NOT NULL, covers TEXT NOT NULL, PRIMARY KEY(flow, downstream)); CREATE INDEX marker_ranges_upstream ON marker_ranges(upstream); CREATE TABLE userspace_nodes (id TEXT PRIMARY KEY NOT NULL, content_length INTEGER NOT NULL CHECK(content_length>=0), reserved DATETIME NOT NULL, etag TEXT NOT NULL, promoted DATETIME NOT NULL, revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK(revision<>''), freed DATETIME NOT NULL DEFAULT '', marked DATETIME NOT NULL DEFAULT '', context TEXT NOT NULL DEFAULT '{}'); CREATE INDEX userspace_nodes_promotion ON userspace_nodes(promoted,marked); CREATE INDEX userspace_nodes_freed ON userspace_nodes(freed,id); CREATE TABLE sweeping_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, prioritized DATETIME NOT NULL, PRIMARY KEY(flow,viewpoint)); CREATE INDEX sweeping_tasks_prioritized ON sweeping_tasks(prioritized,flow,viewpoint); CREATE TABLE marking_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, upstream TEXT NOT NULL, prioritized DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(flow,viewpoint)); CREATE INDEX marking_tasks_prioritized ON marking_tasks(prioritized,flow,viewpoint); CREATE TABLE userspace_edges (node TEXT NOT NULL, retainer TEXT NOT NULL, PRIMARY KEY(node, retainer), CHECK(retainer<node)); CREATE TABLE staging_areas (flow TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, opened DATETIME NOT NULL, heartbeat DATETIME NOT NULL); CREATE INDEX staging_areas_heartbeat ON staging_areas(heartbeat, flow); CREATE INDEX userspace_edges_retainer ON userspace_edges(retainer, node); CREATE TABLE authintents (number INTEGER PRIMARY KEY, command BLOB NOT NULL, confirmed TEXT); INSERT INTO basin VALUES (1, '0');";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Blob(#[serde(with = "serde_bytes")] pub Vec<u8>);
@@ -186,6 +186,7 @@ pub struct Location {
     pub offset: u64,
     pub length: u64,
     pub sha384: String,
+    pub covers: num_bigint::BigUint,
 }
 
 /// The Reservoir a database belongs to, whose name its table of the applied
@@ -389,8 +390,18 @@ impl State {
         Ok(strength)
     }
 
+    /// Where the Flow's latest marker is.
+    pub fn place(&self, flow: &str) -> Result<crate::event::Place> {
+        let Some(viewpoint) = self.latest(flow)? else {
+            return Ok(Default::default());
+        };
+        // Only a state staged without its event's bytes lacks the location.
+        let covers = (self.location(flow, &viewpoint)?).map_or(0u8.into(), |found| found.covers);
+        Ok(crate::event::Place { viewpoint, covers })
+    }
+
     pub fn location(&self, flow: &str, viewpoint: &Viewpoint) -> Result<Option<Location>> {
-        let mut query = self.native.conn.prepare("SELECT upstream, blob_offset, content_length, sha384 FROM marker_ranges WHERE flow=?1 AND downstream=?2")?;
+        let mut query = self.native.conn.prepare("SELECT upstream, blob_offset, content_length, sha384, covers FROM marker_ranges WHERE flow=?1 AND downstream=?2")?;
         query.bind_at(
             NonZeroUsize::new(1).unwrap(),
             Value::build_text(flow.to_owned()),
@@ -403,14 +414,17 @@ impl State {
             StepResult::Done => Ok(None),
             StepResult::Row => {
                 let row = query.row().unwrap();
-                let upstream = crate::lexidecimal::decode(&row.get::<String>(0)?)?
-                    .to_biguint()
-                    .ok_or_else(|| anyhow::anyhow!("negative upstream Milestone"))?;
+                let milestone = |column| {
+                    crate::lexidecimal::decode(&row.get::<String>(column)?)?
+                        .to_biguint()
+                        .ok_or_else(|| anyhow::anyhow!("negative Milestone"))
+                };
                 let location = Location {
-                    upstream,
+                    upstream: milestone(0)?,
                     offset: u64::try_from(row.get::<i64>(1)?)?,
                     length: u64::try_from(row.get::<i64>(2)?)?,
                     sha384: row.get(3)?,
+                    covers: milestone(4)?,
                 };
                 ensure!(
                     matches!(
@@ -520,16 +534,7 @@ impl State {
         );
         conn.execute("BEGIN CONCURRENT")?;
         promotion::retain_markers(native, commands, &upstream)?;
-        let markers = commands.iter().flat_map(|command| &command.markers);
-        let covered: BTreeMap<_, _> = markers
-            .map(|(flow, marker)| ((flow.as_str(), marker.viewpoint.as_str()), &marker.covers))
-            .collect();
         let now = crate::cleanup::now()?;
-        let end_staging = |flow: &str, viewpoint: &str| {
-            let covers = covered.get(&(flow, viewpoint)).copied();
-            let covers = covers.and_then(Option::as_deref).unwrap_or_default();
-            cleanup::end_staging(conn, flow, viewpoint, covers, &now)
-        };
         for (flow, viewpoint) in values {
             let mut stmt = conn.prepare("INSERT INTO flows (id, viewpoint) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET viewpoint = excluded.viewpoint")?;
             stmt.bind_at(
@@ -541,11 +546,11 @@ impl State {
                 Value::build_text(viewpoint.to_owned()),
             )?;
             stmt.run_ignore_rows()?;
-            end_staging(flow, viewpoint)?;
+            cleanup::end_staging(conn, flow, viewpoint, &now)?;
         }
         for range in ranges {
-            end_staging(&range.flow, &range.viewpoint.decimal())?;
-            let mut stmt = conn.prepare("INSERT INTO marker_ranges(flow,downstream,upstream,blob_offset,content_length,sha384) VALUES(?1,?2,?3,?4,?5,?6)")?;
+            cleanup::end_staging(conn, &range.flow, &range.viewpoint.decimal(), &now)?;
+            let mut stmt = conn.prepare("INSERT INTO marker_ranges(flow,downstream,upstream,blob_offset,content_length,sha384,covers) VALUES(?1,?2,?3,?4,?5,?6,?7)")?;
             for (index, value) in [
                 Value::build_text(range.flow.clone()),
                 Value::build_text(range.viewpoint.lexidecimal()),
@@ -553,6 +558,7 @@ impl State {
                 Value::from_i64(i64::try_from(range.offset)?),
                 Value::from_i64(i64::try_from(range.length)?),
                 Value::build_text(range.sha384.clone()),
+                Value::build_text(crate::lexidecimal::encode(&range.covers.clone().into())),
             ]
             .into_iter()
             .enumerate()
@@ -955,7 +961,7 @@ mod tests {
     fn flow_revisions_are_stable_unique_and_recovered_from_frames() -> Result<()> {
         let genesis = State::genesis(Reservoir::Basin)?;
         let make = |vp: &str| Marker {
-            covers: None,
+            covers: "0".into(),
             context: Default::default(),
             edges: Default::default(),
             verified: Default::default(),
@@ -987,7 +993,7 @@ mod tests {
     fn logical_recovery_reproduces_physical_database() -> Result<()> {
         let state = State::genesis(Reservoir::Basin)?;
         let marker = Marker {
-            covers: None,
+            covers: "0".into(),
             context: Default::default(),
             edges: Default::default(),
             verified: Default::default(),
@@ -1034,7 +1040,7 @@ mod tests {
                             "x".repeat(if n == 1 { 20000 } else { 150 })
                         ),
                         Marker {
-                            covers: None,
+                            covers: "0".into(),
                             context: Default::default(),
                             edges: Default::default(),
                             verified: Default::default(),
@@ -1065,7 +1071,7 @@ mod tests {
                 (
                     format!("{n:04}/{}", "x".repeat(200)),
                     Marker {
-                        covers: None,
+                        covers: "0".into(),
                         context: Default::default(),
                         edges: Default::default(),
                         verified: Default::default(),
@@ -1112,7 +1118,7 @@ mod tests {
                 for id in batch {
                     let flow = format!("{id}/\"/雪/{}", "z".repeat(id as usize));
                     let viewpoint = expected.get(&flow).map_or_else(Viewpoint::first, Viewpoint::next);
-                    markers.insert(flow.clone(), Marker { covers: None, context: Default::default(),
+                    markers.insert(flow.clone(), Marker { covers: "0".into(), context: Default::default(),
             edges: Default::default(), verified: Default::default(), viewpoint: viewpoint.decimal(), sha384: hash(&[]), blob: vec![] });
                 }
                 for (flow, marker) in &markers { expected.insert(flow.clone(), marker.validate().unwrap()); }
@@ -1130,7 +1136,7 @@ mod tests {
         let markers = BTreeMap::from([(
             "flow".into(),
             Marker {
-                covers: None,
+                covers: "0".into(),
                 context: Default::default(),
                 edges: Default::default(),
                 verified: Default::default(),

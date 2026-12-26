@@ -1,13 +1,11 @@
 use super::*;
-use crate::cleanup::{Command, Sweep, Task, Then};
-use anyhow::Context;
+use crate::cleanup::{Command, Task};
 
 /// What was staged for a Viewpoint is over once that is committed.
 pub(super) fn end_staging(
     conn: &Arc<Connection>,
     flow: &str,
     viewpoint: &str,
-    covers: &str,
     now: &str,
 ) -> Result<()> {
     execute(
@@ -17,8 +15,8 @@ pub(super) fn end_staging(
     )?;
     execute(
         conn,
-        "INSERT INTO sweeping_tasks(flow,viewpoint,covers,prioritized) VALUES(?1,?2,?3,?4) ON CONFLICT(flow,viewpoint) DO NOTHING",
-        &[flow, viewpoint, covers, now],
+        "INSERT INTO sweeping_tasks(flow,viewpoint,prioritized) VALUES(?1,?2,?3) ON CONFLICT(flow,viewpoint) DO NOTHING",
+        &[flow, viewpoint, now],
     )
 }
 /// Delete edges, given as nodes and retainers, and free the nodes that have no other.
@@ -44,28 +42,6 @@ fn held(conn: &Arc<Connection>, retainer: &str, limit: usize) -> Result<Vec<(Str
     let nodes = strings(conn, &sql, &[retainer])?;
     let edges = nodes.into_iter().map(|node| (node, retainer.to_owned()));
     Ok(edges.collect())
-}
-/// Up to `limit` edges from the leasing windows of a Flow that are weaker than it.
-fn weaker(
-    conn: &Arc<Connection>,
-    flow: &str,
-    strength: &[u8],
-    limit: usize,
-) -> Result<Vec<(String, String)>> {
-    let windows = crate::heap::weaker_windows(flow, strength);
-    let sql = format!(
-        "SELECT node,retainer FROM userspace_edges WHERE retainer>=?1 AND retainer<?2 ORDER BY retainer,node LIMIT {limit}"
-    );
-    let mut query = conn.prepare(sql)?;
-    for (at, bound) in [windows.start, windows.end].into_iter().enumerate() {
-        query.bind_at(NonZeroUsize::new(at + 1).unwrap(), Value::build_text(bound))?;
-    }
-    let mut edges = vec![];
-    query.run_with_row_callback(|row| {
-        edges.push((row.get(0)?, row.get(1)?));
-        Ok(())
-    })?;
-    Ok(edges)
 }
 pub(super) fn execute(conn: &Arc<Connection>, sql: &str, values: &[&str]) -> Result<()> {
     let mut q = conn.prepare(sql)?;
@@ -102,78 +78,12 @@ impl State {
         )?
         .is_empty())
     }
-    /// The Milestone that a task's CommitMarker covers, or an empty string, if there is
-    /// such a task.
-    fn covers(&self, task: &Task) -> Result<Option<String>> {
-        let sql = "SELECT covers FROM sweeping_tasks WHERE flow=?1 AND viewpoint=?2";
-        let place = [task.flow.as_str(), &task.viewpoint];
-        Ok(strings(&self.native.conn, sql, &place)?.pop())
-    }
-    /// Release what was staged for the task's Viewpoint, and tell whether that is all.
-    fn release_staged(&self, task: &Task, freed_at: &str, budget: &mut usize) -> Result<bool> {
-        let conn = &self.native.conn;
-        let owner = crate::heap::retainer(&task.flow, &Viewpoint::parse(&task.viewpoint)?);
-        let edges = held(conn, &owner, *budget)?;
-        *budget -= edges.len();
-        release(conn, &edges, freed_at)?;
-        Ok(held(conn, &owner, 1)?.is_empty())
-    }
-    /// Release the leases of the Flow's that `strength` passes, and tell whether that is
-    /// all and no earlier task waits any more.
-    fn release_leased(
-        &self,
-        task: &Task,
-        strength: &[u8],
-        freed_at: &str,
-        budget: &mut usize,
-    ) -> Result<bool> {
-        let conn = &self.native.conn;
-        let flow = task.flow.as_str();
-        let mut current = self.strength(flow)?.context("sweeping task of no Flow")?;
-        if *strength > *current {
-            current = strength.to_vec();
-            let mut raise = conn.prepare("UPDATE flows SET strength=?2 WHERE id=?1")?;
-            let values = [
-                Value::build_text(flow.to_owned()),
-                Value::from_blob(current.clone()),
-            ];
-            for (at, value) in values.into_iter().enumerate() {
-                raise.bind_at(NonZeroUsize::new(at + 1).unwrap(), value)?;
-            }
-            raise.run_ignore_rows()?;
-        }
-        let edges = weaker(conn, flow, &current, *budget)?;
-        *budget -= edges.len();
-        release(conn, &edges, freed_at)?;
-        if !weaker(conn, flow, &current, 1)?.is_empty() {
-            return Ok(false);
-        }
-        // An earlier task that covers something has only a BulkOrder left to wait for,
-        // which may never come, unless some of what was staged for it is left.
-        let sql = format!(
-            "SELECT viewpoint FROM sweeping_tasks WHERE flow=?1 AND covers<>'' AND (length(viewpoint)<length(?2) OR (length(viewpoint)=length(?2) AND viewpoint<?2)) LIMIT {}",
-            *budget + 1
-        );
-        let mut earlier = strings(conn, &sql, &[flow, &task.viewpoint])?;
-        let ended = earlier.len() <= *budget;
-        earlier.truncate(*budget);
-        *budget -= earlier.len();
-        for viewpoint in earlier {
-            let owner = crate::heap::retainer(flow, &Viewpoint::parse(&viewpoint)?);
-            let sql = match held(conn, &owner, 1)?.is_empty() {
-                true => "DELETE FROM sweeping_tasks WHERE flow=?1 AND viewpoint=?2",
-                false => "UPDATE sweeping_tasks SET covers='' WHERE flow=?1 AND viewpoint=?2",
-            };
-            execute(conn, sql, &[flow, &viewpoint])?;
-        }
-        Ok(ended)
-    }
     pub(crate) fn plan_cleanup(&self, mut command: Command) -> Result<Option<Command>> {
         command.validate()?;
         let mut tasks = Vec::new();
-        for sweep in command.tasks {
-            if self.sweeping_task(&sweep.task)? {
-                tasks.push(sweep);
+        for task in command.tasks {
+            if self.sweeping_task(&task)? {
+                tasks.push(task);
             }
         }
         command.tasks = tasks;
@@ -214,40 +124,30 @@ impl State {
         conn.set_portable_logical_changes_enabled(true);
         conn.execute("BEGIN CONCURRENT")?;
         let mut budget = command.edge_limit;
-        for sweep in &command.tasks {
+        for task in &command.tasks {
             if budget == 0 {
                 break;
             }
-            let Sweep { task, then } = sweep;
-            let Some(covers) = self.covers(task)? else {
+            if !self.sweeping_task(task)? {
                 continue;
-            };
-            let next = match self.release_staged(task, &command.freed_at, &mut budget)? {
-                false => Some(&command.freed_at),
-                // An earlier step may have ended what it waited for.
-                true if covers.is_empty() => None,
-                true => match then {
-                    Then::End => None,
-                    Then::Wait(until) => Some(until),
-                    Then::Raise(strength) => {
-                        let at = &command.freed_at;
-                        let ended = self.release_leased(task, strength, at, &mut budget)?;
-                        (!ended).then_some(at)
-                    }
-                },
-            };
+            }
+            let owner = crate::heap::retainer(&task.flow, &Viewpoint::parse(&task.viewpoint)?);
+            let edges = held(conn, &owner, budget)?;
+            budget -= edges.len();
+            release(conn, &edges, &command.freed_at)?;
             let place = [task.flow.as_str(), &task.viewpoint];
-            match next {
-                None => execute(
+            if held(conn, &owner, 1)?.is_empty() {
+                execute(
                     conn,
                     "DELETE FROM sweeping_tasks WHERE flow=?1 AND viewpoint=?2",
                     &place,
-                )?,
-                Some(due) => execute(
+                )?;
+            } else {
+                execute(
                     conn,
                     "UPDATE sweeping_tasks SET prioritized=?3 WHERE flow=?1 AND viewpoint=?2",
-                    &[place[0], place[1], due],
-                )?,
+                    &[place[0], place[1], &command.freed_at],
+                )?;
             }
         }
         for parent in &command.detaching {
@@ -300,25 +200,18 @@ impl State {
             self.flows()? == before.flows()?,
             "cleanup advanced Flow state"
         );
-        let mut passed = vec![];
         for flow in before.flows()?.keys() {
-            let (old, new) = (before.strength(flow)?, self.strength(flow)?.unwrap());
-            let raised = command.tasks.iter().any(|sweep| {
-                sweep.task.flow == *flow
-                    && matches!(&sweep.then, Then::Raise(strength) if *strength == new)
-            });
             ensure!(
-                old.as_ref() == Some(&new) || raised && old.unwrap() < new,
-                "cleanup changed a Flow's strength to {new:?}"
+                self.strength(flow)? == before.strength(flow)?,
+                "cleanup changed a Flow's strength"
             );
-            passed.push(crate::heap::weaker_windows(flow, &new));
         }
         let (old, new) = (before.edges()?, self.edges()?);
         ensure!(new.is_subset(&old), "cleanup added an edge");
         let gone: Vec<_> = old.difference(&new).collect();
         ensure!(gone.len() <= command.edge_limit, "too many edges released");
         let mut staged = vec![];
-        for Sweep { task, .. } in &command.tasks {
+        for task in &command.tasks {
             ensure!(before.sweeping_task(task)?, "missing sweeping task");
             let owner = crate::heap::retainer(&task.flow, &Viewpoint::parse(&task.viewpoint)?);
             ensure!(
@@ -331,7 +224,6 @@ impl State {
         for (node, retainer) in gone {
             ensure!(
                 staged.contains(retainer)
-                    || passed.iter().any(|windows| windows.contains(retainer))
                     || command
                         .detaching
                         .iter()
@@ -391,7 +283,7 @@ mod tests {
             markers: BTreeMap::from([(
                 flow.into(),
                 event::Marker {
-                    covers: None,
+                    covers: "0".into(),
                     context: Default::default(),
                     edges: Default::default(),
                     verified: Default::default(),
@@ -403,9 +295,8 @@ mod tests {
         }
     }
     fn sweep(tasks: Vec<cleanup::Task>, limit: usize) -> cleanup::Command {
-        let tasks = tasks.into_iter().map(Sweep::ending);
         cleanup::Command {
-            tasks: tasks.collect(),
+            tasks,
             erased: vec![],
             detaching: vec![],
             freed_at: cleanup::now().unwrap(),
@@ -556,42 +447,6 @@ mod tests {
         }
         Ok(())
     }
-    /// A task that a later one ends still releases what was staged for its Viewpoint, and
-    /// then waits for no BulkOrder.
-    #[test]
-    fn ending_a_waiting_task_leaves_nothing_staged() -> Result<()> {
-        let mut writer = timeline::State::default().into_stager();
-        let mut replay = timeline::State::default();
-        initialize(&mut writer, &mut replay, &["f"])?;
-        let request = reserve("f", &[1, 2]);
-        apply(&mut replay, writer.prepare_heap(&request)?.0.unwrap())?;
-        let covering = |viewpoint, covers: &str| {
-            let mut command = commit("f", viewpoint);
-            command.markers.get_mut("f").unwrap().covers = Some(covers.into());
-            command
-        };
-        let commits = vec![covering("2", "99"), covering("3", "1")];
-        apply(&mut replay, writer.prepare(commits)?)?;
-        let raise = Sweep {
-            task: task("f", "3"),
-            then: Then::Raise(vec![1]),
-        };
-        let wait = Sweep {
-            task: task("f", "2"),
-            then: Then::Wait(cleanup::after(std::time::Duration::from_secs(3600))?),
-        };
-        for sweep in [raise, wait.clone(), wait] {
-            let command = cleanup::Command {
-                tasks: vec![sweep],
-                ..self::sweep(vec![], 1)
-            };
-            apply(&mut replay, writer.prepare_cleanup(command)?.unwrap())?;
-        }
-        let db = replay.database.as_ref().unwrap();
-        assert_eq!(db.heap_counts()?["sweeping_tasks"], 0);
-        assert_eq!(db.heap_counts()?["userspace_edges"], 0);
-        Ok(())
-    }
     #[test]
     fn cleanup_frames_match_internal_operation_and_preserve_snapshot() -> Result<()> {
         let mut writer = timeline::State::default().into_stager();
@@ -612,7 +467,7 @@ mod tests {
         assert!(after.verify_cleanup(Some(&before), &command).is_err());
         let old_work = cleanup::scan(&old_snapshot, 16, 32)?;
         assert_eq!(old_work.tasks.len(), 1);
-        assert_eq!(old_work.tasks[0].task, task("f", "2"));
+        assert_eq!(old_work.tasks[0], task("f", "2"));
         assert!(
             old_work.freed.is_empty(),
             "background readers keep a stable pre-cleanup view"

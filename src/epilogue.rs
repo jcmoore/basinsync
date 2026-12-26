@@ -333,6 +333,9 @@ pub async fn checkpoint_before(
     }
 }
 
+/// The last of its Flow's events that a marker's state includes.
+const COVERS: &str = "x-amz-meta-covers";
+
 pub async fn replicate(
     bucket: &Bucket,
     flow: &str,
@@ -343,6 +346,7 @@ pub async fn replicate(
     let key = flow_key(flow, revision, &viewpoint)?;
     let mut headers = conditional_headers();
     headers.insert("x-amz-meta-sha384", marker.sha384.parse()?);
+    headers.insert(COVERS, marker.covers.parse()?);
     headers.extend(crate::details::context_headers(&marker.context)?);
     let bytes = crate::envbuf::wrap(&marker.blob)?;
     let result = crate::sequence::put_feed(bucket, &key, &bytes, headers).await;
@@ -365,8 +369,13 @@ pub async fn replicate(
                 crate::envbuf::message(existing.as_slice())? == marker.blob,
                 "conflicting stored Flow CommitMarker"
             );
-            let actual: std::collections::BTreeMap<_, _> = existing
-                .headers()
+            let stored = existing.headers();
+            let covers = (stored.iter()).find(|(key, _)| key.eq_ignore_ascii_case(COVERS));
+            ensure!(
+                covers.is_some_and(|(_, covers)| covers.trim() == marker.covers),
+                "conflicting stored Flow coverage"
+            );
+            let actual: std::collections::BTreeMap<_, _> = stored
                 .into_iter()
                 .filter_map(|(key, value)| {
                     key.to_ascii_lowercase()
@@ -465,6 +474,38 @@ mod tests {
             flow_prefix("f", &revision),
             format!("{}f/{revision}/epilogue/", table["userFlows"])
         );
+        Ok(())
+    }
+    /// A retry finds its own marker, and never takes another for it.
+    #[test]
+    fn replication_verifies_what_is_there() -> Result<()> {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()?;
+        let (fake, gates) = crate::fake_s3::Fake::start(&runtime, &[], &["s"]);
+        let bucket = fake.bucket(&gates["s"].0);
+        let revision = uuid::Uuid::nil();
+        let marker = |covers: &str, blob: &[u8], owner: &str| event::Marker {
+            covers: covers.into(),
+            context: [("owner".into(), owner.into())].into(),
+            edges: Default::default(),
+            verified: Default::default(),
+            viewpoint: "1".into(),
+            sha384: event::digest(blob),
+            blob: blob.into(),
+        };
+        let replicate =
+            |marker: event::Marker| runtime.block_on(replicate(&bucket, "f", &revision, &marker));
+        replicate(marker("7", b"a", "x"))?;
+        replicate(marker("7", b"a", "x"))?;
+        for other in [
+            marker("8", b"a", "x"),
+            marker("0", b"a", "x"),
+            marker("7", b"b", "x"),
+            marker("7", b"a", "y"),
+        ] {
+            assert!(replicate(other.clone()).is_err(), "{other:?}");
+        }
         Ok(())
     }
     #[test]

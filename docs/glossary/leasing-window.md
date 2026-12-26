@@ -8,5 +8,5 @@
 # Leasing window
 
 The `_w_` *retainer*[~][retainer] of the *nodes*[~][node] leased in a *Flow*[~][flow] at
-one *strength*[~][strength], for events that no *CommitMarker*[~][commit-marker] covers
-yet. The *lease protocol*[~][lease-protocol] says when it ends.
+one *strength*[~][strength], for events that a *CommitMarker*[~][commit-marker] may not
+cover yet. The *lease protocol*[~][lease-protocol] says when it ends.

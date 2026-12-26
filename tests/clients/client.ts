@@ -5,12 +5,12 @@ export type Position = { viewpoint: bigint };
 export type Timelines = { basin: { milestone: bigint } };
 export type ApiResponse<T> = T & { timelines: Timelines };
 export type CommitResponse = ApiResponse<Position>;
-export type LatestMarker = Position & { length: number; url?: string; headers?: Record<string,string> };
+export type LatestMarker = Position & { covers: bigint; length: number; url?: string; headers?: Record<string,string> };
 export type EpilogueStatus = ApiResponse<{
   latest: LatestMarker | null;
 }>;
 export type ViewpointMismatch = ApiResponse<{ next: Position }>;
-export type ApiError = ApiResponse<{ error: string; message: string }>;
+export type ApiError = ApiResponse<{ error: string; message: string; covers?: bigint }>;
 export type Action = {url:string;headers:Record<string,string>};
 export type Edge = {auth:[height:number,version:number,token:Uint8Array]};
 export type HeapNode = Edge & {length:number;edges:Edge[];context?:Record<string,string>};
@@ -36,18 +36,18 @@ export async function parseResponse<T>(response: Response): Promise<T> {
 export const sha384 = (blob: Uint8Array): string =>
   createHash("sha384").update(blob).digest("hex");
 
-export type CommitDetails = { flow: string; viewpoint: bigint; sha384: Uint8Array; edges: Edge[]; context: Record<string,string>; covers: bigint | null };
+export type CommitDetails = { flow: string; viewpoint: bigint; sha384: Uint8Array; edges: Edge[]; context: Record<string,string>; covers: bigint };
 export const sha384Bytes = (blob: Uint8Array): Uint8Array =>
   new Uint8Array(createHash("sha384").update(blob).digest());
 
-export function form(flow: string, blob: Uint8Array, viewpoint: bigint, digest = sha384Bytes(blob), edges: Edge[] = [], context: Record<string,string> = {}, covers: bigint | null = null): FormData {
+export function form(flow: string, blob: Uint8Array, viewpoint: bigint, digest = sha384Bytes(blob), edges: Edge[] = [], context: Record<string,string> = {}, covers = 0n): FormData {
   const data = new FormData();
   data.set("details", stringify({ flow, viewpoint, sha384: digest, edges, context, covers } satisfies CommitDetails));
   data.set("blob", new Blob([new Uint8Array(blob)]), "marker");
   return data;
 }
 
-export async function commit(url: string, flow: string, blob: Uint8Array, viewpoint: bigint, digest?: Uint8Array, edges: Edge[] = [], context: Record<string,string> = {}, covers: bigint | null = null): Promise<Response> {
+export async function commit(url: string, flow: string, blob: Uint8Array, viewpoint: bigint, digest?: Uint8Array, edges: Edge[] = [], context: Record<string,string> = {}, covers = 0n): Promise<Response> {
   return fetch(`${url}/api/v0/epilogue`, { method: "PUT", body: form(flow, blob, viewpoint, digest, edges, context, covers), signal: AbortSignal.timeout(30_000) });
 }
 

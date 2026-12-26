@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {PutObjectCommand} from "@aws-sdk/client-s3";
 import {RSocket,type Payload} from "../../rsocket/typescript/socket";
 import {eventually,fixture,freePort,within} from "./analogue-fixture";
-import {commit,form,parseResponse,reserve,type HeapResponse,type Retainer} from "./client";
+import {commit,epilogueStatus,form,parseResponse,reserve,type CommitResponse,type HeapResponse,type Retainer} from "./client";
 import {all,concat,nestedMessage,wrap,NESTED} from "./envbuf";
 import {encode,toObject} from "./flexbuffer";
 import {decode as unlex,encode as lex} from "./lexidecimal";
@@ -102,7 +102,7 @@ try{
     assert.equal((await tail.next()).done,true);
     writer.close();reader.close();await f.stop(app.process);
   });
-  await scenario("0zgc heap leases","leases keep nodes until a marker covers the events that use them",async()=>{
+  await scenario("0zgc heap leases","leases keep nodes, whatever later markers cover",async()=>{
     const app=await served({BASINSYNC_CLEANUP_INTERVAL_MS:"20",BASINSYNC_FLOW_ORDER_MAX_AGE_MS:"50"});
     assert.equal((await commit(app.url,"flow",new Uint8Array(),1n)).status,201);
     const nodes=["used","kept"].map(name=>({roots:[0],auth:[0,0,text.encode(name)] as [number,number,Uint8Array],length:name.length,edges:[]}));
@@ -120,13 +120,14 @@ try{
     const [used,kept]=[stored[0]!,stored[1]!],socket=await connect(app.jet);
     await append(socket,"flow",1,2);
     await append(socket,"flow",3,3,1000,level(8));
-    // A marker that covers what relied on both ends the lease, but one it refers to stays.
+    // Neither a marker that covers what relied on both, nor its sweep, ends the lease.
     assert((await used())&&(await kept()));
     const covering=await commit(app.url,"flow",new Uint8Array(),2n,undefined,[{auth:nodes[1]!.auth}],{},3n);
-    assert.equal(covering.status,201,await covering.text());
-    const refused=await eventually(()=>reserved(lease(7)),reply=>reply.retainers!==null);
-    assert.equal(refused.retainers![0].code,"lease_too_weak");assert.deepEqual(refused.retainers![0].strength,level(8));
-    await eventually(used,present=>!present);assert(await kept());
+    assert.equal(covering.status,201,await covering.clone().text());
+    const committed=(await parseResponse<CommitResponse>(covering)).timelines.basin.milestone;
+    await eventually(()=>epilogueStatus(app.url,"flow"),status=>status.timelines.basin.milestone>committed);
+    assert.equal((await epilogueStatus(app.url,"flow")).latest!.covers,3n);
+    assert.equal((await reserved(lease(7))).retainers,null);assert((await used())&&(await kept()));
     socket.close();await f.stop(app.process);
   });
 }finally{await f.close();}

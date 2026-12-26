@@ -1,5 +1,6 @@
 [basin]: <basin.md>
 [commit-marker]: <commit-marker.md>
+[epilogue-compaction]: <epilogue-compaction.md>
 [flow]: <flow.md>
 [jet]: <jet.md>
 [lease-protocol]: <../lease-protocol.md>
@@ -12,7 +13,8 @@ Up to 64 bytes, empty at first, that order a *Flow's*[~][flow]
 
 A *Flow's*[~][flow] strength only rises. The *Jet's*[~][jet] is the greatest `strength`
 of the deltas it has accepted, and it refuses a delta whose `strength` or `weakness`
-is lower. The *Basin's*[~][basin] follows once a *marker*[~][commit-marker]
+is lower. The *Basin's*[~][basin] follows when the *Flow*[~][flow] is
+*compacted*[~][epilogue-compaction] to a *marker*[~][commit-marker] that
 *covers*[~][lease-protocol] those deltas, and it refuses weaker leases.
 
 A delta's `weakness` is the lowest strength of any lease its events rely on.

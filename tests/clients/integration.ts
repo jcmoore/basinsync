@@ -186,7 +186,7 @@ async function assertManifestRange(bucket:string,milestone:bigint,stored?:Uint8A
   assert.equal(selected.$metadata.httpStatusCode,206);
   assert.deepEqual(await selected.Body!.transformToByteArray(),stored.slice(frame.start,frame.end));
 }
-const marker = (blob: Uint8Array, viewpoint="1"): Marker => ({blob,viewpoint,sha384:sha384(blob),edges:[],context:{},covers:null});
+const marker = (blob: Uint8Array, viewpoint="1"): Marker => ({blob,viewpoint,sha384:sha384(blob),edges:[],context:{},covers:"0"});
 async function seed(bucket: string, milestone: bigint, payload: Uint8Array) {
   await s3.send(new PutObjectCommand({Bucket:bucket,Key:key(milestone),Body:payload}));
 }
@@ -423,9 +423,9 @@ try {
   });
   assert.deepEqual(await epilogueStatus(writer.url,flowA),{latest:null});
   await mismatch(await commit(writer.url,flowA,a,2n),1n);
-  for (const kind of ["missing-details","duplicate-details","missing-flow","nul-flow","long-flow","missing-blob","duplicate-blob","unknown-part","legacy-part","unknown-details","decimal","number","negative","missing-viewpoint","missing-digest","missing-edges","hex-digest","array-digest","wrong-digest","short-digest","long-digest","malformed-json","duplicate-property","unescaped-flow","invalid-base64"]) {
+  for (const kind of ["missing-details","missing-covers","null-covers","duplicate-details","missing-flow","nul-flow","long-flow","missing-blob","duplicate-blob","unknown-part","legacy-part","unknown-details","decimal","number","negative","missing-viewpoint","missing-digest","missing-edges","hex-digest","array-digest","wrong-digest","short-digest","long-digest","malformed-json","duplicate-property","unescaped-flow","invalid-base64"]) {
     const data = form(flowA,a,1n);
-    const details: Record<string,unknown> = {flow:flowA,viewpoint:1n,sha384:sha384Bytes(a),edges:[]};
+    const details: Record<string,unknown> = {flow:flowA,viewpoint:1n,covers:0n,sha384:sha384Bytes(a),edges:[]};
     if(kind==="missing-flow")delete details.flow;
     if(kind==="nul-flow")details.flow="x\0y";
     if(kind==="long-flow")details.flow="x".repeat(600);
@@ -436,6 +436,8 @@ try {
     if(kind==="missing-viewpoint")delete details.viewpoint;
     if(kind==="missing-digest")delete details.sha384;
     if(kind==="missing-edges")delete details.edges;
+    if(kind==="missing-covers")delete details.covers;
+    if(kind==="null-covers")details.covers=null;
     if(kind==="hex-digest")details.sha384=sha384(a);
     if(kind==="array-digest")details.sha384=Array.from(sha384Bytes(a));
     if(kind==="wrong-digest")details.sha384=new Uint8Array(48).fill(255);
@@ -459,7 +461,7 @@ try {
   // JSON0 accepts standard base64 too; multipart part ordering is immaterial.
   const alternate = new FormData();
   alternate.set("blob",new Blob([a]));
-  const wire = JSON.parse(stringify({flow:flowA,viewpoint:2n,sha384:sha384Bytes(a),edges:[]}));
+  const wire = JSON.parse(stringify({flow:flowA,viewpoint:2n,covers:0n,sha384:sha384Bytes(a),edges:[]}));
   wire.sha384=`0%${Buffer.from(sha384Bytes(a)).toString("base64")}`;
   alternate.set("details",JSON.stringify(wire));
   await mismatch(await fetch(`${writer.url}/api/v0/epilogue`,{method:"PUT",body:alternate}),1n);
@@ -948,7 +950,7 @@ try {
     const pending=(await checkedStatus("known",true)).latest!;
     assert.equal(pending.viewpoint,2n);assert(pending.headers?.Range);
     assert.deepEqual(await latestBlob(pending),bytes("next"));
-    assert.deepEqual(await checkedStatus("empty"),{latest:{viewpoint:1n,length:0}});
+    assert.deepEqual(await checkedStatus("empty"),{latest:{viewpoint:1n,covers:0n,length:0}});
     // Leave this observer behind a newer snapshot, then evict the events it covers.
     await status(await commit(writer.url,"known",bytes("third"),3n),201);
     await status(await commit(writer.url,"known",bytes("fourth"),4n),201);
@@ -1598,9 +1600,14 @@ try {
     const first=markerAt(await get(b,1n),flow);assert.deepEqual(first.context,context);
     await stop(app.process);
     app=await server(b);
-    await status(await commit(app.url,flow,bytes("second"),2n,undefined,[],{owner:"bob"},0n),400);
     await status(await commit(app.url,flow,bytes("second"),2n,undefined,[],{owner:"bob"},5n),201);
-    assert.equal(first.covers,null);assert.equal(markerAt(await get(b,2n),flow).covers,"5");
+    const less=async()=>{
+      const refused=await commit(app.url,flow,bytes("third"),3n,undefined,[],{},4n);await status(refused.clone(),422);
+      const {error,covers}=parse<ApiError>(await refused.text());assert.deepEqual([error,covers],["covers_too_low",5n]);
+      assert.equal((await fullStatus(app.url,flow)).latest!.covers,5n);
+    };
+    await less();
+    assert.equal(first.covers,"0");assert.equal(markerAt(await get(b,2n),flow).covers,"5");
     assert.equal((await flowRevisions(b))[flow],initial,"replay preserves the Flow allocation UUID");
     await stop(app.process);
     let lost=false;
@@ -1614,15 +1621,16 @@ try {
     assert(firstKey.includes(`/${initial}/epilogue/`));
     const stored=await s3.send(new GetObjectCommand({Bucket:b,Key:firstKey}));
     assert.deepEqual(envelopeMessage(await stored.Body!.transformToByteArray()),body);
-    assert.deepEqual(stored.Metadata,{sha384:sha384(body),"ctx-kind":"0x-literal","ctx-owner":"alice","ctx-empty":"","ctx-0-key":"0"});
+    assert.deepEqual(stored.Metadata,{sha384:sha384(body),covers:"0","ctx-kind":"0x-literal","ctx-owner":"alice","ctx-empty":"","ctx-0-key":"0"});
     const latest=await fullStatus(app.url,flow);assert(new URL(latest.latest!.url!).pathname.endsWith(`/${secondKey}`));
-    assert.equal((await s3.send(new HeadObjectCommand({Bucket:b,Key:secondKey}))).Metadata!["ctx-owner"],"bob");
+    const second=(await s3.send(new HeadObjectCommand({Bucket:b,Key:secondKey}))).Metadata!;assert.deepEqual([second["ctx-owner"],second.covers],["bob","5"]);
     await stop(app.process);
     // Recover from only the backup; the next commit keeps its existing namespace.
     for(const object of (await committedObjects(s3,b,objectKeys.timeline)))if(fromKey(object.Key!)<=cp.milestone)await s3.send(new DeleteObjectCommand({Bucket:b,Key:object.Key!}));
     app=await server(b,endpoint,{BASINSYNC_BACKUP_INTERVAL_MS:"10"});
     assert.deepEqual(await latestBlob((await fullStatus(app.url,flow)).latest!),bytes("second"));
-    const third=await commit(app.url,flow,bytes("third"),3n,undefined,[],{owner:"carol"});await status(third.clone(),201);
+    await less();
+    const third=await commit(app.url,flow,bytes("third"),3n,undefined,[],{owner:"carol"},5n);await status(third.clone(),201);
     const thirdMilestone=parse<CommitResponse>(await third.text()).timelines.basin.milestone;
     await eventually(()=>basinBackup(b),cp=>!!cp&&cp.milestone>=thirdMilestone);
     const thirdKey=`${objectKeys.userFlows}${flow}/${initial}/epilogue/${lex(~3n)}`;

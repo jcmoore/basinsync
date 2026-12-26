@@ -213,7 +213,7 @@ impl HeapDriver {
             );
         }
         let marker = event::Marker {
-            covers: None,
+            covers: "0".into(),
             context: Default::default(),
             edges: roots.iter().map(|r| self.id(r)).collect(),
             verified,
@@ -254,7 +254,7 @@ impl HeapDriver {
             flow: FLOW.into(),
             viewpoint: vp.to_string(),
         };
-        command.tasks.push(cleanup::Sweep::ending(task));
+        command.tasks.push(task);
         self.cleanup(command)
     }
     fn release(&mut self, p: &str) -> Result {

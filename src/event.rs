@@ -3,6 +3,7 @@ use crate::{
     lexidecimal::Viewpoint,
 };
 use anyhow::{Context, Result, ensure};
+use num_bigint::BigUint;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha384};
 use std::collections::BTreeMap;
@@ -16,8 +17,8 @@ pub const COMMIT_FLOW: &str = "sts/0/databasin/commitflow";
 pub struct Marker {
     #[serde(default)]
     pub context: BTreeMap<String, String>,
-    /// The Flow's last Milestone that its state includes, in decimal.
-    pub covers: Option<String>,
+    /// The Flow's last Milestone that its state includes, in decimal, or zero.
+    pub covers: String,
     pub edges: std::collections::BTreeSet<String>,
     #[serde(skip)]
     pub verified: BTreeMap<String, crate::heap::Child>,
@@ -31,13 +32,11 @@ impl Marker {
     pub fn validate(&self) -> Result<Viewpoint> {
         crate::details::context_headers(&self.context)?;
         let viewpoint = Viewpoint::parse(&self.viewpoint)?;
-        if let Some(covers) = &self.covers {
-            let milestone: num_bigint::BigUint = covers.parse()?;
-            ensure!(
-                milestone > 0u8.into() && milestone.to_string() == *covers,
-                "invalid covered Milestone"
-            );
-        }
+        let covers: BigUint = self.covers.parse()?;
+        ensure!(
+            covers.bits() <= MAX_COVERS_BITS && covers.to_string() == self.covers,
+            "invalid covered Milestone"
+        );
         for id in &self.edges {
             crate::heap::Node {
                 context: Default::default(),
@@ -53,6 +52,23 @@ impl Marker {
         );
         Ok(viewpoint)
     }
+    /// Validate this as the marker to come after the one at `place`, and give its own.
+    pub fn after(&self, place: &Place) -> Result<Place> {
+        let viewpoint = self.validate()?;
+        ensure!(viewpoint == place.viewpoint.next(), "Viewpoint gap");
+        let covers = self.covers.parse()?;
+        ensure!(covers >= place.covers, "covers less than the marker before");
+        Ok(Place { viewpoint, covers })
+    }
+}
+/// A covered Milestone goes in object metadata, which has little room.
+pub const MAX_COVERS_BITS: u64 = 2048;
+
+/// Where a Flow's latest marker is, with both zero before the first.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Place {
+    pub viewpoint: Viewpoint,
+    pub covers: BigUint,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -159,7 +175,7 @@ mod tests {
     fn unary_batch_and_binary_blob() {
         let blob = vec![0, 255, 0, 128];
         let marker = Marker {
-            covers: None,
+            covers: "0".into(),
             context: Default::default(),
             edges: Default::default(),
             verified: Default::default(),
@@ -396,6 +412,7 @@ pub struct BlobRange {
     pub offset: u64,
     pub length: u64,
     pub sha384: String,
+    pub covers: BigUint,
 }
 
 type CommandPrefix = (Vec<u8>, String, String);
@@ -577,6 +594,7 @@ fn ranges_from(
             offset: u64::try_from(base.checked_add(offset).context("blob offset overflow")?)?,
             length: blob.len() as u64,
             sha384,
+            covers: marker.index("covers")?.get_str()?.parse()?,
         });
     }
     Ok(ranges)
@@ -890,7 +908,7 @@ mod envelope_tests {
                     markers: BTreeMap::from([(
                         format!("{i}-snow"),
                         Marker {
-                            covers: None,
+                            covers: "0".into(),
                             context: Default::default(),
                             edges: Default::default(),
                             verified: Default::default(),

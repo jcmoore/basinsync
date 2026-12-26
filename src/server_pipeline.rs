@@ -907,6 +907,7 @@ impl Preparation<Message> {
                                             offset: range.offset,
                                             length: range.length,
                                             sha384: range.sha384,
+                                            covers: range.covers,
                                         });
                                         break;
                                     }
@@ -953,6 +954,7 @@ impl Preparation<Message> {
                             };
                             Some(LatestMarker {
                                 viewpoint,
+                                covers: location.covers,
                                 length: location.length,
                                 access,
                             })
@@ -1048,7 +1050,7 @@ fn prepare(
     for request in &mut requests {
         request.trace.assigned(&trace);
     }
-    let mut expected = BTreeMap::<String, Viewpoint>::new();
+    let mut places = BTreeMap::<String, event::Place>::new();
     let mut commands = Vec::new();
     let mut replies = Vec::new();
     for queued in requests {
@@ -1061,15 +1063,25 @@ fn prepare(
         let object = format!("flow:{flow}");
         let needs = [("writer", object.as_str())];
         let refusal = gate.decide(stager.auth(), queued.key.as_ref(), needs);
-        let next = match expected.get(&flow) {
-            Some(next) => next.clone(),
-            None => stager.expected(&flow)?,
+        let place = match places.get(&flow) {
+            Some(place) => place.clone(),
+            None => stager.place(&flow)?,
         };
+        let next = place.viewpoint.next();
+        let covers = marker.covers.parse()?;
         let result = if let Err(refusal) = refusal {
             Err(refusal.into())
         } else if viewpoint != next {
             Err(Failure::Mismatch(ViewpointMismatch {
                 next: Position { viewpoint: next },
+            }))
+        } else if covers < place.covers {
+            Err(Failure::Covers(CoversTooLow {
+                error: ApiError {
+                    error: "covers_too_low",
+                    message: "covers less than the marker before".into(),
+                },
+                covers: place.covers,
             }))
         } else if let Some(error) = stager.check_children(&marker.edges, &proofs)? {
             Err(Failure::new(
@@ -1082,7 +1094,11 @@ fn prepare(
                 .into_iter()
                 .filter_map(|(id, p)| p.ok().map(|p| (id, p)))
                 .collect();
-            expected.insert(flow.clone(), viewpoint.next());
+            let place = event::Place {
+                viewpoint: viewpoint.clone(),
+                covers,
+            };
+            places.insert(flow.clone(), place);
             commands.push(event::FlowCommand {
                 markers: BTreeMap::from([(flow, marker)]),
             });
@@ -1482,7 +1498,6 @@ async fn cleanup_loop(
     mut halted: watch::Receiver<bool>,
     mut shutdown: watch::Receiver<bool>,
 ) {
-    let mut waits = cleanup::Waits::new(config.interval * 8);
     loop {
         if *halted.borrow() || *shutdown.borrow() {
             return;
@@ -1498,12 +1513,10 @@ async fn cleanup_loop(
                 .await
                 .context("cleanup scan panicked")??;
             if !work.tasks.is_empty() {
-                let concurrency = config.concurrency;
-                let tasks = cleanup::decide(&bucket, work.tasks, &mut waits, concurrency).await?;
                 maintenance(
                     &queue,
                     cleanup::Command {
-                        tasks,
+                        tasks: work.tasks,
                         erased: vec![],
                         detaching: vec![],
                         freed_at: cleanup::now()?,

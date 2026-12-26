@@ -422,16 +422,9 @@ pub fn retainer(flow: &str, viewpoint: &Viewpoint) -> String {
     )
 }
 
-/// What every one of a Flow's leasing windows starts with.
-fn leasing_windows(flow: &str) -> String {
-    format!("_w_{flow}/v.{}/s.", lexidecimal::encode(&0.into()))
-}
 pub fn leasing_window(flow: &str, strength: &[u8]) -> String {
-    leasing_windows(flow) + &lexidecimal::hex(strength)
-}
-/// The leasing windows of a Flow that are weaker than `strength`, as a range of keys.
-pub(crate) fn weaker_windows(flow: &str, strength: &[u8]) -> std::ops::Range<String> {
-    leasing_windows(flow)..leasing_window(flow, strength)
+    let version = lexidecimal::encode(&0.into());
+    format!("_w_{flow}/v.{version}/s.{}", lexidecimal::hex(strength))
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -633,7 +626,7 @@ pub(crate) mod tests {
     pub(crate) fn seeded(flows: &[&str]) -> Result<crate::timeline::State> {
         let markers = flows
             .iter()
-            .map(|flow| (flow.to_string(), covering("1", None)))
+            .map(|flow| (flow.to_string(), marker("1")))
             .collect();
         // These WAL tests replay the UserSpace database in isolation.
         let commands = vec![event::FlowCommand { markers }];
@@ -645,9 +638,9 @@ pub(crate) mod tests {
         replay.apply_entry(1u8.into(), &event::encode_wal(commands, edit)?)?;
         Ok(replay)
     }
-    fn covering(viewpoint: &str, covers: Option<&str>) -> event::Marker {
+    fn marker(viewpoint: &str) -> event::Marker {
         event::Marker {
-            covers: covers.map(Into::into),
+            covers: "0".into(),
             viewpoint: viewpoint.into(),
             blob: vec![],
             sha384: event::digest(&[]),
@@ -798,7 +791,7 @@ pub(crate) mod tests {
         assert_eq!((staged.latest("f")?, replay.latest("f")?), (None, None));
         assert_eq!(stager.expected("f")?, Viewpoint::first());
 
-        let markers = [("f".into(), covering("1", None))].into();
+        let markers = [("f".into(), marker("1"))].into();
         let commit = stager.prepare(vec![event::FlowCommand { markers }])?;
         replay.apply_entry(2u8.into(), commit.bytes())?;
         let committed = copy(&replay)?;
@@ -899,23 +892,12 @@ pub(crate) mod tests {
         }
 
         // A Flow that has become stronger tells how strong a lease must be.
-        let markers = [("f".into(), covering("2", Some("1")))].into();
-        stager.prepare(vec![event::FlowCommand { markers }])?;
-        let task = crate::cleanup::Task {
-            flow: "f".into(),
-            viewpoint: "2".into(),
-        };
-        let then = crate::cleanup::Then::Raise(vec![7, 0]);
-        stager.prepare_cleanup(crate::cleanup::Command {
-            tasks: vec![crate::cleanup::Sweep { task, then }],
-            erased: vec![],
-            detaching: vec![],
-            freed_at: crate::cleanup::now()?,
-            edge_limit: 16,
-        })?;
+        let raised = state.writable()?;
+        let raise = "UPDATE flows SET strength=x'0700' WHERE id='f'";
+        raised.connection().execute(raise)?;
         let lease = |strength| json!([0, "lease", { "flow": "f", "strength": strength }]);
         let leases = json!([lease("0*Bw"), lease("0*BwA"), lease("0*CA")]);
-        let (_, outcome) = stager.prepare_heap(&parse(leases, &[])?)?;
+        let (_, outcome) = raised.plan_heap(&parse(leases, &[])?)?;
         assert_eq!(codes(&outcome).0, [(0, "lease_too_weak")]);
         let refusal = serde_json::to_value(&outcome.retainers[&0])?;
         assert_eq!(refusal["strength"], "0*BwA");

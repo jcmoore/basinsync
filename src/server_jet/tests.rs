@@ -330,7 +330,7 @@ pub(crate) async fn commit_as(site: &Site, flow: &str) -> Result<()> {
     let state = timeline::recover(site).await?;
     let prefix = state.prefix();
     let marker = Marker {
-        covers: None,
+        covers: "0".into(),
         context: Default::default(),
         edges: Default::default(),
         verified: Default::default(),

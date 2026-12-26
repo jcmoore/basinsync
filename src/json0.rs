@@ -76,18 +76,13 @@ pub fn deserialize_viewpoint<'de, D: Deserializer<'de>>(
     Viewpoint::parse(&integer.to_str_radix(10)).map_err(D::Error::custom)
 }
 
-/// A Milestone from one, or null.
-pub fn deserialize_covers<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<BigUint>, D::Error> {
-    let Some(wire) = Option::<String>::deserialize(deserializer)? else {
-        return Ok(None);
-    };
-    let milestone = natural(&wire).map_err(D::Error::custom)?;
-    if milestone == 0u8.into() {
-        return Err(D::Error::custom("Milestones start at one"));
+/// A Milestone, or zero for none.
+pub fn deserialize_covers<'de, D: Deserializer<'de>>(deserializer: D) -> Result<BigUint, D::Error> {
+    let milestone = natural(&String::deserialize(deserializer)?).map_err(D::Error::custom)?;
+    if milestone.bits() > crate::event::MAX_COVERS_BITS {
+        return Err(D::Error::custom("covers too much"));
     }
-    Ok(Some(milestone))
+    Ok(milestone)
 }
 
 /// A nonnegative bigint. Any object key would be too long for one with more digits.

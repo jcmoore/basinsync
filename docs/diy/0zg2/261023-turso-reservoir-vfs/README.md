@@ -68,6 +68,7 @@ CREATE TABLE marker_ranges (
   blob_offset INTEGER NOT NULL CHECK (blob_offset >= 0),
   content_length INTEGER NOT NULL CHECK (content_length >= 0),
   sha384 TEXT NOT NULL,
+  covers TEXT NOT NULL,
   PRIMARY KEY (flow, downstream)
 );
 CREATE INDEX marker_ranges_upstream ON marker_ranges(upstream);
@@ -82,9 +83,9 @@ Include it in the *Flow object-key patterns*[~][object-keys].
 `strength` stays empty until a later tutorial uses it.
 
 Materialize *Basin Timeline race's*[~][diy/0zg1/261023-basin-timeline-race] blob locations in `marker_ranges`
-in the commit transaction. Its *upstream*[~][upstream] *Milestones*[~][milestone]
-and *downstream*[~][downstream] *Viewpoints*[~][viewpoint] use positive
-*Lexidecimal*[~][lexidecimal] text. Preserve locations for intermediate
+in the commit transaction, along with what it covers. Its *upstream*[~][upstream] and
+covered *Milestones*[~][milestone] and its *downstream*[~][downstream]
+*Viewpoints*[~][viewpoint] use positive *Lexidecimal*[~][lexidecimal] text, with zero as `0`. Preserve locations for intermediate
 *Viewpoints*[~][viewpoint] within a batch and verify indexed-location recovery.
 
 Capture each transaction's logical and physical frames as an edit that, applied

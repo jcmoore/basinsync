@@ -216,7 +216,7 @@ impl State {
         })
     }
 
-    pub(super) fn plan_heap(&self, request: &Request) -> Result<(Option<Command>, Outcome)> {
+    pub(crate) fn plan_heap(&self, request: &Request) -> Result<(Option<Command>, Outcome)> {
         let reserved = crate::cleanup::now()?;
         let mut outcome = Outcome::default();
         let mut planned = BTreeMap::<String, (HeapNode, std::collections::BTreeSet<String>)>::new();
