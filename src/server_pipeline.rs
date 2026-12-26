@@ -1127,6 +1127,7 @@ fn prepare(
             mut marker,
             viewpoint,
             proofs,
+            latest,
         } = queued.request;
         let object = format!("flow:{flow}");
         let needs = [("writer", object.as_str())];
@@ -1150,6 +1151,14 @@ fn prepare(
                     message: "covers less than the marker before".into(),
                 },
                 covers: place.covers,
+            }))
+        } else if covers > latest && covers > place.covers {
+            Err(Failure::Beyond(CoversTooHigh {
+                error: ApiError {
+                    error: "covers_too_high",
+                    message: "covers events that the Flow does not have".into(),
+                },
+                latest,
             }))
         } else if let Some(error) = stager.check_children(&marker.edges, &proofs)? {
             Err(Failure::new(

@@ -1615,14 +1615,8 @@ try {
     const first=markerAt(await get(b,1n),flow);assert.deepEqual(first.context,context);
     await stop(app.process);
     app=await server(b);
-    await status(await commit(app.url,flow,bytes("second"),2n,undefined,[],{owner:"bob"},5n),201);
-    const less=async()=>{
-      const refused=await commit(app.url,flow,bytes("third"),3n,undefined,[],{},4n);await status(refused.clone(),422);
-      const {error,covers}=parse<ApiError>(await refused.text());assert.deepEqual([error,covers],["covers_too_low",5n]);
-      assert.equal((await fullStatus(app.url,flow)).latest!.covers,5n);
-    };
-    await less();
-    assert.equal(first.covers,"0");assert.equal(markerAt(await get(b,2n),flow).covers,"5");
+    await status(await commit(app.url,flow,bytes("second"),2n,undefined,[],{owner:"bob"}),201);
+    assert.equal(first.covers,"0");
     assert.equal((await flowRevisions(b))[flow],initial,"replay preserves the Flow allocation UUID");
     await stop(app.process);
     let lost=false;
@@ -1638,14 +1632,13 @@ try {
     assert.deepEqual(envelopeMessage(await stored.Body!.transformToByteArray()),body);
     assert.deepEqual(stored.Metadata,{sha384:sha384(body),covers:"0","ctx-kind":"0x-literal","ctx-owner":"alice","ctx-empty":"","ctx-0-key":"0"});
     const latest=await fullStatus(app.url,flow);assert(new URL(latest.latest!.url!).pathname.endsWith(`/${secondKey}`));
-    const second=(await s3.send(new HeadObjectCommand({Bucket:b,Key:secondKey}))).Metadata!;assert.deepEqual([second["ctx-owner"],second.covers],["bob","5"]);
+    const second=(await s3.send(new HeadObjectCommand({Bucket:b,Key:secondKey}))).Metadata!;assert.deepEqual([second["ctx-owner"],second.covers],["bob","0"]);
     await stop(app.process);
     // Recover from only the backup; the next commit keeps its existing namespace.
     for(const object of (await committedObjects(s3,b,objectKeys.timeline)))if(fromKey(object.Key!)<=cp.milestone)await s3.send(new DeleteObjectCommand({Bucket:b,Key:object.Key!}));
     app=await server(b,endpoint,{BASINSYNC_BACKUP_INTERVAL_MS:"10"});
     assert.deepEqual(await latestBlob((await fullStatus(app.url,flow)).latest!),bytes("second"));
-    await less();
-    const third=await commit(app.url,flow,bytes("third"),3n,undefined,[],{owner:"carol"},5n);await status(third.clone(),201);
+    const third=await commit(app.url,flow,bytes("third"),3n,undefined,[],{owner:"carol"});await status(third.clone(),201);
     const thirdMilestone=parse<CommitResponse>(await third.text()).timelines.basin.milestone;
     await eventually(()=>basinBackup(b),cp=>!!cp&&cp.milestone>=thirdMilestone);
     const thirdKey=`${objectKeys.userFlows}${flow}/${initial}/epilogue/${lex(~3n)}`;

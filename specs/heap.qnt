@@ -336,7 +336,7 @@ module heap {
     upload(n, rev),
     nondet n = NODES.oneOf()
     verify(n),
-    nondet roots = (if (viewpoint == 0) Set(Set()) else NODES.powerset()).oneOf()
+    nondet roots = NODES.powerset().oneOf()
     commit(roots),
     nondet vp = VIEWPOINTS.oneOf()
     nondet n = NODES.oneOf()

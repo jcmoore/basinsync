@@ -14,6 +14,7 @@
 [leasing-window]: <glossary/leasing-window.md>
 [milestone]: <glossary/milestone.md>
 [node]: <glossary/node.md>
+[publication]: <glossary/publication.md>
 [strength]: <glossary/strength.md>
 [sweeping-task]: <glossary/sweeping-task.md>
 [timeline]: <glossary/timeline.md>
@@ -38,13 +39,11 @@ them until a *marker*[~][commit-marker] covers that event and those before it ar
 3. *Commit*[~][epilogue-protocol] a *marker*[~][commit-marker] with edges to the
    *nodes*[~][node] its state still needs, and with the last event that its state
    includes in `covers`, or zero if it includes none. Cover only a
-   *Milestone*[~][milestone] that the *Jet*[~][jet] confirmed to you or that you have read:
-   the *Basin*[~][basin] checks only that it is no lower than what the
-   *marker*[~][commit-marker] before covers. If another client's event took that
-   *Milestone*[~][milestone] instead, covering it may release leases which that event still
-   needs. One that is far too high can't be taken back: every later
-   *marker*[~][commit-marker] must cover as much, and the *Flow*[~][flow] can't be
-   *compacted*[~][flow-compaction] to any of them until it has that many events.
+   *Milestone*[~][milestone] that the *Jet*[~][jet] confirmed to you or that you have read.
+   The *Basin*[~][basin] checks that the *Jet*[~][jet] has *published*[~][publication] such an
+   event, and that no *marker*[~][commit-marker] before covers more. It can't tell whose event
+   that is: if another client's took that *Milestone*[~][milestone] instead, covering it may
+   release leases which that event still needs.
 
 Every later delta needs a `weakness` no lower than the *Flow's*[~][flow]
 *strength*[~][strength], so raising that ends the use of weaker leases, other clients'

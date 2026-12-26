@@ -67,7 +67,8 @@ takes about 9 minutes and `timeline` about 14); `timeline` at 6 steps exceeds 15
 minutes. `rsocket` is only simulated: 3 steps did not finish in 15 minutes. `jet` has no
 violation in 3 steps, which take half a minute; 5 did not finish in 10 minutes.
 `follower` has none in 3 steps, also in half a minute; more were not tried.
-`leases` has none in 6 steps, in about a minute and a half; more were not tried.
+`leases` has none in 6 steps, in about two minutes; more were not tried. `compaction` has
+none in 9 steps, also in about two minutes; 12 did not finish in 25.
 Deeper behaviour is only simulated.
 
 ## History

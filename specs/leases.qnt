@@ -19,7 +19,6 @@ module leases {
   pure val LONGEST = 5   // Events at most
   pure val MARKERS = 3
   pure val TARGET = 3    // Unplanned events that make a BulkOrder due
-  pure val NEVER = 99    // A Milestone that never appears
 
   // `strength` is the Flow's after the event, and `last` whether it ends its delta.
   type Event = { uses: Set[int], strength: int, last: bool }
@@ -93,12 +92,11 @@ module leases {
     }
   }
 
-  // The Basin checks only that `covers` never falls. A client covers events it was told
-  // are published, or makes a mistake that names none.
+  // The Basin checks that `covers` never falls, and that those events are published.
   action commit(roots: Set[int], covers: int): bool = all {
     markers.length() < MARKERS,
     roots.forall(n => retained(n)),
-    covers <= events.length() or covers == NEVER,
+    covers <= events.length(),
     covers >= coversOf(markers.length()),
     markers' = markers.append({ roots: roots, covers: covers, saw: min(covers, events.length()) }),
     events' = events, flushed' = flushed, leases' = leases, freed' = freed, basin' = basin, oldest' = oldest, refused' = refused, dropped' = dropped,
@@ -201,7 +199,7 @@ module leases {
     nondet strength = STRENGTHS.oneOf()
     deliver([Set(), uses], weakness, strength),
     nondet roots = NODES.powerset().oneOf()
-    nondet covers = 0.to(LONGEST).union(Set(NEVER)).oneOf()
+    nondet covers = 0.to(LONGEST).oneOf()
     commit(roots, covers),
     age,
     nondet through = 1.to(LONGEST).oneOf()

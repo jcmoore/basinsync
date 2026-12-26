@@ -4,7 +4,7 @@ import {GetObjectCommand,PutObjectCommand} from "@aws-sdk/client-s3";
 import {RSocket,type Payload} from "../../rsocket/typescript/socket";
 import {eventually,fixture,freePort,within} from "./analogue-fixture";
 import {fromKey} from "./bulkorder";
-import {commit,epilogueStatus,form,parseResponse,reserve,type CommitResponse,type Edge,type HeapResponse,type Retainer} from "./client";
+import {commit,epilogueStatus,form,parseResponse,reserve,type ApiError,type CommitResponse,type Edge,type HeapResponse,type Retainer} from "./client";
 import {all,concat,nestedMessage,wrap,NESTED} from "./envbuf";
 import {encode,toObject} from "./flexbuffer";
 import {stringify} from "./json0";
@@ -187,6 +187,10 @@ try{
     const committed=(await parseResponse<CommitResponse>(covering)).timelines.basin.milestone;
     await eventually(()=>epilogueStatus(app.url,"flow"),status=>status.timelines.basin.milestone>committed);
     assert.equal((await epilogueStatus(app.url,"flow")).latest!.covers,3n);
+    for(const [covers,error] of [[2n,"covers_too_low"],[4n,"covers_too_high"]] as const){
+      const refused=await commit(app.url,"flow",new Uint8Array(),3n,undefined,[],{},covers);assert.equal(refused.status,422);
+      const answer=await parseResponse<ApiError&{latest?:bigint}>(refused);assert.deepEqual([answer.error,answer.covers??answer.latest],[error,3n]);
+    }
     assert.equal((await reserved(lease(7))).retainers,null);assert((await used())&&(await kept()));
     socket.close();await f.stop(app.process);
   });

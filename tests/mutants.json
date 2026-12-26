@@ -1148,7 +1148,17 @@
   {
     "name": "covers: the server lets a marker cover less",
     "edits": [["src/server_pipeline.rs", "} else if covers < place.covers {", "} else if false {"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_no_less_than_the_one_before"]
+    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_what_is_there"]
+  },
+  {
+    "name": "covers: a marker may cover events that are not there",
+    "edits": [["src/server_pipeline.rs", "} else if covers > latest && covers > place.covers {", "} else if covers > latest && covers < place.covers {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_what"]
+  },
+  {
+    "name": "covers: a leader refuses what it has not heard of yet",
+    "edits": [["src/server_auth.rs", "        let milestone = self.door.caught_up().await?;\n", "        let milestone = BigUint::ZERO;\n"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_what"]
   },
   {
     "name": "covers: the limit is the metadata's",

@@ -162,6 +162,38 @@ pub struct Half {
     pub snapshots: watch::Receiver<Option<timeline::Snapshot>>,
     /// What it is to let go of, while it leads.
     pub wanted: basinsync::flow_orders::Wanted,
+    pub door: Arc<Door<server_jet::Message>>,
+}
+impl Half {
+    /// The Milestone of a Flow's last event. If that is less than `wanted`, no server had
+    /// published a later one by this call.
+    pub async fn latest(&self, flow: &str, wanted: &BigUint) -> Result<BigUint> {
+        let mut snapshots = self.snapshots.clone();
+        let snapshot = snapshots.borrow().clone();
+        let latest = Self::recorded(snapshot, flow).await?;
+        if latest >= *wanted {
+            return Ok(latest);
+        }
+        let milestone = self.door.caught_up().await?;
+        // It comes just after the prefix that it is of.
+        let snapshot = {
+            let caught_up = snapshots.wait_for(|snapshot| {
+                let recorded = snapshot.as_ref().map(|s| s.prefix().milestone());
+                milestone == BigUint::ZERO || recorded.is_some_and(|at| *at >= milestone)
+            });
+            let snapshot = timeout(ARRIVING, caught_up).await.context("no snapshot")?;
+            snapshot.context("the Jet stopped")?.clone()
+        };
+        Self::recorded(snapshot, flow).await
+    }
+    async fn recorded(snapshot: Option<timeline::Snapshot>, flow: &str) -> Result<BigUint> {
+        let (Some(snapshot), flow) = (snapshot, flow.to_owned()) else {
+            return Ok(BigUint::ZERO);
+        };
+        tokio::task::spawn_blocking(move || basinsync::deltaflow::Row::latest(&snapshot, &flow))
+            .await
+            .context("Flow lookup panicked")?
+    }
 }
 
 /// Send intents to whoever leads the Jet, which says nothing back.

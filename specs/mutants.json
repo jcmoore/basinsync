@@ -153,7 +153,7 @@
     ["ignores weakness", "      jet <= weakness,\n", ""],
     ["ignores a strength below the Flow's", "      jet <= strength,\n", ""],
     ["reserves by a lease that is too weak", "    s >= basin,\n", ""],
-    ["covers an event before it is accepted", "covers <= events.length() or", "covers <= events.length() + 1 or"],
+    ["covers an event before it is accepted", "covers <= events.length(),", "covers <= events.length() + 1,"],
     ["covers less than the marker before", "    covers >= coversOf(markers.length()),\n", ""],
     ["ends a compaction that isn't done", "    leases.forall(l => l.strength >= basin),\n", ""],
     ["compacts without finding the event", "coversOf(vp) <= flushed,", "coversOf(vp) <= events.length(),"],

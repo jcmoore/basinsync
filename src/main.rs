@@ -53,6 +53,8 @@ struct App {
     heap_heads: Arc<Semaphore>,
     metrics: metrics_exporter_prometheus::PrometheusHandle,
     door: server_auth::Door<Message>,
+    /// This server's own Jet, once that has started.
+    jet: watch::Receiver<Option<server_auth::Half>>,
 }
 
 type Shared = Arc<App>;
@@ -73,6 +75,7 @@ enum Failure {
     Error(StatusCode, ApiError),
     Mismatch(ViewpointMismatch),
     Covers(CoversTooLow),
+    Beyond(CoversTooHigh),
     TooHigh(server_compaction::ViewpointTooHigh),
 }
 
@@ -88,6 +91,15 @@ struct CoversTooLow {
     error: ApiError,
     #[serde(serialize_with = "basinsync::json0::serialize_biguint")]
     covers: num_bigint::BigUint,
+}
+
+/// Refuses a marker that covers events which its Flow doesn't have: its last is this one.
+#[derive(Clone, Serialize)]
+struct CoversTooHigh {
+    #[serde(flatten)]
+    error: ApiError,
+    #[serde(serialize_with = "basinsync::json0::serialize_biguint")]
+    latest: num_bigint::BigUint,
 }
 
 impl Failure {
@@ -162,6 +174,10 @@ impl IntoResponse for ApiFailure {
                 let status = StatusCode::UNPROCESSABLE_ENTITY;
                 (status, Json(ApiResponse { body, timelines })).into_response()
             }
+            Failure::Beyond(body) => {
+                let status = StatusCode::UNPROCESSABLE_ENTITY;
+                (status, Json(ApiResponse { body, timelines })).into_response()
+            }
             Failure::TooHigh(body) => {
                 let status = StatusCode::UNPROCESSABLE_ENTITY;
                 (status, Json(ApiResponse { body, timelines })).into_response()
@@ -196,6 +212,8 @@ impl App {
 
 struct Commit {
     proofs: heap::Proofs,
+    /// The last event that its Flow is known to have.
+    latest: num_bigint::BigUint,
     flow: String,
     marker: Marker,
     viewpoint: Viewpoint,
@@ -249,6 +267,7 @@ impl Commit {
         }
         Ok(Self {
             proofs: Default::default(),
+            latest: Default::default(),
             flow,
             marker: Marker {
                 context,
@@ -293,6 +312,23 @@ async fn commit(
             .await
             .map_err(|_| stopped())?;
         let mut request = Commit::read(form, &app.heap_limits).await?;
+        let covers = request.marker.covers.parse().map_err(Failure::bad)?;
+        if covers > num_bigint::BigUint::ZERO {
+            let jet = app.jet.borrow().clone();
+            let known = async {
+                jet.context("no Jet yet")?
+                    .latest(&request.flow, &covers)
+                    .await
+            };
+            request.latest = known.await.map_err(|error| {
+                tracing::warn!(
+                    error = format!("{error:#}"),
+                    "unable to look up what a marker covers"
+                );
+                let message = "unable to tell which events the Flow has; try again";
+                Failure::new(StatusCode::SERVICE_UNAVAILABLE, "jet_unavailable", message)
+            })?;
+        }
         if !request.marker.edges.is_empty() {
             let (reply, received) = oneshot::channel();
             term.queue()?
@@ -765,6 +801,7 @@ async fn start(
         tracing::warn!("anyone who can reach this server may use it; set BASINSYNC_ADMIN_KEY");
     }
     let (half, started) = watch::channel(None);
+    let own_jet = started.clone();
     let seat = server_auth::Seat {
         gate: plan.gate.clone(),
         jet: started,
@@ -816,6 +853,7 @@ async fn start(
     let door = server_auth::Door::new(plan.gate, place, route.clone(), published.clone());
     let app = Arc::new(App {
         door,
+        jet: own_jet,
         route,
         held: presence.map(|_| Arc::new(Semaphore::new(capacity))),
         reports,

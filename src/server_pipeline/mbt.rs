@@ -217,7 +217,7 @@ fn answer(reply: ApiReply<Position>) -> Result<Answer> {
             milestone: 0,
         },
         Err(ApiFailure {
-            failure: Failure::Covers(_) | Failure::TooHigh(_),
+            failure: Failure::Covers(_) | Failure::Beyond(_) | Failure::TooHigh(_),
             ..
         }) => anyhow::bail!("the model covers nothing"),
         Err(ApiFailure {
@@ -663,6 +663,7 @@ impl PipelineDriver {
             trace: obs::Submission::new("commit"),
             request: crate::Commit {
                 proofs: Default::default(),
+                latest: Default::default(),
                 flow: flow.into(),
                 marker: Marker {
                     covers: "0".into(),

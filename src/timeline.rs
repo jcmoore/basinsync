@@ -313,6 +313,9 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    pub fn prefix(&self) -> &Prefix {
+        &self.prefix
+    }
     pub fn flow_revision(&self, flow: &str) -> Result<Option<uuid::Uuid>> {
         crate::turso::flow_revision(&self.view.connect()?, flow)
     }
