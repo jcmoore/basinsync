@@ -60,6 +60,11 @@ async function served(environment:Record<string,string>={}){
   const app=await f.server(bucket,{BASINSYNC_JET_LISTEN:address,BASINSYNC_BACKUP_INTERVAL_MS:"50",BASINSYNC_BULK_TARGET_BYTES:"3000",...environment});
   return {...app,bucket,jet:`ws://${address}`};
 }
+/** Commit a marker to a Flow, once a BulkOrder has the event that it covers. */
+async function covering(url:string,flow:string,blob:Uint8Array,viewpoint:bigint,covers:bigint,edges:Edge[]=[]):Promise<Response>{
+  const response=await eventually(()=>commit(url,flow,blob,viewpoint,undefined,edges,{},covers),({status})=>status!==422);
+  assert.equal(response.status,201,await response.clone().text());return response;
+}
 try{
   await scenario(tag,"ranges come from links and feeds alike",async()=>{
     const app=await served();
@@ -109,10 +114,7 @@ try{
   });
   await scenario("0zgd flow compaction","a compacted Flow keeps what its marker and later events need",async()=>{
     const environment={BASINSYNC_CLEANUP_INTERVAL_MS:"20",BASINSYNC_FLOW_ORDER_MAX_AGE_MS:"50"},app=await served(environment);
-    const committed=async(viewpoint:bigint,covers:bigint,edges:Edge[]=[])=>{
-      const response=await commit(app.url,"flow",text.encode(`marker ${viewpoint}`),viewpoint,undefined,edges,{},covers);
-      assert.equal(response.status,201,await response.clone().text());
-    };
+    const committed=(viewpoint:bigint,covers:bigint,edges:Edge[]=[])=>covering(app.url,"flow",text.encode(`marker ${viewpoint}`),viewpoint,covers,edges);
     await committed(1n,0n);
     const names=["dropped","retained","leased"],auth=names.map(name=>({auth:[0,0,text.encode(name)] as Edge["auth"]}));
     const nodes=names.map((name,at)=>({...auth[at]!,roots:[0],length:name.length,edges:[]}));
@@ -182,9 +184,8 @@ try{
     await append(socket,"flow",3,3,1000,level(8));
     // Neither a marker that covers what relied on both, nor its sweep, ends the lease.
     assert((await used())&&(await kept()));
-    const covering=await commit(app.url,"flow",new Uint8Array(),2n,undefined,[{auth:nodes[1]!.auth}],{},3n);
-    assert.equal(covering.status,201,await covering.clone().text());
-    const committed=(await parseResponse<CommitResponse>(covering)).timelines.basin.milestone;
+    const second=await covering(app.url,"flow",new Uint8Array(),2n,3n,[{auth:nodes[1]!.auth}]);
+    const committed=(await parseResponse<CommitResponse>(second)).timelines.basin.milestone;
     await eventually(()=>epilogueStatus(app.url,"flow"),status=>status.timelines.basin.milestone>committed);
     assert.equal((await epilogueStatus(app.url,"flow")).latest!.covers,3n);
     for(const [covers,error] of [[2n,"covers_too_low"],[4n,"covers_too_high"]] as const){

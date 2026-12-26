@@ -1,9 +1,10 @@
+[analogue]: <glossary/analogue.md>
 [auth-protocol]: <auth-protocol.md>
 [basin]: <glossary/basin.md>
-[basin-timeline]: <basin-timeline.md>
 [bulk-order]: <glossary/bulk-order.md>
 [causal-consistency]: <glossary/causal-consistency.md>
 [commit-marker]: <glossary/commit-marker.md>
+[compaction-protocol]: <compaction-protocol.md>
 [conditional-read]: <glossary/conditional-read.md>
 [context]: <glossary/context.md>
 [delta-event]: <glossary/delta-event.md>
@@ -11,9 +12,7 @@
 [flow]: <glossary/flow.md>
 [heap-protocol]: <heap-protocol.md>
 [jet]: <glossary/jet.md>
-[jet-timeline]: <jet-timeline.md>
 [json0]: <glossary/json0.md>
-[leader]: <glossary/leader.md>
 [lease-protocol]: <lease-protocol.md>
 [lexidecimal]: <glossary/lexidecimal.md>
 [milestone]: <glossary/milestone.md>
@@ -40,9 +39,8 @@ and a required `edges` array (`[]` for an empty graph), using the
 `covers` is the *Milestone*[~][milestone] of the last of the *Flow's*[~][flow] events that
 the *marker's*[~][commit-marker] state includes, zero if it includes none, and below 2^2048.
 It never falls from one *Viewpoint*[~][viewpoint] to the next, and
-*tells which leases to release*[~][lease-protocol] later. The *Jet*[~][jet] must have
-*published*[~][publication] that event, whether or not a *BulkOrder*[~][bulk-order] has it
-yet. Unknown `details` fields, and a `context`, `edges`, or `covers` of
+*tells which leases to release*[~][lease-protocol] later. A *BulkOrder*[~][bulk-order] must
+have that event. Unknown `details` fields, and a `context`, `edges`, or `covers` of
 the wrong JSON type, are malformed.
 Accept request bodies up to 8 MiB, answering larger ones with 413 and the usual failure body, with the two parts in either order; a missing,
 repeated, unnamed, or unknown part is malformed, and part content types are ignored.
@@ -61,12 +59,14 @@ degree limit applies to the marker's distinct children) before queuing, and the 
 request is prepared, against the prefix that includes earlier prepared batches.
 After the *viewpoint*[~][viewpoint] matches, a `covers` below that of the
 *marker*[~][commit-marker] before returns 422 `covers_too_low`, with that one's in `covers`.
-One above both that and the *Flow's*[~][flow] last event returns 422 `covers_too_high`, with
-that event's *Milestone*[~][milestone] in `latest`. Look that up before queuing, in the
-*leader's*[~][leader] own copy of the *Jet's*[~][jet] state; the answer holds from then on, as
-a *Flow's*[~][flow] *Milestone*[~][milestone] never falls. Only if the event isn't there yet, *probe*[~][basin-timeline]
-the *Jet's Timeline*[~][jet-timeline] and catch up first. If that fails, answer 503
-`jet_unavailable`: nothing was committed.
+One above that whose event no *BulkOrder*[~][bulk-order] has returns 422 `covers_too_high`,
+with the most it may cover for now in `latest`. Look before queuing, and only if it is above:
+LIST the *Flow's*[~][flow] *Analogue*[~][analogue] from that *Milestone's*[~][milestone]
+position on, and compare the first key's `highest`. Only *compaction*[~][compaction-protocol]
+deletes *BulkOrders*[~][bulk-order], through what a *marker*[~][commit-marker] already covers,
+so the answer holds from then on. Never wait for a *BulkOrder*[~][bulk-order], nor ask the
+*Jet*[~][jet] or go by its state, even if the same server has that. If the LIST fails, answer
+503 `bucket_unavailable`: nothing was committed.
 Then preparation rechecks each edge's live
 allocation, so a child that changed since can still return 422.
 *Authorization*[~][auth-protocol] refuses a request without a known key before all

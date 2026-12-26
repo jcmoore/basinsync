@@ -80,7 +80,8 @@ module compaction {
   action commit(milestone: int): bool = all {
     covers.length() < MARKERS,
     milestone >= coversAt(covers, covers.length()),
-    milestone <= events,
+    // Some BulkOrder has that event, or it covers no more than the one before.
+    milestone == coversAt(covers, covers.length()) or found(milestone),
     covers' = covers.append(milestone),
     marking' = marking.union(Set(covers.length() + 1)),
     events' = events, kept' = kept, markers' = markers, tombstones' = tombstones, signs' = signs,
@@ -136,21 +137,16 @@ module compaction {
 
   // ------------------------------------------------------------------- a round
   // Nothing is promoted any more for a marker that is to go, nor for the one that stays,
-  // which is in the Epilogue. The event it covers has a BulkOrder, unless an earlier round
-  // has compacted it.
-  action begin: bool = {
-    val milestone = coversAt(covers, threshold)
-    all {
-      target == finished,
-      threshold > target,
-      marking.forall(vp => vp > threshold),
-      markers.contains(threshold),
-      milestone <= goal or found(milestone),
-      target' = threshold,
-      cleared' = false,
-      threshold' = threshold, finished' = finished, recheck' = recheck, happened' = happened,
-      sameFlow, sameIndex, sameEpilogue, sameBucket, sameSent,
-    }
+  // which is in the Epilogue.
+  action begin: bool = all {
+    target == finished,
+    threshold > target,
+    marking.forall(vp => vp > threshold),
+    markers.contains(threshold),
+    target' = threshold,
+    cleared' = false,
+    threshold' = threshold, finished' = finished, recheck' = recheck, happened' = happened,
+    sameFlow, sameIndex, sameEpilogue, sameBucket, sameSent,
   }
   action push: bool = all {
     target > finished, compacted < goal,
@@ -287,6 +283,9 @@ module compaction {
   // Whoever has only the bucket can start from any marker that no round is retiring.
   val bucketReads = markers.filter(vp => vp >= target).forall(vp =>
     between(coversAt(covers, vp), archived).forall(m => found(m)))
+  // The event that any marker covers has a BulkOrder, for a round to read the strength there,
+  // unless an earlier round has begun to compact it.
+  val coveredFound = covers.indices().forall(i => covers[i] <= goal or found(covers[i]))
   // The one to start from is always there, promoted, once anything goes.
   val markerLeft = target > 0 implies (markers.contains(target) and signs.contains(target))
   // A sign means that its whole graph is there.
@@ -303,7 +302,7 @@ module compaction {
   val nothingKept = kept >= finished
 
   val safety = and {
-    linksWork, gapless, bucketReads, markerLeft, signsHeld, nothingPromoting, refusedFirst, gone, nothingKept,
+    linksWork, gapless, bucketReads, coveredFound, markerLeft, signsHeld, nothingPromoting, refusedFirst, gone, nothingKept,
   }
 
   // ------------------------------------------- witnesses, each reachable

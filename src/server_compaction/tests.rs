@@ -274,11 +274,11 @@ fn a_replaced_jet_leader_lets_go_too() -> Result<()> {
             assert_eq!(client.ask(sent).await?.code(), "ok");
             last += delta.len() as u64;
         }
-        let (status, body) = one.commit_covering("a", 2, "second", COVERED).await??;
-        assert_eq!(status, 201, "{body}");
         assert!(orders(&one.fake).is_empty());
         two.start().await?;
         until("a BulkOrder", || orders(&two.fake).len() == 1).await?;
+        let (status, body) = one.commit_covering("a", 2, "second", COVERED).await??;
+        assert_eq!(status, 201, "{body}");
         let (status, body) = compact(&one, "a", "0x2").await?;
         assert_eq!(status, 202, "{body}");
         finished(&one, "a", "0x2").await?;

@@ -1122,7 +1122,7 @@
   },
   {
     "name": "leases: a BulkOrder that starts before an event is taken to have it",
-    "edits": [["src/flow_orders.rs", "    if !order.covers(milestone) {\n        return Ok(None);", "    if false {\n        return Ok(None);"]],
+    "edits": [["src/flow_orders.rs", "found.filter(|found| found.order.covers(milestone))", "found"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "events_reach_bulk_orders_between_backups"]
   },
   {
@@ -1148,17 +1148,22 @@
   {
     "name": "covers: the server lets a marker cover less",
     "edits": [["src/server_pipeline.rs", "} else if covers < place.covers {", "} else if false {"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_what_is_there"]
+    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_what_is_archived"]
   },
   {
     "name": "covers: a marker may cover events that are not there",
-    "edits": [["src/server_pipeline.rs", "} else if covers > latest && covers > place.covers {", "} else if covers > latest && covers < place.covers {"]],
+    "edits": [["src/server_pipeline.rs", "} else if covers > archived && covers > place.covers {", "} else if covers > archived && covers < place.covers {"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_what"]
   },
   {
-    "name": "covers: a leader refuses what it has not heard of yet",
-    "edits": [["src/server_auth.rs", "        let milestone = self.door.caught_up().await?;\n", "        let milestone = BigUint::ZERO;\n"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_what"]
+    "name": "covers: a BulkOrder has whatever comes after it",
+    "edits": [["src/flow_orders.rs", "        milestone.clone().min(found.order.highest - 1u8)\n", "        milestone.clone().max(found.order.highest - 1u8)\n"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_what_another"]
+  },
+  {
+    "name": "covers: an upload under way hides BulkOrders",
+    "edits": [["src/flow_orders.rs", "            if let Ok(order) = analogue::Order::from_key(&prefix, &object.key) {\n", "            {\n                let order = analogue::Order::from_key(&prefix, &object.key)?;\n"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_what_is_archived"]
   },
   {
     "name": "covers: the limit is the metadata's",

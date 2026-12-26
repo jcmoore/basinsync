@@ -14,7 +14,6 @@
 [leasing-window]: <glossary/leasing-window.md>
 [milestone]: <glossary/milestone.md>
 [node]: <glossary/node.md>
-[publication]: <glossary/publication.md>
 [strength]: <glossary/strength.md>
 [sweeping-task]: <glossary/sweeping-task.md>
 [timeline]: <glossary/timeline.md>
@@ -39,11 +38,13 @@ them until a *marker*[~][commit-marker] covers that event and those before it ar
 3. *Commit*[~][epilogue-protocol] a *marker*[~][commit-marker] with edges to the
    *nodes*[~][node] its state still needs, and with the last event that its state
    includes in `covers`, or zero if it includes none. Cover only a
-   *Milestone*[~][milestone] that the *Jet*[~][jet] confirmed to you or that you have read.
-   The *Basin*[~][basin] checks that the *Jet*[~][jet] has *published*[~][publication] such an
-   event, and that no *marker*[~][commit-marker] before covers more. It can't tell whose event
-   that is: if another client's took that *Milestone*[~][milestone] instead, covering it may
-   release leases which that event still needs.
+   *Milestone*[~][milestone] that the *Jet*[~][jet] confirmed to you or that you have read:
+   if another client's event took it instead, covering that may release leases which it still
+   needs. The *Basin*[~][basin] can't tell. It checks only that some
+   *BulkOrder*[~][bulk-order] has the event, and that no *marker*[~][commit-marker] before
+   covers more. The *Jet*[~][jet] *makes one in time*[~][jet-timeline], but a commit doesn't
+   wait for it. If it is refused, commit the state as of the `latest` it names, or try again
+   later.
 
 Every later delta needs a `weakness` no lower than the *Flow's*[~][flow]
 *strength*[~][strength], so raising that ends the use of weaker leases, other clients'
@@ -66,7 +67,7 @@ some *Viewpoint*[~][viewpoint] is to go, no reader needs to start from an event 
    never from the *Jet's*[~][jet] *Timeline*[~][timeline]. LIST one key of the
    *Flow's*[~][flow] *Analogue*[~][analogue], from the *Milestone's*[~][milestone] own
    position on, compare its `highest`, and fetch only its
-   *BulkManifest*[~][bulk-manifest]. If there is none yet, wait.
+   *BulkManifest*[~][bulk-manifest]. The commit was refused unless there was one.
 2. Raise the *Basin's*[~][basin] *strength*[~][strength] for the *Flow*[~][flow] to the one
    at that *Milestone*[~][milestone], or leave it as it is if the
    *marker*[~][commit-marker] covers no event, or none that the last compaction didn't. No

@@ -82,8 +82,8 @@ repeated.
    - the *marker*[~][commit-marker] at `V` is in the *Flow's*[~][flow]
      *Epilogue*[~][epilogue]. Copy it there *as a backup would*[~][basin-backup], since a
      quiet *Basin*[~][basin] may not make one for long;
-   - a *BulkOrder*[~][bulk-order] has the event at `C`, and *its strength there*[~][lease-protocol]
-     is known, unless `C` is no higher than for the last round.
+   - *the strength at `C`*[~][lease-protocol] is known, from the *BulkOrder*[~][bulk-order] that
+     has its event, unless `C` is no higher than for the last round.
 2. *Publish*[~][publication] `V` in `flow_compactions`, and with it that *strength*[~][strength]
    as the *Flow's*[~][flow]. Delete nothing before this.
 3. Have the *Jet*[~][jet] *let go*[~][jet-timeline] of all through `C`, and wait until

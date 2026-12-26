@@ -269,12 +269,6 @@ impl Row {
         self.crc32c = checksum::append(self.crc32c, event.bytes);
     }
 
-    /// The Milestone of a Flow's last event in a snapshot of the Jet's, or zero.
-    pub fn latest(snapshot: &crate::timeline::Snapshot, flow: &str) -> Result<BigUint> {
-        let row = Self::load(&snapshot.view.connect()?, flow)?;
-        Ok(row.map_or(BigUint::ZERO, |row| row.at.milestone))
-    }
-
     pub(crate) fn load(conn: &Arc<Connection>, flow: &str) -> Result<Option<Self>> {
         let mut query = conn.prepare(
             "SELECT revision, milestone, update_id, strength, coordinate, crc32c FROM flows WHERE id = ?1",

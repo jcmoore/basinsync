@@ -153,10 +153,9 @@
     ["ignores weakness", "      jet <= weakness,\n", ""],
     ["ignores a strength below the Flow's", "      jet <= strength,\n", ""],
     ["reserves by a lease that is too weak", "    s >= basin,\n", ""],
-    ["covers an event before it is accepted", "covers <= events.length(),", "covers <= events.length() + 1,"],
+    ["covers an event before a BulkOrder has it", "covers <= flushed,", "covers <= events.length(),"],
     ["covers less than the marker before", "    covers >= coversOf(markers.length()),\n", ""],
     ["ends a compaction that isn't done", "    leases.forall(l => l.strength >= basin),\n", ""],
-    ["compacts without finding the event", "coversOf(vp) <= flushed,", "coversOf(vp) <= events.length(),"],
     ["compacts to the last BulkOrder", "basin' = strengthAt(events, coversOf(vp)),", "basin' = strengthAt(events, flushed),"],
     ["plans BulkOrders by size alone", "pending >= TARGET or (pending > 0 and aged)", "pending >= TARGET"],
     ["frees a node that is still leased", "if (gone) freed", "if (true) freed"],
@@ -164,8 +163,9 @@
     ["releases the marker that stays", "rootedFrom(n, oldest)))\n    all {", "rootedFrom(n, oldest + 1)))\n    all {", "with", "dropped' = oldest,\n      freed'", "dropped' = oldest + 1,\n      freed'"]
   ],
   "compaction": [
-    ["starts before the marker that stays is copied", "      markers.contains(threshold),\n", ""],
-    ["starts while a marker's nodes are being promoted", "      marking.forall(vp => vp > threshold),\n", ""],
+    ["covers an event before a BulkOrder has it", "covers.length()) or found(milestone),", "covers.length()) or milestone <= events,"],
+    ["starts before the marker that stays is copied", "    markers.contains(threshold),\n", ""],
+    ["starts while a marker's nodes are being promoted", "    marking.forall(vp => vp > threshold),\n", ""],
     ["deletes what was asked for, not what the Jet let go of", "objects.filter(o => o.lo <= compacted)),", "objects.filter(o => o.lo <= goal)),"],
     ["swaps before the trimmed BulkOrder is there", "      left.subseteq(objects),\n", ""],
     ["leaves what is before a Milestone in its BulkOrder", ".map(o => { lo: milestone + 1, hi: o.hi })", ""],

@@ -92,11 +92,11 @@ module leases {
     }
   }
 
-  // The Basin checks that `covers` never falls, and that those events are published.
+  // The Basin checks that `covers` never falls, and that BulkOrders have those events.
   action commit(roots: Set[int], covers: int): bool = all {
     markers.length() < MARKERS,
     roots.forall(n => retained(n)),
-    covers <= events.length(),
+    covers <= flushed,
     covers >= coversOf(markers.length()),
     markers' = markers.append({ roots: roots, covers: covers, saw: min(covers, events.length()) }),
     events' = events, flushed' = flushed, leases' = leases, freed' = freed, basin' = basin, oldest' = oldest, refused' = refused, dropped' = dropped,
@@ -125,13 +125,12 @@ module leases {
   }
 
   // -------------------------------------------------------------- compaction
-  // Every marker before one whose covered event is in a BulkOrder is to go. Raise the
-  // Basin's strength to the Flow's there.
+  // Every marker before one is to go. Raise the Basin's strength to the Flow's at the event
+  // it covers, which a BulkOrder has.
   action compact(vp: int): bool = all {
     not(releasing),
     vp > oldest,
     vp <= markers.length(),
-    coversOf(vp) <= flushed,
     oldest' = vp,
     basin' = strengthAt(events, coversOf(vp)),
     releasing' = true,

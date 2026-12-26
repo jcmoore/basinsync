@@ -663,7 +663,9 @@ impl PipelineDriver {
             trace: obs::Submission::new("commit"),
             request: crate::Commit {
                 proofs: Default::default(),
-                latest: Default::default(),
+                covers: Default::default(),
+                rising: None,
+                archived: Default::default(),
                 flow: flow.into(),
                 marker: Marker {
                     covers: "0".into(),

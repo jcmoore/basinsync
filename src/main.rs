@@ -53,8 +53,6 @@ struct App {
     heap_heads: Arc<Semaphore>,
     metrics: metrics_exporter_prometheus::PrometheusHandle,
     door: server_auth::Door<Message>,
-    /// This server's own Jet, once that has started.
-    jet: watch::Receiver<Option<server_auth::Half>>,
 }
 
 type Shared = Arc<App>;
@@ -93,7 +91,7 @@ struct CoversTooLow {
     covers: num_bigint::BigUint,
 }
 
-/// Refuses a marker that covers events which its Flow doesn't have: its last is this one.
+/// Refuses a marker that covers an event which no BulkOrder has: it may cover this one.
 #[derive(Clone, Serialize)]
 struct CoversTooHigh {
     #[serde(flatten)]
@@ -212,8 +210,11 @@ impl App {
 
 struct Commit {
     proofs: heap::Proofs,
-    /// The last event that its Flow is known to have.
-    latest: num_bigint::BigUint,
+    covers: num_bigint::BigUint,
+    /// Its Flow's revision, if it covers more than the marker before.
+    rising: Option<uuid::Uuid>,
+    /// The last event up to `covers` that a BulkOrder has.
+    archived: num_bigint::BigUint,
     flow: String,
     marker: Marker,
     viewpoint: Viewpoint,
@@ -267,7 +268,9 @@ impl Commit {
         }
         Ok(Self {
             proofs: Default::default(),
-            latest: Default::default(),
+            covers: covers.clone(),
+            rising: None,
+            archived: Default::default(),
             flow,
             marker: Marker {
                 context,
@@ -312,24 +315,7 @@ async fn commit(
             .await
             .map_err(|_| stopped())?;
         let mut request = Commit::read(form, &app.heap_limits).await?;
-        let covers = request.marker.covers.parse().map_err(Failure::bad)?;
-        if covers > num_bigint::BigUint::ZERO {
-            let jet = app.jet.borrow().clone();
-            let known = async {
-                jet.context("no Jet yet")?
-                    .latest(&request.flow, &covers)
-                    .await
-            };
-            request.latest = known.await.map_err(|error| {
-                tracing::warn!(
-                    error = format!("{error:#}"),
-                    "unable to look up what a marker covers"
-                );
-                let message = "unable to tell which events the Flow has; try again";
-                Failure::new(StatusCode::SERVICE_UNAVAILABLE, "jet_unavailable", message)
-            })?;
-        }
-        if !request.marker.edges.is_empty() {
+        if !request.marker.edges.is_empty() || request.covers > num_bigint::BigUint::ZERO {
             let (reply, received) = oneshot::channel();
             term.queue()?
                 .send(Message::InspectCommit { request, reply })
@@ -340,6 +326,25 @@ async fn commit(
                 .map_err(|_| stopped())?
                 .map_err(|_| stopped())?;
             heap::verify_children(&mut request.proofs, &app.bucket, app.heap_heads.clone()).await;
+        }
+        if let Some(revision) = &request.rising {
+            let found = basinsync::flow_orders::archived(
+                &app.bucket,
+                &request.flow,
+                revision,
+                &request.covers,
+            );
+            request.archived = found.await.map_err(|error| {
+                tracing::warn!(
+                    error = format!("{error:#}"),
+                    "unable to look for BulkOrders"
+                );
+                Failure::new(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "bucket_unavailable",
+                    "unable to tell which events have a BulkOrder; try again",
+                )
+            })?;
         }
         tracing::Span::current()
             .record("flow", &request.flow)
@@ -801,7 +806,6 @@ async fn start(
         tracing::warn!("anyone who can reach this server may use it; set BASINSYNC_ADMIN_KEY");
     }
     let (half, started) = watch::channel(None);
-    let own_jet = started.clone();
     let seat = server_auth::Seat {
         gate: plan.gate.clone(),
         jet: started,
@@ -853,7 +857,6 @@ async fn start(
     let door = server_auth::Door::new(plan.gate, place, route.clone(), published.clone());
     let app = Arc::new(App {
         door,
-        jet: own_jet,
         route,
         held: presence.map(|_| Arc::new(Semaphore::new(capacity))),
         reports,

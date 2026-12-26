@@ -1104,7 +1104,6 @@ pub async fn start(
         published: station.published(),
         snapshots: recorded,
         wanted,
-        door: endpoint.door.clone(),
     };
     tracing::info!(address = %listener.local_addr()?, next_milestone = %next, "Jet ready");
     let mut worker = tokio::spawn(station.run(state, shutdown_rx));

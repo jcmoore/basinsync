@@ -874,6 +874,9 @@ impl Preparation<Message> {
                         let mut stager = self.write_stager().await?;
                         let (stager, request) = tokio::task::spawn_blocking(move || {
                             stager.inspect_children(&request.marker.edges, &mut request.proofs)?;
+                            if request.covers > stager.place(&request.flow)?.covers {
+                                request.rising = stager.flow_revision(&request.flow)?;
+                            }
                             Ok::<_, anyhow::Error>((stager, request))
                         })
                         .await
@@ -1127,7 +1130,9 @@ fn prepare(
             mut marker,
             viewpoint,
             proofs,
-            latest,
+            covers,
+            archived,
+            rising: _,
         } = queued.request;
         let object = format!("flow:{flow}");
         let needs = [("writer", object.as_str())];
@@ -1137,7 +1142,6 @@ fn prepare(
             None => stager.place(&flow)?,
         };
         let next = place.viewpoint.next();
-        let covers = marker.covers.parse()?;
         let result = if let Err(refusal) = refusal {
             Err(refusal.into())
         } else if viewpoint != next {
@@ -1152,13 +1156,13 @@ fn prepare(
                 },
                 covers: place.covers,
             }))
-        } else if covers > latest && covers > place.covers {
+        } else if covers > archived && covers > place.covers {
             Err(Failure::Beyond(CoversTooHigh {
                 error: ApiError {
                     error: "covers_too_high",
-                    message: "covers events that the Flow does not have".into(),
+                    message: "covers an event that no BulkOrder has yet".into(),
                 },
-                latest,
+                latest: archived.max(place.covers),
             }))
         } else if let Some(error) = stager.check_children(&marker.edges, &proofs)? {
             Err(Failure::new(

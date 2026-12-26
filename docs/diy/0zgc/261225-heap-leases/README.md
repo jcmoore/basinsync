@@ -32,16 +32,17 @@ the *lease protocol*[~][lease-protocol].
 3. Record *strengths*[~][strength] with every *BulkOrder*[~][bulk-order] planned.
 4. Accept `lease` retainers. They create no *Flow*[~][flow].
 5. Refuse a commit whose `covers` is lower than the *marker's*[~][commit-marker] before it,
-   counting those accepted earlier in the same batch, or names an event that the
-   *Jet*[~][jet] has not published.
+   counting those accepted earlier in the same batch, or names an event that no
+   *BulkOrder*[~][bulk-order] has. Look for that in the bucket, never in the *Jet's*[~][jet]
+   state.
 
 Test leases against a commit, its sweep, and each other's *strengths*[~][strength]; `covers`
 at, below, and above that of the *marker*[~][commit-marker] before, in one batch and across a
 restart; events not yet in a *BulkOrder*[~][bulk-order], with and without a *Jet*[~][jet]
 that leads; and restart and replay at every step. Commit a
-*marker*[~][commit-marker] as soon as the *Jet*[~][jet] confirms the event that it covers, on
-a server that hasn't heard of that event, or that still thinks it leads. Check that no commit
-waits for a *BulkOrder*[~][bulk-order]. Run the
+*marker*[~][commit-marker] before and after the event that it covers is in a
+*BulkOrder*[~][bulk-order], on a server that hasn't heard of that event. Check that no commit
+waits for a *BulkOrder*[~][bulk-order] or for the *Jet*[~][jet]. Run the
 *development checks*[~][development].
 
 Until a later tutorial *compacts*[~][flow-compaction] *Flows*[~][flow], no lease is ever

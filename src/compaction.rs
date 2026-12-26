@@ -128,9 +128,10 @@ pub async fn prepare(bucket: &Site, snapshot: &Snapshot, task: &Task) -> Result<
     let mut strength = None;
     if location.covers > compacted {
         strength = flow_orders::strength_at(bucket, flow, &task.revision, &location.covers).await?;
-        if strength.is_none() {
-            return Ok(None);
-        }
+        ensure!(
+            strength.is_some(),
+            "no BulkOrder has the event that the marker covers"
+        );
     }
     Ok(Some(Step::Begin {
         viewpoint: viewpoint.clone(),

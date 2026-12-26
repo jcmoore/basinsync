@@ -313,9 +313,6 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
-    pub fn prefix(&self) -> &Prefix {
-        &self.prefix
-    }
     pub fn flow_revision(&self, flow: &str) -> Result<Option<uuid::Uuid>> {
         crate::turso::flow_revision(&self.view.connect()?, flow)
     }
@@ -336,6 +333,9 @@ impl Stager {
     }
     pub fn expected(&self, flow: &str) -> Result<Viewpoint> {
         self.state.expected(flow)
+    }
+    pub fn flow_revision(&self, flow: &str) -> Result<Option<uuid::Uuid>> {
+        self.state.flow_revision(flow)
     }
     /// A Flow's latest Viewpoint, which is zero before its first marker, or `None` if there
     /// is no such Flow.

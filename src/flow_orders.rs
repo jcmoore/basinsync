@@ -47,6 +47,49 @@ pub fn prefix(flow: &str, revision: &Uuid) -> String {
 /// A BulkManifest may have this much, whatever the deltas in it.
 const MANIFEST: usize = 64 << 20;
 
+/// The last BulkOrder in the bucket that begins at or before `milestone`.
+async fn at_or_before(
+    bucket: &Bucket,
+    flow: &str,
+    revision: &Uuid,
+    milestone: &BigUint,
+) -> Result<Option<Candidate>> {
+    let prefix = prefix(flow, revision);
+    let mut after = analogue::seek(&prefix, milestone);
+    loop {
+        let (page, status) = object_read::list(bucket, &prefix, Some(after), 16).await?;
+        ensure!(status == 200, "Analogue LIST returned HTTP {status}");
+        let Some(last) = page.contents.last() else {
+            return Ok(None);
+        };
+        after = last.key.clone();
+        for object in page.contents {
+            // Some stores list what is still being uploaded under names of their own.
+            if let Ok(order) = analogue::Order::from_key(&prefix, &object.key) {
+                return Ok(Some(Candidate {
+                    key: object.key,
+                    order,
+                    size: object.size,
+                }));
+            }
+        }
+    }
+}
+
+/// The last of a Flow's events through `milestone` that a BulkOrder in the bucket holds, or
+/// zero. It is `milestone` if one holds that.
+pub async fn archived(
+    bucket: &Bucket,
+    flow: &str,
+    revision: &Uuid,
+    milestone: &BigUint,
+) -> Result<BigUint> {
+    let found = at_or_before(bucket, flow, revision, milestone).await?;
+    Ok(found.map_or(BigUint::ZERO, |found| {
+        milestone.clone().min(found.order.highest - 1u8)
+    }))
+}
+
 /// What an event left its Flow at, for a compaction to raise the Basin's strength to, as the
 /// BulkOrder that holds the event says. None if there is none yet.
 pub async fn strength_at(
@@ -55,21 +98,9 @@ pub async fn strength_at(
     revision: &Uuid,
     milestone: &BigUint,
 ) -> Result<Option<Vec<u8>>> {
-    let prefix = prefix(flow, revision);
-    let after = analogue::seek(&prefix, milestone);
-    let (page, status) = object_read::list(bucket, &prefix, Some(after), 1).await?;
-    ensure!(status == 200, "Analogue LIST returned HTTP {status}");
-    let Some(object) = page.contents.into_iter().next() else {
+    let found = at_or_before(bucket, flow, revision, milestone).await?;
+    let Some(candidate) = found.filter(|found| found.order.covers(milestone)) else {
         return Ok(None);
-    };
-    let order = analogue::Order::from_key(&prefix, &object.key)?;
-    if !order.covers(milestone) {
-        return Ok(None);
-    }
-    let candidate = Candidate {
-        key: object.key,
-        order,
-        size: object.size,
     };
     let index = get_manifest(bucket, &candidate, MANIFEST).await?;
     let strength = index.strength_at(milestone);
