@@ -43,14 +43,14 @@ CREATE INDEX sweeping_tasks_prioritized
   ON sweeping_tasks(prioritized, flow, viewpoint);
 ```
 
-Flow task `viewpoint` values are decimal, like `flows.viewpoint`. `prioritized` is when a
-task is next due, at first the current time. Write it as other times are: SQL's
+Flow task `viewpoint` values are decimal, like `flows.viewpoint`. `prioritized` is when the
+task was queued, or last left unfinished. Write it as other times are: SQL's
 `CURRENT_TIMESTAMP` has another format, which doesn't sort among them.
 Every commit transaction inserts a *sweeping task*[~][sweeping-task] alongside
 its *Viewpoint*[~][viewpoint] advancement, including intermediate commits in a batch.
 
 A separate worker reads consistent *VFS snapshots*[~][virtual-file-system] while requests continue.
-For a bounded batch of the tasks that are due, transactionally remove the tasks and their `_a_` staging
+For a bounded task batch, transactionally remove the tasks and their `_a_` staging
 *retainer*[~][retainer] edges. Mark a *node*[~][node] `freed` with the current time only
 when no *retainers*[~][retainer] remain. Bound edges processed too; retain unfinished tasks.
 Reject *reservations*[~][heap-reservation] of freed *nodes*[~][node] until reclamation completes.

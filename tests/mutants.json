@@ -1,7 +1,7 @@
 [
   {
     "name": "only the last of a batch's commits to a Flow ends its staging area",
-    "edits": [["src/turso.rs", "            end_staging(&range.flow, &range.viewpoint.decimal())?;\n", ""]],
+    "edits": [["src/turso.rs", "            cleanup::end_staging(conn, &range.flow, &range.viewpoint.decimal(), &now)?;\n", ""]],
     "cargo": ["test", "--locked", "--lib", "turso::cleanup::tests"]
   },
   {
@@ -1086,41 +1086,6 @@
     "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "hears of it"]
   },
   {
-    "name": "leases: a sweep raises no strength",
-    "edits": [["src/turso/cleanup.rs", "if *strength > *current {", "if *strength > *current && false {"]],
-    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
-  },
-  {
-    "name": "leases: a sweep takes leases as strong as the Flow",
-    "edits": [["src/heap.rs", "leasing_windows(flow)..leasing_window(flow, strength)", "leasing_windows(flow)..leasing_window(flow, strength) + \"~\""]],
-    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
-  },
-  {
-    "name": "leases: tasks wait forever for events that never come",
-    "edits": [["src/turso/cleanup.rs", "        earlier.truncate(*budget);\n", "        earlier.clear();\n"]],
-    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
-  },
-  {
-    "name": "leases: a waiting task is due at once",
-    "edits": [["src/cleanup.rs", "WHERE prioritized<=?1 ORDER", "WHERE prioritized<=?1 OR 1 ORDER"]],
-    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
-  },
-  {
-    "name": "leases: a task that ends another leaves what that staged",
-    "edits": [["src/turso/cleanup.rs", "match held(conn, &owner, 1)?.is_empty() {", "match true {"]],
-    "cargo": ["test", "--locked", "--lib", "ending_a_waiting_task_leaves_nothing_staged"]
-  },
-  {
-    "name": "leases: a task ends before its last weaker lease",
-    "edits": [["src/turso/cleanup.rs", "if !weaker(conn, flow, &current, 1)?.is_empty() {", "if false {"]],
-    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
-  },
-  {
-    "name": "leases: a commit forgets what it covers",
-    "edits": [["src/turso.rs", "covers.and_then(Option::as_deref).unwrap_or_default();", "covers.and_then(Option::as_deref).filter(|_| false).unwrap_or_default();"]],
-    "cargo": ["test", "--locked", "--lib", "leases_last_until_a_marker_covers_their_events"]
-  },
-  {
     "name": "leases: a lease as strong as its Flow is refused",
     "edits": [["src/turso/heap.rs", "if *strength < least =>", "if *strength <= least =>"]],
     "cargo": ["test", "--locked", "--lib", "nodes_are_held_by_every_retainer_they_name"]
@@ -1161,24 +1126,39 @@
     "cargo": ["test", "--locked", "--bin", "basinsync", "events_reach_bulk_orders_between_backups"]
   },
   {
-    "name": "leases: sweeps never look for BulkOrders",
-    "edits": [["src/cleanup.rs", "(task, strength.map(Then::Raise))", "(task, strength.map(Then::Raise).filter(|_| false))"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "leases_end_once_a_bulk_order_has_what_a_marker_covers"]
+    "name": "leases: a sweep takes every edge there is",
+    "edits": [["src/turso/cleanup.rs", "            let edges = held(conn, &owner, budget)?;\n", "            let mut edges = held(conn, &owner, budget)?;\n            for (node, _) in edges.clone() {\n                let sql = \"SELECT retainer FROM userspace_edges WHERE node=?1 AND retainer>='_w_'\";\n                let others = strings(conn, sql, &[&node])?;\n                edges.extend(others.into_iter().map(|other| (node.clone(), other)));\n            }\n"]],
+    "cargo": ["test", "--locked", "--lib", "leases_outlast_the_markers_that_cover_their_events"]
   },
   {
-    "name": "leases: a marker may cover Milestone zero",
-    "edits": [["src/json0.rs", "if milestone == 0u8.into() {", "if false {"]],
-    "cargo": ["test", "--locked", "--lib", "covers_is_a_milestone_or_null"]
+    "name": "covers: a later marker may cover less",
+    "edits": [["src/event.rs", "ensure!(covers >= place.covers, ", "ensure!(true || covers >= place.covers, "]],
+    "cargo": ["test", "--locked", "--lib", "leases_outlast_the_markers_that_cover_their_events"]
   },
   {
-    "name": "leases: waits stay short",
-    "edits": [["src/cleanup.rs", "(*wait * 2).min(Self::LONGEST)", "(*wait).min(Self::LONGEST)"]],
-    "cargo": ["test", "--locked", "--lib", "waits_double_up_to_an_hour"]
+    "name": "covers: a marker must cover more than the one before",
+    "edits": [["src/event.rs", "ensure!(covers >= place.covers, ", "ensure!(covers > place.covers || covers == BigUint::ZERO, "]],
+    "cargo": ["test", "--locked", "--lib", "leases_outlast_the_markers_that_cover_their_events"]
   },
   {
-    "name": "leases: times have as many digits as they need",
-    "edits": [["src/cleanup.rs", ".format(format)?)", ".format(if false { format } else { time::macros::format_description!(\"[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond]Z\") })?)"]],
-    "cargo": ["test", "--locked", "--lib", "times_sort_as_text"]
+    "name": "covers: a batch forgets what its earlier markers cover",
+    "edits": [["src/turso/wal.rs", "                    Some(place) => place.clone(),\n", "                    Some(place) => crate::event::Place {\n                        covers: 0u8.into(),\n                        ..place.clone()\n                    },\n"]],
+    "cargo": ["test", "--locked", "--lib", "leases_outlast_the_markers_that_cover_their_events"]
+  },
+  {
+    "name": "covers: the server lets a marker cover less",
+    "edits": [["src/server_pipeline.rs", "} else if covers < place.covers {", "} else if false {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "a_marker_covers_no_less_than_the_one_before"]
+  },
+  {
+    "name": "covers: the limit is the metadata's",
+    "edits": [["src/event.rs", "MAX_COVERS_BITS: u64 = 2048;", "MAX_COVERS_BITS: u64 = 4096;"]],
+    "cargo": ["test", "--locked", "--lib", "covers_is_a_milestone_or_zero"]
+  },
+  {
+    "name": "covers: replication takes a marker that covers something else",
+    "edits": [["src/epilogue.rs", "covers.is_some_and(|(_, covers)| covers.trim() == marker.covers)", "covers.is_some()"]],
+    "cargo": ["test", "--locked", "--lib", "replication_verifies_what_is_there"]
   },
   {
     "name": "a sweep deletes the scratch directories of live servers",

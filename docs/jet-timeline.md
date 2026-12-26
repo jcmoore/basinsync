@@ -276,7 +276,7 @@ Take steps 1 to 3 between backups too, for each *Flow*[~][flow] whose events wit
 *BulkOrder*[~][bulk-order] have reached that size, or whose oldest has gone without for
 `BASINSYNC_FLOW_ORDER_MAX_AGE_MS` (3600000) since this server learned of it. So every
 event reaches a *BulkOrder*[~][bulk-order], however quiet its *Flow*[~][flow] or the
-*Jet*[~][jet], and *leases*[~][lease-protocol] end.
+*Jet*[~][jet], and *leases*[~][lease-protocol] can end.
 
 Give each of these *BulkManifests*[~][bulk-manifest] the `strengths` field, and each
 object its last *update id*[~][update-id] in metadata.

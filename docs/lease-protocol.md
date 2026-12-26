@@ -3,6 +3,7 @@
 [bulk-manifest]: <glossary/bulk-manifest.md>
 [bulk-order]: <glossary/bulk-order.md>
 [commit-marker]: <glossary/commit-marker.md>
+[epilogue-compaction]: <glossary/epilogue-compaction.md>
 [epilogue-protocol]: <epilogue-protocol.md>
 [flow]: <glossary/flow.md>
 [follower-protocol]: <follower-protocol.md>
@@ -21,8 +22,9 @@
 
 An event that a *Jet*[~][jet] appends may refer to *Heap nodes*[~][node] before any
 *CommitMarker*[~][commit-marker] does. A *leasing window*[~][leasing-window] retains
-them until a *marker*[~][commit-marker] covers that event. No lease expires by the clock:
-the *Flow's*[~][flow] *strength*[~][strength] passes it.
+them until a *marker*[~][commit-marker] covers that event and those before it are
+*compacted*[~][epilogue-compaction] away. No lease expires by the clock: the
+*Flow's*[~][flow] *strength*[~][strength] passes it.
 
 ## Clients
 
@@ -34,12 +36,14 @@ the *Flow's*[~][flow] *strength*[~][strength] passes it.
    becomes the *Flow's*[~][flow].
 3. *Commit*[~][epilogue-protocol] a *marker*[~][commit-marker] with edges to the
    *nodes*[~][node] its state still needs, and with the last event that its state
-   includes in `covers`. Cover only a *Milestone*[~][milestone] that the *Jet*[~][jet]
-   confirmed to you or that you have read, as the *Basin*[~][basin] does not check it. If
-   another client's event took that *Milestone*[~][milestone] instead, covering it would
-   release leases which that event still needs. Cover no less than the *marker*[~][commit-marker]
-   before did, or nothing: leases that only the earlier one would release may otherwise wait
-   for another that covers as much.
+   includes in `covers`, or zero if it includes none. Cover only a
+   *Milestone*[~][milestone] that the *Jet*[~][jet] confirmed to you or that you have read:
+   the *Basin*[~][basin] checks only that it is no lower than what the
+   *marker*[~][commit-marker] before covers. If another client's event took that
+   *Milestone*[~][milestone] instead, covering it may release leases which that event still
+   needs. One that is far too high can't be taken back: every later
+   *marker*[~][commit-marker] must cover as much, and the *Flow*[~][flow] can't be
+   *compacted*[~][epilogue-compaction] to any of them until it has that many events.
 
 Every later delta needs a `weakness` no lower than the *Flow's*[~][flow]
 *strength*[~][strength], so raising that ends the use of weaker leases, other clients'
@@ -52,31 +56,30 @@ A lease that no event relied on goes with the rest. One as strong as its
 
 ## Release
 
-The *Basin*[~][basin] learns of events only from the *Flow's*[~][flow]
-*BulkOrders*[~][bulk-order], never from the *Jet's*[~][jet] *Timeline*[~][timeline], and
-a commit waits for neither. Its *sweeping task*[~][sweeping-task] keeps `covers`:
+Only *compacting*[~][epilogue-compaction] a *Flow*[~][flow] releases its leases, never a
+commit or its *sweeping task*[~][sweeping-task]. Once every *marker*[~][commit-marker] before
+some *Viewpoint*[~][viewpoint] is to go, no reader starts from an event that the
+*marker*[~][commit-marker] there covers:
 
-1. Release the `_a_` edges at once.
-2. Without `covers`, stop there. Otherwise find the *BulkOrder*[~][bulk-order] that holds
-   that *Milestone*[~][milestone]: LIST one key of the *Flow's*[~][flow]
-   *Analogue*[~][analogue], from the *Milestone's*[~][milestone] own position on, and
-   compare its `highest`. Fetch only its *BulkManifest*[~][bulk-manifest].
-3. If there is none yet, move the task's `prioritized` into the future, further each time
-   up to an hour, since each move is an event.
-4. Otherwise raise the *Basin's*[~][basin] *strength*[~][strength] for the
-   *Flow*[~][flow] to the one at that *Milestone*[~][milestone], if that is higher, in the
-   same transaction as the first release, or alone if there is none. No weaker lease can
-   be reserved from then on.
-5. Release the `_w_` edges below it, in bounded transactions. Delete the task in the one
-   that leaves none, along with the *Flow's*[~][flow] tasks of earlier
-   *Viewpoints*[~][viewpoint] that have only a *BulkOrder*[~][bulk-order] to wait for. Such
-   a task may name a *Milestone*[~][milestone] that never comes.
+1. Find the *BulkOrder*[~][bulk-order] that holds the *Milestone*[~][milestone] which that
+   *marker*[~][commit-marker] covers. The *Basin*[~][basin] learns of events only from these,
+   never from the *Jet's*[~][jet] *Timeline*[~][timeline]. LIST one key of the
+   *Flow's*[~][flow] *Analogue*[~][analogue], from the *Milestone's*[~][milestone] own
+   position on, compare its `highest`, and fetch only its
+   *BulkManifest*[~][bulk-manifest]. If there is none yet, wait.
+2. Raise the *Basin's*[~][basin] *strength*[~][strength] for the *Flow*[~][flow] to the one
+   at that *Milestone*[~][milestone], or leave it as it is if the
+   *marker*[~][commit-marker] covers no event. No weaker lease can be reserved from then on.
+3. Release the `_w_` edges below it, in bounded transactions.
 
 This is safe because every event after the covered one was accepted with a `weakness`
 no lower than the *strength*[~][strength] there, and the *marker*[~][commit-marker] itself
-retains what its state needs of the events before. The *Basin's*[~][basin]
-*strength*[~][strength] is never above the *Jet's*[~][jet], so what the *Basin*[~][basin]
-releases the *Jet*[~][jet] already refuses to rely on.
+retains what its state needs of the events before. So a reader can start from any
+*marker*[~][commit-marker] that is left, and every *node*[~][node] that a later event refers
+to is still retained, even if later *markers*[~][commit-marker] cover that event. The
+*Basin's*[~][basin] *strength*[~][strength] is never above the *Jet's*[~][jet], so what the
+*Basin*[~][basin] releases the *Jet*[~][jet] already refuses to rely on. As `covers` never
+falls, neither does the *Basin's*[~][basin] *strength*[~][strength].
 
 The *Basin*[~][basin] uploads no *BulkOrder*[~][bulk-order] itself. The
 *Jet*[~][jet] *plans each event into one*[~][jet-timeline] in time, however quiet its

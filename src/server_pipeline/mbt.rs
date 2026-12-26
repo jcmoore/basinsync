@@ -217,6 +217,10 @@ fn answer(reply: ApiReply<Position>) -> Result<Answer> {
             milestone: 0,
         },
         Err(ApiFailure {
+            failure: Failure::Covers(_),
+            ..
+        }) => anyhow::bail!("the model covers nothing"),
+        Err(ApiFailure {
             failure: Failure::Error(status, _),
             ..
         }) => Answer {
@@ -660,7 +664,7 @@ impl PipelineDriver {
                 proofs: Default::default(),
                 flow: flow.into(),
                 marker: Marker {
-                    covers: None,
+                    covers: "0".into(),
                     context: Default::default(),
                     edges: Default::default(),
                     verified: Default::default(),

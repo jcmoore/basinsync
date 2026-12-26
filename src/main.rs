@@ -71,11 +71,21 @@ struct ApiError {
 enum Failure {
     Error(StatusCode, ApiError),
     Mismatch(ViewpointMismatch),
+    Covers(CoversTooLow),
 }
 
 #[derive(Clone, Serialize)]
 struct ViewpointMismatch {
     next: Position,
+}
+
+/// Refuses a marker that covers less than the one before, which covers this much.
+#[derive(Clone, Serialize)]
+struct CoversTooLow {
+    #[serde(flatten)]
+    error: ApiError,
+    #[serde(serialize_with = "basinsync::json0::serialize_biguint")]
+    covers: num_bigint::BigUint,
 }
 
 impl Failure {
@@ -145,6 +155,10 @@ impl IntoResponse for ApiFailure {
             }
             Failure::Mismatch(body) => {
                 (StatusCode::CONFLICT, Json(ApiResponse { body, timelines })).into_response()
+            }
+            Failure::Covers(body) => {
+                let status = StatusCode::UNPROCESSABLE_ENTITY;
+                (status, Json(ApiResponse { body, timelines })).into_response()
             }
         }
     }
@@ -232,7 +246,7 @@ impl Commit {
             flow,
             marker: Marker {
                 context,
-                covers: covers.map(|milestone| milestone.to_string()),
+                covers: covers.to_string(),
                 edges,
                 verified: Default::default(),
                 viewpoint: viewpoint.decimal(),
@@ -253,6 +267,8 @@ struct EpilogueStatus {
 struct LatestMarker {
     #[serde(serialize_with = "basinsync::json0::serialize_viewpoint")]
     viewpoint: Viewpoint,
+    #[serde(serialize_with = "basinsync::json0::serialize_biguint")]
+    covers: num_bigint::BigUint,
     length: u64,
     #[serde(flatten)]
     access: Option<basinsync::range_get::Access>,
@@ -1058,6 +1074,7 @@ mod tests {
             Ok(EpilogueStatus {
                 latest: Some(LatestMarker {
                     viewpoint,
+                    covers: 0u8.into(),
                     length: 0,
                     access: None,
                 }),
@@ -1069,7 +1086,7 @@ mod tests {
         assert_eq!(
             serde_json::to_value(status).unwrap(),
             serde_json::json!({
-                "latest": {"viewpoint": "0x100000000000000000000000000000000", "length": 0},
+                "latest": {"viewpoint": "0x100000000000000000000000000000000", "covers": "0x0", "length": 0},
                 "timelines": {"basin": {"milestone": "0x100000000000000000000000000000001"}},
             })
         );

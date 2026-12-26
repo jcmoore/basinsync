@@ -28,22 +28,24 @@
 *encoded keys*[~][lexidecimal] decrease lexicographically.
 
 `PUT /api/v0/epilogue` accepts multipart `details` (*JSON0*[~][json0]) and
-`blob` (raw bytes). `details` contains `viewpoint: bigint` and
+`blob` (raw bytes). `details` contains `viewpoint: bigint`, `covers: bigint`, and
 `sha384: Uint8Array`, optional `context: Record<string, string>` (default `{}`),
 and a required `edges` array (`[]` for an empty graph), using the
-*reservation API's*[~][heap-protocol] authenticated child descriptors. An optional
-`covers: bigint | null` (default `null`) is the *Milestone*[~][milestone] of the last of
-the *Flow's*[~][flow] events that the *marker's*[~][commit-marker] state includes, from
-one to below 2^4096. Record it without checking that there is such an event; it
-*releases leases*[~][lease-protocol] later. Unknown
-`details` fields, and a `context`, `edges`, or `covers` of the wrong JSON type, are malformed.
+*reservation API's*[~][heap-protocol] authenticated child descriptors.
+`covers` is the *Milestone*[~][milestone] of the last of the *Flow's*[~][flow] events that
+the *marker's*[~][commit-marker] state includes, zero if it includes none, and below 2^2048.
+It never falls from one *Viewpoint*[~][viewpoint] to the next, and
+*tells which leases to release*[~][lease-protocol] later. Record it without checking that
+there is such an event. Unknown `details` fields, and a `context`, `edges`, or `covers` of
+the wrong JSON type, are malformed.
 Accept request bodies up to 8 MiB, answering larger ones with 413 and the usual failure body, with the two parts in either order; a missing,
 repeated, unnamed, or unknown part is malformed, and part content types are ignored.
 
 The first commit, at *Viewpoint*[~][viewpoint] one, creates the *Flow*[~][flow] unless a
 *reservation*[~][heap-protocol] already has.
 
-Store *context*[~][context] entries as `x-amz-meta-ctx-${key}` object metadata.
+Store *context*[~][context] entries as `x-amz-meta-ctx-${key}` object metadata, and
+`covers` in decimal as `x-amz-meta-covers`.
 Verify each referenced *node*[~][node] before accepting its edge. Require the expected
 *viewpoint*[~][viewpoint] and matching *digest*[~][sha384] before accepting a
 commit. Rejection must not advance the sequence. Check in this order: request
@@ -51,7 +53,9 @@ structure (400), then content (*context*[~][context], edges, and *digest*[~][sha
 in that order; 422, using the *reservation*[~][heap-protocol] codes for an edge, whose
 degree limit applies to the marker's distinct children) before queuing, and the *viewpoint*[~][viewpoint] (409) last, when the
 request is prepared, against the prefix that includes earlier prepared batches.
-After the *viewpoint*[~][viewpoint] matches, preparation rechecks each edge's live
+After the *viewpoint*[~][viewpoint] matches, a `covers` below that of the
+*marker*[~][commit-marker] before returns 422 `covers_too_low`, with that one's in `covers`.
+Then preparation rechecks each edge's live
 allocation, so a child that changed since can still return 422.
 *Authorization*[~][auth-protocol] refuses a request without a known key before all
 of these, and is decided first when the request is prepared.
@@ -97,7 +101,7 @@ A *viewpoint*[~][viewpoint] mismatch returns HTTP 409:
 *CommitMarker*[~][commit-marker]:
 
 ```json
-{"latest":{"viewpoint":"0x1","length":10,"url":"<presigned GET>","headers":{"If-Match":"*","Range":"bytes=128-137"}},"timelines":{"basin":{"milestone":"0x2"}}}
+{"latest":{"viewpoint":"0x1","covers":"0x0","length":10,"url":"<presigned GET>","headers":{"If-Match":"*","Range":"bytes=128-137"}},"timelines":{"basin":{"milestone":"0x2"}}}
 ```
 
 For `latest`, send the returned `headers` with its URL, including the signed

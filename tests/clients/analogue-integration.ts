@@ -127,19 +127,19 @@ try{
       assert.equal(restored.stats.rejected_orders,fault==="none"?0:1,"out-of-order completion is buffered, not ingested early");
     }
     // Footer probes can run beyond the two event-data slots. Hold the first
-    // data response until every later manifest is available.
+    // data response until every later manifest is available and the other slot is taken.
     {
-      const seen=new Set<string>(),release=Promise.withResolvers<void>();let firstHeld=false,premature=false,activeData=0,peakData=0,heads=0;
+      const seen=new Set<string>();let firstHeld=false,premature=false,activeData=0,peakData=0,heads=0;
       const ahead=f.relay(async(request,next)=>{
         const path=decodeURIComponent(new URL(request.url).pathname);
         if(!path.includes(`/${objectKeys.analogue}`))return next();
         if(request.method==="HEAD"){heads++;return next();}
         if(request.method!=="GET")return next();
         const name=path.slice(path.indexOf(objectKeys.analogue)),bounds=fromKey(name),range=`bytes=${bounds.start}-`;
-        if(request.headers.get("range")===range){const response=await next();seen.add(name);if(seen.size===4)setTimeout(()=>release.resolve(),100);return response;}
+        if(request.headers.get("range")===range){const response=await next();seen.add(name);return response;}
         activeData++;peakData=Math.max(peakData,activeData);
         try{
-          if(bounds.lowest===1n){firstHeld=true;const response=await next();await eventually(async()=>seen.size,n=>n===4,3000);await release.promise;firstHeld=false;return response;}
+          if(bounds.lowest===1n){firstHeld=true;const response=await next();await eventually(async()=>seen.size===4&&peakData>=2,ready=>ready,3000);await Bun.sleep(100);firstHeld=false;return response;}
           if(bounds.lowest>17n&&firstHeld)premature=true;
           return next();
         }finally{activeData--;}

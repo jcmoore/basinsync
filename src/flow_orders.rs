@@ -46,7 +46,8 @@ pub fn prefix(flow: &str, revision: &Uuid) -> String {
 /// A BulkManifest may have this much, whatever the deltas in it.
 const MANIFEST: usize = 64 << 20;
 
-/// What an event left its Flow at, as the BulkOrder that holds it says. None if there is
+/// What an event left its Flow at, for a compaction to raise the Basin's strength to, as the
+/// BulkOrder that holds the event says. No Flow is compacted yet. None if there is
 /// none yet.
 pub async fn strength_at(
     bucket: &Bucket,

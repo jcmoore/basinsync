@@ -7,7 +7,7 @@
  * jet.qnt checks that no step does anything wrong, which a Jet that does nothing
  * satisfies. This checks that enough happens: a `temporal` property, with TLC, in
  * every behaviour of a model small enough to visit all of it. Backups are left out,
- * since they only plan more. sweeps.qnt goes on from here.
+ * since they only plan more.
  */
 module orders {
   pure val SERVERS = Set("s1", "s2")

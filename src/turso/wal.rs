@@ -1,4 +1,5 @@
 use super::*;
+use anyhow::Context;
 use num_bigint::BigUint;
 use turso_core::{
     Clock, MonotonicInstant, WallClockInstant,
@@ -420,6 +421,9 @@ impl Writer {
     pub fn flow_revision(&self, flow: &str) -> Result<Option<uuid::Uuid>> {
         self.state.flow_revision(flow)
     }
+    pub fn place(&self, flow: &str) -> Result<crate::event::Place> {
+        self.state.place(flow)
+    }
     pub fn location(&self, flow: &str, viewpoint: &Viewpoint) -> Result<Option<super::Location>> {
         self.state.location(flow, viewpoint)
     }
@@ -479,23 +483,19 @@ impl Writer {
         ranges: &[crate::event::BlobRange],
     ) -> Result<Edit> {
         ensure!(&self.cursor == base, "unpublished database transaction");
-        let mut positions: BTreeMap<&str, Viewpoint> = BTreeMap::new();
+        let mut places: BTreeMap<&str, crate::event::Place> = BTreeMap::new();
         let mut values: BTreeMap<&str, &str> = BTreeMap::new();
         ensure!(!commands.is_empty(), "empty command batch");
         for command in commands {
             ensure!(!command.markers.is_empty(), "empty marker batch");
             for (flow, marker) in &command.markers {
                 crate::event::valid_flow(flow)?;
-                let previous = match positions.get(flow.as_str()) {
-                    Some(v) => Some(v.clone()),
-                    None => self.latest(flow)?,
+                let previous = match places.get(flow.as_str()) {
+                    Some(place) => place.clone(),
+                    None => self.place(flow)?,
                 };
-                let viewpoint = marker.validate()?;
-                ensure!(
-                    viewpoint == previous.map_or_else(Viewpoint::first, |v| v.next()),
-                    "Flow {flow:?} Viewpoint gap"
-                );
-                positions.insert(flow, viewpoint);
+                let place = marker.after(&previous);
+                places.insert(flow, place.with_context(|| format!("Flow {flow:?}"))?);
                 values.insert(flow, &marker.viewpoint);
             }
         }

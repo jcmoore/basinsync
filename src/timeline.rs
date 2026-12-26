@@ -139,6 +139,19 @@ impl State {
         }
     }
 
+    /// Where the Flow's latest marker is.
+    pub fn place(&self, flow: &str) -> Result<event::Place> {
+        if let Some(writer) = &self.writer {
+            ensure!(
+                writer.cursor() == &self.milestone,
+                "unpublished database state"
+            );
+            writer.place(flow)
+        } else {
+            (self.database.as_ref()).map_or_else(|| Ok(Default::default()), |db| db.place(flow))
+        }
+    }
+
     pub fn expected(&self, flow: &str) -> Result<Viewpoint> {
         Ok(self
             .latest(flow)?
@@ -149,10 +162,8 @@ impl State {
         ensure!(!markers.is_empty(), "empty marker batch");
         for (flow, marker) in markers {
             event::valid_flow(flow)?;
-            ensure!(
-                marker.validate()? == self.expected(flow)?,
-                "Flow {flow:?} Viewpoint gap"
-            );
+            let place = marker.after(&self.place(flow)?);
+            place.with_context(|| format!("Flow {flow:?}"))?;
         }
         Ok(())
     }
@@ -309,6 +320,9 @@ pub struct Stager {
 impl Stager {
     pub fn prefix(&self) -> Prefix {
         self.state.prefix()
+    }
+    pub fn place(&self, flow: &str) -> Result<event::Place> {
+        self.state.place(flow)
     }
     pub fn expected(&self, flow: &str) -> Result<Viewpoint> {
         self.state.expected(flow)
@@ -1125,19 +1139,16 @@ impl State {
                     let next = edit
                         .physical
                         .ingest(base, &self.milestone, self.head.as_deref())?;
-                    let mut expected: BTreeMap<String, Viewpoint> = BTreeMap::new();
+                    let mut expected: BTreeMap<String, event::Place> = BTreeMap::new();
                     for command in commands {
                         for (flow, marker) in command.markers {
                             let previous = match expected.get(&flow) {
-                                Some(v) => Some(v.clone()),
-                                None => self.latest(&flow)?,
+                                Some(place) => place.clone(),
+                                None => self.place(&flow)?,
                             };
-                            let viewpoint = marker.validate()?;
-                            ensure!(
-                                viewpoint == previous.map_or_else(Viewpoint::first, |v| v.next()),
-                                "Flow {flow:?} Viewpoint gap"
-                            );
-                            expected.insert(flow, viewpoint);
+                            let place = marker.after(&previous);
+                            let place = place.with_context(|| format!("Flow {flow:?}"))?;
+                            expected.insert(flow, place);
                         }
                     }
                     ensure!(
@@ -1149,9 +1160,9 @@ impl State {
                         self.database.as_ref().map(|state| state.connection()),
                         next.connection(),
                     )?;
-                    for (flow, vp) in expected {
+                    for (flow, place) in expected {
                         ensure!(
-                            next.latest(&flow)? == Some(vp),
+                            next.latest(&flow)? == Some(place.viewpoint),
                             "recovered Viewpoint mismatch"
                         );
                     }
@@ -1333,7 +1344,8 @@ fn validate_locations(
                         upstream: milestone.clone(),
                         offset: range.offset,
                         length: range.length,
-                        sha384: range.sha384.clone()
+                        sha384: range.sha384.clone(),
+                        covers: range.covers.clone(),
                     }),
                 "recovered marker location disagrees with encoded blob"
             );
@@ -1506,7 +1518,7 @@ mod tests {
     fn marker(viewpoint: &str) -> event::Marker {
         use sha2::{Digest, Sha384};
         event::Marker {
-            covers: None,
+            covers: "0".into(),
             context: Default::default(),
             edges: Default::default(),
             verified: Default::default(),
@@ -1739,7 +1751,7 @@ mod group_tests {
             markers: BTreeMap::from([(
                 "group".into(),
                 event::Marker {
-                    covers: None,
+                    covers: "0".into(),
                     context: Default::default(),
                     edges: Default::default(),
                     verified: Default::default(),
@@ -2203,7 +2215,7 @@ mod auth_tests {
             markers: BTreeMap::from([(
                 "flow".into(),
                 event::Marker {
-                    covers: None,
+                    covers: "0".into(),
                     context: Default::default(),
                     edges: Default::default(),
                     verified: Default::default(),
