@@ -9,6 +9,7 @@
 [epilogue-compaction]: <glossary/epilogue-compaction.md>
 [flexbuffers]: <glossary/flexbuffers.md>
 [flow]: <glossary/flow.md>
+[kernel-compaction-protocol]: <kernel-compaction-protocol.md>
 [kernelspace]: <glossary/kernelspace.md>
 [lease-protocol]: <lease-protocol.md>
 [lexidecimal]: <glossary/lexidecimal.md>
@@ -18,7 +19,6 @@
 [node]: <glossary/node.md>
 [node-promotion]: <glossary/node-promotion.md>
 [object-keys]: <object-keys.md>
-[prologue-vacuuming]: <glossary/prologue-vacuuming.md>
 [promotion-sign]: <glossary/promotion-sign.md>
 [recovery-anchor]: <glossary/recovery-anchor.md>
 [reservoir]: <glossary/reservoir.md>
@@ -131,20 +131,7 @@ Queue *marking tasks*[~][marking-task] with `commitkernel`; retain them through
 A sign's `upstream` is the committing *Milestone*[~][milestone], which follows
 the root's covered prefix `M`.
 
-Plan future *compaction*[~][epilogue-compaction] of the *Basin's*[~][basin] own
-*Epilogue*[~][epilogue] around a contiguous available prefix of stored *CommitMarker*[~][commit-marker]/*PromotionSign*[~][promotion-sign]
-pairs. *Markers*[~][commit-marker] must have reached their *Epilogues*[~][epilogue]
-from the *Basin*[~][basin] *Timeline*[~][timeline]; a *recovery anchor*[~][recovery-anchor] alone
-is insufficient. Compact up to, but not through, the retained *Viewpoint*[~][viewpoint].
-Replace compacted *markers*[~][commit-marker] with
-*tombstones*[~][tombstone],
-retaining their keys, and DELETE their
-*PromotionSigns*[~][promotion-sign]. A sign LISTer checks the corresponding
-*marker*[~][commit-marker] metadata, deleting and skipping stale signs on demand
-before selecting the oldest available snapshot; see *compaction*[~][epilogue-compaction].
-
-A published *Basin*[~][basin] *recovery anchor*[~][recovery-anchor] permits *Timeline eviction*[~][timeline-eviction]
-through its *Milestone*[~][milestone] once the corresponding *Flow*[~][flow]
-*markers*[~][commit-marker] are replicated. Serialize cleanup requests through the
-*Basin*[~][basin] *Timeline*[~][timeline]. *Prologue vacuuming*[~][prologue-vacuuming]
-is a separate process.
+A *kernel compaction*[~][kernel-compaction-protocol] retires backups from the oldest on, up to
+one that stays, and *evicts the Timeline*[~][timeline-eviction] through what that covers. A LIST of
+*PromotionSigns*[~][promotion-sign] deletes and skips those whose *marker*[~][commit-marker] is a
+*tombstone*[~][tombstone].

@@ -42,6 +42,10 @@ and converged on 2026-12-10; change a protocol here before changing the server.
   `../docs/branching-protocol.md`: what each can still read, its first marker, locks that
   end, and compactions that wait for them. It takes a round as one step, and
   has no driver or clean room yet;
+- `kernel.qnt`: compacting a Reservoir's own Timeline, Analogue, and backups, following
+  `../docs/kernel-compaction-protocol.md`: servers that race, start, and stall meanwhile,
+  writes whose outcome was never heard, damaged backups, and uploads that land late. It has
+  no driver or clean room yet;
 - `orders.qnt`: that enough happens, where the others check that nothing wrong does. Once
   servers stop failing, every event a Jet has published reaches a BulkOrder. It follows
   `../docs/jet-timeline.md`;
@@ -73,7 +77,9 @@ violation in 3 steps, which take half a minute; 5 did not finish in 10 minutes.
 `follower` has none in 3 steps, also in half a minute; more were not tried.
 `leases` has none in 6 steps, in about two minutes; more were not tried. `compaction` has
 none in 9 steps, also in about two minutes; 12 did not finish in 25. `branching` has none in
-6 steps, in about six minutes; more were not tried.
+6 steps, in about six minutes; more were not tried. `kernel` has none in
+8 steps from `init`, in 28 minutes, none in 7 from `start_loading`, in 19, and none in 6 from
+`start_unsure`, where 7 did not finish in 25.
 Deeper behaviour is only simulated.
 
 ## History

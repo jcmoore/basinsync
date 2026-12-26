@@ -23,6 +23,7 @@
 [jet]: <glossary/jet.md>
 [jet-timeline]: <jet-timeline.md>
 [json0]: <glossary/json0.md>
+[kernel-compaction-protocol]: <kernel-compaction-protocol.md>
 [leader]: <glossary/leader.md>
 [lease-protocol]: <lease-protocol.md>
 [leasing-window]: <glossary/leasing-window.md>
@@ -198,5 +199,5 @@ The *Jet*[~][jet] keeps `compacted`, and where the *Flow's*[~][flow]
 
 Compacted *events*[~][delta-event] and *markers*[~][commit-marker] stay in the
 *Basin's*[~][basin] and the *Jet's*[~][jet] own *Timelines*[~][timeline] and
-*Analogues*[~][analogue], and a bucket that keeps old versions keeps every object. Don't rely on
-compaction alone to erase something.
+*Analogues*[~][analogue] until *those are compacted*[~][kernel-compaction-protocol] too, and a
+bucket that keeps old versions keeps every object. Don't rely on this alone to erase something.

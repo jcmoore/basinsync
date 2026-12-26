@@ -1,3 +1,4 @@
+[basin]: <glossary/basin.md>
 [commit-marker]: <glossary/commit-marker.md>
 [diy/0zg0/261022-shallow-epilogue-commits]: <diy/0zg0/261022-shallow-epilogue-commits/README.md>
 [diy/0zg0/261222-rsocket-over-websockets]: <diy/0zg0/261222-rsocket-over-websockets/README.md>
@@ -18,8 +19,10 @@
 [diy/0zgc/261225-heap-leases]: <diy/0zgc/261225-heap-leases/README.md>
 [diy/0zgd/261226-flow-compaction]: <diy/0zgd/261226-flow-compaction/README.md>
 [diy/0zge/261226-flow-branching]: <diy/0zge/261226-flow-branching/README.md>
+[diy/0zge/261226-kernel-compaction]: <diy/0zge/261226-kernel-compaction/README.md>
 [flow]: <glossary/flow.md>
 [follower]: <glossary/follower.md>
+[jet]: <glossary/jet.md>
 [lexidecimal]: <glossary/lexidecimal.md>
 [message-schemas]: <message-schemas.md>
 [object-keys]: <object-keys.md>
@@ -82,6 +85,9 @@ Discard history that no one starts from any more with
 
 Go on from any point of a *Flow*[~][flow] in another, without a copy, with
 *Flow branching*[~][diy/0zge/261226-flow-branching].
+
+Discard what the *Basin*[~][basin] and the *Jet*[~][jet] keep for themselves with
+*Kernel compaction*[~][diy/0zge/261226-kernel-compaction].
 
 Audit storage layouts in the *object-key reference*[~][object-keys], and stored
 messages against the *message schemas*[~][message-schemas].
