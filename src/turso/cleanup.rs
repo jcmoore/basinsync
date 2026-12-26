@@ -20,7 +20,11 @@ pub(super) fn end_staging(
     )
 }
 /// Delete edges, given as nodes and retainers, and free the nodes that have no other.
-fn release(conn: &Arc<Connection>, edges: &[(String, String)], freed_at: &str) -> Result<()> {
+pub(super) fn release(
+    conn: &Arc<Connection>,
+    edges: &[(String, String)],
+    freed_at: &str,
+) -> Result<()> {
     for (node, retainer) in edges {
         execute(
             conn,
@@ -36,7 +40,11 @@ fn release(conn: &Arc<Connection>, edges: &[(String, String)], freed_at: &str) -
     Ok(())
 }
 /// Up to `limit` edges from a retainer, as nodes and retainers.
-fn held(conn: &Arc<Connection>, retainer: &str, limit: usize) -> Result<Vec<(String, String)>> {
+pub(super) fn held(
+    conn: &Arc<Connection>,
+    retainer: &str,
+    limit: usize,
+) -> Result<Vec<(String, String)>> {
     let sql =
         format!("SELECT node FROM userspace_edges WHERE retainer=?1 ORDER BY node LIMIT {limit}");
     let nodes = strings(conn, &sql, &[retainer])?;
@@ -71,12 +79,7 @@ pub(super) fn strings(conn: &Arc<Connection>, sql: &str, values: &[&str]) -> Res
 }
 impl State {
     pub fn sweeping_task(&self, task: &Task) -> Result<bool> {
-        Ok(!strings(
-            &self.native.conn,
-            "SELECT viewpoint FROM sweeping_tasks WHERE flow=?1 AND viewpoint=?2",
-            &[&task.flow, &task.viewpoint],
-        )?
-        .is_empty())
+        sweeping_task(&self.native.conn, task)
     }
     pub(crate) fn plan_cleanup(&self, mut command: Command) -> Result<Option<Command>> {
         command.validate()?;

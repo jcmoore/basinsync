@@ -16,7 +16,7 @@ use turso_core::{Connection, Value};
 use uuid::Uuid;
 
 pub const COMMAND: &str = "sts/0/databasin/deltaflow";
-const SCHEMA: &str = "CREATE TABLE jet (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); CREATE TABLE flows (id TEXT PRIMARY KEY NOT NULL, revision TEXT NOT NULL CHECK (revision <> ''), milestone TEXT NOT NULL, update_id BLOB NOT NULL, strength BLOB NOT NULL DEFAULT x'', coordinate TEXT NOT NULL, crc32c TEXT NOT NULL); INSERT INTO jet VALUES (1, '0');";
+const SCHEMA: &str = "CREATE TABLE jet (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); CREATE TABLE flows (id TEXT PRIMARY KEY NOT NULL, revision TEXT NOT NULL CHECK (revision <> ''), milestone TEXT NOT NULL, update_id BLOB NOT NULL, strength BLOB NOT NULL DEFAULT x'', coordinate TEXT NOT NULL, crc32c TEXT NOT NULL, compacted TEXT NOT NULL DEFAULT '0zg0', compacted_coordinate TEXT NOT NULL DEFAULT '0', compacted_crc32c TEXT NOT NULL DEFAULT '00000000'); INSERT INTO jet VALUES (1, '0');";
 pub fn schema() -> String {
     format!("{SCHEMA} {}", crate::flow_orders::SCHEMA)
 }

@@ -44,6 +44,8 @@ struct Process {
     address: SocketAddr,
     basin: Route<super::super::Message>,
     route: Route<Message>,
+    /// What its Basin wants the Jet to let go of.
+    wanted: flow_orders::Wanted,
     stop: watch::Sender<bool>,
     jet: tokio::task::JoinHandle<()>,
     _basin_stop: watch::Sender<bool>,
@@ -62,6 +64,7 @@ pub(crate) fn settings() -> Settings {
             nodes: 32,
             concurrency: 4,
             marking: 16,
+            recheck: Duration::from_secs(3600),
         },
         batch_max: 4,
         batch_wait: Duration::from_millis(2),
@@ -130,10 +133,12 @@ impl Server {
             let recorded = snapshots.subscribe();
             let station = Station::new(site, settings(), Seat::default(), snapshots, &state, None);
             let route = station.route();
+            let wanted = flow_orders::Wanted::default();
             let basin = Basin {
                 route: route.clone(),
                 published: recorded,
                 gate: basinsync::auth::Gate::default(),
+                wanted: wanted.clone(),
             };
             tokio::spawn(station.run(state, basin_stop_rx));
             let listener = TcpListener::bind("127.0.0.1:0").await?;
@@ -149,14 +154,16 @@ impl Server {
                 stop_rx,
             )
             .await?;
-            Ok::<_, anyhow::Error>((address, route, jet.endpoint.route, jet.task))
+            let jet = (jet.endpoint.route, wanted, jet.task);
+            Ok::<_, anyhow::Error>((address, route, jet))
         });
-        let (address, basin, route, jet) = timeout(PATIENCE, started).await???;
+        let (address, basin, (route, wanted, jet)) = timeout(PATIENCE, started).await???;
         self.process = Some(Process {
             runtime,
             address,
             basin,
             route,
+            wanted,
             stop,
             jet,
             _basin_stop: basin_stop,
@@ -726,20 +733,21 @@ fn a_busy_jet_told_to_stop_ends_every_channel() -> Result<()> {
     })
 }
 
-type Events = Vec<Vec<u8>>;
+pub(crate) type Events = Vec<Vec<u8>>;
 /// How many events there are up to each BulkOrder's last, and that one's id.
-type Ends = Vec<(usize, Vec<u8>)>;
+pub(crate) type Ends = Vec<(usize, Vec<u8>)>;
 
 /// A Flow's archived events, from Milestone one to the first gap, read as `docs/` has
 /// clients do.
 fn archived(fake: &Fake, flow: &str) -> Result<Events> {
-    Ok(bulk_orders(fake, flow)?.0)
+    Ok(bulk_orders(fake, flow, vec![])?.0)
 }
-/// The same, and where each BulkOrder ends.
-fn bulk_orders(fake: &Fake, flow: &str) -> Result<(Events, Ends)> {
-    let mut found: Events = vec![];
+/// The same, and where each BulkOrder ends. The events of `found` may have none.
+pub(crate) fn bulk_orders(fake: &Fake, flow: &str, mut found: Events) -> Result<(Events, Ends)> {
     let mut ends = vec![];
-    let (mut coordinate, mut crc32c) = (0, 0);
+    let gone = found.concat();
+    let (mut coordinate, mut crc32c) = (gone.len(), checksum::append(0, &gone));
+    let gone = found.len().into();
     // Complemented Milestones sort latest first.
     for (key, object) in fake.store().objects.iter().rev() {
         let Some((id, _)) = key.strip_prefix(FLOWS).and_then(|key| key.split_once('/')) else {
@@ -749,6 +757,9 @@ fn bulk_orders(fake: &Fake, flow: &str) -> Result<(Events, Ends)> {
             continue;
         };
         let order = analogue::Order::from_key(&key[..at + "/analogue/".len()], key)?;
+        if order.lowest <= gone {
+            continue;
+        }
         if order.lowest != (found.len() + 1).into() {
             break;
         }
@@ -805,7 +816,7 @@ fn appended(fake: &Fake, milestone: u64) -> Result<Option<Vec<(String, BigUint, 
 fn check_readable(fake: &Fake, flows: &BTreeMap<&str, Vec<u64>>) -> Result<()> {
     let covered = covered(fake).first().copied().unwrap_or(0);
     for (flow, events) in flows {
-        let (mut found, ends) = bulk_orders(fake, flow)?;
+        let (mut found, ends) = bulk_orders(fake, flow, vec![])?;
         for (count, update) in ends {
             assert_eq!(update, id(events[count - 1]), "event {count} of {flow}");
         }
@@ -850,12 +861,12 @@ fn unarchived_by(fake: &Fake, bytes: &[u8]) -> Result<Vec<String>> {
 }
 
 /// Flow BulkOrders in the bucket, and their ETags.
-fn orders(fake: &Fake) -> BTreeMap<String, String> {
+pub(crate) fn orders(fake: &Fake) -> BTreeMap<String, String> {
     let store = fake.store();
     let found = store.objects.iter().filter(|(key, _)| is_order(key));
     found.map(|(k, o)| (k.clone(), o.etag.clone())).collect()
 }
-fn is_order(key: &str) -> bool {
+pub(crate) fn is_order(key: &str) -> bool {
     key.starts_with(FLOWS) && key.contains("/analogue/")
 }
 
@@ -1121,10 +1132,6 @@ fn restarts_finish_bulk_orders_between_backups() -> Result<()> {
             let sent = request(&[("a", 0, 0, &[1, 2])]);
             assert_eq!(one.client().await?.ask(sent).await?.code(), "ok");
             one.crash();
-            let hurried = || Settings {
-                flow_order_max_age: Duration::from_millis(20),
-                ..settings()
-            };
             let mut writes = 0;
             one.when(move |held| {
                 writes += usize::from(held.kind == Kind::PutNew);
@@ -1162,6 +1169,137 @@ fn restarts_finish_bulk_orders_between_backups() -> Result<()> {
         let cases = (0..3).flat_map(|step| [(step, false), (step, true)]);
         let cases = cases.map(|(step, lands)| scope.spawn(move || crash(step, lands)));
         let cases: Vec<_> = cases.collect();
+        let mut cases = cases.into_iter();
+        cases.try_for_each(|case| case.join().expect("case panicked"))
+    })
+}
+
+/// Settings under which events soon get a BulkOrder.
+fn hurried() -> Settings {
+    Settings {
+        flow_order_max_age: Duration::from_millis(20),
+        ..settings()
+    }
+}
+/// Through which event the Jet has let go of a Flow, by what is published.
+async fn let_go(server: &Server, flow: &str) -> Result<BigUint> {
+    let mut state = timeline::recover(&Site::new(&server.bucket, Reservoir::Jet)).await?;
+    let snapshot = state.snapshot()?.context("no Jet yet")?;
+    flow_orders::let_go(&snapshot, flow)?.context("no Flow")
+}
+/// Compact a Flow whose delta of `first` events is the first of them, as the Basin has it
+/// done, and check that what is left is as `docs/` says.
+async fn cut(
+    fake: &Fake,
+    server: &mut Server,
+    (flow, events, first): (&str, &[u64], u64),
+    through: u64,
+) -> Result<()> {
+    server.process().wanted.add(flow.into(), through.into());
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while let_go(server, flow).await? != through.into() {
+        anyhow::ensure!(tokio::time::Instant::now() < deadline, "not cut");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    let bucket = &server.bucket;
+    let state = timeline::recover(&Site::new(bucket, Reservoir::Jet)).await?;
+    let revision = state.flow(flow)?.context("no Flow")?.revision;
+    let place = (flow, &revision);
+    basinsync::compaction::delete_orders(bucket, place, &through.into(), false).await?;
+    assert_eq!(check_index(bucket, fake).await?, 0);
+
+    let all: Vec<_> = events.iter().map(|&n| event(n)).collect();
+    let gone = usize::try_from(through)?;
+    let (found, ends) = bulk_orders(fake, flow, all[..gone].to_vec())?;
+    assert!(found == all, "{} events, cut at {through}", found.len());
+    for (count, update) in ends {
+        assert_eq!(update, id(events[count - 1]));
+    }
+    for n in 1..=events.len() as u64 {
+        let strength = flow_orders::strength_at(bucket, flow, &revision, &n.into()).await?;
+        let expected = if n < first { &[] } else { STRENGTH };
+        assert_eq!(strength.as_deref(), (n > through).then_some(expected));
+    }
+    Ok(())
+}
+
+/// A Flow can be let go of up to any event, wherever that is in a BulkOrder. What is left
+/// has the same bytes, places and strengths, and so has what comes next.
+#[test]
+fn a_flow_begins_wherever_it_was_cut() -> Result<()> {
+    with_servers(async |fake, mut one, _two| {
+        one.start(hurried()).await?;
+        let mut client = one.client().await?;
+        let deltas: [&[u64]; 3] = [&[1, 2, 3, 4], &[5, 6], &[7]];
+        let mut last = 0;
+        for (n, delta) in deltas.into_iter().enumerate() {
+            let sent = request(&[
+                ("a", last, last, delta),
+                ("b", n as u64, n as u64, &[n as u64 + 1]),
+            ]);
+            assert_eq!(client.ask(sent).await?.code(), "ok");
+            last += delta.len() as u64;
+            until("BulkOrders", || orders(&fake).len() == 2 * n + 2).await?;
+        }
+        let events: Vec<_> = (1..=7).collect();
+        for through in [1, 3, 4, 7] {
+            cut(&fake, &mut one, ("a", &events, 4), through).await?;
+        }
+        one.crash();
+        one.start(hurried()).await?;
+        // It does not come back.
+        one.process().wanted.add("a".into(), 2u8.into());
+        let sent = request(&[("a", 7, 7, &[8, 9])]);
+        assert_eq!(one.client().await?.ask(sent).await?.code(), "ok");
+        until("a later BulkOrder", || orders(&fake).len() == 4).await?;
+        let events: Vec<_> = (1..=9).collect();
+        assert_eq!(let_go(&one, "a").await?, 7u8.into());
+        cut(&fake, &mut one, ("a", &events, 4), 8).await?;
+        assert_eq!(archived(&fake, "b")?.len(), 3);
+        Ok(())
+    })
+}
+
+/// A server that starts after another crashed cuts the same BulkOrder, whatever of that was
+/// done. One whose upload may not have ended yet is left alone.
+#[test]
+fn restarts_finish_cuts() -> Result<()> {
+    let crash = |step: usize, lands: bool| {
+        with_servers(async |fake, mut one, _two| {
+            let mut writes = 0;
+            // The request, the plan, its BulkOrder, and that this has been uploaded.
+            one.when(move |held| {
+                writes += usize::from(held.kind == Kind::PutNew);
+                if held.kind == Kind::PutNew && (writes == 3 || writes == 5 + step) {
+                    Action::Hold
+                } else {
+                    Action::Serve
+                }
+            });
+            one.start(hurried()).await?;
+            let sent = request(&[("a", 0, 0, &[1, 2, 3])]);
+            assert_eq!(one.client().await?.ask(sent).await?.code(), "ok");
+            let upload = one.held().await;
+            assert!(is_order(&upload.key), "{}", upload.key);
+            one.process().wanted.add("a".into(), 1u8.into());
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            assert_eq!(let_go(&one, "a").await?, BigUint::ZERO);
+            upload.serve();
+            let held = one.held().await;
+            assert_eq!(is_order(&held.key), step == 0, "{}", held.key);
+            if lands {
+                drop(held.land().await);
+            }
+            one.crash();
+            one.when(|_| Action::Serve);
+            one.start(hurried()).await?;
+            cut(&fake, &mut one, ("a", &[1, 2, 3], 3), 1).await
+        })
+        .with_context(|| format!("write {step}, lands: {lands}"))
+    };
+    std::thread::scope(|scope| {
+        let cases = [(0, false), (0, true), (1, false), (1, true)];
+        let cases = cases.map(|(step, lands)| scope.spawn(move || crash(step, lands)));
         let mut cases = cases.into_iter();
         cases.try_for_each(|case| case.join().expect("case panicked"))
     })

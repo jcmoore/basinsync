@@ -293,9 +293,16 @@ pub(crate) async fn until(what: &str, mut done: impl FnMut() -> bool) -> Result<
 pub(crate) fn with_servers<F: Future<Output = Result<()>>>(
     test: impl FnOnce([Server; 3]) -> F,
 ) -> Result<()> {
+    with_servers_held_at(&PREFIXES, test)
+}
+/// The same, with requests on keys under these prefixes held.
+pub(crate) fn with_servers_held_at<F: Future<Output = Result<()>>>(
+    prefixes: &[&str],
+    test: impl FnOnce([Server; 3]) -> F,
+) -> Result<()> {
     let runtime = Runtime::new()?;
     let names = ["one", "two", "three"];
-    let (fake, mut gates) = Fake::start(&runtime, &PREFIXES, &names);
+    let (fake, mut gates) = Fake::start(&runtime, prefixes, &names);
     let fake = Arc::new(fake);
     runtime.block_on(async {
         let servers = names.map(|name| Server::new(&fake, gates.remove(name).unwrap()));

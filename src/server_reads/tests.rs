@@ -60,13 +60,13 @@ fn number(lexidecimal: &str) -> u64 {
 
 /// What a client has got of a Flow, and how its read ended.
 #[derive(Debug, Default)]
-struct Got {
-    events: Vec<Vec<u8>>,
+pub(crate) struct Got {
+    pub(crate) events: Vec<Vec<u8>>,
     /// Payloads with links, with feeds, and with neither.
     by: [usize; 3],
     /// The code of its error, "end" if it completed, or "open".
-    end: String,
-    latest: Option<(u64, Vec<u8>)>,
+    pub(crate) end: String,
+    pub(crate) latest: Option<(u64, Vec<u8>)>,
     /// The last of the Jet's events that a payload was made from.
     milestone: u64,
 }
@@ -190,7 +190,12 @@ impl Reading {
         Ok(())
     }
 }
-async fn read(client: &Client, flow: &str, after: u64, through: Option<u64>) -> Result<Got> {
+pub(crate) async fn read(
+    client: &Client,
+    flow: &str,
+    after: u64,
+    through: Option<u64>,
+) -> Result<Got> {
     Reading::open(client, flow, after, through, false)?
         .finish()
         .await

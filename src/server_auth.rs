@@ -159,6 +159,9 @@ impl Default for Seat {
 pub struct Half {
     pub route: Route<server_jet::Message>,
     pub published: watch::Receiver<timeline::Prefix>,
+    pub snapshots: watch::Receiver<Option<timeline::Snapshot>>,
+    /// What it is to let go of, while it leads.
+    pub wanted: basinsync::flow_orders::Wanted,
 }
 
 /// Send intents to whoever leads the Jet, which says nothing back.

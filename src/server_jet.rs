@@ -82,6 +82,8 @@ pub struct Basin {
     pub published: watch::Receiver<Option<timeline::Snapshot>>,
     /// How the Jet beside it decides who may append.
     pub gate: Gate,
+    /// What it wants the Jet to let go of, while that leads.
+    pub wanted: flow_orders::Wanted,
 }
 impl Basin {
     /// Each Flow's revision, or `None` once the Basin has caught up without it.
@@ -181,6 +183,11 @@ impl Work for Message {
     const NAME: &str = "Jet";
     fn lookup(lookup: Lookup) -> Self {
         Self::Lookup(lookup)
+    }
+    fn orders(context: &Basin, settings: &Settings) -> Option<flow_orders::Upkeep> {
+        let (target, age) = (settings.analogue.target_bytes, settings.flow_order_max_age);
+        let wanted = context.wanted.clone();
+        Some(flow_orders::Upkeep::new(target, age, wanted))
     }
     fn kernel(request: basinsync::kernel::Request) -> Self {
         Self::Kernel(request.into())
@@ -869,6 +876,12 @@ impl Desk for Endpoint {
         let key = match first {
             Tuple::Channel { key } => key,
             Tuple::Authintent(first) => return self.pushed(&term, first, recv).await,
+            Tuple::Compactflow { flow, milestone } => {
+                if let Role::Leading(_) = &term.role {
+                    self.basin.wanted.add(flow, milestone);
+                }
+                return Ok(());
+            }
             _ => bail!("not a Jet request"),
         };
         let _channel = self
@@ -1063,6 +1076,7 @@ pub async fn start(
     let (shutdown, shutdown_rx) = watch::channel(false);
     let snapshots = watch::Sender::new(None);
     let reads = Arc::new(Reads::default());
+    let (recorded, wanted) = (snapshots.subscribe(), basin.wanted.clone());
     let following = tokio::spawn(reads.hub.clone().follow(snapshots.subscribe()));
     let gate = basin.gate.clone();
     let place = site.clone();
@@ -1088,6 +1102,8 @@ pub async fn start(
     let half = Half {
         route: station.route(),
         published: station.published(),
+        snapshots: recorded,
+        wanted,
     };
     tracing::info!(address = %listener.local_addr()?, next_milestone = %next, "Jet ready");
     let mut worker = tokio::spawn(station.run(state, shutdown_rx));

@@ -1,5 +1,5 @@
 use super::*;
-use crate::{cleanup, event, heap, timeline};
+use crate::{cleanup, compaction, event, heap, timeline};
 use std::collections::BTreeSet;
 
 struct World {
@@ -500,10 +500,26 @@ struct Leased {
     told: BTreeSet<(u8, u8)>,
     /// What each of its markers covers.
     covers: Vec<u8>,
+    /// The nodes that each of them retains.
+    retained: Vec<BTreeSet<u8>>,
+    /// The Viewpoint that its compaction task asks for.
+    asked: Option<usize>,
+    /// Those that its last round began for, and that its last finished one was for.
+    begun: usize,
+    finished: usize,
+    /// Leases below this may be gone.
+    least: u8,
 }
 /// Zero stands for the empty strength, and each is a prefix of the next.
 fn strength(level: u8) -> Vec<u8> {
     vec![1; usize::from(level)]
+}
+/// What an event leaves its Flow at.
+fn level_at(milestone: u8) -> u8 {
+    milestone / 3
+}
+fn viewpoint(n: usize) -> Viewpoint {
+    Viewpoint::parse(&n.to_string()).unwrap()
 }
 
 #[derive(Clone, Debug)]
@@ -521,6 +537,11 @@ enum Step {
         covers: Vec<u8>,
     },
     Sweep(usize),
+    Mark,
+    /// Ask to compact a Flow to one of its Viewpoints.
+    Compact(usize),
+    /// Take the next step of its round.
+    Round(usize),
     Restart,
 }
 
@@ -530,6 +551,8 @@ struct Leases {
 }
 impl Leases {
     const FLOWS: [&str; 2] = ["f", "g"];
+    /// When to look for late uploads.
+    const LATER: &str = "9999-01-01T00:00:00Z";
     fn node(n: u8) -> heap::Node {
         node(0, n, &[])
     }
@@ -558,7 +581,11 @@ impl Leases {
         }
         let (prepared, outcome) = self.world.writer.prepare_heap(&request)?;
         let refusal = outcome.retainers.get(&0).map(|refusal| refusal.code);
-        assert_eq!(refusal, known.is_none().then_some("flow_not_found"));
+        let expected = match known {
+            None => Some("flow_not_found"),
+            Some(_) => (level < self.flows[at].least).then_some("lease_too_weak"),
+        };
+        assert_eq!(refusal, expected);
         if let Some(prepared) = prepared {
             self.world.apply(prepared)?;
         }
@@ -566,15 +593,17 @@ impl Leases {
             if outcome.results.contains_key(&index) {
                 self.flows[at].told.insert((*n, level));
             } else {
-                assert!(known.is_none() || !self.live(*n)?);
+                assert!(expected.is_some() || !self.live(*n)?);
             }
         }
         Ok(())
     }
     fn commit(&mut self, at: usize, nodes: &BTreeSet<u8>, covers: &[u8]) -> Result<()> {
         let mut verified = BTreeMap::new();
+        let mut retained = BTreeSet::new();
         for n in nodes {
             if self.live(*n)? {
+                retained.insert(*n);
                 let id = Self::node(*n).id;
                 let row = self.world.db().heap_node(&id)?.unwrap();
                 let child = heap::Child {
@@ -610,7 +639,11 @@ impl Leases {
         match self.world.writer.prepare(commands) {
             Ok(prepared) => {
                 assert!(before <= covers[0] && covers.is_sorted(), "{covers:?}");
-                self.flows[at].covers.extend(covers);
+                let flow = &mut self.flows[at];
+                flow.covers.extend(covers);
+                flow.retained
+                    .resize(covers.len() - 1 + flow.retained.len(), BTreeSet::new());
+                flow.retained.push(retained);
                 self.world.apply(prepared)
             }
             Err(error) => {
@@ -638,6 +671,114 @@ impl Leases {
         }
         self.world.clean(command)
     }
+    /// Mark and sign all there is, as a server does.
+    fn mark(&mut self) -> Result<()> {
+        loop {
+            let Some(snapshot) = &self.world.snapshot else {
+                return Ok(());
+            };
+            let work = crate::promotion::scan(snapshot, 8, 32)?;
+            let signed = work.ready.into_iter();
+            let promoted = crate::promotion::Command {
+                promoted: work.promote,
+                at: cleanup::now()?,
+                ..Default::default()
+            };
+            let signed = crate::promotion::Command {
+                signed: signed
+                    .map(crate::promotion::ConfirmedSign::simulated)
+                    .collect(),
+                at: cleanup::now()?,
+                ..Default::default()
+            };
+            let mut changed = false;
+            for command in [work.marking, promoted, signed] {
+                if let Some(prepared) = self.world.writer.prepare_promotion(command)? {
+                    self.world.apply(prepared)?;
+                    changed = true;
+                }
+            }
+            if !changed {
+                return Ok(());
+            }
+        }
+    }
+    fn compaction(&mut self, at: usize, limit: usize, step: compaction::Step) -> Result<bool> {
+        let command = compaction::Command {
+            flow: Self::FLOWS[at].into(),
+            step,
+            at: cleanup::now()?,
+            edge_limit: limit,
+        };
+        let prepared = self.world.writer.prepare_compaction(&command)?;
+        let applied = prepared.is_some();
+        if let Some(prepared) = prepared {
+            self.world.apply(prepared)?;
+        }
+        Ok(applied)
+    }
+    /// Ask for a Viewpoint. One that is not after the last finished one's undoes a request
+    /// that no round has begun for.
+    fn compact(&mut self, at: usize, asked: usize) -> Result<()> {
+        let flow = &self.flows[at];
+        if flow.covers.is_empty() {
+            return Ok(());
+        }
+        let asked = asked % flow.covers.len() + 1;
+        let news = match flow.asked {
+            Some(before) => before != asked,
+            None => asked > flow.finished,
+        };
+        let step = compaction::Step::Ask {
+            viewpoint: viewpoint(asked),
+            recheck: Self::LATER.into(),
+        };
+        assert_eq!(self.compaction(at, 1, step)?, news);
+        if news {
+            self.flows[at].asked = Some(asked);
+        }
+        Ok(())
+    }
+    /// Take whatever step applies, of which there is one at most, and tell whether any did.
+    fn round(&mut self, at: usize, limit: usize) -> Result<bool> {
+        let flow = &self.flows[at];
+        let (asked, begun) = (flow.asked.unwrap_or(0), flow.begun);
+        let covers = |n: usize| if n == 0 { 0 } else { flow.covers[n - 1] };
+        let least = (covers(asked) > covers(begun)).then(|| level_at(covers(asked)));
+        let recheck = Self::LATER.to_owned();
+        if self.compaction(at, limit, compaction::Step::Finish { recheck })? {
+            self.flows[at].finished = begun;
+            return Ok(true);
+        }
+        let begin = compaction::Step::Begin {
+            viewpoint: viewpoint(asked),
+            strength: least.map(strength),
+        };
+        if self.compaction(at, limit, begin)? {
+            assert_eq!(begun, self.flows[at].finished);
+            for table in ["sweeping_tasks", "marking_tasks"] {
+                let sql = format!("SELECT viewpoint FROM {table} WHERE flow=?1");
+                let conn = &self.world.db().native.conn;
+                let left = super::cleanup::strings(conn, &sql, &[Self::FLOWS[at]])?;
+                assert!(
+                    left.iter()
+                        .all(|left| left.parse::<usize>().unwrap() > asked)
+                );
+            }
+            let flow = &mut self.flows[at];
+            flow.begun = asked;
+            flow.least = flow.least.max(least.unwrap_or(0));
+            return Ok(true);
+        }
+        let prioritized = Self::LATER.to_owned();
+        if self.compaction(at, limit, compaction::Step::Forget { prioritized })? {
+            self.flows[at].asked = None;
+            return Ok(true);
+        }
+        let through = viewpoint(begun.saturating_sub(1));
+        Ok(self.compaction(at, limit, compaction::Step::Leases)?
+            || self.compaction(at, limit, compaction::Step::Markers { through })?)
+    }
     fn step(&mut self, at: usize, step: Step) -> Result<()> {
         match step {
             Step::Lease {
@@ -649,49 +790,111 @@ impl Leases {
             Step::Sweep(limit) => {
                 self.sweep(limit)?;
             }
+            Step::Mark => self.mark()?,
+            Step::Compact(asked) => self.compact(at, asked)?,
+            Step::Round(limit) => {
+                self.round(at, limit)?;
+            }
             Step::Restart => self.world.restart()?,
         }
         self.check()
     }
-    /// Every lease is as it was told, and every marker covers what it said.
+    /// The leases and markers that compaction leaves are as they were told, and those that
+    /// a finished round was to take are gone.
     fn check(&self) -> Result<()> {
         let Some(db) = &self.world.replay.database else {
             return Ok(());
         };
+        let conn = &db.native.conn;
+        let mut due = vec![];
         for (name, flow) in Self::FLOWS.iter().zip(&self.flows) {
             for (n, level) in &flow.told {
                 let window = heap::leasing_window(name, &strength(*level));
-                assert!(db.heap_edge(&Self::node(*n).id, &window)? && self.live(*n)?);
+                let held = db.heap_edge(&Self::node(*n).id, &window)?;
+                if *level >= flow.least {
+                    assert!(held && self.live(*n)?);
+                } else if flow.begun == flow.finished {
+                    assert!(!held);
+                }
             }
             let mut place = event::Place::default();
-            for covers in &flow.covers {
+            for (at, (covers, nodes)) in flow.covers.iter().zip(&flow.retained).enumerate() {
                 place.viewpoint = place.viewpoint.next();
                 place.covers = (*covers).into();
-                let found = db.location(name, &place.viewpoint)?.unwrap();
-                assert_eq!(found.covers, place.covers);
+                let found = db.location(name, &place.viewpoint)?;
+                let edge = heap::marker_retainer(name, &place.viewpoint);
+                if at + 1 < flow.finished {
+                    assert!(found.is_none());
+                }
+                if at + 1 >= flow.begun {
+                    assert_eq!(found.as_ref().unwrap().covers, place.covers);
+                }
+                for n in nodes {
+                    let held = db.heap_edge(&Self::node(*n).id, &edge)?;
+                    assert!(held || at + 1 < flow.begun);
+                    assert!(!held || found.is_some() && self.live(*n)?);
+                }
             }
             assert_eq!(db.place(name)?, place);
             assert_eq!(self.world.writer.place(name)?, place);
+            let progress = compaction::Progress {
+                requested: viewpoint(flow.asked.unwrap_or(flow.begun)),
+                viewpoint: viewpoint(flow.begun),
+                finished: viewpoint(flow.finished),
+            };
+            assert_eq!(super::compaction::progress(conn, name)?, progress);
+            if let Some(least) = db.strength(name)? {
+                assert_eq!(least, strength(flow.least));
+            }
+            let asked = flow.asked.is_some_and(|asked| asked > flow.finished);
+            if asked || flow.begun != flow.finished {
+                due.push(*name);
+            }
         }
+        let mut found = super::compaction::due(conn, &cleanup::now()?, 8, |_| true)?;
+        found.sort_by(|a, b| a.flow.cmp(&b.flow));
+        let found: Vec<_> = found.iter().map(|task| task.flow.as_str()).collect();
+        assert_eq!(found, due);
         Ok(())
     }
-    /// Sweeps end, with nothing staged for a Viewpoint that is committed.
+    /// Rounds and sweeps end, with nothing staged for a Viewpoint that is committed, and no
+    /// node left that nothing retains.
     fn finish(mut self) -> Result<()> {
         for at in [0, 1] {
             let covers = self.flows[at].covers.last().copied().unwrap_or(0);
             self.commit(at, &BTreeSet::new(), &[covers])?;
         }
+        self.mark()?;
         for left in (0..300).rev() {
             if !self.sweep(2)? {
                 break;
             }
             assert!(left > 0, "sweeps never end");
         }
+        for at in [0, 1] {
+            for left in (0..300).rev() {
+                if !self.round(at, 2)? {
+                    break;
+                }
+                assert!(left > 0, "rounds never end");
+            }
+            let flow = &self.flows[at];
+            assert_eq!((flow.asked, flow.begun), (None, flow.finished));
+        }
         let db = self.world.db();
         assert_eq!(db.heap_counts()?["sweeping_tasks"], 0);
         let staged = "SELECT retainer FROM userspace_edges WHERE retainer>='_a_' AND retainer<'_b'";
         let staged = super::cleanup::strings(&db.native.conn, staged, &[])?;
         assert!(staged.is_empty(), "{staged:?}");
+        for n in 0..8 {
+            let retained = self.flows.iter().any(|flow| {
+                let leased = flow.told.iter();
+                let mut leased = leased.filter(|(_, level)| *level >= flow.least);
+                let mut marked = flow.retained.iter().skip(flow.begun.saturating_sub(1));
+                leased.any(|(m, _)| *m == n) || marked.any(|nodes| nodes.contains(&n))
+            });
+            assert_eq!(self.live(n)?, retained, "node {n}");
+        }
         self.check()
     }
 }
@@ -699,10 +902,11 @@ impl Leases {
 proptest::proptest! {
     #![proptest_config(proptest::test_runner::Config::with_cases(std::env::var("PROPTEST_CASES").ok().and_then(|c| c.parse().ok()).unwrap_or(24)))]
     /// No commit, sweep or restart ends a lease. A marker covers no less than the one
-    /// before it, whether that is in its batch or an earlier one.
+    /// before it, whether that is in its batch or an earlier one. Compaction lets go of what
+    /// only an earlier start needs, and of nothing else.
     #[test]
-    fn leases_outlast_the_markers_that_cover_their_events(
-        steps in proptest::collection::vec((0..2usize, steps()), 1..32)
+    fn only_compaction_ends_leases_and_markers(
+        steps in proptest::collection::vec((0..2usize, steps()), 1..48)
     ) {
         let run = || {
             let flows = Default::default();
@@ -727,6 +931,9 @@ fn steps() -> impl proptest::strategy::Strategy<Value = Step> {
         4 => (nodes(), proptest::collection::vec(0..12u8, 1..3))
             .prop_map(|(nodes, covers)| Step::Commit { nodes, covers }),
         3 => (1..4usize).prop_map(Step::Sweep),
+        3 => Just(Step::Mark),
+        2 => (0..8usize).prop_map(Step::Compact),
+        6 => (1..4usize).prop_map(Step::Round),
         1 => Just(Step::Restart),
     ]
 }

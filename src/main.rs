@@ -34,6 +34,7 @@ const PIPELINE_BATCHES: usize = 2;
 #[cfg(test)]
 mod fake_s3;
 mod server_auth;
+mod server_compaction;
 mod server_jet;
 mod server_pipeline;
 mod server_reads;
@@ -72,6 +73,7 @@ enum Failure {
     Error(StatusCode, ApiError),
     Mismatch(ViewpointMismatch),
     Covers(CoversTooLow),
+    TooHigh(server_compaction::ViewpointTooHigh),
 }
 
 #[derive(Clone, Serialize)]
@@ -157,6 +159,10 @@ impl IntoResponse for ApiFailure {
                 (StatusCode::CONFLICT, Json(ApiResponse { body, timelines })).into_response()
             }
             Failure::Covers(body) => {
+                let status = StatusCode::UNPROCESSABLE_ENTITY;
+                (status, Json(ApiResponse { body, timelines })).into_response()
+            }
+            Failure::TooHigh(body) => {
                 let status = StatusCode::UNPROCESSABLE_ENTITY;
                 (status, Json(ApiResponse { body, timelines })).into_response()
             }
@@ -378,6 +384,11 @@ enum Message {
     /// The revisions of those Flows that exist, after catching up.
     Revisions(server_role::Lookup),
     Auth(server_auth::Queued),
+    Compactions(server_compaction::Queued),
+    Compaction {
+        command: basinsync::compaction::Command,
+        reply: oneshot::Sender<Result<()>>,
+    },
     /// The Jet has the changes through `through`, as of its `milestone`.
     Confirm {
         through: u64,
@@ -420,7 +431,8 @@ impl Message {
             Self::InspectHeap { reply, .. } => {
                 let _ = reply.send(Err(anyhow::anyhow!("publication stopped")));
             }
-            Self::Cleanup { reply, .. } => {
+            Self::Compactions(request) => request.reject(prefix),
+            Self::Compaction { reply, .. } | Self::Cleanup { reply, .. } => {
                 let _ = reply.send(Err(anyhow::anyhow!("publication stopped")));
             }
             // Dropping the reply says that publication stopped.
@@ -619,6 +631,10 @@ fn router(app: Shared) -> Router {
         .route("/epilogue/status", get(epilogue_status))
         .route("/userspace/heap/reserve", post(heap_reserve))
         .route(
+            "/compactions",
+            get(server_compaction::status).post(server_compaction::request),
+        )
+        .route(
             "/keys",
             get(server_auth::list_keys).post(server_auth::create_key),
         )
@@ -777,6 +793,7 @@ async fn start(
         route: route.clone(),
         published: recorded,
         gate: plan.gate.beside(published.clone()),
+        wanted: Default::default(),
     };
     let (listener, origins, settings) = plan.jet;
     let jet = server_jet::start(
@@ -917,7 +934,17 @@ async fn main() -> Result<()> {
         concurrency: env::var("BASINSYNC_ERASE_CONCURRENCY")
             .unwrap_or_else(|_| "4".into())
             .parse()?,
+        recheck: Duration::from_millis(
+            env::var("BASINSYNC_COMPACTION_RECHECK_MS")
+                .unwrap_or_else(|_| "3600000".into())
+                .parse()
+                .context("BASINSYNC_COMPACTION_RECHECK_MS")?,
+        ),
     };
+    anyhow::ensure!(
+        cleanup.recheck <= Duration::from_secs(366 * 86400),
+        "BASINSYNC_COMPACTION_RECHECK_MS is over a year"
+    );
     anyhow::ensure!(
         (1..=4096).contains(&cleanup.marking)
             && (1..=4096).contains(&cleanup.tasks)

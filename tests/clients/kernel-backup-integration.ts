@@ -172,11 +172,11 @@ try {
   }
   {
     const bucket=await f.bucket();
-    const app=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30",BASINSYNC_BACKUP_MIN_GETS:"1000",BASINSYNC_BACKUP_MIN_BYTES:String(2**20)});
+    const app=await f.server(bucket,{BASINSYNC_BACKUP_INTERVAL_MS:"30",BASINSYNC_BACKUP_MIN_GETS:"1000",BASINSYNC_BACKUP_MIN_BYTES:String(2**22)});
     assert.equal((await commit(app.url,"bytes",new Uint8Array([1]),1n)).status,201);
     await Bun.sleep(300);
     assert.equal(await latest(bucket),null,"a small event is fewer bytes than the threshold");
-    const large=new Uint8Array(3*2**19);for(let i=0;i<large.length;i++)large[i]=(i*2654435761)>>>24;
+    const large=new Uint8Array(3*2**21);for(let i=0;i<large.length;i++)large[i]=(i*2654435761)>>>24;
     assert.equal((await commit(app.url,"bytes",large,2n)).status,201);
     await eventually(()=>latest(bucket),cp=>!!cp&&BigInt(cp.graph.milestone)>=2n);
     await f.stop(app.process);

@@ -80,6 +80,31 @@ async fn replicate_flows(bucket: &Site, snapshot: &Snapshot) -> Result<()> {
     Ok(())
 }
 
+/// Copy one marker from its event in the Basin.
+pub(crate) async fn replicate_marker(
+    bucket: &Site,
+    (flow, revision): (&str, &uuid::Uuid),
+    viewpoint: &Viewpoint,
+    location: &turso::Location,
+) -> Result<()> {
+    let key = timeline::key(bucket.reservoir, &location.upstream)?;
+    let response = crate::object_read::if_present(bucket)?
+        .get_retrying(key)
+        .await?;
+    ensure!(
+        response.status_code() == 200,
+        "marker's Timeline GET returned HTTP {}",
+        response.status_code()
+    );
+    let event::Entry::Wal { commands, .. } = event::decode_entry(response.as_slice())? else {
+        anyhow::bail!("a marker's event is of another kind");
+    };
+    let viewpoint = viewpoint.decimal();
+    let markers = (commands.into_iter()).filter_map(|mut command| command.markers.remove(flow));
+    let marker = { markers }.find(|marker| marker.viewpoint == viewpoint);
+    epilogue::replicate(bucket, flow, revision, &marker.context("no such marker")?).await
+}
+
 pub(crate) async fn internal(
     queue: &tokio::sync::mpsc::Sender<crate::kernel::Request>,
     operation: crate::kernel::Operation,
@@ -306,10 +331,11 @@ pub async fn run(
                 // A test that drives the passes has nothing happen between them.
                 _ = look.tick(), if driven.is_none() && orders.is_some() => {
                     let target = targets.borrow().clone();
-                    if let (Some(orders), Some(target)) = (&mut orders, target)
-                        && let Err(error) = orders.run(&bucket, &target, &queue).await
-                    {
-                        tracing::warn!(%error, "BulkOrders of Flows will retry");
+                    if let (Some(orders), Some(target)) = (&mut orders, target) {
+                        if let Err(error) = orders.run(&bucket, &target, &queue).await {
+                            tracing::warn!(%error, "BulkOrders of Flows will retry");
+                        }
+                        orders.compact(&bucket, &target, &queue).await;
                     }
                 }
                 changed = targets.changed() => if changed.is_err() { break true; },

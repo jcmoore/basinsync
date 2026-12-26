@@ -68,7 +68,7 @@ pub static MODEL: LazyLock<Value> = LazyLock::new(|| {
         let related = relations.iter().map(|r| ((*r).to_owned(), direct("key")));
         related.collect::<serde_json::Map<_, _>>().into()
     };
-    let mut related = keys(&["writer", "appender", "reader"]);
+    let mut related = keys(&["admin", "writer", "appender", "reader"]);
     related["datashed"] = direct("datashed");
     json!({
         "id": FIXED,
@@ -89,7 +89,8 @@ pub static MODEL: LazyLock<Value> = LazyLock::new(|| {
                 "type": "flow",
                 "relations": {
                     "datashed": { "this": {} },
-                    "writer": union(&[from("writer")]),
+                    "admin": union(&[from("admin")]),
+                    "writer": union(&[own("admin"), from("writer")]),
                     "appender": union(&[own("writer"), from("appender")]),
                     "reader": union(&[own("writer"), from("reader")]),
                 },
@@ -218,18 +219,12 @@ pub struct Grant {
 impl Grant {
     /// The id of the key it is for, if the model allows it.
     fn key(&self) -> Result<&str> {
-        let relations: &[&str] = match self.object.strip_prefix("flow:") {
-            Some(flow) => {
-                event::valid_flow(flow)?;
-                &["writer", "appender", "reader"]
-            }
-            None => {
-                ensure!(self.object == DATASHED, "no such object: {:?}", self.object);
-                &["admin", "writer", "appender", "reader"]
-            }
-        };
+        match self.object.strip_prefix("flow:") {
+            Some(flow) => event::valid_flow(flow)?,
+            None => ensure!(self.object == DATASHED, "no such object: {:?}", self.object),
+        }
         ensure!(
-            relations.contains(&self.relation.as_str()),
+            ["admin", "writer", "appender", "reader"].contains(&self.relation.as_str()),
             "{:?} has no relation {:?} to grant",
             self.object,
             self.relation
@@ -1118,7 +1113,6 @@ mod tests {
             let granted: Vec<_> = granted
                 .into_iter()
                 .map(|(id, object, relation)| (ids[id], objects[object], RELATIONS[relation]))
-                .filter(|(_, object, relation)| *object == DATASHED || *relation != "admin")
                 .collect();
             let writes = granted.iter().map(|(id, object, relation)| Grant {
                 object: (*object).into(),
@@ -1136,9 +1130,6 @@ mod tests {
             for id in ids {
                 for object in objects {
                     for relation in RELATIONS {
-                        if object != DATASHED && relation == "admin" {
-                            continue;
-                        }
                         let allowed = granted.iter().any(|(user, on, has)| {
                             *user == id
                                 && (*on == object || *on == DATASHED)
@@ -1190,7 +1181,7 @@ mod tests {
             written(held.clone()),
             written(grant("flow:a", "writer", "key:00000000000000bb")),
             written(grant("flow:a", "writer", "datashed:default")),
-            written(grant("flow:a", "admin", &own)),
+            written(grant("flow:a", "owner", &own)),
             written(grant("flow:a", "datashed", DATASHED)),
             written(grant("flow:A", "writer", &own)),
             written(grant("datashed:other", "writer", &own)),

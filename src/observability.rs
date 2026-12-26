@@ -350,6 +350,12 @@ fn sample_userspace(snapshot: &crate::timeline::Snapshot) -> Result<()> {
     sample_queue(
         &user,
         "userspace",
+        "compaction",
+        "SELECT count(*),min(prioritized) FROM compaction_tasks",
+    )?;
+    sample_queue(
+        &user,
+        "userspace",
         "freed",
         "SELECT count(*),min(freed) FROM userspace_nodes WHERE freed>''",
     )?;
@@ -396,7 +402,9 @@ pub async fn sample_loop(
     let space = reservoir.operation("kernelspace", "jet_kernelspace");
     let mut queues = vec![(space, "marking"), (space, "promotion")];
     if reservoir == Reservoir::Basin {
-        queues.extend(["sweeping", "marking", "freed", "promotion"].map(|q| ("userspace", q)));
+        queues.extend(
+            ["sweeping", "marking", "compaction", "freed", "promotion"].map(|q| ("userspace", q)),
+        );
     }
     for (space, queue) in queues {
         gauge!("basinsync_background_pending","space"=>space,"queue"=>queue).set(0.);

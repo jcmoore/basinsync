@@ -1,6 +1,7 @@
 use super::*;
 use crate::{
     server_auth::{self, Seat},
+    server_compaction::{Rounds, Swept},
     server_role::{Lookup, Update},
 };
 use basinsync::{
@@ -138,6 +139,14 @@ pub(super) trait Work: Sized + Send + 'static {
         preparation: &mut Preparation<Self>,
         queue: &mut mpsc::Receiver<Self>,
     ) -> impl Future<Output = Result<()>> + Send;
+    /// What keeps its Flows archived, if it has their events.
+    fn orders(
+        context: &Self::Context,
+        settings: &Settings,
+    ) -> Option<basinsync::flow_orders::Upkeep> {
+        let _ = (context, settings);
+        None
+    }
     /// Start the Reservoir's own background work, if it has any.
     fn upkeep(upkeep: Upkeep<Self>) -> Option<tokio::task::JoinHandle<()>> {
         let _ = upkeep;
@@ -203,6 +212,27 @@ pub(super) enum Reply {
         channel: oneshot::Sender<ApiReply<server_auth::Acted>>,
         result: Result<server_auth::Acted, Failure>,
     },
+    Compact {
+        trace: obs::Submission,
+        channel: oneshot::Sender<ApiReply<server_compaction::Compacting>>,
+        result: Result<server_compaction::Compacting, Failure>,
+    },
+}
+/// Answer a request once it is known whether its batch was published.
+fn settle<T>(
+    trace: obs::Submission,
+    channel: oneshot::Sender<ApiReply<T>>,
+    result: Result<T, Failure>,
+    published: bool,
+    prefix: &timeline::Prefix,
+) {
+    let result = if published { result } else { Err(stopped()) };
+    trace.finish(
+        submission_outcome(&result, published),
+        prefix.milestone(),
+        !channel.is_closed(),
+    );
+    let _ = channel.send(observed(result, prefix));
 }
 impl Answer for Reply {
     fn kernel(channel: oneshot::Sender<Result<Viewpoint>>, viewpoint: Viewpoint) -> Self {
@@ -229,45 +259,24 @@ impl Answer for Reply {
                 });
             }
             Reply::Commit(reply) => {
-                let result = if published {
-                    reply.result
-                } else {
-                    Err(stopped())
-                };
-                reply.trace.finish(
-                    submission_outcome(&result, published),
-                    prefix.milestone(),
-                    !reply.channel.is_closed(),
-                );
-                let _ = reply.channel.send(observed(result, prefix));
+                settle(reply.trace, reply.channel, reply.result, published, prefix);
             }
             Reply::Reserve {
                 trace,
                 channel,
                 result,
                 _admission,
-            } => {
-                let result = if published { result } else { Err(stopped()) };
-                trace.finish(
-                    submission_outcome(&result, published),
-                    prefix.milestone(),
-                    !channel.is_closed(),
-                );
-                let _ = channel.send(observed(result, prefix));
-            }
+            } => settle(trace, channel, result, published, prefix),
             Reply::Auth {
                 trace,
                 channel,
                 result,
-            } => {
-                let result = if published { result } else { Err(stopped()) };
-                trace.finish(
-                    submission_outcome(&result, published),
-                    prefix.milestone(),
-                    !channel.is_closed(),
-                );
-                let _ = channel.send(observed(result, prefix));
-            }
+            } => settle(trace, channel, result, published, prefix),
+            Reply::Compact {
+                trace,
+                channel,
+                result,
+            } => settle(trace, channel, result, published, prefix),
         }
     }
 }
@@ -456,6 +465,7 @@ pub(super) struct Preparation<W: Work> {
     pub batch_max: usize,
     pub batch_wait: Duration,
     status_probe_max_age: Duration,
+    recheck: Duration,
     last_probe: Option<tokio::time::Instant>,
     lost: watch::Sender<Option<Lost>>,
 }
@@ -747,6 +757,78 @@ impl Preparation<Message> {
         self.stager = Some(stager);
         self.send(Publication::Batch(batch)).await
     }
+    /// The published state to answer a read from, and why it may not be read, if so.
+    async fn read(
+        &mut self,
+        key: Option<Presented>,
+        needs: (&'static str, &str),
+    ) -> Result<(timeline::State, Option<basinsync::auth::Refusal>)> {
+        let gate = self.context.gate.clone();
+        let decide = |basin: &timeline::State| gate.decide(&basin.auth, key.as_ref(), [needs]);
+        let mut basin = self.refreshed(false).await?;
+        if decide(&basin).is_err() {
+            // Refuse only by what no other server is past.
+            self.stager = Some(basin.into_stager());
+            basin = self.refreshed(true).await?;
+        }
+        let refusal = decide(&basin).err();
+        Ok((basin, refusal))
+    }
+    /// Publish what `change` prepares, if anything, and say so.
+    async fn maintain(
+        &mut self,
+        operation: &'static str,
+        reply: oneshot::Sender<Result<()>>,
+        change: impl FnOnce(&mut timeline::Stager) -> Result<Option<timeline::Prepared>>
+        + Send
+        + 'static,
+    ) -> Result<()> {
+        let permit = self.slot().await?;
+        let mut stager = self.write_stager().await?;
+        let (stager, batch) = tokio::task::spawn_blocking(move || {
+            let trace = obs::BatchTrace::new(operation);
+            let _entered = trace.span.clone().entered();
+            let result = change(&mut stager);
+            maintenance_batch(stager, result, reply, permit, trace)
+        })
+        .await
+        .with_context(|| format!("{operation} preparation panicked"))??;
+        self.stager = Some(stager);
+        self.output
+            .send(Publication::Batch(batch))
+            .await
+            .map_err(|_| anyhow::anyhow!("publication stopped"))
+    }
+    /// Journal a request to compact a Flow.
+    async fn compact(&mut self, request: server_compaction::Queued) -> Result<()> {
+        let permit = self.slot().await?;
+        let mut stager = self.write_stager().await?;
+        let (gate, recheck) = (self.context.gate.clone(), self.recheck);
+        let (stager, batch) = tokio::task::spawn_blocking(move || {
+            let mut trace = obs::BatchTrace::new("compaction");
+            let _entered = trace.span.clone().entered();
+            let mut decided = server_compaction::decide(&mut stager, &gate, request, recheck);
+            decided.trace.assigned(&trace);
+            anyhow::ensure!(!stager.poisoned(), "database group restoration failed");
+            trace.prepared(stager.prefix().milestone());
+            let batch = Batch {
+                trace,
+                prefix: stager.prefix(),
+                prepared: decided.prepared,
+                replies: vec![Reply::Compact {
+                    trace: decided.trace,
+                    channel: decided.reply,
+                    result: decided.result,
+                }],
+                _permit: permit,
+            };
+            Ok((stager, batch))
+        })
+        .await
+        .context("compaction preparation panicked")??;
+        self.stager = Some(stager);
+        self.send(Publication::Batch(batch)).await
+    }
     async fn run(&mut self, queue: &mut mpsc::Receiver<Message>) -> Result<()> {
         let mut pending = None;
         loop {
@@ -776,6 +858,7 @@ impl Preparation<Message> {
                 Message::Status { span, .. } => span.clone(),
                 Message::Kernel(request) => request.span.clone(),
                 Message::Auth(request) => request.trace.span.clone(),
+                Message::Compactions(request) => request.span(),
                 _ => tracing::Span::none(),
             };
             async {
@@ -799,21 +882,9 @@ impl Preparation<Message> {
                         let _ = reply.send(Ok(request));
                     }
                     Message::Promote { command, reply } => {
-                        let permit = self.slot().await?;
-                        let mut stager = self.write_stager().await?;
-                        let (stager, batch) = tokio::task::spawn_blocking(move || {
-                            let trace = obs::BatchTrace::new("promotion");
-                            let _entered = trace.span.clone().entered();
-                            let result = stager.prepare_promotion(command);
-                            maintenance_batch(stager, result, reply, permit, trace)
-                        })
-                        .await
-                        .context("promotion preparation panicked")??;
-                        self.stager = Some(stager);
-                        self.output
-                            .send(Publication::Batch(batch))
-                            .await
-                            .map_err(|_| anyhow::anyhow!("publication stopped"))?;
+                        let change =
+                            move |stager: &mut timeline::Stager| stager.prepare_promotion(command);
+                        self.maintain("promotion", reply, change).await?;
                     }
                     Message::InspectHeap { mut request, reply } => {
                         let mut stager = self.write_stager().await?;
@@ -827,21 +898,27 @@ impl Preparation<Message> {
                         let _ = reply.send(Ok(request));
                     }
                     Message::Cleanup { command, reply } => {
-                        let permit = self.slot().await?;
-                        let mut stager = self.write_stager().await?;
-                        let (stager, batch) = tokio::task::spawn_blocking(move || {
-                            let trace = obs::BatchTrace::new("cleanup");
-                            let _entered = trace.span.clone().entered();
-                            let result = stager.prepare_cleanup(command);
-                            maintenance_batch(stager, result, reply, permit, trace)
-                        })
-                        .await
-                        .context("cleanup preparation panicked")??;
-                        self.stager = Some(stager);
-                        self.output
-                            .send(Publication::Batch(batch))
-                            .await
-                            .map_err(|_| anyhow::anyhow!("publication stopped"))?;
+                        let change =
+                            move |stager: &mut timeline::Stager| stager.prepare_cleanup(command);
+                        self.maintain("cleanup", reply, change).await?;
+                    }
+                    Message::Compaction { command, reply } => {
+                        let change = move |stager: &mut timeline::Stager| {
+                            stager.prepare_compaction(&command)
+                        };
+                        self.maintain("compaction", reply, change).await?;
+                    }
+                    Message::Compactions(request) if request.writes() => {
+                        self.compact(request).await?;
+                    }
+                    Message::Compactions(request) => {
+                        let (key, object) = request.needs();
+                        let (basin, refusal) = self.read(key, ("admin", &object)).await?;
+                        match refusal {
+                            Some(refusal) => request.answer(Err(refusal.into()), &basin.prefix()),
+                            None => server_compaction::tell(&basin, request)?,
+                        }
+                        self.stager = Some(basin.into_stager());
                     }
                     Message::Reserve(reservation) => {
                         let permit = self.slot().await?;
@@ -863,17 +940,8 @@ impl Preparation<Message> {
                         key, flow, reply, ..
                     } => {
                         let object = format!("flow:{flow}");
-                        let gate = self.context.gate.clone();
-                        let decide = |basin: &timeline::State| {
-                            gate.decide(&basin.auth, key.as_ref(), [("reader", object.as_str())])
-                        };
-                        let mut basin = self.refreshed(false).await?;
-                        if decide(&basin).is_err() {
-                            // Refuse only by what no other server is past.
-                            self.stager = Some(basin.into_stager());
-                            basin = self.refreshed(true).await?;
-                        }
-                        if let Err(refusal) = decide(&basin) {
+                        let (basin, refusal) = self.read(key, ("reader", &object)).await?;
+                        if let Some(refusal) = refusal {
                             let response = observed(Err(refusal.into()), &basin.prefix());
                             self.stager = Some(basin.into_stager());
                             let _ = reply.send(response);
@@ -1246,19 +1314,34 @@ impl Work for Message {
             shutdown,
         } = upkeep;
         let (mut failed, mut leaving) = (halted.clone(), shutdown.clone());
+        let rounds = Rounds {
+            bucket: bucket.clone(),
+            seat: context.clone(),
+            snapshots: snapshots.clone(),
+            queue: queue.clone(),
+            config,
+        };
         let changes =
             server_auth::see_through(context, published, snapshots.clone(), queue.clone());
         Some(tokio::spawn(async move {
+            let swept = Arc::new(Swept::default());
+            let rounds = async {
+                match config.interval.is_zero() {
+                    true => std::future::pending().await,
+                    false => rounds.run(swept.clone()).await,
+                }
+            };
             let changes = async {
                 tokio::select! {
-                    () = changes => {}
+                    ((), ()) = async { tokio::join!(changes, rounds) } => {}
                     _ = failed.wait_for(|failed| *failed) => {}
                     _ = leaving.wait_for(|leaving| *leaving) => {}
                 }
             };
             let cleanup = async {
                 if !config.interval.is_zero() {
-                    cleanup_loop(bucket, snapshots, queue, config, halted, shutdown).await;
+                    let swept = swept.clone();
+                    cleanup_loop(bucket, snapshots, queue, config, swept, halted, shutdown).await;
                 }
             };
             tokio::join!(changes, cleanup);
@@ -1305,10 +1388,7 @@ impl<W: Work> Worker<W> {
         });
         let (backup_stop, backup_shutdown) = watch::channel(false);
         let backup_on_shutdown = self.settings.backup_on_shutdown;
-        let orders = (self.bucket.reservoir == Reservoir::Jet).then(|| {
-            let target = self.settings.analogue.target_bytes;
-            basinsync::flow_orders::Upkeep::new(target, self.settings.flow_order_max_age)
-        });
+        let orders = W::orders(&self.context, &self.settings);
         let backs_up = !self.settings.backup_interval.is_zero() || backup_on_shutdown;
         let backup_job = if backs_up || orders.is_some() {
             Some(tokio::spawn(basinsync::backup::run(
@@ -1420,6 +1500,7 @@ impl<W: Work> Worker<W> {
             batch_max: self.settings.batch_max,
             batch_wait: self.settings.batch_wait,
             status_probe_max_age: self.settings.status_probe_max_age,
+            recheck: self.settings.cleanup.recheck,
             last_probe: None,
             lost: self.lost.clone(),
         };
@@ -1466,7 +1547,7 @@ impl<W: Work> Worker<W> {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub(super) struct CleanupConfig {
     pub interval: Duration,
     pub tasks: usize,
@@ -1474,6 +1555,8 @@ pub(super) struct CleanupConfig {
     pub nodes: usize,
     pub concurrency: usize,
     pub marking: usize,
+    /// How long after a Flow is compacted to look for late uploads once more.
+    pub recheck: Duration,
 }
 async fn maintenance(queue: &mpsc::Sender<Message>, command: cleanup::Command) -> Result<()> {
     let slot = queue.try_reserve().context("request queue busy")?;
@@ -1495,6 +1578,7 @@ async fn cleanup_loop(
     snapshots: watch::Receiver<Option<timeline::Snapshot>>,
     queue: mpsc::Sender<Message>,
     config: CleanupConfig,
+    swept: Arc<Swept>,
     mut halted: watch::Receiver<bool>,
     mut shutdown: watch::Receiver<bool>,
 ) {
@@ -1513,6 +1597,7 @@ async fn cleanup_loop(
                 .await
                 .context("cleanup scan panicked")??;
             if !work.tasks.is_empty() {
+                let tasks = work.tasks.clone();
                 maintenance(
                     &queue,
                     cleanup::Command {
@@ -1524,6 +1609,9 @@ async fn cleanup_loop(
                     },
                 )
                 .await?;
+                if let Some(snapshot) = snapshots.borrow().clone() {
+                    swept.add(basinsync::compaction::swept(&snapshot, &tasks)?);
+                }
             }
             if !work.detaching.is_empty() {
                 maintenance(

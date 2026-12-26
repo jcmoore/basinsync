@@ -1,12 +1,16 @@
 // Reads of Flows by a client that browsers can use, with links to a real S3 server.
 import assert from "node:assert/strict";
-import {PutObjectCommand} from "@aws-sdk/client-s3";
+import {GetObjectCommand,PutObjectCommand} from "@aws-sdk/client-s3";
 import {RSocket,type Payload} from "../../rsocket/typescript/socket";
 import {eventually,fixture,freePort,within} from "./analogue-fixture";
-import {commit,epilogueStatus,form,parseResponse,reserve,type CommitResponse,type HeapResponse,type Retainer} from "./client";
+import {fromKey} from "./bulkorder";
+import {commit,epilogueStatus,form,parseResponse,reserve,type CommitResponse,type Edge,type HeapResponse,type Retainer} from "./client";
 import {all,concat,nestedMessage,wrap,NESTED} from "./envbuf";
 import {encode,toObject} from "./flexbuffer";
+import {stringify} from "./json0";
 import {decode as unlex,encode as lex} from "./lexidecimal";
+import {committedKeys} from "./listing";
+import {objectKeys} from "./object-keys";
 import {report,scenario} from "./scenarios";
 
 const tag="0zgb",ADMIN="an administrator known to nobody else";
@@ -34,10 +38,11 @@ async function events(reply:Reply):Promise<number[]>{
     const response=await get(reply.link);assert.equal(response.status,206,await response.clone().text());
     feed=new Uint8Array(await response.arrayBuffer());
   }
-  const found=all(feed).map(frame=>nestedMessage(feed.slice(frame.start,frame.end)));
+  const found=numbers(feed);
   assert.equal(unlex(reply.through)-unlex(reply.after),BigInt(found.length));
-  return found.map(content=>content[8]!);
+  return found;
 }
+const numbers=(feed:Uint8Array)=>all(feed).map(frame=>nestedMessage(feed.slice(frame.start,frame.end))[8]!);
 const level=(n:number)=>new Uint8Array([n]);
 /** Append events numbered from `from` to `to`, in one request. */
 async function append(socket:RSocket,flow:string,from:number,to:number,size=1000,strength=level(7)):Promise<void>{
@@ -101,6 +106,61 @@ try{
     assert.equal((await within(last,"the refusal",15000)).value!.error?.code,"forbidden");
     assert.equal((await tail.next()).done,true);
     writer.close();reader.close();await f.stop(app.process);
+  });
+  await scenario("0zgd flow compaction","a compacted Flow keeps what its marker and later events need",async()=>{
+    const environment={BASINSYNC_CLEANUP_INTERVAL_MS:"20",BASINSYNC_FLOW_ORDER_MAX_AGE_MS:"50"},app=await served(environment);
+    const committed=async(viewpoint:bigint,covers:bigint,edges:Edge[]=[])=>{
+      const response=await commit(app.url,"flow",text.encode(`marker ${viewpoint}`),viewpoint,undefined,edges,{},covers);
+      assert.equal(response.status,201,await response.clone().text());
+    };
+    await committed(1n,0n);
+    const names=["dropped","retained","leased"],auth=names.map(name=>({auth:[0,0,text.encode(name)] as Edge["auth"]}));
+    const nodes=names.map((name,at)=>({...auth[at]!,roots:[0],length:name.length,edges:[]}));
+    const reserved=async(at:number[],strength:number)=>parseResponse<HeapResponse>(await reserve(app.url,[[0,"lease",{flow:"flow",strength:level(strength)}]],at.map(n=>nodes[n]!)));
+    const links=[...Object.values((await reserved([0,1],7)).results!),...Object.values((await reserved([2],8)).results!)].map(result=>result.actions);
+    for(const [at,{write}] of links.entries())assert((await fetch(write!.url,{method:"PUT",headers:write!.headers,body:names[at]!})).ok);
+    /** The status of each node's young and old copy. */
+    const copies=()=>Promise.all(links.map(async({preview,read})=>[(await get(preview!)).status,(await get(read)).status]));
+    const socket=await connect(app.jet);
+    await append(socket,"flow",1,2);
+    for(const from of [3,5])await append(socket,"flow",from,from+1,1000,level(8));
+    // Each retains what it does for good, so both copies of the first two are there for a while.
+    await committed(2n,2n,[auth[0]!]);
+    await committed(3n,4n,[auth[1]!]);
+    await eventually(copies,([dropped,retained])=>dropped![1]===200&&retained![1]===200);
+    const compactions=async(url:string,init?:RequestInit)=>{
+      const response=await fetch(`${url}/api/v0/compactions${init?"":"?flow=flow"}`,init);
+      return {status:response.status,...await parseResponse<{error?:string;latest?:bigint;compaction:Record<"requested"|"viewpoint"|"finished",bigint>}>(response)};
+    };
+    const compact=(viewpoint:bigint)=>compactions(app.url,{method:"POST",headers:{"content-type":"application/json"},body:stringify({flow:"flow",viewpoint})});
+    const high=await compact(4n);assert.deepEqual([high.status,high.error,high.latest],[422,"viewpoint_too_high",3n]);
+    const asked=await compact(3n);assert.deepEqual([asked.status,asked.compaction.requested],[202,3n]);
+    const done={requested:3n,viewpoint:3n,finished:3n};
+    const finished=(url:string)=>eventually(()=>compactions(url),({compaction})=>compaction.finished===3n,15000);
+    assert.deepEqual((await finished(app.url)).compaction,done);
+    await eventually(copies,([dropped])=>dropped!.every(status=>status===404));
+    const [,retained,leased]=await copies();assert(retained!.includes(200)&&leased!.includes(200));
+    assert.equal((await reserved([0],7)).retainers![0]!.code,"lease_too_weak");
+    // A reader with only the bucket starts from the latest marker.
+    const [flow]=await committedKeys(f.s3,app.bucket,"userspace/flows/flow/"),prefix=flow!.split("/").slice(0,4).join("/");
+    const body=async(Key:string)=>{const {Body,Metadata}=await f.s3.send(new GetObjectCommand({Bucket:app.bucket,Key}));return {bytes:await Body!.transformToByteArray(),covers:Metadata!.covers};};
+    const markers=await Promise.all((await committedKeys(f.s3,app.bucket,`${prefix}/epilogue/`)).map(body));
+    assert.deepEqual(markers.flatMap(({covers})=>covers??[]),["4"]);
+    const left:number[]=[];
+    for(const key of (await committedKeys(f.s3,app.bucket,`${prefix}/analogue/`)).reverse()){
+      const {lowest,start}=fromKey(objectKeys.analogue+key.slice(`${prefix}/analogue/`.length));
+      assert.equal(lowest,BigInt(5+left.length));
+      left.push(...numbers((await body(key)).bytes.slice(0,start)));
+    }
+    assert.deepEqual(left,[5,6]);
+    socket.close();await f.stop(app.process);
+    // Another server has it from the bucket.
+    const address=`127.0.0.1:${await freePort()}`,next=await f.server(app.bucket,{BASINSYNC_JET_LISTEN:address,...environment});
+    assert.deepEqual((await finished(next.url)).compaction,done);
+    const again=await connect(`ws://${address}`),read=(after:number)=>Array.fromAsync(stream(again,readflow({flow:"flow",after})));
+    assert.deepEqual((await read(3)).map(reply=>reply.error?.code),["compacted"]);
+    assert.deepEqual((await Promise.all((await read(4)).map(events))).flat(),[5,6]);
+    again.close();await f.stop(next.process);
   });
   await scenario("0zgc heap leases","leases keep nodes, whatever later markers cover",async()=>{
     const app=await served({BASINSYNC_CLEANUP_INTERVAL_MS:"20",BASINSYNC_FLOW_ORDER_MAX_AGE_MS:"50"});

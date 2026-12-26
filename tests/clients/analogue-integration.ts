@@ -139,7 +139,7 @@ try{
         if(request.headers.get("range")===range){const response=await next();seen.add(name);return response;}
         activeData++;peakData=Math.max(peakData,activeData);
         try{
-          if(bounds.lowest===1n){firstHeld=true;const response=await next();await eventually(async()=>seen.size===4&&peakData>=2,ready=>ready,3000);await Bun.sleep(100);firstHeld=false;return response;}
+          if(bounds.lowest===1n){firstHeld=true;const response=await next();await eventually(async()=>seen.size===4&&peakData>=2,ready=>ready);await Bun.sleep(100);firstHeld=false;return response;}
           if(bounds.lowest>17n&&firstHeld)premature=true;
           return next();
         }finally{activeData--;}

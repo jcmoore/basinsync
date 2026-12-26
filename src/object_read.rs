@@ -147,6 +147,16 @@ pub async fn remains(bucket: &Bucket, key: &str, seen: &mut Option<String>) -> R
     Ok(matches!(status, 200 | 304))
 }
 
+/// Delete an object, if it is there.
+pub async fn delete(bucket: &Bucket, key: &str) -> Result<()> {
+    let status = bucket.delete_object(key).await?.status_code();
+    ensure!(
+        matches!(status, 200..=299 | 404),
+        "DELETE returned HTTP {status}"
+    );
+    Ok(())
+}
+
 pub async fn exists(bucket: &Bucket, key: &str) -> Result<bool> {
     let (head, status) = if_present(bucket)?.head_retrying(key).await?;
     match status {

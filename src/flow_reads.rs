@@ -148,6 +148,8 @@ pub struct Found {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Look {
     Unrecorded,
+    /// It has let go of some of what is asked for.
+    Compacted(BigUint),
     Found(Arc<Found>),
     Larger(usize),
 }
@@ -221,7 +223,8 @@ impl Edition {
         }
         let rows = self.rows.get().context("just set")?;
         let flow = request.flow.as_str();
-        let sql = "SELECT revision, milestone, update_id, strength FROM flows WHERE id = ?1";
+        let sql =
+            "SELECT revision, milestone, update_id, strength, compacted FROM flows WHERE id = ?1";
         let found = rows.select(sql, [Value::build_text(flow.to_owned())], |row| {
             let (Value::Blob(update), Value::Blob(strength)) = (row.get_value(2), row.get_value(3))
             else {
@@ -235,11 +238,16 @@ impl Edition {
                 },
                 strength: strength.clone(),
             };
-            Ok((turso::revision(row.get::<&str>(0)?)?, last))
+            let compacted = lexidecimal::decode(row.get::<&str>(4)?)?;
+            let compacted = compacted.to_biguint().context("negative Milestone")?;
+            Ok((turso::revision(row.get::<&str>(0)?)?, last, compacted))
         })?;
-        let Some((revision, last)) = found.into_iter().next() else {
+        let Some((revision, last, compacted)) = found.into_iter().next() else {
             return Ok(Look::Unrecorded);
         };
+        if *after < compacted {
+            return Ok(Look::Compacted(compacted));
+        }
         let found = |last, part| Ok(Look::Found(Arc::new(Found { last, part })));
         let through = request.through.as_ref();
         if *after >= last.at.milestone || through.is_some_and(|through| after >= through) {
@@ -288,6 +296,7 @@ pub enum Code {
     Malformed,
     Refused(Refusal),
     FlowNotFound,
+    Compacted,
     Conflict,
     Internal,
     Stopped,
@@ -298,6 +307,7 @@ impl Code {
             Self::Malformed => "malformed",
             Self::Refused(refusal) => refusal.code(),
             Self::FlowNotFound => "flow_not_found",
+            Self::Compacted => "compacted",
             Self::Conflict => "conflict",
             Self::Internal => "internal",
             Self::Stopped => "stopped",

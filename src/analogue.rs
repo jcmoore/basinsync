@@ -163,6 +163,33 @@ impl Index {
         Ok(self.boundary(usize::try_from(lowest - &self.lowest)?)
             ..self.boundary(usize::try_from(highest - &self.lowest)?))
     }
+    /// That of a BulkOrder with only its events after `milestone`, which is one of its own
+    /// but not the last.
+    pub fn after(&self, milestone: &BigUint) -> Result<Self> {
+        let order = self.order();
+        let lowest = milestone + 1u8;
+        ensure!(
+            order.covers(milestone) && lowest < order.highest,
+            "nothing of a BulkOrder is after event {milestone}"
+        );
+        let gone = usize::try_from(&lowest - &self.lowest)?;
+        let start = self.boundary(gone);
+        let mut left = gone;
+        let mut strengths = vec![];
+        for (count, strength) in &self.strengths {
+            let skipped = left.min(*count);
+            left -= skipped;
+            if skipped < *count {
+                strengths.push((count - skipped, strength.clone()));
+            }
+        }
+        Ok(Self {
+            coordinate: &self.coordinate + start,
+            lowest,
+            ends: self.ends[gone..].iter().map(|end| end - start).collect(),
+            strengths,
+        })
+    }
     /// Its message, a BulkManifest.
     pub fn encode(&self) -> Result<Vec<u8>> {
         let query = Query {

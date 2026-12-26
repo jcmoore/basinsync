@@ -422,9 +422,16 @@ pub fn retainer(flow: &str, viewpoint: &Viewpoint) -> String {
     )
 }
 
+/// What every one of a Flow's leasing windows starts with.
+fn leasing_windows(flow: &str) -> String {
+    format!("_w_{flow}/v.{}/s.", lexidecimal::encode(&0.into()))
+}
 pub fn leasing_window(flow: &str, strength: &[u8]) -> String {
-    let version = lexidecimal::encode(&0.into());
-    format!("_w_{flow}/v.{version}/s.{}", lexidecimal::hex(strength))
+    leasing_windows(flow) + &lexidecimal::hex(strength)
+}
+/// The leasing windows of a Flow that are weaker than `strength`, as a range of keys.
+pub(crate) fn weaker_windows(flow: &str, strength: &[u8]) -> std::ops::Range<String> {
+    leasing_windows(flow)..leasing_window(flow, strength)
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

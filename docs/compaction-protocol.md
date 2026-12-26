@@ -56,7 +56,7 @@ need `admin` on the *Flow*[~][flow], and use the
 
 ```ts
 { compaction: {
-  requested: bigint;  // the Viewpoint last asked for
+  requested: bigint;  // the Viewpoint last asked for, or `viewpoint` if nothing is left to do
   viewpoint: bigint;  // the one that rounds have begun for, or 0
   finished: bigint;   // the one that the last finished round was for, or 0
 } }
@@ -105,7 +105,10 @@ well as its *young*[~][young-generation] one before removing its row.
 
 The *Basin's*[~][basin] *leader*[~][leader] hands `C` to the *Jet's*[~][jet]
 *as it does authintents*[~][auth-protocol], again each second until its own server's
-*Jet*[~][jet] state has it, and over the *same stream*[~][follower-protocol]:
+*Jet*[~][jet] state has it, and over the *same stream*[~][follower-protocol]. After each time but the
+first it also has that *leader*[~][leader] probe the *Jet's Timeline*[~][jet-timeline]. One that has
+been replaced may lack the *events*[~][delta-event] to let go of, and would never write, and so
+never *learn that it lost*[~][follower-protocol].
 
 ```ts
 type CompactflowCommand = Command<"sync.memoremix.com", "sts/0/databasin/compactflow", {

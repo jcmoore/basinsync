@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod backup;
 pub mod cleanup;
+pub mod compaction;
 pub mod deltaflow;
 pub mod details;
 pub mod diffuse16;

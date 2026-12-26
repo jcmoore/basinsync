@@ -107,6 +107,13 @@ impl State {
             .map_or(Ok(vec![]), crate::flow_orders::all)
     }
 
+    pub fn compaction(&self, flow: &str) -> Result<crate::compaction::Progress> {
+        self.connection()?.map_or_else(
+            || Ok(Default::default()),
+            |conn| crate::turso::compaction::progress(conn, flow),
+        )
+    }
+
     pub fn latest(&self, flow: &str) -> Result<Option<Viewpoint>> {
         if let Some(writer) = &self.writer {
             ensure!(
@@ -327,6 +334,16 @@ impl Stager {
     pub fn expected(&self, flow: &str) -> Result<Viewpoint> {
         self.state.expected(flow)
     }
+    /// A Flow's latest Viewpoint, which is zero before its first marker, or `None` if there
+    /// is no such Flow.
+    pub fn known(&self, flow: &str) -> Result<Option<Viewpoint>> {
+        let revision = self.state.flow_revision(flow)?;
+        let latest = self.state.latest(flow)?.unwrap_or_default();
+        Ok(revision.map(|_| latest))
+    }
+    pub fn compaction(&self, flow: &str) -> Result<crate::compaction::Progress> {
+        self.state.compaction(flow)
+    }
     pub fn prepare(&mut self, commands: Vec<event::FlowCommand>) -> Result<Prepared> {
         let prepared = self.state.prepare_wal(commands)?;
         self.state.coordinate += event::coordinate_length(&prepared.bytes)?;
@@ -546,6 +563,23 @@ impl Stager {
             return Ok(None);
         };
         self.seal(event::FlowChunks::new(&[])?, edit).map(Some)
+    }
+    /// Take a step of a Flow's compaction, if it has anything to do.
+    pub fn prepare_compaction(
+        &mut self,
+        command: &crate::compaction::Command,
+    ) -> Result<Option<Prepared>> {
+        use crate::turso::compaction as rows;
+        self.transaction(|this| {
+            this.state.open_writers()?;
+            let writer = this.state.writer.as_mut().unwrap();
+            if !rows::applies(writer.connection(), command)? {
+                return Ok(None);
+            }
+            let (milestone, head) = (&this.state.milestone, this.state.head.as_deref());
+            let edit = writer.transaction(milestone, head, |conn| rows::apply(conn, command))?;
+            this.seal(event::FlowChunks::new(&[])?, edit).map(Some)
+        })
     }
     /// Append the requests a draft accepted, in one event.
     pub fn prepare_deltaflow(&mut self, draft: &crate::deltaflow::Draft) -> Result<Prepared> {

@@ -280,6 +280,11 @@ pub enum Message {
     },
     /// A change for the Jet, which says nothing back.
     Authintent(Intent),
+    /// What the Jet is to let go of a Flow through, which says nothing back.
+    Compactflow {
+        flow: String,
+        milestone: BigUint,
+    },
     Deltaflow(crate::deltaflow::Request),
     /// A `DeltaflowReply`, or `None` as for `Forwarded`.
     Replied(Option<Vec<u8>>),
@@ -293,12 +298,18 @@ const FORWARD: &str = "sts/0/databasin/forward";
 const FORWARDED: &str = "sts/0/databasin/forwarded";
 const CHANNEL: &str = "sts/0/databasin/channel";
 const REPLIED: &str = "sts/0/databasin/replied";
+const COMPACTFLOW: &str = "sts/0/databasin/compactflow";
 
 #[derive(Serialize)]
 struct Empty {}
 #[derive(Serialize)]
 struct Channel<'a> {
     key: Option<&'a str>,
+}
+#[derive(Serialize)]
+struct Compactflow<'a> {
+    flow: &'a str,
+    milestone: String,
 }
 #[derive(Serialize)]
 struct Subscribed {
@@ -428,6 +439,13 @@ impl Message {
                 },
             )?,
             Self::Authintent(intent) => intent.bytes().to_vec(),
+            Self::Compactflow { flow, milestone } => tuple(
+                COMPACTFLOW,
+                Compactflow {
+                    flow,
+                    milestone: milestone.to_string(),
+                },
+            )?,
             Self::Deltaflow(request) => request.bytes().to_vec(),
             Self::Replied(reply) => tuple(
                 REPLIED,
@@ -469,6 +487,15 @@ impl Message {
                 exactly(&query, &["key"])?;
                 Self::Channel {
                     key: digest(query.index("key")?)?,
+                }
+            }
+            COMPACTFLOW => {
+                exactly(&query, &["flow", "milestone"])?;
+                let flow = query.index("flow")?.get_str()?;
+                event::valid_flow(flow)?;
+                Self::Compactflow {
+                    flow: flow.into(),
+                    milestone: decimal(query.index("milestone")?)?,
                 }
             }
             SUBSCRIBED => {
@@ -610,6 +637,8 @@ mod tests {
                 }
             ),
             milestone().prop_map(Message::Subscribed),
+            ("[a-z]{1,9}", milestone())
+                .prop_map(|(flow, milestone)| Message::Compactflow { flow, milestone }),
             kind().prop_map(Message::Redirect),
             (milestone(), bytes()).prop_map(|(milestone, event)| Message::Update {
                 milestone,
