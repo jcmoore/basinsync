@@ -4,6 +4,8 @@
 [bulk-manifest]: <glossary/bulk-manifest.md>
 [bulk-order]: <glossary/bulk-order.md>
 [byte-coordinate]: <glossary/byte-coordinate.md>
+[commit-marker]: <glossary/commit-marker.md>
+[compaction-protocol]: <compaction-protocol.md>
 [conditional-read]: <glossary/conditional-read.md>
 [delta-event]: <glossary/delta-event.md>
 [etag]: <glossary/etag.md>
@@ -99,7 +101,8 @@ request arrived.
 GET a `link` with its `headers`, whose signatures cover them: a
 *Range*[~][range-get] with exactly these events, and *`If-Match`*[~][conditional-read]
 with the *BulkOrder's*[~][bulk-order] *ETag*[~][etag]. It expires after five minutes, after
-which ask again from `after`. A browser also needs the bucket to allow its origin.
+which ask again from `after`, as also if the object is
+*gone*[~][compaction-protocol]. A browser also needs the bucket to allow its origin.
 
 Send a payload only when the client has credit for it, choosing its events then. So a slow
 client delays no other, and one that falls far behind gets links instead of a backlog.
@@ -114,6 +117,7 @@ An `error` ends the stream:
 | `malformed` | The request breaks a rule above |
 | `unauthenticated`, `forbidden` | *Authorization*[~][auth-protocol] refuses it |
 | `flow_not_found` | The *Basin*[~][basin] has no such *Flow*[~][flow] |
+| `compacted` | The *Flow*[~][flow] is *compacted*[~][compaction-protocol] past `after`: load its latest *marker*[~][commit-marker], and read from what that covers |
 | `conflict` | The *Flow's*[~][flow] last event, in `latest`, is before `after` |
 | `internal` | The events could not be read |
 | `stopped` | The server stopped, or can't tell whether it is up to date |
@@ -126,7 +130,8 @@ Any *Jet*[~][jet] answers from its own *published*[~][publication] state,
 *followers*[~][follower] too, and takes a reply's events and the
 *grants*[~][grant] it checks from the same prefix. It may be behind the
 *leader*[~][leader], so it shows events and nothing more: never answer an error, or complete
-a stream before `through`, except from a prefix probed since the request arrived. So a client
+a stream before `through`, except from a prefix probed since the request arrived.
+`compacted` needs no probe, as it never stops being true. So a client
 that knows of an event finds it on every server, by asking for all there is or for that
 event's *Milestone*[~][milestone].
 

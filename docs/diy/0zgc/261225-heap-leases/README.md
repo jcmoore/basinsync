@@ -7,8 +7,8 @@ prerequisites:
 [bulk-order]: <../../../glossary/bulk-order.md>
 [commit-marker]: <../../../glossary/commit-marker.md>
 [development]: <../../../development.md>
-[epilogue-compaction]: <../../../glossary/epilogue-compaction.md>
 [flow]: <../../../glossary/flow.md>
+[flow-compaction]: <../../../glossary/flow-compaction.md>
 [jet]: <../../../glossary/jet.md>
 [lease-protocol]: <../../../lease-protocol.md>
 [leasing-window]: <../../../glossary/leasing-window.md>
@@ -23,7 +23,7 @@ the *lease protocol*[~][lease-protocol].
 
 1. Specify the protocol in Quint. A *node*[~][node] that an accepted event relies on, by a
    lease at or above its `weakness`, stays until the *Flow*[~][flow] is
-   *compacted*[~][epilogue-compaction] to a *marker*[~][commit-marker] that covers that
+   *compacted*[~][flow-compaction] to a *marker*[~][commit-marker] that covers that
    event, and the *Basin's*[~][basin] *strength*[~][strength] for a *Flow*[~][flow] never
    passes the *Jet's*[~][jet] published one. Every published event reaches a
    *BulkOrder*[~][bulk-order], so that compaction can find it.
@@ -41,7 +41,7 @@ that leads; and restart and replay at every step. Check that no commit waits for
 *Jet*[~][jet] or reads the *Flow's*[~][flow] *BulkOrders*[~][bulk-order]. Run the
 *development checks*[~][development].
 
-Until a later tutorial *compacts*[~][epilogue-compaction] *Flows*[~][flow], no lease is ever
+Until a later tutorial *compacts*[~][flow-compaction] *Flows*[~][flow], no lease is ever
 released, and the *Basin's*[~][basin] *strength*[~][strength] for each stays empty.
 An appender can raise a *Flow's*[~][flow] *strength*[~][strength] to the highest there is,
 after which its events can rely only on leases that are never released. Leave limits on

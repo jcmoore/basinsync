@@ -8,7 +8,8 @@ and converged on 2026-12-10; change a protocol here before changing the server.
   recovery, and compaction;
 - `timeline.qnt`: the Basin Timeline's pipeline, races, catch-up, anchors, and
   recovery;
-- `heap.qnt`: reservations, sweeping, reclamation, marking, promotion, and signs;
+- `heap.qnt`: reservations, sweeping, reclamation, marking, promotion, signs, and what a
+  compaction releases;
 - `heap_server.qnt` and `timeline_server.qnt`: the Heap and Timeline narrowed to
   the choices this server makes deterministically, for the `quint-connect`
   drivers that replay them against it (`../.docs/development.md` lists them);
@@ -32,6 +33,11 @@ and converged on 2026-12-10; change a protocol here before changing the server.
   compaction that releases them by what the Flow's BulkOrders say, following
   `../docs/lease-protocol.md`. It takes the Jet's pipeline from `jet.qnt` and reclamation
   from `heap.qnt`, and has no driver or clean room yet;
+- `compaction.qnt`: compacting a Flow, following `../docs/compaction-protocol.md`: what the
+  Basin hands to the Jet, the BulkOrders that the Jet lets go of and shortens, DELETEs and
+  uploads that land late, tombstones, and servers that stop between any two steps. It
+  leaves leases to `leases.qnt` and freed nodes to `heap.qnt`, and has no driver or clean
+  room yet;
 - `orders.qnt`: that enough happens, where the others check that nothing wrong does. Once
   servers stop failing, every event a Jet has published reaches a BulkOrder. It follows
   `../docs/jet-timeline.md`;
@@ -48,6 +54,9 @@ reject their traces. Mutants marked `internal` show only in private state, and
 
 TLC checks each `temporal live_…` property, in every behaviour of its spec's model:
 one Flow of up to 5 events and two servers in `orders`. `check.py` always runs it.
+
+`compaction` shows why a round first copies the marker that stays into the Epilogue: deleting
+BulkOrders before that leaves whoever has only the bucket nowhere to start.
 
 `leases` shows why `covers` must not fall from one marker to the next: compacting to the
 earlier one would release what a reader of the later one still needs.

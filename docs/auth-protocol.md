@@ -6,6 +6,7 @@
 [basin-timeline]: <basin-timeline.md>
 [bearer]: <https://www.rfc-editor.org/rfc/rfc6750>
 [commit-marker]: <glossary/commit-marker.md>
+[compaction-protocol]: <compaction-protocol.md>
 [datashed]: <glossary/datashed.md>
 [epilogue-protocol]: <epilogue-protocol.md>
 [flow]: <glossary/flow.md>
@@ -90,7 +91,8 @@ type datashed
 type flow
   relations
     define datashed: [datashed]
-    define writer: [key] or writer from datashed
+    define admin: [key] or admin from datashed
+    define writer: [key] or admin or writer from datashed
     define appender: [key] or writer or appender from datashed
     define reader: [key] or writer or reader from datashed
 ```
@@ -107,6 +109,7 @@ and refuse to write one.
 | *Reservation*[~][heap-protocol] | `writer` on the *Flow*[~][flow] of every `stage` retainer, and `appender` on that of every `lease` |
 | *Status*[~][epilogue-protocol], *read*[~][flow-reads] | `reader` on its *Flow*[~][flow] |
 | *Deltaflow*[~][jet-timeline] | `appender` on every *Flow*[~][flow] it names, even in a `null` feed |
+| *Compaction*[~][compaction-protocol] | `admin` on its *Flow*[~][flow] |
 | Everything on this page | `admin` on `datashed:default` |
 
 Children of *CommitMarkers*[~][commit-marker] and nodes stay guarded by their access tokens alone. `/health` and

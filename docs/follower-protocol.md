@@ -4,6 +4,7 @@
 [basin]: <glossary/basin.md>
 [basin-timeline]: <basin-timeline.md>
 [causal-consistency]: <glossary/causal-consistency.md>
+[compaction-protocol]: <compaction-protocol.md>
 [conditional-read]: <glossary/conditional-read.md>
 [conditional-write]: <glossary/conditional-write.md>
 [delta-event]: <glossary/delta-event.md>
@@ -242,8 +243,8 @@ grants its clients only the credit it can hold. It answers *reads of
 Flows*[~][flow-reads] itself.
 
 A *follower*[~][follower] of the *Jet*[~][jet] whose *Basin*[~][basin] leads pushes
-*authintents*[~][authintent] over a stream of its own, which carries nothing else and
-has no answer. A server that isn't leading ignores it.
+*authintents*[~][authintent], and what to *compact*[~][compaction-protocol], over streams of
+their own, which carry nothing else and have no answer. A server that isn't leading ignores it.
 
 The *follower*[~][follower] keeps a request answered `null` for the next
 *leader*[~][leader], which may be itself. It never forwards one for another

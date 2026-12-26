@@ -7,6 +7,7 @@
 [bulk-order]: <glossary/bulk-order.md>
 [byte-coordinate]: <glossary/byte-coordinate.md>
 [commit-marker]: <glossary/commit-marker.md>
+[compaction-protocol]: <compaction-protocol.md>
 [conditional-write]: <glossary/conditional-write.md>
 [crc32c]: <glossary/crc32c.md>
 [delta-event]: <glossary/delta-event.md>
@@ -205,7 +206,10 @@ CREATE TABLE flows (
   update_id BLOB NOT NULL,
   strength BLOB NOT NULL DEFAULT x'',
   coordinate TEXT NOT NULL,
-  crc32c TEXT NOT NULL
+  crc32c TEXT NOT NULL,
+  compacted TEXT NOT NULL DEFAULT '0zg0',
+  compacted_coordinate TEXT NOT NULL DEFAULT '0',
+  compacted_crc32c TEXT NOT NULL DEFAULT '00000000'
 );
 CREATE TABLE bulk_orders (
   flow TEXT NOT NULL,
@@ -227,7 +231,8 @@ INSERT INTO jet VALUES (1, '0');
 `jet.milestone` and `coordinate` are decimal, and `flows.milestone` positive
 *Lexidecimal*[~][lexidecimal]. `coordinate` and `crc32c` are the exclusive end of the
 *Flow's*[~][flow] own *coordinate run*[~][byte-coordinate] and its
-*CRC32C*[~][crc32c]. A `bulk_orders` row has what its *object key*[~][object-keys]
+*CRC32C*[~][crc32c]. `compacted` is the *Milestone*[~][milestone] through which it is
+*compacted*[~][compaction-protocol], with where that run was then. A `bulk_orders` row has what its *object key*[~][object-keys]
 and metadata need: `lowest` and the exclusive `highest` as positive
 *Lexidecimal*[~][lexidecimal], and the decimal `coordinate` and the *CRC32C*[~][crc32c]
 at its start and exclusive end, and its last *update id*[~][update-id]. `manifest` is
@@ -248,7 +253,7 @@ before they are uploaded:
 1. Insert a row in `bulk_orders`, without an *ETag*[~][etag], for each
    *BulkOrder*[~][bulk-order] to come. A *Flow's*[~][flow] first starts at
    *Milestone*[~][milestone] one, and each later one exactly where the previous row
-   ends; none passes the *Flow's*[~][flow] *published*[~][publication]
+   ends, or after `compacted` if no row is left; none passes the *Flow's*[~][flow] *published*[~][publication]
    *Milestone*[~][milestone]. Start another once one reaches
    `BASINSYNC_BULK_TARGET_BYTES`, or 8,192 events, so that no `manifest` grows large, but
    only between two deltas. So one may pass either by a request, and each ends
@@ -289,8 +294,9 @@ server, nor any object but these:
 1. Take `M` from the metadata of the *Jet's*[~][jet] latest
    *recovery anchor*[~][recovery-anchor], or zero if it has none.
 2. LIST the *Flow's*[~][flow] *Analogue*[~][analogue], and read its
-   *BulkOrders*[~][bulk-order] from *Milestone*[~][milestone] one for as long as each
-   starts where the last ended. They reach at least the *Flow's*[~][flow] last event
+   *BulkOrders*[~][bulk-order] from *Milestone*[~][milestone] one, or if it may be
+   *compacted*[~][compaction-protocol] from what its latest *marker*[~][commit-marker]
+   covers, for as long as one has the next event. They reach at least the *Flow's*[~][flow] last event
    through `M`. Ignore any past a gap, which is an upload still under way.
 3. Read the *Jet's*[~][jet] events after `M`, from its *Analogue*[~][analogue] and
    *Timeline*[~][timeline], and take from their deltaflows the *Flow's*[~][flow] events

@@ -29,7 +29,7 @@ module heap_server {
     sweeping' = sweeping.exclude(Set(vp)),
     young' = young, old' = old, viewpoint' = viewpoint, marking' = marking,
     signs' = signs, committed' = committed, issued' = issued, deletes' = deletes,
-    deleted' = deleted, revisions' = revisions, happened' = happened, retired' = retired,
+    deleted' = deleted, revisions' = revisions, sameCompaction, happened' = happened, retired' = retired,
   }
 
   action serverSweep(vp: int): bool =

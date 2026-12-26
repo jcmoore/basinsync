@@ -3,9 +3,10 @@
 [bulk-manifest]: <glossary/bulk-manifest.md>
 [bulk-order]: <glossary/bulk-order.md>
 [commit-marker]: <glossary/commit-marker.md>
-[epilogue-compaction]: <glossary/epilogue-compaction.md>
+[compaction-protocol]: <compaction-protocol.md>
 [epilogue-protocol]: <epilogue-protocol.md>
 [flow]: <glossary/flow.md>
+[flow-compaction]: <glossary/flow-compaction.md>
 [follower-protocol]: <follower-protocol.md>
 [heap-protocol]: <heap-protocol.md>
 [jet]: <glossary/jet.md>
@@ -23,7 +24,7 @@
 An event that a *Jet*[~][jet] appends may refer to *Heap nodes*[~][node] before any
 *CommitMarker*[~][commit-marker] does. A *leasing window*[~][leasing-window] retains
 them until a *marker*[~][commit-marker] covers that event and those before it are
-*compacted*[~][epilogue-compaction] away. No lease expires by the clock: the
+*compacted*[~][flow-compaction] away. No lease expires by the clock: the
 *Flow's*[~][flow] *strength*[~][strength] passes it.
 
 ## Clients
@@ -43,7 +44,7 @@ them until a *marker*[~][commit-marker] covers that event and those before it ar
    *Milestone*[~][milestone] instead, covering it may release leases which that event still
    needs. One that is far too high can't be taken back: every later
    *marker*[~][commit-marker] must cover as much, and the *Flow*[~][flow] can't be
-   *compacted*[~][epilogue-compaction] to any of them until it has that many events.
+   *compacted*[~][flow-compaction] to any of them until it has that many events.
 
 Every later delta needs a `weakness` no lower than the *Flow's*[~][flow]
 *strength*[~][strength], so raising that ends the use of weaker leases, other clients'
@@ -56,9 +57,9 @@ A lease that no event relied on goes with the rest. One as strong as its
 
 ## Release
 
-Only *compacting*[~][epilogue-compaction] a *Flow*[~][flow] releases its leases, never a
+Only *compacting*[~][compaction-protocol] a *Flow*[~][flow] releases its leases, never a
 commit or its *sweeping task*[~][sweeping-task]. Once every *marker*[~][commit-marker] before
-some *Viewpoint*[~][viewpoint] is to go, no reader starts from an event that the
+some *Viewpoint*[~][viewpoint] is to go, no reader needs to start from an event that the
 *marker*[~][commit-marker] there covers:
 
 1. Find the *BulkOrder*[~][bulk-order] that holds the *Milestone*[~][milestone] which that
@@ -69,8 +70,11 @@ some *Viewpoint*[~][viewpoint] is to go, no reader starts from an event that the
    *BulkManifest*[~][bulk-manifest]. If there is none yet, wait.
 2. Raise the *Basin's*[~][basin] *strength*[~][strength] for the *Flow*[~][flow] to the one
    at that *Milestone*[~][milestone], or leave it as it is if the
-   *marker*[~][commit-marker] covers no event. No weaker lease can be reserved from then on.
-3. Release the `_w_` edges below it, in bounded transactions.
+   *marker*[~][commit-marker] covers no event, or none that the last compaction didn't. No
+   weaker lease can be reserved from then on.
+3. Once the *Jet*[~][jet] refuses to read any event that the *marker*[~][commit-marker]
+   covers, release the `_w_` edges below that *strength*[~][strength], in bounded
+   transactions.
 
 This is safe because every event after the covered one was accepted with a `weakness`
 no lower than the *strength*[~][strength] there, and the *marker*[~][commit-marker] itself

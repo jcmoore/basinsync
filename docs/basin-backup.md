@@ -113,7 +113,8 @@ the *markers*[~][commit-marker] after it, and serves the covered ones from their
 *conditional creation*[~][conditional-write]; preserve *context*[~][context] metadata, add
 `x-amz-meta-sha384` with the blob's hexadecimal *SHA-384*[~][sha384] and `x-amz-meta-covers`
 with the decimal *Milestone*[~][milestone] it *covers*[~][lease-protocol], and verify existing
-bytes, context, and `covers` on retry.
+bytes, context, and `covers` on retry. A *tombstone*[~][tombstone] there means that the
+*Flow*[~][flow] was *compacted*[~][epilogue-compaction] first: leave it.
 Competing backup workers adopt the winning *Viewpoint*[~][viewpoint] and retry at
 their next interval, keeping
 backed-up *Milestones*[~][milestone] increasing: `commitkernel` names the next
@@ -130,14 +131,14 @@ Queue *marking tasks*[~][marking-task] with `commitkernel`; retain them through
 A sign's `upstream` is the committing *Milestone*[~][milestone], which follows
 the root's covered prefix `M`.
 
-Plan future *Epilogue compaction*[~][epilogue-compaction] around a contiguous
-available prefix of stored *CommitMarker*[~][commit-marker]/*PromotionSign*[~][promotion-sign]
+Plan future *compaction*[~][epilogue-compaction] of the *Basin's*[~][basin] own
+*Epilogue*[~][epilogue] around a contiguous available prefix of stored *CommitMarker*[~][commit-marker]/*PromotionSign*[~][promotion-sign]
 pairs. *Markers*[~][commit-marker] must have reached their *Epilogues*[~][epilogue]
 from the *Basin*[~][basin] *Timeline*[~][timeline]; a *recovery anchor*[~][recovery-anchor] alone
 is insufficient. Compact up to, but not through, the retained *Viewpoint*[~][viewpoint].
 Replace compacted *markers*[~][commit-marker] with
 *tombstones*[~][tombstone],
-retaining their keys and metadata, and DELETE their
+retaining their keys, and DELETE their
 *PromotionSigns*[~][promotion-sign]. A sign LISTer checks the corresponding
 *marker*[~][commit-marker] metadata, deleting and skipping stale signs on demand
 before selecting the oldest available snapshot; see *compaction*[~][epilogue-compaction].

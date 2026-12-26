@@ -58,7 +58,13 @@
     ["records promotion without the copy", "old.contains(key(n)),\n    retired.contains(key(n)),", "true,"],
     ["records promotion before deleting young", "    retired.contains(key(n)),\n", "", "trace"],
     ["signs before promotion", "graph(committed.get(vp)).forall(n => live(n) and rows.get(n).promoted),\n    signs'", "signs'"],
-    ["completes unsigned tasks", "signs.contains(vp),\n    marking'", "marking'"]
+    ["completes unsigned tasks", "signs.contains(vp),\n    marking'", "marking'"],
+    ["compacts while nodes are being promoted", "sweeping.union(marking).forall(t => t > vp),", "sweeping.forall(t => t > vp),"],
+    ["reclaims the young object alone", "if (rows.get(n).promoted) oldDeletes.union(Set(key(n))) else oldDeletes", "oldDeletes"],
+    ["removes rows before the old object is gone", "    oldDeletes.contains((n, rev)) implies oldDeleted.contains((n, rev)),\n", ""],
+    ["releases a marker's nodes before its sign is gone", "    kept < oldest, not(signs.contains(kept)),\n    edges.contains", "    kept < oldest,\n    edges.contains"],
+    ["releases the marker that stays", "    kept < oldest, not(signs.contains(kept)),\n    edges.contains", "    kept <= oldest, not(signs.contains(kept)),\n    edges.contains", "with", "vp < oldest, signs.contains(vp),", "vp <= oldest, signs.contains(vp),"],
+    ["forgets a marker that still has nodes", "    not(holds(MARKER.get(kept))),\n", ""]
   ],
   "rsocket": [
     ["handles requests before accepting the SETUP", "not(Set(\"closed\", \"awaiting\", \"deciding\").contains(ends.get(e).phase))\n  def stream", "not(Set(\"closed\", \"awaiting\").contains(ends.get(e).phase))\n  def stream"],
@@ -153,7 +159,21 @@
     ["compacts without finding the event", "coversOf(vp) <= flushed,", "coversOf(vp) <= events.length(),"],
     ["compacts to the last BulkOrder", "basin' = strengthAt(events, coversOf(vp)),", "basin' = strengthAt(events, flushed),"],
     ["plans BulkOrders by size alone", "pending >= TARGET or (pending > 0 and aged)", "pending >= TARGET"],
-    ["frees a node that is still leased", "if (gone) freed", "if (true) freed"]
+    ["frees a node that is still leased", "if (gone) freed", "if (true) freed"],
+    ["releases leases before the Jet refuses to read what relied on them", "    all {\n      released,\n      leases.contains(l),", "    all {\n      releasing,\n      leases.contains(l),"],
+    ["releases the marker that stays", "rootedFrom(n, oldest)))\n    all {", "rootedFrom(n, oldest + 1)))\n    all {", "with", "dropped' = oldest,\n      freed'", "dropped' = oldest + 1,\n      freed'"]
+  ],
+  "compaction": [
+    ["starts before the marker that stays is copied", "      markers.contains(threshold),\n", ""],
+    ["starts while a marker's nodes are being promoted", "      marking.forall(vp => vp > threshold),\n", ""],
+    ["deletes what was asked for, not what the Jet let go of", "objects.filter(o => o.lo <= compacted)),", "objects.filter(o => o.lo <= goal)),"],
+    ["swaps before the trimmed BulkOrder is there", "      left.subseteq(objects),\n", ""],
+    ["leaves what is before a Milestone in its BulkOrder", ".map(o => { lo: milestone + 1, hi: o.hi })", ""],
+    ["starts over once the index is empty", "most(orders.map(o => o.hi).union(Set(compacted)))", "most(orders.map(o => o.hi))"],
+    ["retires markers before the objects are gone", "target > finished and (cleared or goal == 0)", "target > finished"],
+    ["forgets a marker before its sign is gone", "tombstones.contains(kept), not(signs.contains(kept)),", "tombstones.contains(kept),"],
+    ["retires the marker that stays", "vp >= kept, vp < target, not", "vp >= kept, vp <= target, not"],
+    ["keeps the event that the marker covers", "left = gone.filter(o => o.hi > milestone).map(o => { lo: milestone + 1,", "left = gone.filter(o => o.hi > milestone).map(o => { lo: milestone,", "with", "uploads.union(Set({ lo: milestone + 1,", "uploads.union(Set({ lo: milestone,"]
   ],
   "orders": [
     ["plans BulkOrders by size alone", "def due: bool = aged or pending >= TARGET", "def due: bool = pending >= TARGET"],
