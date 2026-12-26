@@ -274,10 +274,11 @@ async fn get_event(bucket: &Site, milestone: BigUint, max_bytes: usize) -> Resul
         "Timeline GET at {milestone} returned HTTP {}",
         response.status_code()
     );
-    ensure!(
-        response.as_slice().len() >= 16,
-        "Timeline tombstone at {milestone} requires a covering snapshot"
-    );
+    if response.as_slice().len() < 16 {
+        let key = timeline::key(bucket.reservoir, &milestone)?;
+        crate::sequence::check_short(bucket, &key, response.as_slice())?;
+        return Err(crate::sequence::Evicted(format!("event {milestone}")).into());
+    }
     ensure!(
         response.as_slice().len() <= max_bytes,
         "Timeline event exceeds recovery buffer limit"

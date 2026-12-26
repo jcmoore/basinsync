@@ -68,10 +68,10 @@ pub struct Reign<W> {
     lost: watch::Receiver<Option<Lost>>,
 }
 impl<W> Reign<W> {
-    /// Whether this term ended in a lost race, so that nothing it left unanswered or
-    /// answered `stopped` was or will be written.
+    /// Whether this term ended in a lost race that shows that nothing it left unanswered
+    /// or answered `stopped` was or will be written.
     pub fn lost(&self) -> bool {
-        self.lost.borrow().is_some()
+        (self.lost.borrow().as_ref()).is_some_and(|lost| !lost.unknown)
     }
 }
 
@@ -607,7 +607,7 @@ impl<W: Work> Station<W> {
         }
         let found = async {
             let key = timeline::key(self.bucket.reservoir, &state.milestone)?;
-            let Some(endpoint) = author(&self.bucket, &key).await? else {
+            let Some(endpoint) = author(&self.bucket, &key).await?.endpoint else {
                 return Ok(None);
             };
             Ok(match self.dial(peers, &endpoint, peers.ping).await? {
@@ -676,7 +676,7 @@ impl<W: Work> Station<W> {
                 })
                 .await?;
                 let key = timeline::key(bucket.reservoir, &latest)?;
-                Ok((latest, author(bucket, &key).await?))
+                Ok((latest, author(bucket, &key).await?.endpoint))
             })
             .await
     }

@@ -205,6 +205,52 @@ try{
     assert.deepEqual(await read("fork",0,null),[1,2]);
     socket.close();await f.stop(next.process);
   });
+  await scenario("0zge kernel compaction","what both compactions have passed is nowhere, and a server starts without it",async()=>{
+    const environment={BASINSYNC_CLEANUP_INTERVAL_MS:"20",BASINSYNC_FLOW_ORDER_MAX_AGE_MS:"50",BASINSYNC_BACKUP_INTERVAL_MS:"0"},app=await served(environment);
+    const committed=(url:string,viewpoint:bigint,covers:bigint)=>covering(url,"flow",text.encode(`the ${viewpoint}. marker`),viewpoint,covers);
+    let socket=await connect(app.jet);
+    await committed(app.url,1n,0n);await append(socket,"flow",1,2);await append(socket,"flow",3,4);await committed(app.url,2n,2n);
+    type Progress=Record<"requested"|"through"|"finished",bigint>;
+    const api=async(url:string,path:string,body?:unknown)=>{
+      const init=body===undefined?{}:{method:"POST",headers:{"content-type":"application/json"},body:stringify(body)};
+      const response=await fetch(`${url}/api/v0/compactions${path}`,init);
+      return {status:response.status,...await parseResponse<{error?:string;latest?:bigint;compaction:Progress}>(response)};
+    };
+    const every=async()=>Promise.all((await committedKeys(f.s3,app.bucket,"")).map(async Key=>{
+      const {Body}=await f.s3.send(new GetObjectCommand({Bucket:app.bucket,Key}));return [Key,Buffer.from(await Body!.transformToByteArray())] as const;
+    }));
+    const secrets=[Buffer.from("the 1. marker"),Buffer.alloc(1000,1),Buffer.alloc(1000,2)];
+    const left=async()=>{const objects=await every();return secrets.map(secret=>objects.some(([,bytes])=>bytes.includes(secret)));};
+    assert.equal((await api(app.url,"",{flow:"flow",viewpoint:2n})).status,202);
+    await eventually(()=>api(app.url,"?flow=flow"),({compaction})=>"finished" in compaction&&compaction.finished===2n,15000);
+    assert.deepEqual(await left(),[true,true,true]);
+    const reservoirs=["basin","jet"] as const,through:Record<string,bigint>={};
+    const reached=(url:string,reservoir:string)=>eventually(()=>api(url,`/kernel?reservoir=${reservoir}`),({compaction:{requested,finished}})=>requested>0n&&finished>=requested,15000);
+    for(const reservoir of reservoirs){
+      const high=await api(app.url,"/kernel",{reservoir,milestone:1n<<40n});
+      assert.deepEqual([high.status,high.error],[422,"milestone_too_high"]);
+      const asked=await api(app.url,"/kernel",{reservoir,milestone:null});
+      assert.equal(asked.status,202);assert(asked.compaction.requested>=high.latest!);
+      const {compaction}=await reached(app.url,reservoir);
+      assert.equal(compaction.through,compaction.finished);through[reservoir]=compaction.finished;
+    }
+    assert.deepEqual(await left(),[false,false,false]);
+    const objects=await every();
+    for(const reservoir of reservoirs){
+      const prefix=`kernelspace/${reservoir}/timeline/`,timeline=objects.filter(([key])=>key.startsWith(prefix));
+      const evicted=timeline.filter(([,bytes])=>bytes.equals(Buffer.from([0xde,0xad]))).map(([key])=>~unlex(key.slice(prefix.length)));
+      assert.deepEqual(evicted.reverse(),upTo(0,Number(through[reservoir])).map(BigInt));
+    }
+    socket.close();await f.stop(app.process);
+    const address=`127.0.0.1:${await freePort()}`,next=await f.server(app.bucket,{BASINSYNC_JET_LISTEN:address,...environment});
+    socket=await connect(`ws://${address}`);
+    for(const reservoir of reservoirs)assert.equal((await reached(next.url,reservoir)).compaction.finished,through[reservoir]);
+    await append(socket,"flow",5,6);await committed(next.url,3n,4n);
+    const read=await Array.fromAsync(stream(socket,readflow({flow:"flow",after:2})));
+    assert.deepEqual((await Promise.all(read.map(events))).flat(),[3,4,5,6]);
+    const {latest}=await epilogueStatus(next.url,"flow");assert.equal(Buffer.from(await latestBlob(latest!)).toString(),"the 3. marker");
+    socket.close();await f.stop(next.process);
+  });
   await scenario("0zgc heap leases","leases keep nodes, whatever later markers cover",async()=>{
     const app=await served({BASINSYNC_CLEANUP_INTERVAL_MS:"20",BASINSYNC_FLOW_ORDER_MAX_AGE_MS:"50"});
     assert.equal((await commit(app.url,"flow",new Uint8Array(),1n)).status,201);

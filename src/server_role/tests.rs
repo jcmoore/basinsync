@@ -216,7 +216,8 @@ impl Server {
         let request = request.body(Body::from(body)).unwrap();
         let router = self.process().running.router.clone();
         tokio::spawn(async move {
-            let Ok(response) = timeout(PATIENCE, router.oneshot(request)).await?;
+            // Some stay open while other servers start and work.
+            let Ok(response) = timeout(PATIENCE * 3, router.oneshot(request)).await?;
             let status = response.status().as_u16();
             let body = to_bytes(response.into_body(), usize::MAX).await?;
             Ok((status, serde_json::from_slice(&body).unwrap_or_default()))

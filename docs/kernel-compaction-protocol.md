@@ -145,7 +145,9 @@ None of these events counts as activity, or each round would call for another pe
 
 An *event*[~][delta-event] or a *marker*[~][commit-marker] has a copy in its
 *Flow's*[~][flow] own objects and others in its *Reservoir's*[~][reservoir], and both
-*compactions*[~][compaction-protocol] have to pass it:
+*compactions*[~][compaction-protocol] have to pass it. A *Flow*[~][flow] always keeps one
+*marker*[~][commit-marker], and every *event*[~][delta-event] after what that covers, so commit
+one whose state no longer has it first.
 
 1. Compact every *Flow*[~][flow] that has it, and wait until each of those rounds is finished.
 2. Only then compact both *Reservoirs*[~][reservoir] with a `null` *Milestone*[~][milestone], and

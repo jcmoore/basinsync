@@ -55,7 +55,8 @@ pub(crate) async fn progress(server: &Server, flow: &str) -> Answered {
 }
 /// Wait until a round for `viewpoint` is finished.
 pub(crate) async fn finished(server: &Server, flow: &str, viewpoint: &str) -> Result<()> {
-    let deadline = Instant::now() + PATIENCE;
+    // Another leader may have to take over first.
+    let deadline = Instant::now() + PATIENCE * 2;
     loop {
         let (status, body) = progress(server, flow).await?;
         if status == 200 && body["compaction"]["finished"] == viewpoint {

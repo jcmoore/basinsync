@@ -33,6 +33,9 @@ const MAX_BACKOFF: Duration = Duration::from_secs(5);
 pub struct Lost {
     /// The endpoint that its event names.
     pub leader: Option<String>,
+    /// Whether the event there may have been this server's own, which nobody can tell once
+    /// it has been evicted.
+    pub unknown: bool,
 }
 impl std::fmt::Display for Lost {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -112,16 +115,22 @@ impl Site {
     }
 }
 
-/// The endpoint that an event names, if it does.
-pub async fn author(bucket: &Bucket, key: &str) -> Result<Option<String>> {
+/// Who published an event.
+pub struct Author {
+    /// The endpoint that it names, if it does.
+    pub endpoint: Option<String>,
+    /// Whether a tombstone has taken its place, which names none.
+    pub evicted: bool,
+}
+pub async fn author(bucket: &Bucket, key: &str) -> Result<Author> {
     let (head, status) = object_read::if_present(bucket)?.head_retrying(key).await?;
     ensure!(status == 200, "event HEAD returned HTTP {status}");
     if head.content_length == Some(0) {
         return Err(crate::sequence::invalid_entry(bucket, key));
     }
-    Ok(head
-        .metadata
-        .and_then(|mut entries| entries.remove(METADATA)))
+    let evicted = head.content_length == Some(crate::sequence::TOMBSTONE.len() as i64);
+    let endpoint = (head.metadata).and_then(|mut entries| entries.remove(METADATA));
+    Ok(Author { endpoint, evicted })
 }
 
 /// Where a server's endpoint can be reached.
@@ -285,6 +294,10 @@ pub enum Message {
         flow: String,
         milestone: BigUint,
     },
+    /// Through what the Jet itself is to be compacted, which says nothing back.
+    Compactkernel {
+        milestone: BigUint,
+    },
     Deltaflow(crate::deltaflow::Request),
     /// A `DeltaflowReply`, or `None` as for `Forwarded`.
     Replied(Option<Vec<u8>>),
@@ -299,6 +312,7 @@ const FORWARDED: &str = "sts/0/databasin/forwarded";
 const CHANNEL: &str = "sts/0/databasin/channel";
 const REPLIED: &str = "sts/0/databasin/replied";
 const COMPACTFLOW: &str = "sts/0/databasin/compactflow";
+const COMPACTKERNEL: &str = "sts/0/databasin/compactkernel";
 
 #[derive(Serialize)]
 struct Empty {}
@@ -312,7 +326,7 @@ struct Compactflow<'a> {
     milestone: String,
 }
 #[derive(Serialize)]
-struct Subscribed {
+struct Milestone {
     milestone: String,
 }
 #[derive(Serialize)]
@@ -395,7 +409,7 @@ impl Message {
             Self::Subscribe => tuple(SUBSCRIBE, Empty {})?,
             Self::Subscribed(milestone) => tuple(
                 SUBSCRIBED,
-                Subscribed {
+                Milestone {
                     milestone: milestone.to_string(),
                 },
             )?,
@@ -443,6 +457,12 @@ impl Message {
                 COMPACTFLOW,
                 Compactflow {
                     flow,
+                    milestone: milestone.to_string(),
+                },
+            )?,
+            Self::Compactkernel { milestone } => tuple(
+                COMPACTKERNEL,
+                Milestone {
                     milestone: milestone.to_string(),
                 },
             )?,
@@ -495,6 +515,12 @@ impl Message {
                 event::valid_flow(flow)?;
                 Self::Compactflow {
                     flow: flow.into(),
+                    milestone: decimal(query.index("milestone")?)?,
+                }
+            }
+            COMPACTKERNEL => {
+                exactly(&query, &["milestone"])?;
+                Self::Compactkernel {
                     milestone: decimal(query.index("milestone")?)?,
                 }
             }
@@ -639,6 +665,7 @@ mod tests {
             milestone().prop_map(Message::Subscribed),
             ("[a-z]{1,9}", milestone())
                 .prop_map(|(flow, milestone)| Message::Compactflow { flow, milestone }),
+            milestone().prop_map(|milestone| Message::Compactkernel { milestone }),
             kind().prop_map(Message::Redirect),
             (milestone(), bytes()).prop_map(|(milestone, event)| Message::Update {
                 milestone,

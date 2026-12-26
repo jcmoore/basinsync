@@ -198,12 +198,20 @@ pub async fn delete_orders(
     through: &BigUint,
     once: bool,
 ) -> Result<usize> {
-    let prefix = flow_orders::prefix(flow, revision);
+    delete_orders_in(bucket, &flow_orders::prefix(flow, revision), through, once).await
+}
+/// The same in any Analogue, whose keys start with `prefix`.
+pub(crate) async fn delete_orders_in(
+    bucket: &Bucket,
+    prefix: &str,
+    through: &BigUint,
+    once: bool,
+) -> Result<usize> {
     // Those that begin later sort before it.
-    let mut after = analogue::seek(&prefix, through);
+    let mut after = analogue::seek(prefix, through);
     let mut deleted = 0;
     loop {
-        let (page, status) = object_read::list(bucket, &prefix, Some(after), LISTED).await?;
+        let (page, status) = object_read::list(bucket, prefix, Some(after), LISTED).await?;
         ensure!(status == 200, "Analogue LIST returned HTTP {status}");
         let Some(last) = page.contents.last() else {
             return Ok(deleted);
@@ -212,7 +220,7 @@ pub async fn delete_orders(
         let mut deletes = JoinSet::new();
         for object in page.contents {
             // Some stores list what is still being uploaded under names of their own.
-            let Ok(order) = analogue::Order::from_key(&prefix, &object.key) else {
+            let Ok(order) = analogue::Order::from_key(prefix, &object.key) else {
                 continue;
             };
             ensure!(order.lowest <= *through, "a LIST out of order");

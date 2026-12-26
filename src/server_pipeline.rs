@@ -7,6 +7,7 @@ use crate::{
 use basinsync::{
     auth::Gate,
     follower::{Lost, author},
+    kernel::{Operation as Kernel, compaction::Step::Ask},
     object_read::Retrying,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -217,6 +218,11 @@ pub(super) enum Reply {
         channel: oneshot::Sender<ApiReply<server_compaction::Compacting>>,
         result: Result<server_compaction::Compacting, Failure>,
     },
+    CompactKernel {
+        trace: obs::Submission,
+        channel: oneshot::Sender<ApiReply<server_kernel::Compacting>>,
+        result: Result<server_kernel::Compacting, Failure>,
+    },
     Branch {
         trace: obs::Submission,
         channel: oneshot::Sender<ApiReply<server_branching::Answer>>,
@@ -281,6 +287,11 @@ impl Answer for Reply {
                 result,
             } => settle(trace, channel, result, published, prefix),
             Reply::Compact {
+                trace,
+                channel,
+                result,
+            } => settle(trace, channel, result, published, prefix),
+            Reply::CompactKernel {
                 trace,
                 channel,
                 result,
@@ -578,8 +589,12 @@ impl<W: Work> Preparation<W> {
                     .await?;
                 if taken {
                     let key = timeline::key(self.bucket.reservoir, &next)?;
-                    let leader = self.bucket.persist(|| author(&self.bucket, &key)).await?;
-                    let lost = Lost { leader };
+                    let author = self.bucket.persist(|| author(&self.bucket, &key)).await?;
+                    // All that this one ever tried to write is published.
+                    let lost = Lost {
+                        leader: author.endpoint,
+                        unknown: false,
+                    };
                     // Before returning, which drops the requests at hand.
                     self.lost.send_replace(Some(lost.clone()));
                     return Err(lost.into());
@@ -653,6 +668,15 @@ impl<W: Work> Preparation<W> {
             .await
             .context("publication stopped")?;
         let mut stager = self.write_stager().await?;
+        // The Basin asks the Jet again and again.
+        if let Kernel::Compact(Ask { milestone }) = &request.operation
+            && stager.compacted()?.requested >= *milestone
+        {
+            self.stager = Some(stager);
+            progress!(self.bucket, |p| p.answered += 1);
+            let _ = request.reply.send(Ok(Viewpoint::default()));
+            return Ok(());
+        }
         let operation = self.bucket.reservoir.operation("kernel", "jet_kernel");
         #[cfg(test)]
         let name = self.bucket.name();
@@ -855,6 +879,28 @@ impl Preparation<Message> {
         };
         self.decide("compaction", decide, answer).await
     }
+    /// Journal a request to compact the Basin, or say how far that has come.
+    async fn compact_kernel(&mut self, request: server_kernel::Queued) -> Result<()> {
+        if !request.writes() {
+            let needs = ("admin", basinsync::auth::DATASHED);
+            let (basin, refusal) = self.read(request.key(), needs).await?;
+            let result = match refusal {
+                Some(refusal) => Err(refusal.into()),
+                None => Ok(basin.compacted()?),
+            };
+            request.answer(result, &basin.prefix());
+            self.stager = Some(basin.into_stager());
+            return Ok(());
+        }
+        let gate = self.context.gate.clone();
+        let decide = move |stager: &mut timeline::Stager| request.decide(stager, &gate);
+        let answer = |trace, channel, result| Reply::CompactKernel {
+            trace,
+            channel,
+            result,
+        };
+        self.decide("kernel_compaction", decide, answer).await
+    }
     /// Make a branch, or say what there is.
     async fn branch(&mut self, request: server_branching::Queued) -> Result<()> {
         let gate = self.context.gate.clone();
@@ -997,6 +1043,7 @@ impl Preparation<Message> {
                 Message::Auth(request) => request.trace.span.clone(),
                 Message::Compactions(request) => request.span(),
                 Message::Branches(request) => request.span(),
+                Message::Kernels(request) => request.span(),
                 _ => tracing::Span::none(),
             };
             async {
@@ -1078,6 +1125,7 @@ impl Preparation<Message> {
                             .map_err(|_| anyhow::anyhow!("publication stopped"))?;
                     }
                     Message::Branches(request) => self.branch(request).await?,
+                    Message::Kernels(request) => self.compact_kernel(request).await?,
                     Message::Status {
                         key,
                         flow,
@@ -1257,7 +1305,7 @@ fn prepare(
                 covers: place.covers,
             }))
         } else if covers > archived && covers > place.covers {
-            Err(Failure::Beyond(CoversTooHigh {
+            Err(Failure::Beyond(MilestoneTooHigh {
                 error: ApiError {
                     error: "covers_too_high",
                     message: "covers an event that no BulkOrder has yet".into(),
@@ -1473,6 +1521,7 @@ impl<W: Work> Worker<W> {
         let (publishing, ended) = mpsc::channel(1);
         let analogue_enabled = !self.settings.analogue.max_age.is_zero();
         let coverage = basinsync::analogue::Coverage::default();
+        let floor = basinsync::analogue::Floor::default();
         let targets = self.snapshots;
         targets.send_replace(self.state.snapshot()?);
         let analogue_job = analogue_enabled.then(|| {
@@ -1482,6 +1531,7 @@ impl<W: Work> Worker<W> {
                 self.settings.analogue.clone(),
                 ended,
                 coverage.clone(),
+                floor.clone(),
             ))
         });
         let snapshots = targets.subscribe();
@@ -1502,9 +1552,19 @@ impl<W: Work> Worker<W> {
         let (backup_stop, backup_shutdown) = watch::channel(false);
         let backup_on_shutdown = self.settings.backup_on_shutdown;
         let orders = W::orders(&self.context, &self.settings);
-        let backs_up = !self.settings.backup_interval.is_zero() || backup_on_shutdown;
-        let backup_job = if backs_up || orders.is_some() {
-            Some(tokio::spawn(basinsync::backup::run(
+        let (demand, demanded) = watch::channel(num_bigint::BigUint::ZERO);
+        let rounds = basinsync::kernel::compaction::Rounds {
+            bucket: self.bucket.clone(),
+            snapshots: snapshots.clone(),
+            queue: kernel_queue.clone(),
+            floor,
+            demand,
+            look: KERNEL_LOOK,
+            recheck: self.settings.cleanup.recheck,
+        };
+        let backup_job = tokio::spawn({
+            let mut leaving = backup_shutdown.clone();
+            let backups = basinsync::backup::run(
                 self.bucket.clone(),
                 snapshots.clone(),
                 basinsync::backup::Cadence {
@@ -1515,6 +1575,7 @@ impl<W: Work> Worker<W> {
                 },
                 kernel_queue,
                 backup_shutdown,
+                demanded,
                 backup_on_shutdown,
                 basinsync::kernel::promotion::Limits {
                     tasks: self.settings.cleanup.tasks,
@@ -1522,11 +1583,18 @@ impl<W: Work> Worker<W> {
                     concurrency: self.settings.cleanup.concurrency,
                 },
                 orders,
-            )))
-        } else {
-            drop(kernel_queue);
-            None
-        };
+            );
+            async move {
+                // Whoever leads next takes up a round from where it is left.
+                let compactions = async {
+                    tokio::select! {
+                        () = rounds.run() => {}
+                        _ = leaving.wait_for(|leaving| *leaving) => {}
+                    }
+                };
+                tokio::join!(backups, compactions);
+            }
+        });
         let (output, receiver) = mpsc::channel(PIPELINE_BATCHES - 1);
         let published_rx = published.subscribe();
         let (signal, halted) = watch::channel(false);
@@ -1585,18 +1653,14 @@ impl<W: Work> Worker<W> {
             if !*external_shutdown.borrow() && !*failed.borrow() {
                 tokio::select! { _=external_shutdown.changed()=>{}, _=failed.changed()=>{} }
             }
-            if backup_on_shutdown && backup_job.is_some() && !*failed.borrow() {
+            if backup_on_shutdown && !*failed.borrow() {
                 let (reply, complete) = oneshot::channel();
                 if maintenance.send(W::barrier(reply)).await.is_ok() {
                     let _ = complete.await;
                 }
             }
             backup_stop.send_replace(true);
-            let backup = if let Some(job) = backup_job {
-                job.await.context("backup task panicked")
-            } else {
-                Ok(())
-            };
+            let backup = backup_job.await.context("backup task panicked");
             drain.send_replace(true);
             backup
         });
@@ -1659,6 +1723,9 @@ impl<W: Work> Worker<W> {
         result.and(publication)
     }
 }
+
+/// How often to look whether the Reservoir is to be compacted.
+const KERNEL_LOOK: Duration = Duration::from_millis(if cfg!(test) { 50 } else { 1000 });
 
 #[derive(Clone, Copy)]
 pub(super) struct CleanupConfig {

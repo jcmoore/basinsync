@@ -882,6 +882,12 @@ impl Desk for Endpoint {
                 }
                 return Ok(());
             }
+            Tuple::Compactkernel { milestone } => {
+                if let Role::Leading(reign) = &term.role {
+                    server_kernel::hear(&reign.queue, milestone).await;
+                }
+                return Ok(());
+            }
             _ => bail!("not a Jet request"),
         };
         let _channel = self
@@ -1104,6 +1110,7 @@ pub async fn start(
         published: station.published(),
         snapshots: recorded,
         wanted,
+        door: endpoint.door.clone(),
     };
     tracing::info!(address = %listener.local_addr()?, next_milestone = %next, "Jet ready");
     let mut worker = tokio::spawn(station.run(state, shutdown_rx));

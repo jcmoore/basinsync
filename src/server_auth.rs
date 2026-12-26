@@ -162,6 +162,21 @@ pub struct Half {
     pub snapshots: watch::Receiver<Option<timeline::Snapshot>>,
     /// What it is to let go of, while it leads.
     pub wanted: basinsync::flow_orders::Wanted,
+    pub door: Arc<Door<server_jet::Message>>,
+}
+impl Half {
+    /// Its state, with all that any server had published by this call.
+    pub async fn caught_up(&self) -> Result<Option<timeline::Snapshot>> {
+        let milestone = self.door.caught_up().await?;
+        // It comes just after the prefix that it is of.
+        let mut snapshots = self.snapshots.clone();
+        let caught_up = snapshots.wait_for(|snapshot| {
+            let recorded = snapshot.as_ref().map(|s| s.prefix().milestone());
+            milestone == BigUint::ZERO || recorded.is_some_and(|at| *at >= milestone)
+        });
+        let snapshot = timeout(ARRIVING, caught_up).await.context("no snapshot")?;
+        Ok(snapshot.context("the Jet stopped")?.clone())
+    }
 }
 
 /// Send intents to whoever leads the Jet, which says nothing back.

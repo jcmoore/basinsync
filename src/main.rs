@@ -37,6 +37,7 @@ mod server_auth;
 mod server_branching;
 mod server_compaction;
 mod server_jet;
+mod server_kernel;
 mod server_pipeline;
 mod server_reads;
 mod server_relay;
@@ -54,6 +55,8 @@ struct App {
     heap_heads: Arc<Semaphore>,
     metrics: metrics_exporter_prometheus::PrometheusHandle,
     door: server_auth::Door<Message>,
+    /// This server's own Jet, once that has started.
+    jet: watch::Receiver<Option<server_auth::Half>>,
 }
 
 type Shared = Arc<App>;
@@ -74,7 +77,7 @@ enum Failure {
     Error(StatusCode, ApiError),
     Mismatch(ViewpointMismatch),
     Covers(CoversTooLow),
-    Beyond(CoversTooHigh),
+    Beyond(MilestoneTooHigh),
     TooHigh(server_compaction::ViewpointTooHigh),
 }
 
@@ -92,9 +95,9 @@ struct CoversTooLow {
     covers: num_bigint::BigUint,
 }
 
-/// Refuses a marker that covers an event which no BulkOrder has: it may cover this one.
+/// Refuses a Milestone that is past what there is, which ends at this one.
 #[derive(Clone, Serialize)]
-struct CoversTooHigh {
+struct MilestoneTooHigh {
     #[serde(flatten)]
     error: ApiError,
     #[serde(serialize_with = "basinsync::json0::serialize_biguint")]
@@ -435,6 +438,7 @@ enum Message {
     Auth(server_auth::Queued),
     Compactions(server_compaction::Queued),
     Branches(server_branching::Queued),
+    Kernels(server_kernel::Queued),
     Compaction {
         command: basinsync::compaction::Command,
         reply: oneshot::Sender<Result<()>>,
@@ -485,6 +489,7 @@ impl Message {
             }
             Self::Compactions(request) => request.reject(prefix),
             Self::Branches(request) => request.reject(prefix),
+            Self::Kernels(request) => request.reject(prefix),
             Self::Compaction { reply, .. } | Self::Cleanup { reply, .. } => {
                 let _ = reply.send(Err(anyhow::anyhow!("publication stopped")));
             }
@@ -723,6 +728,10 @@ fn router(app: Shared) -> Router {
             get(server_compaction::status).post(server_compaction::request),
         )
         .route(
+            "/compactions/kernel",
+            get(server_kernel::status).post(server_kernel::request),
+        )
+        .route(
             "/keys",
             get(server_auth::list_keys).post(server_auth::create_key),
         )
@@ -853,6 +862,7 @@ async fn start(
         tracing::warn!("anyone who can reach this server may use it; set BASINSYNC_ADMIN_KEY");
     }
     let (half, started) = watch::channel(None);
+    let own_jet = started.clone();
     let seat = server_auth::Seat {
         gate: plan.gate.clone(),
         jet: started,
@@ -904,6 +914,7 @@ async fn start(
     let door = server_auth::Door::new(plan.gate, place, route.clone(), published.clone());
     let app = Arc::new(App {
         door,
+        jet: own_jet,
         route,
         held: presence.map(|_| Arc::new(Semaphore::new(capacity))),
         reports,

@@ -1,7 +1,9 @@
 //! Immutable, indexed feeds of complete Timeline events.
 use crate::object_read::Retrying;
 use crate::{
-    envbuf, event,
+    envbuf,
+    epilogue::Checkpoint,
+    event,
     flexbuffer::{self, Extension},
     lexidecimal,
     reservoir::Site,
@@ -573,7 +575,12 @@ pub fn gets_after(chain: &[(BigUint, BigUint)], covered: &BigUint, tail: &BigUin
     gets
 }
 
+/// The backup that the archive begins after, once its Reservoir has been compacted. Uploads
+/// hold it, so whoever has raised it knows of none that begin before.
+pub type Floor = std::sync::Arc<tokio::sync::Mutex<Option<Checkpoint>>>;
+
 /// The end of a coordinate run, and what comes next.
+#[derive(Clone)]
 struct Next {
     milestone: BigUint,
     coordinate: BigUint,
@@ -587,12 +594,42 @@ impl Next {
             crc32c: 0,
         }
     }
+    fn after(floor: &Checkpoint) -> Self {
+        Self {
+            milestone: &floor.milestone + 1u8,
+            coordinate: floor.coordinate.clone(),
+            crc32c: floor.crc32c,
+        }
+    }
 }
 
-async fn resume(bucket: &Site, target: &BigUint, coverage: &Coverage) -> Result<Next> {
+/// Where the archive begins, as the published state has it.
+async fn begin(
+    bucket: &Site,
+    snapshot: Option<&timeline::Snapshot>,
+    floor: &Floor,
+) -> Result<Next> {
+    let compacted = snapshot
+        .map(crate::kernel::compaction::reached)
+        .transpose()?
+        .unwrap_or_default();
+    if compacted.viewpoint.is_none() {
+        return Ok(Next::genesis());
+    }
+    let found = crate::epilogue::checkpoint_at(bucket, &compacted.viewpoint).await?;
+    let found = found.context("the backup that the archive begins after is gone")?;
+    let mut floor = floor.lock().await;
+    let floor = floor.get_or_insert(found);
+    Ok(Next::after(floor))
+}
+
+async fn resume(bucket: &Site, target: &BigUint, coverage: &Coverage, start: Next) -> Result<Next> {
     let prefix = bucket.reservoir.analogue();
-    let (mut crc32c, mut coordinate) = (0, BigUint::ZERO);
-    let mut next = BigUint::from(1u8);
+    let Next {
+        milestone: mut next,
+        mut coordinate,
+        mut crc32c,
+    } = start;
     while &next <= target {
         let mut after = Some(seek(&prefix, &next));
         let mut candidates = vec![];
@@ -686,6 +723,13 @@ struct Gathering {
     older: Spool,
 }
 impl Gathering {
+    /// The first event of the BulkOrder in the making.
+    fn first(&self) -> &BigUint {
+        match &self.builder {
+            Some(builder) => &builder.index.lowest,
+            None => &self.next.milestone,
+        }
+    }
     /// Add events through `target` for as long as the BulkOrder has less than `size`
     /// bytes and the next is on disk. Whether it is not.
     fn gather(&mut self, target: &timeline::Prefix, size: usize) -> Result<bool> {
@@ -746,21 +790,32 @@ pub async fn run(
     config: Config,
     mut ended: mpsc::Receiver<()>,
     coverage: Coverage,
+    floor: Floor,
 ) {
     let prefix = bucket.reservoir.analogue();
     let operation = bucket.reservoir.operation("analogue", "jet_analogue");
-    let target = targets
-        .borrow()
-        .as_ref()
-        .map(|s| s.prefix.milestone().clone());
-    let next = match resume(&bucket, &target.unwrap_or_default(), &coverage).await {
+    let (target, start) = loop {
+        let snapshot = targets.borrow().clone();
+        match begin(&bucket, snapshot.as_ref(), &floor).await {
+            Ok(start) => break (snapshot.map(|s| s.prefix.milestone().clone()), start),
+            Err(error) => {
+                tracing::warn!(error = format!("{error:#}"), "Analogue start will retry");
+                tokio::select! {
+                    _ = ended.recv() => return,
+                    () = tokio::time::sleep(Duration::from_secs(1)) => {}
+                }
+            }
+        }
+    };
+    let target = target.unwrap_or_default();
+    let next = match resume(&bucket, &target, &coverage, start.clone()).await {
         Ok(next) => next,
         Err(error) => {
             tracing::warn!(%error, "Analogue resume failed; reconstructing from Timeline");
             if let Ok(mut chain) = coverage.lock() {
                 chain.clear();
             }
-            Next::genesis()
+            start
         }
     };
     let mut gathering = Gathering {
@@ -774,6 +829,16 @@ pub async fn run(
     let mut closing = false;
     loop {
         let target = targets.borrow_and_update().clone();
+        if let Some(floor) = &*floor.lock().await {
+            let first = pending.as_ref().map(|sealed| &sealed.index.lowest);
+            if *first.unwrap_or_else(|| gathering.first()) <= floor.milestone {
+                (pending, gathering.builder) = (None, None);
+                gathering.next = Next::after(floor);
+            }
+            if let Ok(mut chain) = coverage.lock() {
+                chain.retain(|(lowest, _)| *lowest > floor.milestone);
+            }
+        }
         if let Some(snapshot) = &target {
             gathering.latest.follow(&snapshot.spool);
         }
@@ -838,13 +903,18 @@ pub async fn run(
         }
         if let Some(sealed) = &pending {
             let order = sealed.index.order();
-            match crate::observability::measured(
+            let floor = floor.lock().await;
+            if (floor.as_ref()).is_some_and(|floor| order.lowest <= floor.milestone) {
+                continue;
+            }
+            let created = crate::observability::measured(
                 "publish",
                 operation,
                 create(&bucket, &prefix, sealed),
             )
-            .await
-            {
+            .await;
+            drop(floor);
+            match created {
                 Ok(_) => {
                     tracing::info!(lowest=%order.lowest, highest=%order.highest, bytes=sealed.body.len(), "BulkOrder published");
                     if let Ok(mut chain) = coverage.lock() {
