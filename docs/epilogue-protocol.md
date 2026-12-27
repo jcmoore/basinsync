@@ -1,6 +1,7 @@
 [analogue]: <glossary/analogue.md>
 [auth-protocol]: <auth-protocol.md>
 [basin]: <glossary/basin.md>
+[branching-protocol]: <branching-protocol.md>
 [bulk-order]: <glossary/bulk-order.md>
 [causal-consistency]: <glossary/causal-consistency.md>
 [commit-marker]: <glossary/commit-marker.md>
@@ -67,6 +68,8 @@ deletes *BulkOrders*[~][bulk-order], through what a *marker*[~][commit-marker] a
 so the answer holds from then on. Never wait for a *BulkOrder*[~][bulk-order], nor ask the
 *Jet*[~][jet] or go by its state, even if the same server has that. If the LIST fails, answer
 503 `bucket_unavailable`: nothing was committed.
+The first *marker*[~][commit-marker] of a *branch*[~][branching-protocol] must cover zero, and
+gets `covers_too_high` with zero in `latest` otherwise.
 Then preparation rechecks each edge's live
 allocation, so a child that changed since can still return 422.
 *Authorization*[~][auth-protocol] refuses a request without a known key before all
@@ -126,4 +129,10 @@ omit `url` and `headers` and use empty bytes without fetching.
 
 With no committed *marker*[~][commit-marker], `latest` is `null`, whether or not the
 *Flow*[~][flow] exists. A missing or
-invalid `flow` returns 400.
+invalid `flow` returns 400. Beside it, `origin` says where a
+*branch*[~][branching-protocol] came from, and is `null` for any other *Flow*[~][flow].
+
+`GET /api/v0/epilogue/marker?flow=<id>&viewpoint=<bigint>`, with the *Viewpoint*[~][viewpoint]
+as *JSON0*[~][json0] writes it, returns the *marker*[~][commit-marker] there as `marker`, in the
+form of `latest`. It returns 404 `marker_not_found` if there is none yet, and 404
+`compacted` once a *compaction*[~][compaction-protocol] has begun to remove it.

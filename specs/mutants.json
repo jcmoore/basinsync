@@ -164,8 +164,8 @@
   ],
   "compaction": [
     ["covers an event before a BulkOrder has it", "covers.length()) or found(milestone),", "covers.length()) or milestone <= events,"],
-    ["starts before the marker that stays is copied", "    markers.contains(threshold),\n", ""],
-    ["starts while a marker's nodes are being promoted", "    marking.forall(vp => vp > threshold),\n", ""],
+    ["starts before the marker that stays is copied", "    markers.contains(through),\n", ""],
+    ["starts while a marker's nodes are being promoted", "    marking.forall(vp => vp > through),\n", ""],
     ["deletes what was asked for, not what the Jet let go of", "objects.filter(o => o.lo <= compacted)),", "objects.filter(o => o.lo <= goal)),"],
     ["swaps before the trimmed BulkOrder is there", "      left.subseteq(objects),\n", ""],
     ["leaves what is before a Milestone in its BulkOrder", ".map(o => { lo: milestone + 1, hi: o.hi })", ""],
@@ -174,6 +174,16 @@
     ["forgets a marker before its sign is gone", "tombstones.contains(kept), not(signs.contains(kept)),", "tombstones.contains(kept),"],
     ["retires the marker that stays", "vp >= kept, vp < target, not", "vp >= kept, vp <= target, not"],
     ["keeps the event that the marker covers", "left = gone.filter(o => o.hi > milestone).map(o => { lo: milestone + 1,", "left = gone.filter(o => o.hi > milestone).map(o => { lo: milestone,", "with", "uploads.union(Set({ lo: milestone + 1,", "uploads.union(Set({ lo: milestone,"]
+  ],
+  "branching": [
+    ["compacts past a lock", "def goal(f: str): int = least(f, threshold.get(f))", "def goal(f: str): int = threshold.get(f)"],
+    ["waits for a lock that is gone by then", "if (held(f)) parked.union(Set(f)) else parked", "parked.union(Set(f))"],
+    ["leaves a compaction waiting after the first marker", "      parked' = woken(left),\n", "      parked' = parked,\n"],
+    ["lets a first marker cover the branch's own events", "      (first and isBranch(f)) implies milestone == 0,\n", ""],
+    ["branches from what a round may have deleted", "      vp >= target.get(s),\n", ""],
+    ["locks a marker that covers later events", "vp <= count(f) and covers(f, vp) <= milestone))", "vp <= count(f)))"],
+    ["takes a branch without a marker for a Flow without history", "    if (count(f) == 0 and isBranch(f)) 1\n    else most(", "    most("],
+    ["keeps no lock for a branch", "      locks' = locks.union(Set(d)),\n", "      locks' = locks,\n"]
   ],
   "orders": [
     ["plans BulkOrders by size alone", "def due: bool = aged or pending >= TARGET", "def due: bool = pending >= TARGET"],

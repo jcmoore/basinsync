@@ -2,6 +2,8 @@
 [auth-protocol]: <auth-protocol.md>
 [basin]: <glossary/basin.md>
 [basin-backup]: <basin-backup.md>
+[branch-lock]: <glossary/branch-lock.md>
+[branching-protocol]: <branching-protocol.md>
 [bulk-manifest]: <glossary/bulk-manifest.md>
 [bulk-order]: <glossary/bulk-order.md>
 [byte-coordinate]: <glossary/byte-coordinate.md>
@@ -59,6 +61,7 @@ need `admin` on the *Flow*[~][flow], and use the
   requested: bigint;  // the Viewpoint last asked for, or `viewpoint` if nothing is left to do
   viewpoint: bigint;  // the one that rounds have begun for, or 0
   finished: bigint;   // the one that the last finished round was for, or 0
+  locked: bigint | null;  // no round may go past this one, for a branch's sake
 } }
 ```
 
@@ -71,7 +74,8 @@ request replaces one that no round has begun for, so a lower
 ## Rounds
 
 The *Basin's*[~][basin] *leader*[~][leader] works through the
-*compaction tasks*[~][compaction-task] in rounds, each for one *Viewpoint*[~][viewpoint] `V`.
+*compaction tasks*[~][compaction-task] in rounds, each for one *Viewpoint*[~][viewpoint] `V`:
+the one asked for, or a lower one that a *branch lock*[~][branch-lock] *holds it to*[~][branching-protocol].
 Let `C` be the *Milestone*[~][milestone] that its *marker*[~][commit-marker] covers. A server that takes a
 round up knows only what is *published*[~][publication] or stored, so every step may be
 repeated.
@@ -84,7 +88,8 @@ repeated.
      quiet *Basin*[~][basin] may not make one for long;
    - *the strength at `C`*[~][lease-protocol] is known, from the *BulkOrder*[~][bulk-order] that
      has its event, unless `C` is no higher than for the last round.
-2. *Publish*[~][publication] `V` in `flow_compactions`, and with it that *strength*[~][strength]
+2. *Publish*[~][publication] `V` in `flow_compactions`, unless a *branch lock*[~][branch-lock] is
+   below it by then, and with it that *strength*[~][strength]
    as the *Flow's*[~][flow]. Delete nothing before this.
 3. Have the *Jet*[~][jet] *let go*[~][jet-timeline] of all through `C`, and wait until
    it has.
@@ -174,14 +179,15 @@ CREATE TABLE flow_compactions (       -- in the Basin's default.turso
 CREATE TABLE compaction_tasks (
   flow TEXT PRIMARY KEY NOT NULL,
   viewpoint TEXT NOT NULL,            -- the one asked for
-  prioritized DATETIME NOT NULL
+  prioritized DATETIME                -- null while a branch lock is waited for
 );
 CREATE INDEX compaction_tasks_prioritized ON compaction_tasks (prioritized, flow);
 ```
 
 *Viewpoints*[~][viewpoint] here are decimal. Work on no task before its `prioritized` time.
-When a round is finished and no later *Viewpoint*[~][viewpoint] is asked for, set that to when
-the last LIST is due, and delete the task after it.
+When a round is finished and none can follow it yet, set that to when the last LIST is due.
+After that, delete the task, or if a later *Viewpoint*[~][viewpoint] is asked for, have it
+*wait for a lock*[~][branching-protocol].
 
 The *Jet*[~][jet] keeps `compacted`, and where the *Flow's*[~][flow]
 *coordinate run*[~][byte-coordinate] and its *CRC32C*[~][crc32c] were there, in

@@ -137,13 +137,14 @@ module compaction {
 
   // ------------------------------------------------------------------- a round
   // Nothing is promoted any more for a marker that is to go, nor for the one that stays,
-  // which is in the Epilogue.
-  action begin: bool = all {
+  // which is in the Epilogue. It stops short of what was asked for where a branch has a lock,
+  // as branching.qnt says.
+  action begin(through: int): bool = all {
     target == finished,
-    threshold > target,
-    marking.forall(vp => vp > threshold),
-    markers.contains(threshold),
-    target' = threshold,
+    through > target, through <= threshold,
+    marking.forall(vp => vp > through),
+    markers.contains(through),
+    target' = through,
     cleared' = false,
     threshold' = threshold, finished' = finished, recheck' = recheck, happened' = happened,
     sameFlow, sameIndex, sameEpilogue, sameBucket, sameSent,
@@ -253,7 +254,8 @@ module compaction {
     land(o),
     nondet o = ORDERS.oneOf()
     complete(o),
-    begin,
+    nondet vp = 1.to(MARKERS).oneOf()
+    begin(vp),
     push,
     nondet milestone = 1.to(LONGEST).oneOf()
     nondet o = ORDERS.oneOf()

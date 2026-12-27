@@ -38,6 +38,10 @@ and converged on 2026-12-10; change a protocol here before changing the server.
   uploads that land late, tombstones, and servers that stop between any two steps. It
   leaves leases to `leases.qnt` and freed nodes to `heap.qnt`, and has no driver or clean
   room yet;
+- `branching.qnt`: branches of a Flow, and branches of those, following
+  `../docs/branching-protocol.md`: what each can still read, its first marker, locks that
+  end, and compactions that wait for them. It takes a round as one step, and
+  has no driver or clean room yet;
 - `orders.qnt`: that enough happens, where the others check that nothing wrong does. Once
   servers stop failing, every event a Jet has published reaches a BulkOrder. It follows
   `../docs/jet-timeline.md`;
@@ -68,7 +72,8 @@ minutes. `rsocket` is only simulated: 3 steps did not finish in 15 minutes. `jet
 violation in 3 steps, which take half a minute; 5 did not finish in 10 minutes.
 `follower` has none in 3 steps, also in half a minute; more were not tried.
 `leases` has none in 6 steps, in about two minutes; more were not tried. `compaction` has
-none in 9 steps, also in about two minutes; 12 did not finish in 25.
+none in 9 steps, also in about two minutes; 12 did not finish in 25. `branching` has none in
+6 steps, in about six minutes; more were not tried.
 Deeper behaviour is only simulated.
 
 ## History
