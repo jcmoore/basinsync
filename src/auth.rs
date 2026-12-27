@@ -68,7 +68,7 @@ pub static MODEL: LazyLock<Value> = LazyLock::new(|| {
         let related = relations.iter().map(|r| ((*r).to_owned(), direct("key")));
         related.collect::<serde_json::Map<_, _>>().into()
     };
-    let mut related = keys(&["admin", "writer", "appender", "reader"]);
+    let mut related = keys(&RELATIONS);
     related["datashed"] = direct("datashed");
     json!({
         "id": FIXED,
@@ -79,17 +79,19 @@ pub static MODEL: LazyLock<Value> = LazyLock::new(|| {
                 "type": "datashed",
                 "relations": {
                     "admin": { "this": {} },
+                    "brancher": union(&[own("admin")]),
                     "writer": union(&[own("admin")]),
                     "appender": union(&[own("writer")]),
                     "reader": union(&[own("writer")]),
                 },
-                "metadata": { "relations": keys(&["admin", "writer", "appender", "reader"]) },
+                "metadata": { "relations": keys(&RELATIONS) },
             },
             {
                 "type": "flow",
                 "relations": {
                     "datashed": { "this": {} },
                     "admin": union(&[from("admin")]),
+                    "brancher": union(&[own("admin"), from("brancher")]),
                     "writer": union(&[own("admin"), from("writer")]),
                     "appender": union(&[own("writer"), from("appender")]),
                     "reader": union(&[own("writer"), from("reader")]),
@@ -99,6 +101,8 @@ pub static MODEL: LazyLock<Value> = LazyLock::new(|| {
         ],
     })
 });
+/// What a key can have to an object.
+const RELATIONS: [&str; 5] = ["admin", "brancher", "writer", "appender", "reader"];
 /// The evaluator reads the names that the HTTP API gives in camel case as Protobuf's.
 static MODEL_BYTES: LazyLock<Vec<u8>> = LazyLock::new(|| {
     let model = MODEL.to_string();
@@ -224,7 +228,7 @@ impl Grant {
             None => ensure!(self.object == DATASHED, "no such object: {:?}", self.object),
         }
         ensure!(
-            ["admin", "writer", "appender", "reader"].contains(&self.relation.as_str()),
+            RELATIONS.contains(&self.relation.as_str()),
             "{:?} has no relation {:?} to grant",
             self.object,
             self.relation
@@ -1073,13 +1077,13 @@ mod tests {
     use super::*;
     use proptest::prelude::*;
 
-    const RELATIONS: [&str; 4] = ["admin", "writer", "appender", "reader"];
     /// The relations that having `relation` gives, on the same object.
     fn implied(relation: &str) -> &'static [&'static str] {
         match relation {
-            "admin" => &["admin", "writer", "appender", "reader"],
+            "admin" => &RELATIONS,
             "writer" => &["writer", "appender", "reader"],
             "appender" => &["appender"],
+            "brancher" => &["brancher"],
             _ => &["reader"],
         }
     }
@@ -1106,7 +1110,7 @@ mod tests {
         /// A key may do what its own grants give, on the object or on its Datashed.
         #[test]
         fn decisions_follow_the_model(
-            granted in prop::collection::btree_set((0..2usize, 0..3usize, 0..4usize), 0..8),
+            granted in prop::collection::btree_set((0..2usize, 0..3usize, 0..RELATIONS.len()), 0..8),
         ) {
             let ids = ["00000000000000aa", "00000000000000bb"];
             let objects = [DATASHED, "flow:a", "flow:b"];

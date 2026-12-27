@@ -2,15 +2,15 @@ use super::*;
 use crate::{cleanup, compaction, event, heap, timeline};
 use std::collections::BTreeSet;
 
-struct World {
-    writer: timeline::Stager,
-    replay: timeline::State,
-    snapshot: Option<timeline::Snapshot>,
+pub(super) struct World {
+    pub(super) writer: timeline::Stager,
+    pub(super) replay: timeline::State,
+    pub(super) snapshot: Option<timeline::Snapshot>,
     /// Every event so far.
     log: Vec<Vec<u8>>,
 }
 impl World {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             writer: timeline::State::default().into_stager(),
             replay: timeline::State::default(),
@@ -19,7 +19,7 @@ impl World {
         }
     }
     /// Go on as a server that recovers from every event.
-    fn restart(&mut self) -> Result<()> {
+    pub(super) fn restart(&mut self) -> Result<()> {
         let mut state = timeline::State::default();
         for (n, bytes) in self.log.iter().enumerate() {
             state.apply_entry((n + 1).into(), bytes)?;
@@ -27,7 +27,7 @@ impl World {
         self.writer = state.into_stager();
         Ok(())
     }
-    fn apply(&mut self, prepared: timeline::Prepared) -> Result<()> {
+    pub(super) fn apply(&mut self, prepared: timeline::Prepared) -> Result<()> {
         let event::Entry::Wal { edit, .. } = event::decode_entry(prepared.bytes())? else {
             unreachable!()
         };
@@ -45,7 +45,7 @@ impl World {
         assert_eq!(self.db().image()?, logical.image()?);
         Ok(())
     }
-    fn db(&self) -> &State {
+    pub(super) fn db(&self) -> &State {
         self.replay.database.as_ref().unwrap()
     }
     fn request(flow: &str, nodes: Vec<heap::Node>) -> heap::Request {
@@ -110,6 +110,62 @@ impl World {
             return Ok(true);
         }
         Ok(false)
+    }
+    /// Sweep once, as a server does, and tell whether anything was queued. `limit` bounds
+    /// the tasks and the edges.
+    fn sweep(&mut self, limit: usize) -> Result<bool> {
+        let Some(snapshot) = &self.snapshot else {
+            return Ok(false);
+        };
+        let command = cleanup::Command {
+            tasks: cleanup::scan(snapshot, limit, 1)?.tasks,
+            detaching: vec![],
+            erased: vec![],
+            freed_at: cleanup::now()?,
+            edge_limit: limit,
+        };
+        if command.tasks.is_empty() {
+            return Ok(false);
+        }
+        self.clean(command)
+    }
+    /// Mark and sign all there is, as a server does.
+    fn mark(&mut self) -> Result<()> {
+        loop {
+            let Some(snapshot) = &self.snapshot else {
+                return Ok(());
+            };
+            let work = crate::promotion::scan(snapshot, 8, 32)?;
+            let signed = work.ready.into_iter();
+            let promoted = crate::promotion::Command {
+                promoted: work.promote,
+                at: cleanup::now()?,
+                ..Default::default()
+            };
+            let signed = crate::promotion::Command {
+                signed: signed
+                    .map(crate::promotion::ConfirmedSign::simulated)
+                    .collect(),
+                at: cleanup::now()?,
+                ..Default::default()
+            };
+            let mut changed = false;
+            for command in [work.marking, promoted, signed] {
+                if let Some(prepared) = self.writer.prepare_promotion(command)? {
+                    self.apply(prepared)?;
+                    changed = true;
+                }
+            }
+            if !changed {
+                return Ok(());
+            }
+        }
+    }
+    /// Leave nothing to sweep or mark.
+    pub(super) fn settle(&mut self) -> Result<()> {
+        self.mark()?;
+        while self.sweep(8)? {}
+        Ok(())
     }
     fn work(&self) -> Result<cleanup::Work> {
         cleanup::scan(self.snapshot.as_ref().unwrap(), 32, 32)
@@ -656,62 +712,6 @@ impl Leases {
             }
         }
     }
-    /// Sweep once, as a server does, and tell whether anything was queued. `limit` bounds
-    /// the tasks and the edges.
-    fn sweep(&mut self, limit: usize) -> Result<bool> {
-        let Some(snapshot) = &self.world.snapshot else {
-            return Ok(false);
-        };
-        let command = cleanup::Command {
-            tasks: cleanup::scan(snapshot, limit, 1)?.tasks,
-            detaching: vec![],
-            erased: vec![],
-            freed_at: cleanup::now()?,
-            edge_limit: limit,
-        };
-        if command.tasks.is_empty() {
-            return Ok(false);
-        }
-        self.world.clean(command)
-    }
-    /// Mark and sign all there is, as a server does.
-    fn mark(&mut self) -> Result<()> {
-        loop {
-            let Some(snapshot) = &self.world.snapshot else {
-                return Ok(());
-            };
-            let work = crate::promotion::scan(snapshot, 8, 32)?;
-            let signed = work.ready.into_iter();
-            let promoted = crate::promotion::Command {
-                promoted: work.promote,
-                at: cleanup::now()?,
-                ..Default::default()
-            };
-            let signed = crate::promotion::Command {
-                signed: signed
-                    .map(crate::promotion::ConfirmedSign::simulated)
-                    .collect(),
-                at: cleanup::now()?,
-                ..Default::default()
-            };
-            let mut changed = false;
-            for command in [work.marking, promoted, signed] {
-                if let Some(prepared) = self.world.writer.prepare_promotion(command)? {
-                    self.world.apply(prepared)?;
-                    changed = true;
-                }
-            }
-            if !changed {
-                return Ok(());
-            }
-        }
-    }
-    /// Leave nothing to sweep or mark.
-    fn settle(&mut self) -> Result<()> {
-        self.mark()?;
-        while self.sweep(8)? {}
-        Ok(())
-    }
     fn compaction(&mut self, at: usize, limit: usize, step: compaction::Step) -> Result<bool> {
         let command = compaction::Command {
             flow: Self::FLOWS[at].into(),
@@ -797,15 +797,15 @@ impl Leases {
             } => self.lease(at, &nodes, level, staged)?,
             Step::Commit { nodes, covers } => self.commit(at, &nodes, &covers)?,
             Step::Sweep(limit) => {
-                self.sweep(limit)?;
+                self.world.sweep(limit)?;
             }
-            Step::Mark => self.mark()?,
+            Step::Mark => self.world.mark()?,
             Step::Compact(asked) => self.compact(at, asked)?,
             Step::Round(limit) => {
                 self.round(at, limit)?;
             }
             Step::Requests(requests) => {
-                self.settle()?;
+                self.world.settle()?;
                 for (asked, steps) in requests {
                     self.compact(at, asked)?;
                     self.check()?;
@@ -861,6 +861,7 @@ impl Leases {
                 requested: viewpoint(flow.asked.unwrap_or(flow.begun)),
                 viewpoint: viewpoint(flow.begun),
                 finished: viewpoint(flow.finished),
+                locked: None,
             };
             assert_eq!(super::compaction::progress(conn, name)?, progress);
             if let Some(least) = db.strength(name)? {
@@ -884,9 +885,9 @@ impl Leases {
             let covers = self.flows[at].covers.last().copied().unwrap_or(0);
             self.commit(at, &BTreeSet::new(), &[covers])?;
         }
-        self.mark()?;
+        self.world.mark()?;
         for left in (0..300).rev() {
-            if !self.sweep(2)? {
+            if !self.world.sweep(2)? {
                 break;
             }
             assert!(left > 0, "sweeps never end");
@@ -931,7 +932,7 @@ impl Leases {
             }
             assert_eq!(self.flows[at].asked, Some(finished));
             // One for later than a round that has begun is due once that is finished.
-            self.settle()?;
+            self.world.settle()?;
             self.compact(at, latest - 1)?;
             assert!(self.round(at, 2)? && self.flows[at].begun == latest);
             self.commit(at, &BTreeSet::new(), &[covers])?;

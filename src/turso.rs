@@ -16,6 +16,7 @@ use turso_core::{
     },
 };
 
+pub(crate) mod branching;
 mod cleanup;
 pub(crate) mod compaction;
 pub mod cow;
@@ -29,7 +30,7 @@ mod promotion;
 pub const ID: &str = "default.turso";
 pub const VERSION: &str = "0.9.0-pre.1+032f5bb2c7e74107f7ef9b66d576312379000a88";
 pub const PAGE_SIZE: usize = 16384;
-pub const SCHEMA: &str = "CREATE TABLE basin (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); CREATE TABLE flows (id TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, strength BLOB NOT NULL DEFAULT x'', revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK(revision<>'')); CREATE TABLE marker_ranges (flow TEXT NOT NULL, downstream TEXT NOT NULL, upstream TEXT NOT NULL, blob_offset INTEGER NOT NULL CHECK(blob_offset>=0), content_length INTEGER NOT NULL CHECK(content_length>=0), sha384 TEXT NOT NULL, covers TEXT NOT NULL, PRIMARY KEY(flow, downstream)); CREATE INDEX marker_ranges_upstream ON marker_ranges(upstream); CREATE TABLE userspace_nodes (id TEXT PRIMARY KEY NOT NULL, content_length INTEGER NOT NULL CHECK(content_length>=0), reserved DATETIME NOT NULL, etag TEXT NOT NULL, promoted DATETIME NOT NULL, revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK(revision<>''), freed DATETIME NOT NULL DEFAULT '', marked DATETIME NOT NULL DEFAULT '', context TEXT NOT NULL DEFAULT '{}'); CREATE INDEX userspace_nodes_promotion ON userspace_nodes(promoted,marked); CREATE INDEX userspace_nodes_freed ON userspace_nodes(freed,id); CREATE TABLE sweeping_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, prioritized DATETIME NOT NULL, PRIMARY KEY(flow,viewpoint)); CREATE INDEX sweeping_tasks_prioritized ON sweeping_tasks(prioritized,flow,viewpoint); CREATE TABLE marking_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, upstream TEXT NOT NULL, prioritized DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(flow,viewpoint)); CREATE INDEX marking_tasks_prioritized ON marking_tasks(prioritized,flow,viewpoint); CREATE TABLE userspace_edges (node TEXT NOT NULL, retainer TEXT NOT NULL, PRIMARY KEY(node, retainer), CHECK(retainer<node)); CREATE TABLE staging_areas (flow TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, opened DATETIME NOT NULL, heartbeat DATETIME NOT NULL); CREATE INDEX staging_areas_heartbeat ON staging_areas(heartbeat, flow); CREATE INDEX userspace_edges_retainer ON userspace_edges(retainer, node); CREATE TABLE flow_compactions (flow TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, finished TEXT NOT NULL); CREATE TABLE compaction_tasks (flow TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, prioritized DATETIME NOT NULL); CREATE INDEX compaction_tasks_prioritized ON compaction_tasks (prioritized, flow); CREATE TABLE authintents (number INTEGER PRIMARY KEY, command BLOB NOT NULL, confirmed TEXT); INSERT INTO basin VALUES (1, '0');";
+pub const SCHEMA: &str = "CREATE TABLE basin (id INTEGER PRIMARY KEY CHECK (id = 1), milestone TEXT NOT NULL); CREATE TABLE flows (id TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, strength BLOB NOT NULL DEFAULT x'', revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK(revision<>''), source TEXT, source_viewpoint TEXT, source_milestone TEXT); CREATE INDEX flows_source ON flows(source, source_milestone, id); CREATE TABLE branch_locks (destination TEXT PRIMARY KEY NOT NULL, source TEXT NOT NULL, viewpoint TEXT NOT NULL, created DATETIME NOT NULL); CREATE INDEX branch_locks_source ON branch_locks(source, viewpoint, destination); CREATE TABLE marker_ranges (flow TEXT NOT NULL, downstream TEXT NOT NULL, upstream TEXT NOT NULL, blob_offset INTEGER NOT NULL CHECK(blob_offset>=0), content_length INTEGER NOT NULL CHECK(content_length>=0), sha384 TEXT NOT NULL, covers TEXT NOT NULL, PRIMARY KEY(flow, downstream)); CREATE INDEX marker_ranges_upstream ON marker_ranges(upstream); CREATE TABLE userspace_nodes (id TEXT PRIMARY KEY NOT NULL, content_length INTEGER NOT NULL CHECK(content_length>=0), reserved DATETIME NOT NULL, etag TEXT NOT NULL, promoted DATETIME NOT NULL, revision TEXT NOT NULL DEFAULT (uuid4_str()) CHECK(revision<>''), freed DATETIME NOT NULL DEFAULT '', marked DATETIME NOT NULL DEFAULT '', context TEXT NOT NULL DEFAULT '{}'); CREATE INDEX userspace_nodes_promotion ON userspace_nodes(promoted,marked); CREATE INDEX userspace_nodes_freed ON userspace_nodes(freed,id); CREATE TABLE sweeping_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, prioritized DATETIME NOT NULL, PRIMARY KEY(flow,viewpoint)); CREATE INDEX sweeping_tasks_prioritized ON sweeping_tasks(prioritized,flow,viewpoint); CREATE TABLE marking_tasks (flow TEXT NOT NULL, viewpoint TEXT NOT NULL, upstream TEXT NOT NULL, prioritized DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(flow,viewpoint)); CREATE INDEX marking_tasks_prioritized ON marking_tasks(prioritized,flow,viewpoint); CREATE TABLE userspace_edges (node TEXT NOT NULL, retainer TEXT NOT NULL, PRIMARY KEY(node, retainer), CHECK(retainer<node)); CREATE TABLE staging_areas (flow TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, opened DATETIME NOT NULL, heartbeat DATETIME NOT NULL); CREATE INDEX staging_areas_heartbeat ON staging_areas(heartbeat, flow); CREATE INDEX userspace_edges_retainer ON userspace_edges(retainer, node); CREATE TABLE flow_compactions (flow TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, finished TEXT NOT NULL); CREATE TABLE compaction_tasks (flow TEXT PRIMARY KEY NOT NULL, viewpoint TEXT NOT NULL, prioritized DATETIME); CREATE INDEX compaction_tasks_prioritized ON compaction_tasks (prioritized, flow); CREATE TABLE authintents (number INTEGER PRIMARY KEY, command BLOB NOT NULL, confirmed TEXT); INSERT INTO basin VALUES (1, '0');";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Blob(#[serde(with = "serde_bytes")] pub Vec<u8>);
@@ -550,6 +551,9 @@ impl State {
         }
         for range in ranges {
             cleanup::end_staging(conn, &range.flow, &range.viewpoint.decimal(), &now)?;
+            if range.viewpoint == Viewpoint::first() {
+                branching::first_marker(conn, &range.flow, &range.covers, &now)?;
+            }
             let mut stmt = conn.prepare("INSERT INTO marker_ranges(flow,downstream,upstream,blob_offset,content_length,sha384,covers) VALUES(?1,?2,?3,?4,?5,?6,?7)")?;
             for (index, value) in [
                 Value::build_text(range.flow.clone()),
@@ -1069,12 +1073,12 @@ mod tests {
             "DELETE FROM flows WHERE rowid % 2 = 0; UPDATE basin SET milestone = '2'",
             "UPDATE flows SET viewpoint = '340282366920938463463374607431768211456'; UPDATE basin SET milestone = '3'",
             "DELETE FROM flows; UPDATE basin SET milestone = '4'",
-            "INSERT INTO flows VALUES ('reused', '0', x'', '00000000-0000-4000-8000-000000000001'); UPDATE basin SET milestone = '5'",
+            "INSERT INTO flows VALUES ('reused', '0', x'', '00000000-0000-4000-8000-000000000001', NULL, NULL, NULL); UPDATE basin SET milestone = '5'",
         ] {
             let (native, store) = state.branch(None)?;
             native.conn.set_portable_logical_changes_enabled(true);
             native.conn.execute(
-                "BEGIN CONCURRENT; INSERT INTO flows VALUES ('abandoned', '999', x'', '00000000-0000-4000-8000-000000000001'); ROLLBACK",
+                "BEGIN CONCURRENT; INSERT INTO flows VALUES ('abandoned', '999', x'', '00000000-0000-4000-8000-000000000001', NULL, NULL, NULL); ROLLBACK",
             )?;
             native.conn.execute("BEGIN CONCURRENT")?;
             native.conn.execute(sql)?;

@@ -217,6 +217,11 @@ pub(super) enum Reply {
         channel: oneshot::Sender<ApiReply<server_compaction::Compacting>>,
         result: Result<server_compaction::Compacting, Failure>,
     },
+    Branch {
+        trace: obs::Submission,
+        channel: oneshot::Sender<ApiReply<server_branching::Answer>>,
+        result: Result<server_branching::Answer, Failure>,
+    },
 }
 /// Answer a request once it is known whether its batch was published.
 fn settle<T>(
@@ -234,6 +239,9 @@ fn settle<T>(
     );
     let _ = channel.send(observed(result, prefix));
 }
+/// How the answer to one request goes with its batch.
+type Answers<T> = fn(obs::Submission, oneshot::Sender<ApiReply<T>>, Result<T, Failure>) -> Reply;
+
 impl Answer for Reply {
     fn kernel(channel: oneshot::Sender<Result<Viewpoint>>, viewpoint: Viewpoint) -> Self {
         Self::Kernel { channel, viewpoint }
@@ -273,6 +281,11 @@ impl Answer for Reply {
                 result,
             } => settle(trace, channel, result, published, prefix),
             Reply::Compact {
+                trace,
+                channel,
+                result,
+            } => settle(trace, channel, result, published, prefix),
+            Reply::Branch {
                 trace,
                 channel,
                 result,
@@ -799,15 +812,19 @@ impl Preparation<Message> {
             .await
             .map_err(|_| anyhow::anyhow!("publication stopped"))
     }
-    /// Journal a request to compact a Flow.
-    async fn compact(&mut self, request: server_compaction::Queued) -> Result<()> {
+    /// Decide a request on its own, and publish what it changes.
+    async fn decide<T: Send + 'static>(
+        &mut self,
+        operation: &'static str,
+        decide: impl FnOnce(&mut timeline::Stager) -> server_compaction::Decided<T> + Send + 'static,
+        answer: Answers<T>,
+    ) -> Result<()> {
         let permit = self.slot().await?;
         let mut stager = self.write_stager().await?;
-        let (gate, recheck) = (self.context.gate.clone(), self.recheck);
         let (stager, batch) = tokio::task::spawn_blocking(move || {
-            let mut trace = obs::BatchTrace::new("compaction");
+            let mut trace = obs::BatchTrace::new(operation);
             let _entered = trace.span.clone().entered();
-            let mut decided = server_compaction::decide(&mut stager, &gate, request, recheck);
+            let mut decided = decide(&mut stager);
             decided.trace.assigned(&trace);
             anyhow::ensure!(!stager.poisoned(), "database group restoration failed");
             trace.prepared(stager.prefix().milestone());
@@ -815,19 +832,139 @@ impl Preparation<Message> {
                 trace,
                 prefix: stager.prefix(),
                 prepared: decided.prepared,
-                replies: vec![Reply::Compact {
-                    trace: decided.trace,
-                    channel: decided.reply,
-                    result: decided.result,
-                }],
+                replies: vec![answer(decided.trace, decided.reply, decided.result)],
                 _permit: permit,
             };
             Ok((stager, batch))
         })
         .await
-        .context("compaction preparation panicked")??;
+        .with_context(|| format!("{operation} preparation panicked"))??;
         self.stager = Some(stager);
         self.send(Publication::Batch(batch)).await
+    }
+    /// Journal a request to compact a Flow.
+    async fn compact(&mut self, request: server_compaction::Queued) -> Result<()> {
+        let (gate, recheck) = (self.context.gate.clone(), self.recheck);
+        let decide = move |stager: &mut timeline::Stager| {
+            server_compaction::decide(stager, &gate, request, recheck)
+        };
+        let answer = |trace, channel, result| Reply::Compact {
+            trace,
+            channel,
+            result,
+        };
+        self.decide("compaction", decide, answer).await
+    }
+    /// Make a branch, or say what there is.
+    async fn branch(&mut self, request: server_branching::Queued) -> Result<()> {
+        let gate = self.context.gate.clone();
+        if request.writes() {
+            let decide = move |stager: &mut timeline::Stager| request.decide(stager, &gate);
+            let answer = |trace, channel, result| Reply::Branch {
+                trace,
+                channel,
+                result,
+            };
+            return self.decide("branching", decide, answer).await;
+        }
+        let look = move |basin: timeline::State, request: server_branching::Queued, gate: Gate| {
+            tokio::task::spawn_blocking(move || {
+                let found = request.look(&gate, &basin);
+                (basin, request, found)
+            })
+        };
+        let basin = self.refreshed(false).await?;
+        let (mut basin, mut request, mut found) = look(basin, request, gate.clone()).await?;
+        if matches!(found, Ok(Err(_))) {
+            // Refuse only by what no other server is past.
+            self.stager = Some(basin.into_stager());
+            basin = self.refreshed(true).await?;
+            (basin, request, found) = look(basin, request, gate).await?;
+        }
+        request.answer(found?, &basin.prefix());
+        self.stager = Some(basin.into_stager());
+        Ok(())
+    }
+    /// Where a client can read a marker, or why it cannot.
+    async fn marker(
+        &self,
+        basin: &timeline::State,
+        flow: &str,
+        viewpoint: Viewpoint,
+    ) -> Result<ShownMarker> {
+        let revision = basin
+            .flow_revision(flow)?
+            .context("missing Flow revision")?;
+        let mut location = basin.location(flow, &viewpoint)?;
+        // Only retained image-edit fixtures lack an indexed location.
+        if location.is_none() {
+            let mut milestone = basin.milestone.clone();
+            while milestone > 0u8.into() {
+                let bytes = basinsync::object_read::if_present(&self.bucket)?
+                    .get_retrying(timeline::key(self.bucket.reservoir, &milestone)?)
+                    .await?;
+                anyhow::ensure!(
+                    bytes.status_code() == 200,
+                    "missing historical marker event"
+                );
+                if let Some(range) = event::blob_ranges(bytes.as_slice())?
+                    .into_iter()
+                    .find(|r| r.flow == flow && r.viewpoint == viewpoint)
+                {
+                    location = Some(basinsync::turso::Location {
+                        upstream: milestone,
+                        offset: range.offset,
+                        length: range.length,
+                        sha384: range.sha384,
+                        covers: range.covers,
+                    });
+                    break;
+                }
+                milestone -= 1u8;
+            }
+        }
+        let location = location.context("missing committed marker location")?;
+        let access = if location.length == 0 {
+            None
+        } else if self
+            .bucket
+            .persist(|| {
+                basinsync::epilogue::matches_marker(
+                    &self.bucket,
+                    flow,
+                    &revision,
+                    &viewpoint,
+                    &location,
+                )
+            })
+            .await?
+        {
+            Some(
+                basinsync::range_get::presign(
+                    &self.bucket,
+                    &basinsync::epilogue::flow_key(flow, &revision, &viewpoint)?,
+                    8,
+                    location.length,
+                )
+                .await?,
+            )
+        } else {
+            Some(
+                basinsync::range_get::presign(
+                    &self.bucket,
+                    &timeline::key(self.bucket.reservoir, &location.upstream)?,
+                    location.offset,
+                    location.length,
+                )
+                .await?,
+            )
+        };
+        Ok(ShownMarker {
+            viewpoint,
+            covers: location.covers,
+            length: location.length,
+            access,
+        })
     }
     async fn run(&mut self, queue: &mut mpsc::Receiver<Message>) -> Result<()> {
         let mut pending = None;
@@ -859,6 +996,7 @@ impl Preparation<Message> {
                 Message::Kernel(request) => request.span.clone(),
                 Message::Auth(request) => request.trace.span.clone(),
                 Message::Compactions(request) => request.span(),
+                Message::Branches(request) => request.span(),
                 _ => tracing::Span::none(),
             };
             async {
@@ -939,100 +1077,47 @@ impl Preparation<Message> {
                             .await
                             .map_err(|_| anyhow::anyhow!("publication stopped"))?;
                     }
+                    Message::Branches(request) => self.branch(request).await?,
                     Message::Status {
-                        key, flow, reply, ..
+                        key,
+                        flow,
+                        viewpoint,
+                        reply,
+                        ..
                     } => {
                         let object = format!("flow:{flow}");
-                        let (basin, refusal) = self.read(key, ("reader", &object)).await?;
+                        let (mut basin, refusal) = self.read(key, ("reader", &object)).await?;
                         if let Some(refusal) = refusal {
                             let response = observed(Err(refusal.into()), &basin.prefix());
                             self.stager = Some(basin.into_stager());
                             let _ = reply.send(response);
                             return Ok(());
                         }
-                        let latest = if let Some(viewpoint) = basin.latest(&flow)? {
-                            let revision = basin
-                                .flow_revision(&flow)?
-                                .context("missing Flow revision")?;
-                            let mut location = basin.location(&flow, &viewpoint)?;
-                            // Only retained image-edit fixtures lack an indexed location.
-                            if location.is_none() {
-                                let mut milestone = basin.milestone.clone();
-                                while milestone > 0u8.into() {
-                                    let bytes = basinsync::object_read::if_present(&self.bucket)?
-                                        .get_retrying(timeline::key(
-                                            self.bucket.reservoir,
-                                            &milestone,
-                                        )?)
-                                        .await?;
-                                    anyhow::ensure!(
-                                        bytes.status_code() == 200,
-                                        "missing historical marker event"
-                                    );
-                                    if let Some(range) = event::blob_ranges(bytes.as_slice())?
-                                        .into_iter()
-                                        .find(|r| r.flow == flow && r.viewpoint == viewpoint)
-                                    {
-                                        location = Some(basinsync::turso::Location {
-                                            upstream: milestone,
-                                            offset: range.offset,
-                                            length: range.length,
-                                            sha384: range.sha384,
-                                            covers: range.covers,
-                                        });
-                                        break;
+                        let result = match viewpoint {
+                            None => {
+                                let latest = match basin.latest(&flow)? {
+                                    Some(latest) => Some(self.marker(&basin, &flow, latest).await?),
+                                    None => None,
+                                };
+                                let origin = basin.origin(&flow)?.map(Into::into);
+                                Ok(EpilogueStatus::Status { latest, origin })
+                            }
+                            Some(viewpoint) => {
+                                if missing(&basin, &flow, &viewpoint)?.is_some() {
+                                    // Refuse only by what no other server is past.
+                                    self.stager = Some(basin.into_stager());
+                                    basin = self.refreshed(true).await?;
+                                }
+                                match missing(&basin, &flow, &viewpoint)? {
+                                    Some(failure) => Err(failure),
+                                    None => {
+                                        let marker = self.marker(&basin, &flow, viewpoint).await?;
+                                        Ok(EpilogueStatus::Marker { marker })
                                     }
-                                    milestone -= 1u8;
                                 }
                             }
-                            let location = location.context("missing committed marker location")?;
-                            let access = if location.length == 0 {
-                                None
-                            } else if self
-                                .bucket
-                                .persist(|| {
-                                    basinsync::epilogue::matches_marker(
-                                        &self.bucket,
-                                        &flow,
-                                        &revision,
-                                        &viewpoint,
-                                        &location,
-                                    )
-                                })
-                                .await?
-                            {
-                                Some(
-                                    basinsync::range_get::presign(
-                                        &self.bucket,
-                                        &basinsync::epilogue::flow_key(
-                                            &flow, &revision, &viewpoint,
-                                        )?,
-                                        8,
-                                        location.length,
-                                    )
-                                    .await?,
-                                )
-                            } else {
-                                Some(
-                                    basinsync::range_get::presign(
-                                        &self.bucket,
-                                        &timeline::key(self.bucket.reservoir, &location.upstream)?,
-                                        location.offset,
-                                        location.length,
-                                    )
-                                    .await?,
-                                )
-                            };
-                            Some(LatestMarker {
-                                viewpoint,
-                                covers: location.covers,
-                                length: location.length,
-                                access,
-                            })
-                        } else {
-                            None
                         };
-                        let response = observed(Ok(EpilogueStatus { latest }), &basin.prefix());
+                        let response = observed(result, &basin.prefix());
                         self.stager = Some(basin.into_stager());
                         let _ = reply.send(response);
                     }
@@ -1110,6 +1195,18 @@ fn maintenance_batch(
     Ok((stager, batch))
 }
 
+/// Why a Flow has no marker at a Viewpoint, if so.
+fn missing(basin: &timeline::State, flow: &str, viewpoint: &Viewpoint) -> Result<Option<Failure>> {
+    let (error, message) = if *viewpoint < basin.compaction(flow)?.viewpoint {
+        ("compacted", "the Flow is compacted past that marker")
+    } else if viewpoint.is_none() || basin.latest(flow)?.is_none_or(|latest| latest < *viewpoint) {
+        ("marker_not_found", "the Flow has no such marker yet")
+    } else {
+        return Ok(None);
+    };
+    Ok(Some(Failure::new(StatusCode::NOT_FOUND, error, message)))
+}
+
 fn prepare(
     mut stager: timeline::Stager,
     gate: &Gate,
@@ -1142,6 +1239,9 @@ fn prepare(
             None => stager.place(&flow)?,
         };
         let next = place.viewpoint.next();
+        // A branch's first marker stands for what the branch was made from, and no more.
+        let first = place.viewpoint.is_none() && stager.origin(&flow)?.is_some();
+        let archived = if first { Default::default() } else { archived };
         let result = if let Err(refusal) = refusal {
             Err(refusal.into())
         } else if viewpoint != next {

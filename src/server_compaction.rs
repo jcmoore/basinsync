@@ -22,7 +22,7 @@ use tokio::{
 };
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 /// How often to look whether a round can begin.
 const LOOK: Duration = Duration::from_millis(if cfg!(test) { 50 } else { 3000 });
@@ -70,6 +70,8 @@ struct Shown {
     viewpoint: Viewpoint,
     #[serde(serialize_with = "basinsync::json0::serialize_viewpoint")]
     finished: Viewpoint,
+    #[serde(serialize_with = "basinsync::json0::serialize_optional_viewpoint")]
+    locked: Option<Viewpoint>,
 }
 impl From<Progress> for Compacting {
     fn from(progress: Progress) -> Self {
@@ -77,12 +79,14 @@ impl From<Progress> for Compacting {
             requested,
             viewpoint,
             finished,
+            locked,
         } = progress;
         Self {
             compaction: Shown {
                 requested,
                 viewpoint,
                 finished,
+                locked,
             },
         }
     }
@@ -165,7 +169,7 @@ pub async fn status(
     app.respond(StatusCode::OK, result.await)
 }
 
-fn not_found(flow: &str) -> Failure {
+pub fn not_found(flow: &str) -> Failure {
     let message = format!("nothing has created Flow {flow:?}");
     Failure::new(StatusCode::NOT_FOUND, "flow_not_found", message)
 }
@@ -193,10 +197,10 @@ impl Queued {
 }
 
 /// What a request comes to, and what answers it once that is published.
-pub struct Decided {
+pub struct Decided<T> {
     pub prepared: Option<timeline::Prepared>,
-    pub result: Result<Compacting, Failure>,
-    pub reply: oneshot::Sender<ApiReply<Compacting>>,
+    pub result: Result<T, Failure>,
+    pub reply: oneshot::Sender<ApiReply<T>>,
     pub trace: obs::Submission,
 }
 /// Decide a request to compact a Flow, in its turn.
@@ -205,7 +209,7 @@ pub fn decide(
     gate: &Gate,
     request: Queued,
     recheck: Duration,
-) -> Decided {
+) -> Decided<Compacting> {
     let Queued {
         key,
         flow,
@@ -387,10 +391,14 @@ impl Rounds {
     async fn work(&self, task: &Task) -> Result<Again> {
         let flow = task.flow.as_str();
         if !task.progress.begun() {
-            if task.progress.requested <= task.progress.finished {
+            if task.progress.goal() <= &task.progress.finished {
                 self.tidy(flow, Some(task)).await;
                 let prioritized = task.prioritized.clone();
-                self.take(flow, Step::Forget { prioritized }).await?;
+                let step = match task.progress.requested <= task.progress.finished {
+                    true => Step::Forget { prioritized },
+                    false => Step::Wait { prioritized },
+                };
+                self.take(flow, step).await?;
                 return Ok(None);
             }
             match compaction::prepare(&self.bucket, &self.snapshot()?, task).await? {

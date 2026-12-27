@@ -719,7 +719,7 @@
   },
   {
     "name": "auth: a status shows more than its grants cover",
-    "edits": [["src/server_pipeline.rs", "                        let latest = if let Some(viewpoint) = basin.latest(&flow)? {", "                        self.stager = Some(basin.into_stager());\n                        let basin = self.refreshed(true).await?;\n                        let latest = if let Some(viewpoint) = basin.latest(&flow)? {"]],
+    "edits": [["src/server_pipeline.rs", "                            None => {\n                                let latest = match basin.latest(&flow)? {", "                            None => {\n                                self.stager = Some(basin.into_stager());\n                                basin = self.refreshed(true).await?;\n                                let latest = match basin.latest(&flow)? {"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_status_shows_nothing_newer_than_its_grants"]
   },
   {
@@ -1277,7 +1277,7 @@
   },
   {
     "name": "compaction: a finished round puts off a later request",
-    "edits": [["src/turso/compaction.rs", "WHERE flow=?1 AND {THROUGH}\");\n            execute", "WHERE flow=?1 AND ({THROUGH} OR 1)\");\n            execute"]],
+    "edits": [["src/turso/compaction.rs", "if *progress.goal() <= progress.viewpoint {", "if progress.begun() {"]],
     "cargo": ["test", "--locked", "--lib", "turso::deep::only_compaction_ends_leases_and_markers"]
   },
   {
@@ -1364,5 +1364,85 @@
     "name": "compaction: a round does not learn what strength its marker covers",
     "edits": [["src/compaction.rs", "        viewpoint: viewpoint.clone(),\n        strength,\n    }))", "        viewpoint: viewpoint.clone(),\n        strength: strength.filter(Vec::is_empty),\n    }))"]],
     "scenarios": ["reads-integration", "a compacted Flow keeps"]
+  },
+  {
+    "name": "branching: a task that has just stopped at a lock is not woken",
+    "edits": [["src/turso/compaction.rs", "(prioritized IS NULL OR prioritized>?2)", "prioritized IS NULL"]],
+    "cargo": ["test", "--locked", "--lib", "turso::branching::tests::locks_keep_what_branches_were_made_from"]
+  },
+  {
+    "name": "branching: a round begins past a lock",
+    "edits": [["src/turso/compaction.rs", "                && viewpoint == progress.goal()\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "turso::branching::tests::locks_keep_what_branches_were_made_from"]
+  },
+  {
+    "name": "branching: a first marker leaves the lock",
+    "edits": [["src/turso/branching.rs", "        unlock(conn, flow, at)?;\n", "        let _ = at;\n"]],
+    "cargo": ["test", "--locked", "--lib", "turso::branching::tests::locks_keep_what_branches_were_made_from"]
+  },
+  {
+    "name": "branching: a lock goes without waking its source",
+    "edits": [["src/turso/branching.rs", "    compaction::wake(conn, &source, at)\n", "    let _ = (source, at);\n    Ok(())\n"]],
+    "cargo": ["test", "--locked", "--lib", "turso::branching::tests::locks_keep_what_branches_were_made_from"]
+  },
+  {
+    "name": "branching: a branch is made where its source is compacted",
+    "edits": [["src/turso/branching.rs", "if viewpoint < compaction::progress(conn, source)?.viewpoint {", "if viewpoint < compaction::progress(conn, source)?.finished {"]],
+    "cargo": ["test", "--locked", "--lib", "turso::branching::tests::locks_keep_what_branches_were_made_from"]
+  },
+  {
+    "name": "branching: the base is the marker before",
+    "edits": [["src/turso/branching.rs", "if covered <= *through {", "if covered < *through {"]],
+    "cargo": ["test", "--locked", "--lib", "turso::branching::tests::locks_keep_what_branches_were_made_from"]
+  },
+  {
+    "name": "branching: a first marker may cover the source's events",
+    "edits": [["src/server_pipeline.rs", "let archived = if first { Default::default() } else { archived };", "let archived = if first && flow.is_empty() { Default::default() } else { archived };"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::a_branch_holds_its_source_until_its_first_marker"]
+  },
+  {
+    "name": "branching: whoever reads may branch",
+    "edits": [["src/server_branching.rs", "                (\"brancher\", flow(&command.source)),\n", ""]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::a_branch_begins_only_where_its_source_can_be_read"]
+  },
+  {
+    "name": "branching: whoever branches may read",
+    "edits": [["src/server_branching.rs", "                (\"reader\", flow(&command.source)),\n", ""]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::a_branch_begins_only_where_its_source_can_be_read"]
+  },
+  {
+    "name": "branching: a branch needs no right to its destination",
+    "edits": [["src/server_branching.rs", "                (\"writer\", flow(&command.destination)),\n", ""]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::a_branch_begins_only_where_its_source_can_be_read"]
+  },
+  {
+    "name": "branching: a Milestone needs no BulkOrder",
+    "edits": [["src/turso/branching.rs", "if covers != milestone && command.found.as_ref() != Some(&milestone) {", "if covers != milestone && command.found.as_ref() != Some(&milestone) && milestone.bits() == 0 {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::a_branch_begins_only_where_its_source_can_be_read"]
+  },
+  {
+    "name": "branching: the latest is only what a marker covers",
+    "edits": [["src/turso/branching.rs", "covers.max(command.found.clone()).unwrap_or_default()", "covers.or(command.found.clone()).unwrap_or_default()"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::a_branch_begins_only_where_its_source_can_be_read"]
+  },
+  {
+    "name": "branching: readers may list locks",
+    "edits": [["src/server_branching.rs", "Self::Locks { source, .. } => vec![(\"admin\", flow(source))]", "Self::Locks { source, .. } => vec![(\"reader\", flow(source))]"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::a_branch_begins_only_where_its_source_can_be_read"]
+  },
+  {
+    "name": "branching: a page of locks begins with the last of the one before",
+    "edits": [["src/turso/branching.rs", "\"viewpoint=?2 AND destination>?3\"", "\"viewpoint=?2 AND destination>=?3\""]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::locks_and_peers_are_listed_in_pages"]
+  },
+  {
+    "name": "branching: peers show Flows that a key may not read",
+    "edits": [["src/server_branching.rs", "gate.decide(&state.auth, key, needs).is_ok()", "gate.decide(&state.auth, key, needs).is_ok() || !peer.is_empty()"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::locks_and_peers_are_listed_in_pages"]
+  },
+  {
+    "name": "branching: another marker of the source is served",
+    "edits": [["src/server_pipeline.rs", "self.marker(&basin, &flow, viewpoint).await?;", "self.marker(&basin, &flow, viewpoint.next()).await?;"]],
+    "scenarios": ["reads-integration", "a branch is read through its source"]
   }
 ]

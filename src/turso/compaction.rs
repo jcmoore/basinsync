@@ -18,9 +18,10 @@ fn text(value: impl Into<String>) -> Value {
     Value::build_text(value.into())
 }
 
-/// The Viewpoint that a task asks for, and when it is due.
+/// The Viewpoint that a task asks for, and when it is due, or nothing while it waits for a
+/// lock to go.
 fn asked(conn: &Arc<Connection>, flow: &str) -> Result<Option<(Viewpoint, String)>> {
-    let sql = "SELECT viewpoint,prioritized FROM compaction_tasks WHERE flow=?1";
+    let sql = "SELECT viewpoint,coalesce(prioritized,'') FROM compaction_tasks WHERE flow=?1";
     let found = Rows::of(conn.clone()).select(sql, [text(flow)], |row| {
         Ok((Viewpoint::parse(row.get(0)?)?, row.get(1)?))
     })?;
@@ -40,7 +41,22 @@ pub(crate) fn progress(conn: &Arc<Connection>, flow: &str) -> Result<Progress> {
         requested,
         viewpoint,
         finished,
+        locked: branching::lowest(conn, flow)?,
     })
+}
+/// Have a task go on at once, now that a lock is gone, if no other holds it back. It may be
+/// waiting for the lock, or have stopped at it so lately that it still is to look for late
+/// uploads, which the next round does too.
+pub(crate) fn wake(conn: &Arc<Connection>, flow: &str, at: &str) -> Result<()> {
+    let progress = progress(conn, flow)?;
+    if *progress.goal() <= progress.finished {
+        return Ok(());
+    }
+    execute(
+        conn,
+        "UPDATE compaction_tasks SET prioritized=?2 WHERE flow=?1 AND (prioritized IS NULL OR prioritized>?2)",
+        &[flow, at],
+    )
 }
 /// Tasks that are due at `now`, oldest first, up to `limit` that are `wanted`.
 pub(crate) fn due(
@@ -127,7 +143,7 @@ pub(crate) fn applies(conn: &Arc<Connection>, command: &Command) -> Result<bool>
         },
         Step::Begin { viewpoint, .. } => {
             !begun
-                && asked.is_some_and(|(asked, _)| asked == *viewpoint)
+                && viewpoint == progress.goal()
                 && *viewpoint > progress.viewpoint
                 && !unsettled(conn, flow, viewpoint)?
         }
@@ -146,6 +162,11 @@ pub(crate) fn applies(conn: &Arc<Connection>, command: &Command) -> Result<bool>
             !begun
                 && asked
                     .is_some_and(|(asked, due)| asked <= progress.finished && due == *prioritized)
+        }
+        Step::Wait { prioritized } => {
+            let held =
+                progress.requested > progress.finished && *progress.goal() <= progress.finished;
+            !begun && held && asked.is_some_and(|(_, due)| due == *prioritized)
         }
     })
 }
@@ -223,9 +244,16 @@ pub(crate) fn apply(conn: &Arc<Connection>, command: &Command) -> Result<()> {
                 "UPDATE flow_compactions SET finished=viewpoint WHERE flow=?1",
                 &[flow],
             )?;
-            let sql =
-                format!("UPDATE compaction_tasks SET prioritized=?3 WHERE flow=?1 AND {THROUGH}");
-            execute(conn, &sql, &[flow, &progress.viewpoint.decimal(), recheck])
+            // Otherwise another round can follow at once.
+            if *progress.goal() <= progress.viewpoint {
+                let sql = "UPDATE compaction_tasks SET prioritized=?2 WHERE flow=?1";
+                execute(conn, sql, &[flow, recheck])?;
+            }
+            Ok(())
+        }
+        Step::Wait { .. } => {
+            let sql = "UPDATE compaction_tasks SET prioritized=NULL WHERE flow=?1";
+            execute(conn, sql, &[flow])
         }
         Step::Forget { .. } => execute(conn, "DELETE FROM compaction_tasks WHERE flow=?1", &[flow]),
     }

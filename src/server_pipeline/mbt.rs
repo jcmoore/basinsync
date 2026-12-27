@@ -731,6 +731,7 @@ impl PipelineDriver {
             key: None,
             span: tracing::Span::none(),
             flow: "f0".into(),
+            viewpoint: None,
             reply,
         };
         self.send(s, status)?;

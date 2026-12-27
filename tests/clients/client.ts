@@ -6,8 +6,11 @@ export type Timelines = { basin: { milestone: bigint } };
 export type ApiResponse<T> = T & { timelines: Timelines };
 export type CommitResponse = ApiResponse<Position>;
 export type LatestMarker = Position & { covers: bigint; length: number; url?: string; headers?: Record<string,string> };
+/** Where a branch came from, and whether that is kept for it. */
+export type Origin = Position & { source: string; milestone: bigint; locked: boolean };
 export type EpilogueStatus = ApiResponse<{
   latest: LatestMarker | null;
+  origin: Origin | null;
 }>;
 export type ViewpointMismatch = ApiResponse<{ next: Position }>;
 export type ApiError = ApiResponse<{ error: string; message: string; covers?: bigint }>;

@@ -23,11 +23,20 @@ pub struct Progress {
     pub viewpoint: Viewpoint,
     /// What the last finished round was for.
     pub finished: Viewpoint,
+    /// The lowest that a branch has a lock on, which no round may pass.
+    pub locked: Option<Viewpoint>,
 }
 impl Progress {
     /// Whether a round has begun that is not finished.
     pub fn begun(&self) -> bool {
         self.viewpoint != self.finished
+    }
+    /// What the next round is for, unless that is no later than the last one's.
+    pub fn goal(&self) -> &Viewpoint {
+        match &self.locked {
+            Some(locked) if *locked < self.requested => locked,
+            _ => &self.requested,
+        }
     }
 }
 
@@ -65,6 +74,10 @@ pub enum Step {
     },
     /// Forget a task that was due when it says.
     Forget {
+        prioritized: String,
+    },
+    /// Leave one that was due then until no lock holds it back.
+    Wait {
         prioritized: String,
     },
 }
@@ -110,7 +123,7 @@ fn marker(snapshot: &Snapshot, flow: &str, viewpoint: &Viewpoint) -> Result<Loca
 /// Make ready for the round that a task asks for, and return its first step, or `None` if
 /// that has to wait.
 pub async fn prepare(bucket: &Site, snapshot: &Snapshot, task: &Task) -> Result<Option<Step>> {
-    let (flow, viewpoint) = (&task.flow, &task.progress.requested);
+    let (flow, viewpoint) = (&task.flow, task.progress.goal());
     if rows::unsettled(&snapshot.view.connect()?, flow, viewpoint)? {
         return Ok(None);
     }

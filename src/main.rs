@@ -34,6 +34,7 @@ const PIPELINE_BATCHES: usize = 2;
 #[cfg(test)]
 mod fake_s3;
 mod server_auth;
+mod server_branching;
 mod server_compaction;
 mod server_jet;
 mod server_pipeline;
@@ -287,12 +288,19 @@ impl Commit {
 }
 
 #[derive(Serialize)]
-struct EpilogueStatus {
-    latest: Option<LatestMarker>,
+#[serde(untagged)]
+enum EpilogueStatus {
+    Status {
+        latest: Option<ShownMarker>,
+        origin: Option<server_branching::Origin>,
+    },
+    Marker {
+        marker: ShownMarker,
+    },
 }
 
 #[derive(Serialize)]
-struct LatestMarker {
+struct ShownMarker {
     #[serde(serialize_with = "basinsync::json0::serialize_viewpoint")]
     viewpoint: Viewpoint,
     #[serde(serialize_with = "basinsync::json0::serialize_biguint")]
@@ -426,6 +434,7 @@ enum Message {
     Revisions(server_role::Lookup),
     Auth(server_auth::Queued),
     Compactions(server_compaction::Queued),
+    Branches(server_branching::Queued),
     Compaction {
         command: basinsync::compaction::Command,
         reply: oneshot::Sender<Result<()>>,
@@ -439,6 +448,8 @@ enum Message {
         key: Option<Presented>,
         span: tracing::Span,
         flow: String,
+        /// For the marker there, rather than the latest and the Flow's origin.
+        viewpoint: Option<Viewpoint>,
         reply: oneshot::Sender<ApiReply<EpilogueStatus>>,
     },
 }
@@ -473,6 +484,7 @@ impl Message {
                 let _ = reply.send(Err(anyhow::anyhow!("publication stopped")));
             }
             Self::Compactions(request) => request.reject(prefix),
+            Self::Branches(request) => request.reject(prefix),
             Self::Compaction { reply, .. } | Self::Cleanup { reply, .. } => {
                 let _ = reply.send(Err(anyhow::anyhow!("publication stopped")));
             }
@@ -537,21 +549,52 @@ async fn epilogue_status(
             query.map_err(|error| Failure::new(error.status(), "invalid_query", error))?;
         let flow = event::normalize_flow(&query.flow).map_err(Failure::bad)?;
         basinsync::epilogue::check_flow_key(&flow, &Viewpoint::first()).map_err(Failure::bad)?;
-        tracing::Span::current().record("flow", &flow);
-        let (reply, result) = oneshot::channel();
-        term.queue()?
-            .send(Message::Status {
-                key: caller.0,
-                flow,
-                reply,
-                span: tracing::Span::current(),
-            })
-            .await
-            .map_err(|_| stopped())?;
-        result.await.map_err(|_| stopped())
+        epilogue_look(&term, caller, flow, None).await
     }
     .await;
     app.respond(StatusCode::OK, result)
+}
+#[derive(Deserialize)]
+struct MarkerQuery {
+    flow: String,
+    #[serde(deserialize_with = "basinsync::json0::deserialize_viewpoint")]
+    viewpoint: Viewpoint,
+}
+async fn epilogue_marker(
+    State(app): State<Shared>,
+    Extension(term): Current,
+    Extension(caller): Extension<server_auth::Caller>,
+    query: Result<Query<MarkerQuery>, QueryRejection>,
+) -> Response {
+    let result = async {
+        let Query(MarkerQuery { flow, viewpoint }) =
+            query.map_err(|error| Failure::new(error.status(), "invalid_query", error))?;
+        let flow = event::normalize_flow(&flow).map_err(Failure::bad)?;
+        basinsync::epilogue::check_flow_key(&flow, &viewpoint).map_err(Failure::bad)?;
+        epilogue_look(&term, caller, flow, Some(viewpoint)).await
+    }
+    .await;
+    app.respond(StatusCode::OK, result)
+}
+async fn epilogue_look(
+    term: &server_role::Term<Message>,
+    caller: server_auth::Caller,
+    flow: String,
+    viewpoint: Option<Viewpoint>,
+) -> Result<ApiReply<EpilogueStatus>, Failure> {
+    tracing::Span::current().record("flow", &flow);
+    let (reply, result) = oneshot::channel();
+    term.queue()?
+        .send(Message::Status {
+            key: caller.0,
+            flow,
+            viewpoint,
+            reply,
+            span: tracing::Span::current(),
+        })
+        .await
+        .map_err(|_| stopped())?;
+    result.await.map_err(|_| stopped())
 }
 
 async fn heap_reserve(
@@ -670,7 +713,11 @@ fn router(app: Shared) -> Router {
     let api = Router::new()
         .route("/epilogue", put(commit))
         .route("/epilogue/status", get(epilogue_status))
+        .route("/epilogue/marker", get(epilogue_marker))
         .route("/userspace/heap/reserve", post(heap_reserve))
+        .route("/branches", post(server_branching::branch))
+        .route("/branches/peers", get(server_branching::peers))
+        .route("/branches/locks", get(server_branching::locks))
         .route(
             "/compactions",
             get(server_compaction::status).post(server_compaction::request),
@@ -1139,13 +1186,14 @@ mod tests {
         }
         .prefix();
         let status = observed(
-            Ok(EpilogueStatus {
-                latest: Some(LatestMarker {
+            Ok(EpilogueStatus::Status {
+                latest: Some(ShownMarker {
                     viewpoint,
                     covers: 0u8.into(),
                     length: 0,
                     access: None,
                 }),
+                origin: None,
             }),
             &prefix,
         )
@@ -1155,6 +1203,7 @@ mod tests {
             serde_json::to_value(status).unwrap(),
             serde_json::json!({
                 "latest": {"viewpoint": "0x100000000000000000000000000000000", "covers": "0x0", "length": 0},
+                "origin": null,
                 "timelines": {"basin": {"milestone": "0x100000000000000000000000000000001"}},
             })
         );

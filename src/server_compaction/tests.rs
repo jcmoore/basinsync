@@ -13,10 +13,10 @@ use crate::{
 use basinsync::{analogue, envbuf, sequence::TOMBSTONE};
 use serde_json::{Value, json};
 
-const HELD: [&str; 2] = ["kernelspace/", "userspace/flows/"];
+pub(crate) const HELD: [&str; 2] = ["kernelspace/", "userspace/flows/"];
 /// The Flow's events, by delta, and how many of them its second marker covers.
 const DELTAS: [&[u64]; 3] = [&[1], &[2, 3, 4], &[5, 6]];
-const COVERED: u64 = 3;
+pub(crate) const COVERED: u64 = 3;
 /// How many writes each leader makes at most from the request on, some for the marker.
 const BASIN_WRITES: usize = 14;
 const JET_WRITES: usize = 2;
@@ -35,26 +35,26 @@ fn hurried(recheck: Duration) -> Settings {
         ..settings
     }
 }
-fn sent(events: std::ops::RangeInclusive<u64>) -> Events {
+pub(crate) fn sent(events: std::ops::RangeInclusive<u64>) -> Events {
     events.map(event).collect()
 }
 fn writes(held: &Held) -> bool {
     !matches!(held.kind, Kind::Head | Kind::Get)
 }
 
-type Answered = Result<(u16, Value)>;
-async fn compact(server: &Server, flow: &str, viewpoint: &str) -> Answered {
+pub(crate) type Answered = Result<(u16, Value)>;
+pub(crate) async fn compact(server: &Server, flow: &str, viewpoint: &str) -> Answered {
     let body = json!({ "flow": flow, "viewpoint": viewpoint }).to_string();
     let path = "/api/v0/compactions";
     let asked = server.ask("POST", path, "application/json", body.into());
     asked.await?
 }
-async fn progress(server: &Server, flow: &str) -> Answered {
+pub(crate) async fn progress(server: &Server, flow: &str) -> Answered {
     let path = format!("/api/v0/compactions?flow={flow}");
     server.ask("GET", &path, "", vec![]).await?
 }
 /// Wait until a round for `viewpoint` is finished.
-async fn finished(server: &Server, flow: &str, viewpoint: &str) -> Result<()> {
+pub(crate) async fn finished(server: &Server, flow: &str, viewpoint: &str) -> Result<()> {
     let deadline = Instant::now() + PATIENCE;
     loop {
         let (status, body) = progress(server, flow).await?;
@@ -120,7 +120,7 @@ fn readable(fake: &Fake, flow: &str) -> Result<(usize, Events)> {
 
 /// Have a Flow of one's that has BulkOrders for all its events, which the Jet's leader
 /// `two` appended, and a second marker.
-async fn prepare(one: &mut Server, two: &mut Server, recheck: Duration) -> Result<()> {
+pub(crate) async fn prepare(one: &mut Server, two: &mut Server, recheck: Duration) -> Result<()> {
     for server in [&mut *one, &mut *two] {
         server.settings = hurried(recheck);
     }

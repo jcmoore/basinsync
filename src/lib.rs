@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod backup;
+pub mod branching;
 pub mod cleanup;
 pub mod compaction;
 pub mod deltaflow;

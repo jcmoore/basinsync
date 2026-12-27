@@ -1,6 +1,6 @@
 use crate::{
     auth::{self, Ahead, Auth, Directory, Intent, Preview},
-    event,
+    branching, event,
     feeds::{self, Index, Recent, Touched},
     lexidecimal::{self, Viewpoint},
     reservoir::{Reservoir, Site},
@@ -112,6 +112,36 @@ impl State {
             || Ok(Default::default()),
             |conn| crate::turso::compaction::progress(conn, flow),
         )
+    }
+
+    fn rows<T: Default>(
+        &self,
+        read: impl FnOnce(&std::sync::Arc<turso_core::Connection>) -> Result<T>,
+    ) -> Result<T> {
+        self.connection()?.map_or_else(|| Ok(T::default()), read)
+    }
+    /// Where a Flow came from, if it is a branch.
+    pub fn origin(&self, flow: &str) -> Result<Option<branching::Origin>> {
+        self.rows(|conn| crate::turso::branching::origin(conn, flow))
+    }
+    /// The locks on a Flow, lowest first.
+    pub fn branch_locks(
+        &self,
+        source: &str,
+        after: Option<&str>,
+        limit: usize,
+    ) -> Result<branching::Page<branching::Lock>> {
+        self.rows(|conn| crate::turso::branching::locks(conn, source, after, limit))
+    }
+    /// Branches from the same point as a Flow whose first marker can be used again.
+    pub fn peers(
+        &self,
+        flow: &str,
+        after: Option<&str>,
+        limit: usize,
+        wanted: impl Fn(&str) -> bool,
+    ) -> Result<branching::Page<String>> {
+        self.rows(|conn| crate::turso::branching::peers(conn, flow, after, limit, wanted))
     }
 
     pub fn latest(&self, flow: &str) -> Result<Option<Viewpoint>> {
@@ -346,6 +376,9 @@ impl Stager {
     }
     pub fn compaction(&self, flow: &str) -> Result<crate::compaction::Progress> {
         self.state.compaction(flow)
+    }
+    pub fn origin(&self, flow: &str) -> Result<Option<branching::Origin>> {
+        self.state.origin(flow)
     }
     pub fn prepare(&mut self, commands: Vec<event::FlowCommand>) -> Result<Prepared> {
         let prepared = self.state.prepare_wal(commands)?;
@@ -582,6 +615,27 @@ impl Stager {
             let (milestone, head) = (&this.state.milestone, this.state.head.as_deref());
             let edit = writer.transaction(milestone, head, |conn| rows::apply(conn, command))?;
             this.seal(event::FlowChunks::new(&[])?, edit).map(Some)
+        })
+    }
+    /// Make a branch, or say why not.
+    pub fn prepare_branch(
+        &mut self,
+        command: &branching::Command,
+    ) -> Result<std::result::Result<(Prepared, branching::Origin), branching::Refusal>> {
+        use crate::turso::branching as rows;
+        self.transaction(|this| {
+            this.state.open_writers()?;
+            let writer = this.state.writer.as_mut().unwrap();
+            let origin = match rows::decide(writer.connection(), command)? {
+                Ok(origin) => origin,
+                Err(refusal) => return Ok(Err(refusal)),
+            };
+            let (milestone, head) = (&this.state.milestone, this.state.head.as_deref());
+            let edit = writer.transaction(milestone, head, |conn| {
+                rows::insert(conn, &command.destination, &origin, &command.at)
+            })?;
+            let prepared = this.seal(event::FlowChunks::new(&[])?, edit)?;
+            Ok(Ok((prepared, origin)))
         })
     }
     /// Append the requests a draft accepted, in one event.
@@ -1873,7 +1927,7 @@ mod group_tests {
             let state=&mut this.state;
             state.writer.as_ref().unwrap().fail_checkpoint_after(1);
             state.writer.as_mut().unwrap().transaction(&state.milestone,state.head.as_deref(),|conn|{
-                for n in 0..500 {conn.execute(format!("INSERT INTO flows VALUES ('growth-{n}-{}','1',x'','00000000-0000-4000-8000-000000000000')","x".repeat(128)))?;}
+                for n in 0..500 {conn.execute(format!("INSERT INTO flows VALUES ('growth-{n}-{}','1',x'','00000000-0000-4000-8000-000000000000',NULL,NULL,NULL)","x".repeat(128)))?;}
                 Ok(())
             })?;
             Ok(())

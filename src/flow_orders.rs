@@ -47,22 +47,22 @@ pub fn prefix(flow: &str, revision: &Uuid) -> String {
 /// A BulkManifest may have this much, whatever the deltas in it.
 const MANIFEST: usize = 64 << 20;
 
-/// The last BulkOrder in the bucket that begins at or before `milestone`.
-async fn at_or_before(
+/// The last BulkOrder in the bucket, or the last that begins at or before `milestone`.
+pub(crate) async fn last_order(
     bucket: &Bucket,
     flow: &str,
     revision: &Uuid,
-    milestone: &BigUint,
+    milestone: Option<&BigUint>,
 ) -> Result<Option<Candidate>> {
     let prefix = prefix(flow, revision);
-    let mut after = analogue::seek(&prefix, milestone);
+    let mut after = milestone.map(|milestone| analogue::seek(&prefix, milestone));
     loop {
-        let (page, status) = object_read::list(bucket, &prefix, Some(after), 16).await?;
+        let (page, status) = object_read::list(bucket, &prefix, after, 16).await?;
         ensure!(status == 200, "Analogue LIST returned HTTP {status}");
         let Some(last) = page.contents.last() else {
             return Ok(None);
         };
-        after = last.key.clone();
+        after = Some(last.key.clone());
         for object in page.contents {
             // Some stores list what is still being uploaded under names of their own.
             if let Ok(order) = analogue::Order::from_key(&prefix, &object.key) {
@@ -84,7 +84,7 @@ pub async fn archived(
     revision: &Uuid,
     milestone: &BigUint,
 ) -> Result<BigUint> {
-    let found = at_or_before(bucket, flow, revision, milestone).await?;
+    let found = last_order(bucket, flow, revision, Some(milestone)).await?;
     Ok(found.map_or(BigUint::ZERO, |found| {
         milestone.clone().min(found.order.highest - 1u8)
     }))
@@ -98,7 +98,7 @@ pub async fn strength_at(
     revision: &Uuid,
     milestone: &BigUint,
 ) -> Result<Option<Vec<u8>>> {
-    let found = at_or_before(bucket, flow, revision, milestone).await?;
+    let found = last_order(bucket, flow, revision, Some(milestone)).await?;
     let Some(candidate) = found.filter(|found| found.order.covers(milestone)) else {
         return Ok(None);
     };

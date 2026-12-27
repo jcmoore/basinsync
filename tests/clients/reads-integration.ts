@@ -4,7 +4,7 @@ import {GetObjectCommand,PutObjectCommand} from "@aws-sdk/client-s3";
 import {RSocket,type Payload} from "../../rsocket/typescript/socket";
 import {eventually,fixture,freePort,within} from "./analogue-fixture";
 import {fromKey} from "./bulkorder";
-import {commit,epilogueStatus,form,parseResponse,reserve,type ApiError,type CommitResponse,type Edge,type HeapResponse,type Retainer} from "./client";
+import {commit,epilogueStatus,form,latestBlob,parseResponse,reserve,type ApiError,type CommitResponse,type Edge,type HeapResponse,type LatestMarker,type Origin,type Retainer} from "./client";
 import {all,concat,nestedMessage,wrap,NESTED} from "./envbuf";
 import {encode,toObject} from "./flexbuffer";
 import {stringify} from "./json0";
@@ -132,12 +132,12 @@ try{
     await eventually(copies,([dropped,retained])=>dropped![1]===200&&retained![1]===200);
     const compactions=async(url:string,init?:RequestInit)=>{
       const response=await fetch(`${url}/api/v0/compactions${init?"":"?flow=flow"}`,init);
-      return {status:response.status,...await parseResponse<{error?:string;latest?:bigint;compaction:Record<"requested"|"viewpoint"|"finished",bigint>}>(response)};
+      return {status:response.status,...await parseResponse<{error?:string;latest?:bigint;compaction:Record<"requested"|"viewpoint"|"finished",bigint>&{locked:bigint|null}}>(response)};
     };
     const compact=(viewpoint:bigint)=>compactions(app.url,{method:"POST",headers:{"content-type":"application/json"},body:stringify({flow:"flow",viewpoint})});
     const high=await compact(4n);assert.deepEqual([high.status,high.error,high.latest],[422,"viewpoint_too_high",3n]);
     const asked=await compact(3n);assert.deepEqual([asked.status,asked.compaction.requested],[202,3n]);
-    const done={requested:3n,viewpoint:3n,finished:3n};
+    const done={requested:3n,viewpoint:3n,finished:3n,locked:null};
     const finished=(url:string)=>eventually(()=>compactions(url),({compaction})=>compaction.finished===3n,15000);
     assert.deepEqual((await finished(app.url)).compaction,done);
     await eventually(copies,([dropped])=>dropped!.every(status=>status===404));
@@ -163,6 +163,47 @@ try{
     assert.deepEqual((await read(3)).map(reply=>reply.error?.code),["compacted"]);
     assert.deepEqual((await Promise.all((await read(4)).map(events))).flat(),[5,6]);
     again.close();await f.stop(next.process);
+  });
+  await scenario("0zge flow branching","a branch is read through its source until its first marker",async()=>{
+    const environment={BASINSYNC_CLEANUP_INTERVAL_MS:"20",BASINSYNC_FLOW_ORDER_MAX_AGE_MS:"50"},app=await served(environment);
+    const committed=(url:string,flow:string,viewpoint:bigint,covers:bigint)=>covering(url,flow,text.encode(`marker ${viewpoint}`),viewpoint,covers);
+    const api=async<T>(url:string,path:string,body?:unknown)=>{
+      const init=body===undefined?{}:{method:"POST",headers:{"content-type":"application/json"},body:stringify(body)};
+      const response=await fetch(`${url}/api/v0/${path}`,init);
+      return {status:response.status,...await parseResponse<T&{error?:string}>(response)};
+    };
+    const compaction=async(url:string)=>(await api<{compaction:unknown}>(url,"compactions?flow=flow")).compaction;
+    const reaches=(url:string,expected:unknown)=>eventually(()=>compaction(url),found=>Bun.deepEquals(found,expected),15000);
+    let socket=await connect(app.jet);
+    const read=async(flow:string,after:number,through:number|null)=>(await Promise.all((await Array.fromAsync(stream(socket,readflow({flow,after,through})))).map(events))).flat();
+    await committed(app.url,"flow",1n,0n);
+    await append(socket,"flow",1,4);
+    await committed(app.url,"flow",2n,2n);await committed(app.url,"flow",3n,4n);
+    // What isn't in a BulkOrder yet will be.
+    const made=await eventually(()=>api<{origin:Origin}>(app.url,"branches",{destination:"fork",source:"flow",milestone:3n}),({status})=>status===201);
+    const origin={source:"flow",viewpoint:2n,milestone:3n,locked:true};
+    assert.deepEqual(made.origin,origin);
+    assert.equal((await api(app.url,"compactions",{flow:"flow",viewpoint:3n})).status,202);
+    await reaches(app.url,{requested:3n,viewpoint:2n,finished:2n,locked:2n});
+    await append(socket,"fork",1,2);
+    const inherits=async(url:string)=>{
+      const found=await epilogueStatus(url,"fork");assert.deepEqual([found.latest,found.origin],[null,origin]);
+      const {marker}=await api<{marker:LatestMarker}>(url,"epilogue/marker?flow=flow&viewpoint=0x2");
+      assert.deepEqual([marker.viewpoint,marker.covers],[2n,2n]);
+      assert.equal(Buffer.from(await latestBlob(marker)).toString(),"marker 2");
+      assert.deepEqual([await read("flow",2,3),await read("fork",0,null)],[[3],[1,2]]);
+    };
+    await inherits(app.url);
+    socket.close();await f.stop(app.process);
+    // Another server has it from the bucket.
+    const address=`127.0.0.1:${await freePort()}`,next=await f.server(app.bucket,{BASINSYNC_JET_LISTEN:address,...environment});
+    socket=await connect(`ws://${address}`);await inherits(next.url);
+    await committed(next.url,"fork",1n,0n);
+    await reaches(next.url,{requested:3n,viewpoint:3n,finished:3n,locked:null});
+    assert.deepEqual((await epilogueStatus(next.url,"fork")).origin,{...origin,locked:false});
+    assert.equal((await api(next.url,"epilogue/marker?flow=flow&viewpoint=0x2")).error,"compacted");
+    assert.deepEqual(await read("fork",0,null),[1,2]);
+    socket.close();await f.stop(next.process);
   });
   await scenario("0zgc heap leases","leases keep nodes, whatever later markers cover",async()=>{
     const app=await served({BASINSYNC_CLEANUP_INTERVAL_MS:"20",BASINSYNC_FLOW_ORDER_MAX_AGE_MS:"50"});
