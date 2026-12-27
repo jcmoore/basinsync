@@ -1007,7 +1007,7 @@ async fn main() -> Result<()> {
         },
         flow_order_max_age: Duration::from_millis(
             env::var("BASINSYNC_FLOW_ORDER_MAX_AGE_MS")
-                .unwrap_or_else(|_| "3600000".into())
+                .unwrap_or_else(|_| "60000".into())
                 .parse()
                 .context("BASINSYNC_FLOW_ORDER_MAX_AGE_MS")?,
         ),

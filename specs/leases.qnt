@@ -39,7 +39,7 @@ module leases {
   // Private.
   var confirmed: Set[Lease]   // leases that clients were told of, released or not
   var releasing: bool         // a compaction has weaker leases left to release
-  var aged: bool              // the oldest unplanned event has waited its hour
+  var aged: bool              // the oldest unplanned event has waited long enough
   var happened: Set[str]
 
   // ----------------------------------------------------------------- helpers
@@ -229,7 +229,7 @@ module leases {
   val freedUnretained = freed.forall(n => not(retained(n)))
   // No lease weaker than the Basin's strength outlives the compaction that raised it.
   val nothingWeakStays = releasing or leases.forall(l => l.strength >= basin)
-  // An event that has waited its hour gets its BulkOrder next, however quiet its Flow
+  // An event that has waited long enough gets its BulkOrder next, however quiet its Flow
   // is. orders.qnt checks that it does get one.
   val nothingWaitsForever = (pending > 0 and aged) implies due
   val flushedWhole = flushed == 0 or events[flushed - 1].last

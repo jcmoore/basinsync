@@ -279,7 +279,7 @@ call for no further backup.
 
 Take steps 1 to 3 between backups too, for each *Flow*[~][flow] whose events without a
 *BulkOrder*[~][bulk-order] have reached that size, or whose oldest has gone without for
-`BASINSYNC_FLOW_ORDER_MAX_AGE_MS` (3600000) since this server learned of it. So every
+`BASINSYNC_FLOW_ORDER_MAX_AGE_MS` (60000) since this server learned of it. So every
 event reaches a *BulkOrder*[~][bulk-order], however quiet its *Flow*[~][flow] or the
 *Jet*[~][jet], and *leases*[~][lease-protocol] can end.
 

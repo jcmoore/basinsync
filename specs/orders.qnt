@@ -19,7 +19,7 @@ module orders {
   var uploaded: Set[int]
   var up: Set[str]
   var leader: str         // whose Jet leads, or ""
-  var aged: bool          // the leader has known its oldest unplanned event for an hour
+  var aged: bool          // the leader has known its oldest unplanned event for as long as one may wait
   // Once this is set, no server fails, nor takes the lead from one that has it.
   var calm: bool
 
