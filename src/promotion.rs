@@ -45,13 +45,12 @@ impl ConfirmedSign {
     pub(crate) fn task(&self) -> &Task {
         &self.task
     }
-    #[cfg(test)]
     pub(crate) fn simulated(task: Task) -> Self {
         Self { task }
     }
 }
 /// Roots are completion certificates because promotion, like marking, is postorder.
-fn promotion_ready(conn: &std::sync::Arc<Connection>, task: &Task) -> Result<bool> {
+pub(crate) fn promotion_ready(conn: &std::sync::Arc<Connection>, task: &Task) -> Result<bool> {
     let owner = heap::marker_retainer(&task.flow, &Viewpoint::parse(&task.viewpoint)?);
     let mut q=conn.prepare("SELECT 1 FROM userspace_edges e LEFT JOIN userspace_nodes n ON n.id=e.node WHERE e.retainer=?1 AND (n.id IS NULL OR n.promoted='') LIMIT 1")?;
     q.bind_at(NonZeroUsize::new(1).unwrap(), Value::build_text(owner))?;

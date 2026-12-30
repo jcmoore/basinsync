@@ -1,0 +1,13 @@
+{"engine":"turso-cow","label":"apply one","mean_us":10397.107500000002,"n":50,"p10_us":720.665,"p50_us":1587.672,"p90_us":29590.219}
+{"engine":"turso-cow","label":"make the inverse","mean_us":97.93135,"n":20,"p10_us":6.583,"p50_us":13.035,"p90_us":147.225}
+{"engine":"turso-cow","label":"point","mean_us":1.36455,"n":20,"p10_us":1.1820000000000002,"p50_us":1.282,"p90_us":1.7329999999999999}
+{"engine":"turso-cow","label":"refuse","mean_us":9826.629099999998,"n":20,"p10_us":5509.239,"p50_us":6974.009,"p90_us":15896.945999999998}
+{"engine":"turso-cow","label":"refuse, having read old rows","mean_us":11809.52595,"n":20,"p10_us":6042.1939999999995,"p50_us":8244.823,"p90_us":18816.22}
+{"engine":"turso-cow","label":"snapshot","mean_us":2.86785,"n":20,"p10_us":2.024,"p50_us":2.9059999999999997,"p90_us":3.617}
+{"engine":"turso-cow","label":"undo 1","mean_us":4069.3738,"n":5,"p10_us":821.774,"p50_us":1790.6499999999999,"p90_us":1890.397}
+{"engine":"turso-cow","label":"undo 2","mean_us":12128.256400000002,"n":5,"p10_us":1008.1720000000001,"p50_us":2425.535,"p90_us":12539.583999999999}
+{"engine":"turso-cow","label":"undo 3","mean_us":51082.4788,"n":5,"p10_us":973.526,"p50_us":3696.216,"p90_us":7782.428}
+{"engine":"turso-cow","label":"undo 4","mean_us":31525.032400000004,"n":5,"p10_us":1194.62,"p50_us":3580.61,"p90_us":43125.645}
+{"engine":"turso-cow","label":"undo any","mean_us":24703.0531,"n":20,"p10_us":974.648,"p50_us":2426.928,"p90_us":43128.24}
+{"engine":"turso-cow","label":"undo by the engine","mean_us":6171.684799999999,"n":20,"p10_us":4949.104,"p50_us":6033.945,"p90_us":7377.793}
+{"checks":{"a wrong old row is refused":[20,20],"done again, the digest is the same":[20,20],"every row is what it was":[20,20],"index entries are those of the rows":[20,20],"readers before kept their version":[20,20],"readers of what was undone kept theirs":[50,50],"refusing changed nothing":[20,20],"the digest is what it was":[20,20],"the next event applies":[20,20],"undone by the engine, every row is what it was":[20,20]},"engine":"turso-cow","sound":"not asked"}

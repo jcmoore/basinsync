@@ -1,0 +1,14 @@
+{"engine":"turso-cow","label":"apply one","mean_us":8094.591720000001,"n":50,"p10_us":631.0060000000001,"p50_us":1350.288,"p90_us":28749.567}
+{"engine":"turso-cow","label":"first read of a snapshot","mean_us":2831.9393499999996,"n":20,"p10_us":2748.706,"p50_us":2824.718,"p90_us":2888.416}
+{"engine":"turso-cow","label":"make the inverse","mean_us":73.0993,"n":20,"p10_us":4.8999999999999995,"p50_us":11.862,"p90_us":189.714}
+{"engine":"turso-cow","label":"point","mean_us":6.1164000000000005,"n":20,"p10_us":5.761,"p50_us":6.022,"p90_us":6.5520000000000005}
+{"engine":"turso-cow","label":"refuse","mean_us":7788.7837500000005,"n":20,"p10_us":4596.722,"p50_us":4996.0070000000005,"p90_us":11802.521}
+{"engine":"turso-cow","label":"refuse, having read old rows","mean_us":9559.4757,"n":20,"p10_us":5294.465,"p50_us":5670.255,"p90_us":16912.301}
+{"engine":"turso-cow","label":"snapshot","mean_us":2.20715,"n":20,"p10_us":1.7129999999999999,"p50_us":2.144,"p90_us":2.625}
+{"engine":"turso-cow","label":"undo 1","mean_us":3548.4076,"n":5,"p10_us":721.114,"p50_us":1342.2130000000002,"p90_us":1382.539}
+{"engine":"turso-cow","label":"undo 2","mean_us":10665.138,"n":5,"p10_us":727.677,"p50_us":1912.998,"p90_us":11459.702000000001}
+{"engine":"turso-cow","label":"undo 3","mean_us":34532.1326,"n":5,"p10_us":921.739,"p50_us":2465.457,"p90_us":7592.34}
+{"engine":"turso-cow","label":"undo 4","mean_us":28742.9404,"n":5,"p10_us":917.3910000000001,"p50_us":3436.6890000000003,"p90_us":34925.093}
+{"engine":"turso-cow","label":"undo any","mean_us":19373.36435,"n":20,"p10_us":728.458,"p50_us":1914.8010000000002,"p90_us":37383.348}
+{"engine":"turso-cow","label":"undo by the engine","mean_us":4793.8081999999995,"n":20,"p10_us":4481.408,"p50_us":4788.64,"p90_us":4916.349}
+{"checks":{"a wrong old row is refused":[20,20],"done again, the digest is the same":[20,20],"every row is what it was":[20,20],"index entries are those of the rows":[20,20],"readers before kept their version":[20,20],"readers of what was undone kept theirs":[50,50],"refusing changed nothing":[20,20],"the digest is what it was":[20,20],"the next event applies":[20,20],"undone by the engine, every row is what it was":[20,20]},"engine":"turso-cow","sound":"not asked"}

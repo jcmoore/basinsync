@@ -1,0 +1,7 @@
+[package]
+name="t"
+version="0.1.0"
+edition="2024"
+[dependencies]
+turso_core={path="../../repo/vendor/turso/core",default-features=false,features=["fs","conn_raw_api","uuid"]}
+[workspace]

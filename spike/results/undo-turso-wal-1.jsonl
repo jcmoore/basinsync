@@ -1,0 +1,13 @@
+{"engine":"turso-wal","label":"apply one","mean_us":2077.86276,"n":50,"p10_us":74.72,"p50_us":211.06400000000002,"p90_us":6190.587}
+{"engine":"turso-wal","label":"first read of a snapshot","mean_us":43.730149999999995,"n":20,"p10_us":40.616,"p50_us":42.73,"p90_us":48.039}
+{"engine":"turso-wal","label":"make the inverse","mean_us":63.730050000000006,"n":20,"p10_us":4.729,"p50_us":10.83,"p90_us":102.992}
+{"engine":"turso-wal","label":"point","mean_us":0.18525,"n":20,"p10_us":0.13,"p50_us":0.14100000000000001,"p90_us":0.25}
+{"engine":"turso-wal","label":"refuse","mean_us":1684.07325,"n":20,"p10_us":100.938,"p50_us":247.021,"p90_us":3087.8799999999997}
+{"engine":"turso-wal","label":"refuse, having read old rows","mean_us":2045.5407,"n":20,"p10_us":84.167,"p50_us":247.72200000000004,"p90_us":4004.1089999999995}
+{"engine":"turso-wal","label":"snapshot","mean_us":187.8987,"n":20,"p10_us":172.111,"p50_us":176.87,"p90_us":207.518}
+{"engine":"turso-wal","label":"undo 1","mean_us":599.0431999999998,"n":5,"p10_us":66.06299999999999,"p50_us":252.481,"p90_us":269.112}
+{"engine":"turso-wal","label":"undo 2","mean_us":3077.5227999999997,"n":5,"p10_us":108.59200000000001,"p50_us":386.521,"p90_us":2459.418}
+{"engine":"turso-wal","label":"undo 3","mean_us":5922.073600000001,"n":5,"p10_us":267.919,"p50_us":721.8259999999999,"p90_us":2484.825}
+{"engine":"turso-wal","label":"undo 4","mean_us":5255.6828000000005,"n":5,"p10_us":133.47899999999998,"p50_us":866.156,"p90_us":6433.559}
+{"engine":"turso-wal","label":"undo any","mean_us":3714.6222000000002,"n":20,"p10_us":101.319,"p50_us":386.832,"p90_us":12261.713}
+{"checks":{"a wrong old row is refused":[20,20],"done again, the digest is the same":[20,20],"every row is what it was":[20,20],"index entries are those of the rows":[20,20],"readers before kept their version":[20,20],"readers of what was undone kept theirs":[50,50],"refusing changed nothing":[20,20],"the digest is what it was":[20,20],"the next event applies":[20,20]},"engine":"turso-wal","sound":"ok, ok"}

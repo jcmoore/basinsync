@@ -28,6 +28,7 @@ pub mod recovery;
 mod recovery_cache;
 pub mod scratch;
 pub mod sequence;
+pub mod spike;
 pub mod spool;
 pub mod timeline;
 

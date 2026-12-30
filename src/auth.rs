@@ -328,6 +328,12 @@ pub struct Directory {
     rows: Option<turso::Rows>,
     known: Mutex<Known>,
 }
+#[cfg(test)]
+impl Directory {
+    pub(crate) fn spike_connection(&self) -> Option<std::sync::Arc<turso_core::Connection>> {
+        self.rows.as_ref().map(|rows| rows.spike_conn().clone())
+    }
+}
 impl PartialEq for Directory {
     fn eq(&self, other: &Self) -> bool {
         self.milestone == other.milestone

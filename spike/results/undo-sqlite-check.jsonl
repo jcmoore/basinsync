@@ -1,0 +1,12 @@
+{"engine":"sqlite","label":"apply one","mean_us":1121.3504400000002,"n":50,"p10_us":55.293,"p50_us":177.20100000000002,"p90_us":2866.8779999999997}
+{"engine":"sqlite","label":"make the inverse","mean_us":77.84115,"n":20,"p10_us":5.47,"p50_us":10.891,"p90_us":150.761}
+{"engine":"sqlite","label":"point","mean_us":0.32120000000000004,"n":20,"p10_us":0.11,"p50_us":0.29,"p90_us":0.6419999999999999}
+{"engine":"sqlite","label":"refuse","mean_us":998.3433499999999,"n":20,"p10_us":85.059,"p50_us":181.709,"p90_us":1977.8700000000001}
+{"engine":"sqlite","label":"refuse, having read old rows","mean_us":1155.92225,"n":20,"p10_us":48.371,"p50_us":170.81900000000002,"p90_us":2468.205}
+{"engine":"sqlite","label":"snapshot","mean_us":568.9655,"n":20,"p10_us":417.96999999999997,"p50_us":568.832,"p90_us":674.158}
+{"engine":"sqlite","label":"undo 1","mean_us":352.7062,"n":5,"p10_us":68.518,"p50_us":161.372,"p90_us":170.548}
+{"engine":"sqlite","label":"undo 2","mean_us":1158.2352,"n":5,"p10_us":65.673,"p50_us":165.459,"p90_us":1298.913}
+{"engine":"sqlite","label":"undo 3","mean_us":3135.0672,"n":5,"p10_us":93.965,"p50_us":362.055,"p90_us":862.289}
+{"engine":"sqlite","label":"undo 4","mean_us":2493.5348000000004,"n":5,"p10_us":79.128,"p50_us":533.024,"p90_us":4985.6140000000005}
+{"engine":"sqlite","label":"undo any","mean_us":1786.4852999999998,"n":20,"p10_us":69.41,"p50_us":170.898,"p90_us":4990.322999999999}
+{"checks":{"a wrong old row is refused":[20,20],"done again, the digest is the same":[20,20],"every row is what it was":[20,20],"index entries are those of the rows":[20,20],"readers before kept their version":[20,20],"readers of what was undone kept theirs":[50,50],"refusing changed nothing":[20,20],"the digest is what it was":[20,20],"the next event applies":[20,20]},"engine":"sqlite","sound":"ok, ok"}

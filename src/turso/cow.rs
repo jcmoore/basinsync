@@ -218,6 +218,47 @@ impl Store {
             store: self.clone(),
         })
     }
+    // What `CowFile` does, without an engine's completions.
+    pub(crate) fn raw_len(&self) -> std::io::Result<u64> {
+        Ok(self.state.lock().unwrap().base.metadata()?.len())
+    }
+    pub(crate) fn raw_read(&self, pos: u64, out: &mut [u8]) -> std::io::Result<()> {
+        let s = self.state.lock().unwrap();
+        let mut done = 0;
+        while done < out.len() {
+            let at = pos + done as u64;
+            let n = (PAGE_SIZE - at as usize % PAGE_SIZE).min(out.len() - done);
+            Self::read_current(&s, at, &mut out[done..done + n])?;
+            done += n;
+        }
+        Ok(())
+    }
+    pub(crate) fn raw_write(&self, pos: u64, data: &[u8]) -> std::io::Result<()> {
+        let mut s = self.state.lock().unwrap();
+        Self::preserve(&mut s, pos, data.len() as u64).map_err(std::io::Error::other)?;
+        let size = s.base.metadata()?.len().max(pos + data.len() as u64);
+        for page in pos / PAGE_SIZE as u64..(pos + data.len() as u64).div_ceil(PAGE_SIZE as u64) {
+            Self::materialize(&mut s, page)?;
+        }
+        s.base.write_all_at(data, pos)?;
+        if s.ancestor.is_some() {
+            s.base.set_len(size)?;
+        }
+        Ok(())
+    }
+    pub(crate) fn raw_set_len(&self, len: u64) -> std::io::Result<()> {
+        let mut s = self.state.lock().unwrap();
+        let size = s.base.metadata()?.len();
+        if len < size {
+            Self::preserve(&mut s, len, size - len).map_err(std::io::Error::other)?;
+            if s.ancestor.is_some() {
+                for page in len / PAGE_SIZE as u64..size.div_ceil(PAGE_SIZE as u64) {
+                    Self::materialize(&mut s, page)?;
+                }
+            }
+        }
+        s.base.set_len(len)
+    }
     fn preserve(s: &mut History, start: u64, len: u64) -> turso_core::Result<()> {
         if s.pins.is_empty() || len == 0 {
             return Ok(());
@@ -377,6 +418,9 @@ impl View {
         let mut file = crate::scratch::file()?;
         let digest = self.copy_to(&mut file)?;
         Ok((file, digest))
+    }
+    pub(crate) fn raw_read(&self, pos: u64, out: &mut [u8]) -> std::io::Result<()> {
+        self.read_at(pos, out)
     }
     pub(crate) fn page_size(&self) -> Result<usize> {
         let mut bytes = [0; 2];

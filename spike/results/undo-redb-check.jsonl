@@ -1,0 +1,13 @@
+{"engine":"redb","label":"apply one","mean_us":1658.616,"n":50,"p10_us":72.66499999999999,"p50_us":227.955,"p90_us":4700.93}
+{"engine":"redb","label":"make the inverse","mean_us":97.89815000000002,"n":20,"p10_us":5.9510000000000005,"p50_us":12.373,"p90_us":104.58500000000001}
+{"engine":"redb","label":"point","mean_us":5.6335999999999995,"n":20,"p10_us":3.697,"p50_us":5.49,"p90_us":7.1930000000000005}
+{"engine":"redb","label":"refuse","mean_us":861.5898000000001,"n":20,"p10_us":32.02,"p50_us":105.10600000000001,"p90_us":2138.239}
+{"engine":"redb","label":"refuse, having read old rows","mean_us":784.9253499999999,"n":20,"p10_us":16.951999999999998,"p50_us":84.478,"p90_us":2572.68}
+{"engine":"redb","label":"snapshot","mean_us":1.8509,"n":20,"p10_us":1.192,"p50_us":1.603,"p90_us":2.504}
+{"engine":"redb","label":"undo 1","mean_us":432.0602,"n":5,"p10_us":131.295,"p50_us":156.522,"p90_us":275.684}
+{"engine":"redb","label":"undo 2","mean_us":1605.6718,"n":5,"p10_us":93.475,"p50_us":240.489,"p90_us":1468.1799999999998}
+{"engine":"redb","label":"undo 3","mean_us":6746.433,"n":5,"p10_us":123.65100000000001,"p50_us":484.94500000000005,"p90_us":1534.122}
+{"engine":"redb","label":"undo 4","mean_us":4524.132799999999,"n":5,"p10_us":80.089,"p50_us":568.2,"p90_us":5597.105}
+{"engine":"redb","label":"undo any","mean_us":3328.1007000000004,"n":20,"p10_us":93.92500000000001,"p50_us":265.50500000000005,"p90_us":6066.2570000000005}
+{"engine":"redb","label":"undo by the engine","mean_us":224.93675000000002,"n":20,"p10_us":133.429,"p50_us":170.147,"p90_us":333.041}
+{"checks":{"a wrong old row is refused":[20,20],"done again, the digest is the same":[20,20],"every row is what it was":[20,20],"index entries are those of the rows":[20,20],"readers before kept their version":[20,20],"readers of what was undone kept theirs":[50,50],"refusing changed nothing":[20,20],"the digest is what it was":[20,20],"the next event applies":[20,20],"undone by the engine, every row is what it was":[20,20]},"engine":"redb","sound":"not asked"}

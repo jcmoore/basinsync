@@ -1,0 +1,14 @@
+{"engine":"redb","label":"apply one","mean_us":1063.73468,"n":50,"p10_us":58.217999999999996,"p50_us":122.228,"p90_us":2531.3610000000003}
+{"engine":"redb","label":"first read of a snapshot","mean_us":5.1754999999999995,"n":20,"p10_us":3.296,"p50_us":3.9469999999999996,"p90_us":6.362}
+{"engine":"redb","label":"make the inverse","mean_us":61.329899999999995,"n":20,"p10_us":4.809,"p50_us":10.159,"p90_us":83.19500000000001}
+{"engine":"redb","label":"point","mean_us":4.0382,"n":20,"p10_us":3.296,"p50_us":3.647,"p90_us":4.799}
+{"engine":"redb","label":"refuse","mean_us":759.9673,"n":20,"p10_us":22.602,"p50_us":82.26299999999999,"p90_us":1854.508}
+{"engine":"redb","label":"refuse, having read old rows","mean_us":638.8764,"n":20,"p10_us":14.657,"p50_us":69.751,"p90_us":1987.0349999999999}
+{"engine":"redb","label":"snapshot","mean_us":1.33305,"n":20,"p10_us":1.052,"p50_us":1.282,"p90_us":1.533}
+{"engine":"redb","label":"undo 1","mean_us":325.014,"n":5,"p10_us":79.54899999999999,"p50_us":117.82,"p90_us":177.71099999999998}
+{"engine":"redb","label":"undo 2","mean_us":1241.8218,"n":5,"p10_us":73.527,"p50_us":167.74300000000002,"p90_us":1046.161}
+{"engine":"redb","label":"undo 3","mean_us":4010.0341999999996,"n":5,"p10_us":99.926,"p50_us":307.964,"p90_us":1145.776}
+{"engine":"redb","label":"undo 4","mean_us":2653.1138,"n":5,"p10_us":68.828,"p50_us":326.879,"p90_us":4489.0019999999995}
+{"engine":"redb","label":"undo any","mean_us":2058.2104,"n":20,"p10_us":73.738,"p50_us":178.24200000000002,"p90_us":4758.454}
+{"engine":"redb","label":"undo by the engine","mean_us":151.5365,"n":20,"p10_us":115.265,"p50_us":131.725,"p90_us":192.048}
+{"checks":{"a wrong old row is refused":[20,20],"done again, the digest is the same":[20,20],"every row is what it was":[20,20],"index entries are those of the rows":[20,20],"readers before kept their version":[20,20],"readers of what was undone kept theirs":[50,50],"refusing changed nothing":[20,20],"the digest is what it was":[20,20],"the next event applies":[20,20],"undone by the engine, every row is what it was":[20,20]},"engine":"redb","sound":"not asked"}

@@ -615,6 +615,13 @@ impl State {
         Ok((next, edit))
     }
 
+    /// As `ingest_logical`, in the same file.
+    pub(crate) fn spike_logical(self, logical: &LogicalFrames) -> Result<Self> {
+        let log = logical.validated_bytes()?;
+        let store = self.view()?.latest().unwrap();
+        drop(self);
+        Native::connect(&store, Some(&log))?.settle(&store)
+    }
     pub fn ingest_logical(before: &Self, logical: &LogicalFrames) -> Result<Self> {
         let log = logical.validated_bytes()?;
         let (native, store) = before.branch(Some(&log))?;
@@ -726,6 +733,10 @@ pub(crate) struct Rows {
     prepared: Mutex<HashMap<String, turso_core::Statement>>,
 }
 impl Rows {
+    #[cfg(test)]
+    pub(crate) fn spike_conn(&self) -> &Arc<Connection> {
+        &self.conn
+    }
     /// Those that `conn` sees.
     pub(crate) fn of(conn: Arc<Connection>) -> Self {
         Self {
@@ -798,6 +809,9 @@ impl Branch {
         self.native.checkpoint()?;
         self.store.seal();
         Ok(())
+    }
+    pub(crate) fn spike_connection(&self) -> &Arc<Connection> {
+        &self.native.conn
     }
     pub(crate) fn snapshot(&self) -> Result<Arc<cow::View>> {
         self.store.pin()
@@ -923,6 +937,87 @@ fn validate_log(io: &Arc<dyn IO>, file: Arc<dyn File>, size: usize) -> Result<()
         "incomplete or invalid logical frame"
     );
     Ok(())
+}
+
+// For the spike: databases on plain files.
+pub(crate) fn spike_schemas() -> [String; 2] {
+    [SCHEMA.into(), crate::kernel::schema()]
+}
+struct Probe(Arc<dyn IO>, bool);
+impl turso_core::Clock for Probe {
+    fn current_time_monotonic(&self) -> turso_core::MonotonicInstant {
+        self.0.current_time_monotonic()
+    }
+    fn current_time_wall_clock(&self) -> turso_core::WallClockInstant {
+        self.0.current_time_wall_clock()
+    }
+}
+impl IO for Probe {
+    fn open_file(&self, path: &str, flags: OpenFlags, direct: bool) -> turso_core::Result<Arc<dyn File>> {
+        Ok(Arc::new(ProbeFile(self.0.open_file(path, flags, direct)?, self.1)))
+    }
+    fn remove_file(&self, path: &str) -> turso_core::Result<()> {
+        self.0.remove_file(path)
+    }
+    fn file_id(&self, path: &str) -> turso_core::Result<turso_core::io::FileId> {
+        self.0.file_id(path)
+    }
+    fn step(&self) -> turso_core::Result<()> {
+        self.0.step()
+    }
+}
+/// The platform's own file, whose syncs are counted.
+struct ProbeFile(Arc<dyn File>, bool);
+impl File for ProbeFile {
+    fn lock_file(&self, e: bool) -> turso_core::Result<()> {
+        self.0.lock_file(e)
+    }
+    fn unlock_file(&self) -> turso_core::Result<()> {
+        self.0.unlock_file()
+    }
+    fn pread(&self, pos: u64, c: Completion) -> turso_core::Result<Completion> {
+        self.0.pread(pos, c)
+    }
+    fn pwrite(&self, pos: u64, b: Arc<Buffer>, c: Completion) -> turso_core::Result<Completion> {
+        self.0.pwrite(pos, b, c)
+    }
+    fn pwritev(&self, pos: u64, b: Vec<Arc<Buffer>>, c: Completion) -> turso_core::Result<Completion> {
+        self.0.pwritev(pos, b, c)
+    }
+    fn sync(&self, c: Completion, kind: turso_core::io::FileSyncType) -> turso_core::Result<Completion> {
+        crate::spike::plain::SYNCS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if self.1 {
+            // The whole of a backend that ignores syncs.
+            c.complete(0);
+            return Ok(c);
+        }
+        self.0.sync(c, kind)
+    }
+    fn size(&self) -> turso_core::Result<u64> {
+        self.0.size()
+    }
+    fn truncate(&self, len: u64, c: Completion) -> turso_core::Result<Completion> {
+        self.0.truncate(len, c)
+    }
+}
+pub(crate) fn spike_plain(path: &str, quiet: bool) -> Result<Arc<Database>> {
+    let io: Arc<dyn IO> = Arc::new(Probe(Arc::new(turso_core::io::PlatformIO::new()?), quiet));
+    Ok(Database::open(io, path, OpenOptions::new(Arc::new(SqliteDialect)))?)
+}
+impl Rows {
+    pub(crate) fn spike_connection(&self) -> &Arc<Connection> {
+        &self.conn
+    }
+}
+impl Branch {
+    pub(crate) fn spike_seal(&self) -> Result<()> {
+        self.native.checkpoint()?;
+        self.store.seal();
+        Ok(())
+    }
+    pub(crate) fn spike_path(&self) -> &str {
+        self.store.path()
+    }
 }
 
 #[cfg(test)]

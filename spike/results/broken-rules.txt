@@ -1,0 +1,16 @@
+missing-child: verification results:: 20 verified, 1 errors (partial verification with `--verify-*`); error: invariant not satisfied at end of loop body --> ready.rs:123:17 
+floor-too: verification results:: 16 verified, 1 errors (partial verification with `--verify-*`); error: invariant not satisfied before loop --> leases.rs:373:13 
+nested-band: verification results:: 16 verified, 1 errors (partial verification with `--verify-*`); error: precondition not satisfied --> leases.rs:402:13 
+unsorted: verification results:: 16 verified, 1 errors (partial verification with `--verify-*`); error: invariant not satisfied before loop --> leases.rs:369:13 
+last-lease: verification results:: 16 verified, 1 errors (partial verification with `--verify-*`); error: precondition not satisfied --> leases.rs:402:13 
+over-limit: verification results:: 16 verified, 1 errors (partial verification with `--verify-*`); error: invariant not satisfied at end of loop body --> leases.rs:558:13 
+freed-too: verification results:: 20 verified, 1 errors (partial verification with `--verify-*`); error: postcondition not satisfied --> ready.rs:247:9 
+first-page: verification results:: 20 verified, 1 errors (partial verification with `--verify-*`); error: postcondition not satisfied --> ready.rs:88:9 
+wrong-column: verification results:: 20 verified, 1 errors (partial verification with `--verify-*`); error: postcondition not satisfied --> ready.rs:269:9 
+skip-one: verification results:: 20 verified, 1 errors (partial verification with `--verify-*`); error: invariant not satisfied at end of loop body --> ready.rs:107:13 
+old-verifier: verification results:: 48 verified, 1 errors (partial verification with `--verify-*`); error: assertion failed --> auth.rs:1091:20 
+same-verifier: verification results:: 48 verified, 1 errors (partial verification with `--verify-*`); error: invariant not satisfied at end of loop body --> auth.rs:809:25 
+grant-index: verification results:: 48 verified, 1 errors (partial verification with `--verify-*`); error: assertion failed --> auth.rs:970:16 
+deleted-key: verification results:: 48 verified, 1 errors (partial verification with `--verify-*`); error: assertion failed --> auth.rs:896:16 
+refused-half: verification results:: 48 verified, 1 errors (partial verification with `--verify-*`); error: postcondition not satisfied --> auth.rs:1230:9 
+orphan-grant: verification results:: 48 verified, 1 errors (partial verification with `--verify-*`); error: assertion failed --> auth.rs:827:16 

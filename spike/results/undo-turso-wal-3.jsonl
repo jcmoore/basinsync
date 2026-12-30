@@ -1,0 +1,13 @@
+{"engine":"turso-wal","label":"apply one","mean_us":2167.51246,"n":50,"p10_us":88.735,"p50_us":251.77,"p90_us":6163.372}
+{"engine":"turso-wal","label":"first read of a snapshot","mean_us":45.7238,"n":20,"p10_us":41.407,"p50_us":44.533,"p90_us":48.52}
+{"engine":"turso-wal","label":"make the inverse","mean_us":65.83515,"n":20,"p10_us":4.799,"p50_us":11.16,"p90_us":105.456}
+{"engine":"turso-wal","label":"point","mean_us":0.1658,"n":20,"p10_us":0.12,"p50_us":0.15,"p90_us":0.23099999999999998}
+{"engine":"turso-wal","label":"refuse","mean_us":1752.47355,"n":20,"p10_us":102.131,"p50_us":255.346,"p90_us":3098.829}
+{"engine":"turso-wal","label":"refuse, having read old rows","mean_us":2102.42355,"n":20,"p10_us":87.754,"p50_us":261.207,"p90_us":4076.0909999999994}
+{"engine":"turso-wal","label":"snapshot","mean_us":200.26989999999995,"n":20,"p10_us":175.377,"p50_us":186.288,"p90_us":226.462}
+{"engine":"turso-wal","label":"undo 1","mean_us":660.8962,"n":5,"p10_us":105.376,"p50_us":260.896,"p90_us":346.166}
+{"engine":"turso-wal","label":"undo 2","mean_us":3197.0538,"n":5,"p10_us":78.005,"p50_us":488.872,"p90_us":2391.439}
+{"engine":"turso-wal","label":"undo 3","mean_us":6118.4302,"n":5,"p10_us":268.51099999999997,"p50_us":768.233,"p90_us":2600.5899999999997}
+{"engine":"turso-wal","label":"undo 4","mean_us":5322.5148,"n":5,"p10_us":138.989,"p50_us":1013.5400000000001,"p90_us":6599.186}
+{"engine":"turso-wal","label":"undo any","mean_us":3825.7121500000003,"n":20,"p10_us":105.717,"p50_us":489.293,"p90_us":12859.862}
+{"checks":{"a wrong old row is refused":[20,20],"done again, the digest is the same":[20,20],"every row is what it was":[20,20],"index entries are those of the rows":[20,20],"readers before kept their version":[20,20],"readers of what was undone kept theirs":[50,50],"refusing changed nothing":[20,20],"the digest is what it was":[20,20],"the next event applies":[20,20]},"engine":"turso-wal","sound":"ok, ok"}

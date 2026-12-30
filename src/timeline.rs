@@ -996,6 +996,7 @@ impl State {
             (crate::kernel::ID.into(), companion),
         ]);
         edits.extend(auth.map(|edit| (auth::ID.into(), edit)));
+        let _encode = crate::spike::span("encode");
         chunks.finish_group(edits, &[], &self.coordinate)
     }
     fn prepare_draft(&mut self, draft: &Draft) -> Result<Prepared> {
@@ -1032,6 +1033,7 @@ impl State {
     }
     /// The next event, with the databases as they are after it.
     fn prepared(&mut self, bytes: Vec<u8>) -> Result<Prepared> {
+        let _seal = crate::spike::span("spool-and-digest");
         let milestone = &self.milestone + 1u8;
         self.spool
             .put(&self.coordinate, event::coordinate_bytes(&bytes)?)?;
@@ -1067,7 +1069,15 @@ impl State {
     }
     /// Replay the next event, or change nothing.
     pub fn apply_entry(&mut self, milestone: BigUint, bytes: &[u8]) -> Result<()> {
+        #[cfg(test)]
+        let shadow = crate::spike::shadow::before(self, bytes);
         let applied = self.apply_event(milestone, bytes);
+        #[cfg(test)]
+        if applied.is_ok()
+            && let Some(shadow) = shadow.expect("neutral edits")
+        {
+            shadow.check(self).expect("neutral edits differ");
+        }
         if applied.is_err() {
             self.recent.undo(&self.coordinate)?;
         }
@@ -1126,9 +1136,11 @@ impl State {
                         (Some(state), None) => state,
                         _ => anyhow::bail!("unexpected initial database image"),
                     };
+                    let install = crate::spike::span("install-pages");
                     let next = edit
                         .physical
                         .ingest(base, &self.milestone, self.head.as_deref())?;
+                    drop(install);
                     ensure!(
                         next.milestone()? == milestone.to_string(),
                         "recovered Milestone mismatch"
@@ -1152,6 +1164,7 @@ impl State {
                             }
                             _ => anyhow::bail!("unexpected kernel bootstrap"),
                         };
+                        let _install = crate::spike::span("install-pages");
                         let candidate =
                             edit.physical
                                 .ingest(base, &self.milestone, self.head.as_deref())?;

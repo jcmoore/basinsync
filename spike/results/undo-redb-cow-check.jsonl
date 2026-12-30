@@ -1,0 +1,13 @@
+{"engine":"redb-cow","label":"apply one","mean_us":1937.3426800000004,"n":50,"p10_us":135.913,"p50_us":257.56,"p90_us":4187.552}
+{"engine":"redb-cow","label":"make the inverse","mean_us":81.60464999999999,"n":20,"p10_us":5.9510000000000005,"p50_us":11.381,"p90_us":113.35199999999999}
+{"engine":"redb-cow","label":"point","mean_us":5.6164499999999995,"n":20,"p10_us":4.088,"p50_us":5.22,"p90_us":7.843999999999999}
+{"engine":"redb-cow","label":"refuse","mean_us":1329.5877,"n":20,"p10_us":34.244,"p50_us":129.04999999999998,"p90_us":2836.503}
+{"engine":"redb-cow","label":"refuse, having read old rows","mean_us":1176.7572,"n":20,"p10_us":20.318,"p50_us":86.17099999999999,"p90_us":2616.7540000000004}
+{"engine":"redb-cow","label":"snapshot","mean_us":1.5958999999999999,"n":20,"p10_us":1.092,"p50_us":1.433,"p90_us":2.585}
+{"engine":"redb-cow","label":"undo 1","mean_us":540.4806000000001,"n":5,"p10_us":119.643,"p50_us":171.36,"p90_us":197.669}
+{"engine":"redb-cow","label":"undo 2","mean_us":2419.0072,"n":5,"p10_us":225.19,"p50_us":317.903,"p90_us":2423.022}
+{"engine":"redb-cow","label":"undo 3","mean_us":7168.971399999999,"n":5,"p10_us":233.596,"p50_us":567.2280000000001,"p90_us":4340.196999999999}
+{"engine":"redb-cow","label":"undo 4","mean_us":4515.12,"n":5,"p10_us":175.317,"p50_us":549.595,"p90_us":8395.587}
+{"engine":"redb-cow","label":"undo any","mean_us":3661.9667999999997,"n":20,"p10_us":149.15800000000002,"p50_us":319.56600000000003,"p90_us":8859.117999999999}
+{"engine":"redb-cow","label":"undo by the engine","mean_us":240.66710000000003,"n":20,"p10_us":140.282,"p50_us":202.798,"p90_us":282.387}
+{"checks":{"a wrong old row is refused":[20,20],"done again, the digest is the same":[20,20],"every row is what it was":[20,20],"index entries are those of the rows":[20,20],"readers before kept their version":[20,20],"readers of what was undone kept theirs":[50,50],"refusing changed nothing":[20,20],"the digest is what it was":[20,20],"the next event applies":[20,20],"undone by the engine, every row is what it was":[20,20]},"engine":"redb-cow","sound":"not asked"}

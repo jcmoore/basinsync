@@ -1,0 +1,13 @@
+{"engine":"turso-mvcc","label":"apply one","mean_us":4931.435800000001,"n":50,"p10_us":74.67899999999999,"p50_us":486.707,"p90_us":18397.801}
+{"engine":"turso-mvcc","label":"first read of a snapshot","mean_us":52.83539999999999,"n":20,"p10_us":46.245999999999995,"p50_us":48.41,"p90_us":57.858000000000004}
+{"engine":"turso-mvcc","label":"make the inverse","mean_us":73.21855,"n":20,"p10_us":5.079,"p50_us":12.824,"p90_us":99.065}
+{"engine":"turso-mvcc","label":"point","mean_us":0.22135,"n":20,"p10_us":0.14,"p50_us":0.16999999999999998,"p90_us":0.27}
+{"engine":"turso-mvcc","label":"refuse","mean_us":4499.93545,"n":20,"p10_us":115.99600000000001,"p50_us":450.22900000000004,"p90_us":9349.566}
+{"engine":"turso-mvcc","label":"refuse, having read old rows","mean_us":5633.9062,"n":20,"p10_us":75.71199999999999,"p50_us":608.174,"p90_us":12529.898}
+{"engine":"turso-mvcc","label":"snapshot","mean_us":311.27810000000005,"n":20,"p10_us":283.73,"p50_us":302.174,"p90_us":351.546}
+{"engine":"turso-mvcc","label":"undo 1","mean_us":2216.1058000000003,"n":5,"p10_us":69.74000000000001,"p50_us":343.971,"p90_us":533.024}
+{"engine":"turso-mvcc","label":"undo 2","mean_us":5978.3726,"n":5,"p10_us":75.931,"p50_us":1341.812,"p90_us":3966.0449999999996}
+{"engine":"turso-mvcc","label":"undo 3","mean_us":27423.925199999998,"n":5,"p10_us":118.41,"p50_us":1783.3059999999998,"p90_us":5087.768}
+{"engine":"turso-mvcc","label":"undo 4","mean_us":30700.1032,"n":5,"p10_us":168.574,"p50_us":2330.3450000000003,"p90_us":24908.301}
+{"engine":"turso-mvcc","label":"undo any","mean_us":16580.80905,"n":20,"p10_us":76.392,"p50_us":1343.355,"p90_us":24910.023999999998}
+{"checks":{"a wrong old row is refused":[20,20],"done again, the digest is the same":[20,20],"every row is what it was":[20,20],"index entries are those of the rows":[20,20],"readers before kept their version":[20,20],"readers of what was undone kept theirs":[50,50],"refusing changed nothing":[20,20],"the digest is what it was":[20,20],"the next event applies":[20,20]},"engine":"turso-mvcc","sound":"ok, ok"}

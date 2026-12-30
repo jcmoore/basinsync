@@ -200,6 +200,9 @@ impl Draft {
         });
         commits.flatten()
     }
+    pub(crate) fn spike_rows(&self) -> impl Iterator<Item = (&String, &Row)> {
+        self.rows.iter()
+    }
     /// The Flows that it appends to.
     pub(crate) fn appended(&self) -> impl Iterator<Item = &String> {
         self.rows.keys()

@@ -359,6 +359,7 @@ impl Writer {
         change: impl FnOnce(&Arc<Connection>) -> Result<()>,
     ) -> Result<Edit> {
         let base = &self.cursor.clone();
+        let sql = crate::spike::span("sql");
         let conn = &self.state.native.conn;
         conn.set_portable_logical_changes_enabled(true);
         conn.execute("BEGIN CONCURRENT")?;
@@ -374,6 +375,7 @@ impl Writer {
             let _ = conn.execute("ROLLBACK");
             return Err(error);
         }
+        drop(sql);
         self.capture(base, parent, milestone)
     }
     pub(crate) fn connection(&self) -> &Arc<Connection> {
@@ -406,12 +408,14 @@ impl Writer {
         command: &crate::promotion::Command,
     ) -> Result<Option<Edit>> {
         ensure!(&self.cursor == base, "unpublished database transaction");
+        let sql = crate::spike::span("sql");
         if !self.state.promotion_pending(command)? {
             return Ok(None);
         }
         let milestone = base + 1u8;
         self.state
             .transact_promotion(&milestone.to_string(), command)?;
+        drop(sql);
         Ok(Some(self.capture(base, parent, milestone)?))
     }
     pub fn latest(&self, flow: &str) -> Result<Option<Viewpoint>> {
@@ -440,10 +444,12 @@ impl Writer {
         request: &crate::heap::Request,
     ) -> Result<(Option<(crate::heap::Command, Edit)>, crate::heap::Outcome)> {
         ensure!(&self.cursor == base, "unpublished database transaction");
+        let sql = crate::spike::span("sql");
         let (command, outcome) = self.state.plan_heap(request)?;
         let captured = if let Some(command) = command {
             let milestone = base + 1u8;
             self.state.transact_heap(&milestone.to_string(), &command)?;
+            drop(sql);
             Some((command, self.capture(base, parent, milestone)?))
         } else {
             None
@@ -457,12 +463,14 @@ impl Writer {
         command: crate::cleanup::Command,
     ) -> Result<Option<(crate::cleanup::Command, Edit)>> {
         ensure!(&self.cursor == base, "unpublished database transaction");
+        let sql = crate::spike::span("sql");
         let Some(command) = self.state.plan_cleanup(command)? else {
             return Ok(None);
         };
         let milestone = base + 1u8;
         self.state
             .transact_cleanup(&milestone.to_string(), &command)?;
+        drop(sql);
         Ok(Some((command, self.capture(base, parent, milestone)?)))
     }
     pub fn prepare(
@@ -499,6 +507,7 @@ impl Writer {
             &self.cursor == base && milestone > *base,
             "capture prefix mismatch"
         );
+        let capture = crate::spike::span("capture-log");
         let native = &self.state.native;
         let bytes = read_file(&*native.io, &*native.storage.get_logical_log_file())?;
         let frames = std::mem::take(&mut *native.storage.frames.lock().unwrap());
@@ -517,8 +526,12 @@ impl Writer {
             frames,
         };
         logical.validated_bytes()?;
+        drop(capture);
+        let checkpoint = crate::spike::span("checkpoint");
         native.checkpoint()?;
         self.store.seal();
+        drop(checkpoint);
+        let _pages = crate::spike::span("capture-pages");
         let mut recorder = self.recorder.lock().unwrap();
         if !recorder.current.is_empty() {
             let current = std::mem::take(&mut recorder.current);
