@@ -1,6 +1,7 @@
-//! The RSocket endpoint, and deltaflow channels on it.
+//! The RSocket endpoint: deltaflow channels, and connections that also read Flows.
 use super::{
     server_auth::Door,
+    server_reads::{self, Reads, UNTAKEN_REPLIES},
     server_role::{Role, Route, Term},
     *,
 };
@@ -85,6 +86,9 @@ pub struct Endpoint {
     window: usize,
     /// What this connection's client presented.
     pub key: Option<Presented>,
+    pub reads: Arc<Reads>,
+    /// This connection's turns to make replies to reads.
+    pub untaken: Arc<Semaphore>,
 }
 
 /// A request handed on, and how its answer comes back.
@@ -335,11 +339,14 @@ fn refusable<T>(result: Result<T>) -> Result<T, Refusal> {
     result.map_err(|error| Refusal::application(error.to_string()))
 }
 
-async fn stopped_by(stop: &mut watch::Receiver<bool>) {
+pub async fn stopped_by(stop: &mut watch::Receiver<bool>) {
     let _ = stop.wait_for(|stopped| *stopped).await;
 }
 
 impl Responder for Endpoint {
+    async fn request_stream(&self, request: Payload, output: &mut Sender) -> Result<(), Refusal> {
+        server_reads::serve(self, request, output).await
+    }
     async fn request_channel(&self, input: Receiver, output: &mut Sender) -> Result<(), Refusal> {
         let mut stop = self.stop.clone();
         let Ok(_channel) = self.channels.try_acquire() else {
@@ -553,9 +560,17 @@ pub struct Listener {
     cut: watch::Sender<bool>,
 }
 impl Listener {
-    pub fn new(door: Arc<Door>, route: Route, origins: Arc<[String]>, window: usize) -> Self {
+    pub fn new(
+        door: Arc<Door>,
+        route: Route,
+        snapshots: watch::Receiver<Option<timeline::Snapshot>>,
+        origins: Arc<[String]>,
+        window: usize,
+    ) -> Self {
         let (stop, stopped) = watch::channel(false);
         let memory = Memory::new(HELD_BYTES, LONG_MESSAGES);
+        let reads = Arc::new(Reads::default());
+        tokio::spawn(reads.hub.clone().follow(snapshots));
         Self {
             policy: policy(memory.clone()),
             endpoint: Endpoint {
@@ -567,6 +582,8 @@ impl Listener {
                 memory,
                 window,
                 key: None,
+                reads,
+                untaken: Arc::new(Semaphore::new(UNTAKEN_REPLIES)),
             },
             origins,
             places: Arc::new(Semaphore::new(CONNECTIONS)),
@@ -605,7 +622,12 @@ impl Listener {
                 }
             }
             let _ = open.send(socket);
-            Ok(Endpoint { key, ..endpoint })
+            let untaken = Arc::new(Semaphore::new(UNTAKEN_REPLIES));
+            Ok(Endpoint {
+                key,
+                untaken,
+                ..endpoint
+            })
         };
         let serving = websocket::serve_public(TokioIo::new(stream), &self.policy, accept);
         tokio::pin!(serving);
