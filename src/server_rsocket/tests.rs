@@ -898,6 +898,50 @@ fn backups_archive_events_before_they_commit() -> Result<()> {
     unreachable!()
 }
 
+/// A backup copies nothing of an event that is not published, as it may never be.
+#[test]
+fn backups_leave_out_what_is_not_published() -> Result<()> {
+    with_servers(async |fake, mut one, _two| {
+        let copied = |flow: &str| {
+            let (prefix, store) = (format!("{FLOWS}{flow}/"), fake.store());
+            let mut keys = store.objects.keys();
+            keys.any(|key| key.starts_with(&prefix) && key.contains("/epilogue/"))
+        };
+        one.start_with(backing_up()).await?;
+        one.commits("published").await?;
+        // The backup has events of its own, and would wait behind the one held here.
+        let mut last = (one.milestone(), std::time::Instant::now());
+        until("quiet", || {
+            if last.0 != one.milestone() {
+                last = (one.milestone(), std::time::Instant::now());
+            }
+            last.1.elapsed() > Duration::from_millis(100)
+        })
+        .await?;
+        assert!(copied("published"));
+        let early = Arc::<Mutex<Vec<String>>>::default();
+        let seen = early.clone();
+        one.when(move |held| {
+            if is_event(held) {
+                return Action::Hold;
+            }
+            if held.key.contains("withheld") {
+                seen.lock().unwrap().push(held.key.clone());
+            }
+            Action::Serve
+        });
+        let commit = one.commit("withheld");
+        let held = one.held().await;
+        // Many times as long as the worker waits between backups.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(*early.lock().unwrap(), Vec::<String>::new());
+        one.serve();
+        held.serve();
+        assert_eq!(commit.await??.0, 201);
+        until("its copy", || copied("withheld")).await
+    })
+}
+
 /// A BulkOrder that exists already must hold the same events, or the backup waits.
 #[test]
 fn backups_never_accept_another_bulk_order_as_their_own() -> Result<()> {

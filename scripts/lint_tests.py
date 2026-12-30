@@ -13,7 +13,10 @@ Usage: scripts/lint_tests.py [ROOT]
   package.json's test:integration, and the clean-room oracle's default list
   agree; every other client entry point is a unit test, a module, a
   *-benchmark.ts, or named by a package.json script.
+- evidence: specs/evidence.json records only what specs/check.py found of the
+  specs as they are now.
 """
+import hashlib
 import json
 import re
 import sys
@@ -94,6 +97,18 @@ def check_suites(root):
     return errors
 
 
+def check_evidence(root):
+    errors = []
+    record = root / "specs" / "evidence.json"
+    for name, found in (json.loads(record.read_text(encoding="utf-8")) if record.exists() else {}).items():
+        spec = root / "specs" / f"{name}.qnt"
+        # As `meaning` in specs/check.py: comments and layout don't count.
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", spec.read_text(encoding="utf-8"), flags=re.S) if spec.exists() else ""
+        if hashlib.sha256(" ".join(text.split()).encode()).hexdigest()[:16] != found["spec"]:
+            errors.append(f"specs/evidence.json: {name} has changed since; run specs/check.py {name}")
+    return errors
+
+
 def describe(have, want):
     parts = []
     if want - have:
@@ -103,7 +118,7 @@ def describe(have, want):
     return "; ".join(parts)
 
 
-CHECKS = (check_vectors, check_listing, check_proptest, check_suites)
+CHECKS = (check_vectors, check_listing, check_proptest, check_suites, check_evidence)
 
 
 def lint(root):

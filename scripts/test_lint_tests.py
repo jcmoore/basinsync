@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Each lint_tests.py rule fires on a seeded violation and passes clean trees."""
+import hashlib
 import json
 import tempfile
 import unittest
@@ -50,6 +51,13 @@ class Rules(unittest.TestCase):
         found = self.errors(**{"tests/clients/integration.ts": "await s3.send(new ListObjectsV2Command({}));\n"})
         self.assertIn("integration.ts:1: LIST outside listing.ts", found)
         self.assertIn("LIST outside", self.errors(**{"tests/clients/run-benchmark.ts": "paginateListObjectsV2({})\n"}))
+
+    def test_evidence(self):
+        spec = "module a {\n  val x = 1 // one\n}\n"
+        found = json.dumps({"a": {"spec": hashlib.sha256(b"module a { val x = 1 }").hexdigest()[:16]}})
+        self.assertEqual(self.errors(**{"specs/a.qnt": spec, "specs/evidence.json": found}), "")
+        changed = self.errors(**{"specs/a.qnt": spec.replace("= 1", "= 2"), "specs/evidence.json": found})
+        self.assertIn("a has changed since", changed)
 
     def test_proptest(self):
         weak = "proptest! {\n#![proptest_config(Config::with_cases(8))]\n}\n"
