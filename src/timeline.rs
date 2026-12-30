@@ -2,12 +2,12 @@ use crate::{
     batch::{Before, Draft},
     event,
     feeds::{self, Index, Recent, Touched},
+    follower::{Lost, Site, author},
     lexidecimal::{self, Viewpoint},
     spool::Spool,
 };
 use anyhow::{Context, Result, ensure};
 use num_bigint::{BigInt, BigUint};
-use s3::Bucket;
 use std::{
     collections::{BTreeMap, BTreeSet},
     future::Future,
@@ -576,6 +576,40 @@ pub fn entry_headers(bytes: &[u8], crc32c_base: u32) -> Result<axum::http::Heade
 }
 
 impl Prepared {
+    /// Conditionally create the event. A server with an identity repeats the PUT
+    /// until it knows the outcome, which is `Lost` if the event there is another's.
+    async fn create(&self, bucket: &Site) -> Result<()> {
+        let key = key(&self.milestone)?;
+        let mut headers = entry_headers(&self.bytes, self.crc32c_base)?;
+        if let Some(identity) = &bucket.identity {
+            headers.insert("x-amz-meta-iroh-endpoint", identity.endpoint.parse()?);
+        }
+        let mut persistence = crate::follower::Persistence::default();
+        loop {
+            let response =
+                crate::sequence::put_feed(bucket, &key, &self.bytes, headers.clone()).await;
+            let status = response.as_ref().map_or(0, |r| r.status_code());
+            if (200..300).contains(&status) {
+                return Ok(());
+            }
+            let mut error = match response {
+                Ok(_) => anyhow::anyhow!("conditional PUT returned HTTP {status}"),
+                Err(error) => error,
+            };
+            let Some(identity) = &bucket.identity else {
+                return Err(error);
+            };
+            if status == 412 {
+                match author(bucket, &key).await {
+                    // An earlier attempt wrote it.
+                    Ok(author) if author.as_ref() == Some(&identity.endpoint) => return Ok(()),
+                    Ok(leader) => return Err(Lost { leader }.into()),
+                    Err(unread) => error = unread,
+                }
+            }
+            persistence.wait(&identity.health, &error).await;
+        }
+    }
     pub fn snapshot(&self) -> Option<Snapshot> {
         self.view.as_ref().map(|view| Snapshot {
             prefix: Prefix {
@@ -601,7 +635,14 @@ impl Prepared {
     pub fn milestone(&self) -> &BigUint {
         &self.milestone
     }
-    pub async fn publish(self, bucket: &Bucket, prefix: &Prefix) -> Result<Prefix> {
+    pub async fn publish(self, bucket: &Site, prefix: &Prefix) -> Result<Prefix> {
+        Ok(self.publish_with_bytes(bucket, prefix).await?.0)
+    }
+    pub async fn publish_with_bytes(
+        self,
+        bucket: &Site,
+        prefix: &Prefix,
+    ) -> Result<(Prefix, Vec<u8>)> {
         // The conditional PUT is the race guard; the preparer already probed for
         // successors when it last settled.
         ensure!(
@@ -611,26 +652,18 @@ impl Prepared {
                 && event::coordinate(&self.bytes)? == Some(prefix.coordinate.clone()),
             "publication prefix mismatch"
         );
-        let response = crate::sequence::put_feed(
-            bucket,
-            &key(&self.milestone)?,
-            &self.bytes,
-            entry_headers(&self.bytes, self.crc32c_base)?,
-        )
-        .await?;
-        ensure!(
-            (200..300).contains(&response.status_code()),
-            "conditional PUT returned HTTP {}",
-            response.status_code()
-        );
+        self.create(bucket).await?;
         let bytes = self.bytes;
-        Ok(Prefix {
-            milestone: self.milestone,
-            coordinate: event::coordinate(&bytes)?.context("missing prepared coordinate")?
-                + event::coordinate_length(&bytes)?,
-            crc32c: self.crc32c,
-            digest: Some(self.digest),
-        })
+        Ok((
+            Prefix {
+                milestone: self.milestone,
+                coordinate: event::coordinate(&bytes)?.context("missing prepared coordinate")?
+                    + event::coordinate_length(&bytes)?,
+                crc32c: self.crc32c,
+                digest: Some(self.digest),
+            },
+            bytes,
+        ))
     }
 }
 impl State {
@@ -666,7 +699,7 @@ impl State {
         // Another event may have been prepared here, and dropped.
         let spool = self.spool.until(&self.coordinate);
         let (touched, feeds) = (self.touched.clone(), self.recent.index());
-        // Replayed databases have no writers, and need none for this.
+        // A follower's databases have no writers, and need none for this.
         if let (Some(database), Some(kernel)) = (&self.database, &self.kernel_database) {
             return Ok(Some(Snapshot {
                 prefix: self.prefix(),
@@ -819,7 +852,7 @@ impl State {
             activity: crate::kernel::activity(kernel.connection())?,
         })
     }
-    pub async fn publish(&mut self, bucket: &Bucket, prepared: Prepared) -> Result<()> {
+    pub async fn publish(&mut self, bucket: &Site, prepared: Prepared) -> Result<()> {
         let published = prepared.publish(bucket, &self.prefix()).await?;
         self.crc32c = published.crc32c;
         self.coordinate = published.coordinate;
@@ -1046,11 +1079,11 @@ where
     Ok(low)
 }
 
-pub async fn exists(bucket: &Bucket, milestone: &BigUint) -> Result<bool> {
+pub async fn exists(bucket: &Site, milestone: &BigUint) -> Result<bool> {
     crate::object_read::exists(bucket, &key(milestone)?).await
 }
 
-async fn replay(bucket: &Bucket, state: &mut State, tail: BigUint) -> Result<()> {
+async fn replay(bucket: &Site, state: &mut State, tail: BigUint) -> Result<()> {
     let config = state.recovery.clone();
     let stats = crate::recovery::replay(bucket, state, tail, &config).await?;
     tracing::debug!(?stats, "Timeline recovery downloads complete");
@@ -1058,11 +1091,11 @@ async fn replay(bucket: &Bucket, state: &mut State, tail: BigUint) -> Result<()>
     Ok(())
 }
 
-pub async fn recover(bucket: &Bucket) -> Result<State> {
+pub async fn recover(bucket: &Site) -> Result<State> {
     recover_with(bucket, crate::recovery::Config::default()).await
 }
 
-pub async fn recover_with(bucket: &Bucket, config: crate::recovery::Config) -> Result<State> {
+pub async fn recover_with(bucket: &Site, config: crate::recovery::Config) -> Result<State> {
     let mut state = State {
         recovery: config,
         ..Default::default()
@@ -1074,7 +1107,7 @@ pub async fn recover_with(bucket: &Bucket, config: crate::recovery::Config) -> R
 /// Avoid snapshot discovery when a read's settled prefix is still current.
 /// Probe the next Milestone first; read the recovery anchor and search for the
 /// tail only when another writer has published past this state.
-pub async fn refresh_if_advanced(bucket: &Bucket, state: &mut State) -> Result<()> {
+pub async fn refresh_if_advanced(bucket: &Site, state: &mut State) -> Result<()> {
     let next = &state.milestone + 1u8;
     if exists(bucket, &next).await? {
         advance(bucket, state).await?;
@@ -1082,7 +1115,7 @@ pub async fn refresh_if_advanced(bucket: &Bucket, state: &mut State) -> Result<(
     Ok(())
 }
 
-async fn advance(bucket: &Bucket, state: &mut State) -> Result<()> {
+async fn advance(bucket: &Site, state: &mut State) -> Result<()> {
     let mut anchor = crate::epilogue::latest_checkpoint(bucket).await?;
     while let Some(checkpoint) = anchor {
         if checkpoint.milestone > state.milestone {
