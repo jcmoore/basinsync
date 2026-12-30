@@ -1,5 +1,6 @@
 //! The RSocket endpoint, and deltaflow channels on it.
 use super::{
+    server_auth::Door,
     server_role::{Role, Route, Term},
     *,
 };
@@ -12,6 +13,7 @@ use basinsync::{
 use basinsync_rsocket::{
     Error as SocketError, Failure as Refusal, Payload, Setup,
     connection::Limits,
+    frame::code,
     memory::Memory,
     socket::{RSocket, Receiver, Responder, Sender},
     websocket::{self, Policy},
@@ -48,6 +50,7 @@ pub(crate) mod tests;
 pub type Answered = (Outcome, BigUint);
 
 pub struct Queued {
+    pub key: Option<Presented>,
     pub request: Request,
     pub reply: oneshot::Sender<Answered>,
     pub trace: obs::Submission,
@@ -71,7 +74,7 @@ pub fn unknown_outcome() -> Outcome {
 /// Answers deltaflow channels, on any number of connections.
 #[derive(Clone)]
 pub struct Endpoint {
-    published: watch::Receiver<timeline::Prefix>,
+    pub door: Arc<Door>,
     route: Route,
     pub stop: watch::Receiver<bool>,
     channels: Arc<Semaphore>,
@@ -80,6 +83,8 @@ pub struct Endpoint {
     pub memory: Memory,
     /// The most requests one channel may have unanswered.
     window: usize,
+    /// What this connection's client presented.
+    pub key: Option<Presented>,
 }
 
 /// A request handed on, and how its answer comes back.
@@ -103,7 +108,7 @@ enum Settled {
 impl Endpoint {
     /// The last Milestone known here to be published.
     pub fn milestone(&self) -> BigUint {
-        self.published.borrow().milestone().clone()
+        self.door.published.borrow().milestone().clone()
     }
     fn checked(&self, payload: Payload) -> Result<Request, Outcome> {
         Request::decode(payload.data)
@@ -119,7 +124,7 @@ impl Endpoint {
     }
 
     /// Queue `request` in a term of this server's own.
-    async fn submit(&self, term: &Arc<Term>, request: Request) -> Waiting {
+    async fn submit(&self, term: &Arc<Term>, key: Option<Presented>, request: Request) -> Waiting {
         let Role::Leading(reign) = &term.role else {
             return Waiting::Unapplied;
         };
@@ -128,6 +133,7 @@ impl Endpoint {
         };
         let (reply, answer) = oneshot::channel();
         slot.send(Message::Deltaflow(Queued {
+            key,
             request,
             reply,
             trace: obs::Submission::new("deltaflow"),
@@ -168,13 +174,17 @@ type Forward = (Request, oneshot::Sender<Option<Vec<u8>>>);
 
 /// Carry one client channel's requests to the leader, and its replies back. A
 /// dropped reply is one whose outcome is unknown.
-async fn upstream(term: Arc<Term>, mut requests: mpsc::UnboundedReceiver<Forward>) {
-    let Role::Following(link) = &term.role else {
+async fn upstream(
+    term: Arc<Term>,
+    key: Option<Presented>,
+    mut requests: mpsc::UnboundedReceiver<Forward>,
+) {
+    let Role::Following(link, _) = &term.role else {
         return;
     };
     let opened = async {
         let (mut send, recv) = link.open().await?;
-        send.write_all(&Tuple::Channel.encode()?).await?;
+        send.write_all(&Tuple::Channel { key }.encode()?).await?;
         Ok::<_, anyhow::Error>((send, recv))
     };
     let Ok((mut send, mut recv)) = opened.await else {
@@ -284,7 +294,7 @@ impl Lane {
             self.leader = None;
             if let Role::Following(..) = &term.role {
                 let (leader, requests) = mpsc::unbounded_channel();
-                tokio::spawn(upstream(term.clone(), requests));
+                tokio::spawn(upstream(term.clone(), endpoint.key.clone(), requests));
                 self.leader = Some(leader);
             }
             self.term = Some(term.clone());
@@ -296,7 +306,7 @@ impl Lane {
             };
             *waiting = match &term.role {
                 Role::Stopped => Waiting::Unknown,
-                Role::Following(link) => {
+                Role::Following(link, _) => {
                     let (reply, answer) = oneshot::channel();
                     let forward = (request.clone(), reply);
                     match self.leader.as_ref().map(|leader| leader.send(forward)) {
@@ -305,7 +315,11 @@ impl Lane {
                         _ => Waiting::Unknown,
                     }
                 }
-                _ => endpoint.submit(&term, request.clone()).await,
+                _ => {
+                    endpoint
+                        .submit(&term, endpoint.key.clone(), request.clone())
+                        .await
+                }
             };
         }
     }
@@ -442,6 +456,7 @@ impl Endpoint {
     pub async fn serve(
         &self,
         term: Arc<Term>,
+        key: Option<Presented>,
         mut send: SendStream,
         mut recv: RecvStream,
     ) -> Result<()> {
@@ -465,7 +480,7 @@ impl Endpoint {
                 let request = request.held_by(|bytes| self.memory.hold(bytes));
                 let size = request.bytes().len().min(CHANNEL_BYTES) as u32;
                 let room = held.clone().acquire_many_owned(size).await?;
-                let waiting = self.submit(&term, request).await;
+                let waiting = self.submit(&term, key.clone(), request).await;
                 if submitted.send((waiting, room)).await.is_err() {
                     break;
                 }
@@ -515,6 +530,16 @@ fn policy(memory: Memory) -> Policy {
     }
 }
 
+/// The MIME type and bearer type of RSocket's authentication extension.
+const AUTHENTICATION: &str = "message/x.rsocket.authentication.v0";
+const BEARER: u8 = 0x81;
+fn presented(setup: &Setup) -> Option<Presented> {
+    let metadata = setup.payload.metadata.as_ref();
+    let metadata = metadata.filter(|_| setup.metadata_mime == AUTHENTICATION)?;
+    let token = metadata.strip_prefix(&[BEARER])?;
+    Some(Presented::new(std::str::from_utf8(token).ok()?))
+}
+
 /// Clients' connections, until they are told to leave.
 pub struct Listener {
     pub endpoint: Endpoint,
@@ -528,24 +553,20 @@ pub struct Listener {
     cut: watch::Sender<bool>,
 }
 impl Listener {
-    pub fn new(
-        published: watch::Receiver<timeline::Prefix>,
-        route: Route,
-        origins: Arc<[String]>,
-        window: usize,
-    ) -> Self {
+    pub fn new(door: Arc<Door>, route: Route, origins: Arc<[String]>, window: usize) -> Self {
         let (stop, stopped) = watch::channel(false);
         let memory = Memory::new(HELD_BYTES, LONG_MESSAGES);
         Self {
             policy: policy(memory.clone()),
             endpoint: Endpoint {
-                published,
+                door,
                 route,
                 stop: stopped,
                 channels: Arc::new(Semaphore::new(CHANNELS)),
                 credit: Arc::new(Semaphore::new(SHARED_CREDIT)),
                 memory,
                 window,
+                key: None,
             },
             origins,
             places: Arc::new(Semaphore::new(CONNECTIONS)),
@@ -572,9 +593,19 @@ impl Listener {
         let endpoint = self.endpoint.clone();
         let mut stop = endpoint.stop.clone();
         let (open, opened) = oneshot::channel::<RSocket>();
-        let accept = |_: Setup, socket| async move {
+        let accept = |setup: Setup, socket| async move {
+            let key = presented(&setup);
+            let refused = |why: &str| Err(Refusal::new(code::REJECTED_SETUP, why));
+            match endpoint.door.admits(key.as_ref()).await {
+                Ok(true) => {}
+                Ok(false) => return refused(basinsync::auth::Refusal::Unauthenticated.message()),
+                Err(error) => {
+                    tracing::warn!(error = format!("{error:#}"), "API key lookup failed");
+                    return refused("unable to look up the API key now");
+                }
+            }
             let _ = open.send(socket);
-            Ok(endpoint)
+            Ok(Endpoint { key, ..endpoint })
         };
         let serving = websocket::serve_public(TokioIo::new(stream), &self.policy, accept);
         tokio::pin!(serving);

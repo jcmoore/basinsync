@@ -56,6 +56,9 @@ pub struct Update {
     pub event: Arc<[u8]>,
 }
 
+/// Asks for what is published here to include all that any server has published by now.
+type CatchUp = oneshot::Sender<()>;
+
 /// One term of leadership.
 pub struct Reign {
     pub queue: mpsc::Sender<Message>,
@@ -71,9 +74,9 @@ impl Reign {
 
 pub enum Role {
     Leading(Reign),
-    Following(Arc<Link>),
+    Following(Arc<Link>, mpsc::Sender<CatchUp>),
     /// Between leaders.
-    Seeking,
+    Seeking(mpsc::Sender<CatchUp>),
     Stopped,
 }
 pub struct Term {
@@ -86,7 +89,7 @@ impl Term {
     fn leader(&self) -> Option<String> {
         match &self.role {
             Role::Leading(reign) => reign.lost.borrow().as_ref()?.leader.clone(),
-            Role::Following(link) => Some(link.connection.remote_id().to_string()),
+            Role::Following(link, _) => Some(link.connection.remote_id().to_string()),
             _ => None,
         }
     }
@@ -118,7 +121,8 @@ impl Route {
         let mut terms = self.0.clone();
         let found = terms
             .wait_for(|term| {
-                !matches!(term.role, Role::Seeking) && after.is_none_or(|after| term.number > after)
+                !matches!(term.role, Role::Seeking(_))
+                    && after.is_none_or(|after| term.number > after)
             })
             .await;
         match found {
@@ -129,6 +133,26 @@ impl Route {
     /// Wait until `number` is over.
     pub async fn after(&self, number: u64) {
         let _ = self.0.clone().wait_for(|term| term.number > number).await;
+    }
+    /// Wait until what is published here includes all that any server had published by
+    /// this call.
+    pub async fn caught_up(&self) -> Result<()> {
+        loop {
+            let term = self.current();
+            let (reply, done) = oneshot::channel();
+            // A request that is not taken drops its reply, as one left unanswered does.
+            match &term.role {
+                Role::Leading(reign) => drop(reign.queue.send(Message::CatchUp(reply)).await),
+                Role::Following(_, asks) | Role::Seeking(asks) => drop(asks.send(reply).await),
+                Role::Stopped => bail!("the Basin stopped"),
+            }
+            if done.await.is_ok() {
+                return Ok(());
+            }
+            let number = term.number;
+            drop(term);
+            self.after(number).await;
+        }
     }
 }
 
@@ -400,6 +424,7 @@ fn behind(milestones: BigUint) {
 pub struct Station {
     bucket: Site,
     settings: Settings,
+    gate: Gate,
     recovery: basinsync::recovery::Config,
     published: watch::Sender<timeline::Prefix>,
     capacity: usize,
@@ -412,19 +437,22 @@ impl Station {
     pub fn new(
         bucket: Site,
         settings: Settings,
+        gate: Gate,
         state: &timeline::State,
         peers: Option<Peers>,
     ) -> Self {
+        let (asks, _) = mpsc::channel(1);
         Self {
             capacity: (settings.batch_max * PIPELINE_BATCHES).max(32),
             bucket,
             settings,
+            gate,
             recovery: state.recovery.clone(),
             published: watch::Sender::new(state.prefix()),
             peers,
             terms: watch::Sender::new(Arc::new(Term {
                 number: 0,
-                role: Role::Seeking,
+                role: Role::Seeking(asks),
             })),
             updates: broadcast::Sender::new(BROADCAST),
         }
@@ -517,6 +545,7 @@ impl Station {
         self.published.send_replace(state.prefix());
         let worker = Worker {
             maintenance: queue.clone(),
+            gate: self.gate.clone(),
             bucket: self.bucket.clone(),
             state,
             settings: self.settings.clone(),
@@ -650,12 +679,12 @@ impl Station {
         let succession = some_of(SUCCESSION);
         let mut redirects = 0;
         if link.is_none() {
-            self.assume(Role::Seeking);
+            self.assume(Role::Seeking(tracker.asks.clone()));
         }
         loop {
             if let Some((found, mut updates, milestone)) = link.take() {
                 reach(&tracker.reached, milestone);
-                self.assume(Role::Following(found.clone()));
+                self.assume(Role::Following(found.clone(), tracker.asks.clone()));
                 let Tracker {
                     updates: collected,
                     reached,
@@ -684,7 +713,7 @@ impl Station {
                     }
                 };
                 tracing::warn!(successor = told, "the leader left or was lost");
-                self.assume(Role::Seeking);
+                self.assume(Role::Seeking(tracker.asks.clone()));
                 since = Instant::now();
                 patience = peers.timeout + some_of(peers.timeout);
             }
@@ -760,7 +789,7 @@ impl Station {
             latest = state.milestone.clone();
             since = Instant::now();
             tracker = Tracker::start(self, Some(state));
-            self.assume(Role::Seeking);
+            self.assume(Role::Seeking(tracker.asks.clone()));
         }
     }
 }
@@ -788,6 +817,7 @@ struct Tracker {
     /// The latest Milestone the leader is known to have published.
     reached: watch::Sender<BigUint>,
     updates: mpsc::Sender<Update>,
+    asks: mpsc::Sender<CatchUp>,
     finish: Option<oneshot::Sender<()>>,
     job: JoinHandle<Result<timeline::State>>,
 }
@@ -799,6 +829,7 @@ impl Drop for Tracker {
 impl Tracker {
     fn start(station: &Station, state: Option<timeline::State>) -> Self {
         let (updates, collected) = mpsc::channel(COLLECTED);
+        let (asks, asked) = mpsc::channel(32);
         let (finish, finished) = oneshot::channel();
         let (reached, target) = watch::channel(BigUint::ZERO);
         let bucket = station.bucket.clone();
@@ -807,6 +838,7 @@ impl Tracker {
             published: station.published.clone(),
             updates: collected,
             reached: target,
+            asks: asked,
             finish: finished,
         };
         let job = tokio::spawn(async move {
@@ -823,6 +855,7 @@ impl Tracker {
         Self {
             reached,
             updates,
+            asks,
             finish: Some(finish),
             job,
         }
@@ -853,6 +886,7 @@ struct Sources {
     published: watch::Sender<timeline::Prefix>,
     updates: mpsc::Receiver<Update>,
     reached: watch::Receiver<BigUint>,
+    asks: mpsc::Receiver<CatchUp>,
     finish: oneshot::Receiver<()>,
 }
 
@@ -865,6 +899,7 @@ async fn track(
         published,
         mut updates,
         mut reached,
+        mut asks,
         mut finish,
     } = sources;
     let publish = |state: &timeline::State| published.send_replace(state.prefix());
@@ -879,6 +914,11 @@ async fn track(
                 catch_up(&bucket, &mut state).await?;
                 publish(&state);
                 return Ok(state);
+            }
+            Some(ask) = asks.recv() => {
+                catch_up(&bucket, &mut state).await?;
+                publish(&state);
+                let _ = ask.send(());
             }
             Some(update) = updates.recv() => {
                 // One missed before it is read from the bucket, as `reached` tells.
