@@ -650,6 +650,10 @@ impl Prepared {
                     // An earlier attempt wrote it.
                     Ok(author) if author.as_ref() == Some(&identity.endpoint) => return Ok(()),
                     Ok(leader) => return Err(Lost { leader }.into()),
+                    // No later attempt finds anything else there.
+                    Err(invalid) if invalid.is::<crate::sequence::InvalidEntry>() => {
+                        return Err(invalid);
+                    }
                     Err(unread) => error = unread,
                 }
             }
@@ -1561,6 +1565,33 @@ mod tests {
 #[cfg(test)]
 mod group_tests {
     use super::*;
+    /// A server that repeats uncertain writes gives up at once where nothing can be published.
+    #[test]
+    fn an_invalid_entry_ends_publication() -> Result<()> {
+        let runtime = tokio::runtime::Runtime::new()?;
+        // The bucket is remembered as unusable, so no other test may have one of this name.
+        let (fake, gates) = crate::fake_s3::Fake::start(&runtime, &[], &["invalid-entry"]);
+        let mut site = Site::new(&fake.bucket(&gates["invalid-entry"].0));
+        site.identity = Some(crate::follower::Identity {
+            endpoint: "a".repeat(64),
+            health: Default::default(),
+        });
+        let state = State::default();
+        let prefix = state.prefix();
+        let mut stager = state.into_stager();
+        let created = crate::batch::tests::create(&mut stager, &["f"])?;
+        fake.store().place(key(created.milestone())?, vec![]);
+        let published = runtime.block_on(async {
+            let publish = created.publish(&site, &prefix);
+            tokio::time::timeout(std::time::Duration::from_secs(20), publish).await
+        });
+        let error = published
+            .context("it goes on")?
+            .err()
+            .context("published")?;
+        assert!(error.is::<crate::sequence::InvalidEntry>(), "{error:#}");
+        Ok(())
+    }
     fn command(viewpoint: &str) -> event::FlowCommand {
         event::FlowCommand {
             markers: BTreeMap::from([(

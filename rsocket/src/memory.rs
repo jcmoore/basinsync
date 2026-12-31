@@ -5,7 +5,7 @@
 //!
 //! - once whole payloads fill [`Memory`], until the application drops some;
 //! - once more than [`SMALL`] bytes of its unfinished messages have arrived,
-//!   until it has one of the few turns to go on.
+//!   until it has one of the few turns to go on, and there is still room then.
 //!
 //! Nor does one that takes nothing for a while keep what waits for it: it ends.
 //!
@@ -26,7 +26,8 @@ pub const SMALL: usize = 128 << 10;
 /// What keeping one payload costs beside its bytes, about.
 const PAYLOAD_COST: usize = 128;
 
-/// Memory shared by connections. It may be exceeded by one message each.
+/// Memory shared by connections. Those with a turn may exceed it by one message each, and
+/// others by [`SMALL`].
 #[derive(Clone, Debug)]
 pub struct Memory {
     held: Arc<watch::Sender<usize>>,
@@ -58,6 +59,11 @@ impl Memory {
             bytes,
             memory: self.clone(),
         })
+    }
+
+    /// Whether there is no room for more payloads.
+    pub fn full(&self) -> bool {
+        self.held() >= self.limit
     }
 
     /// Wait until there is room for more payloads.
@@ -117,7 +123,7 @@ impl Meter {
     }
     /// Whether the connection is not reading, so that silence means nothing.
     pub fn waits(&self) -> bool {
-        self.input().waiting || self.memory.held() >= self.memory.limit
+        self.input().waiting || self.memory.full()
     }
 }
 
@@ -151,8 +157,12 @@ impl<S> Metered<S> {
         }
         input.waiting = true;
         let turn = self.turn.get_or_insert_with(|| {
-            let turns = self.meter.memory.turns.clone();
-            Box::pin(async move { turns.acquire_owned().await.expect("never closed") })
+            let memory = self.meter.memory.clone();
+            Box::pin(async move {
+                let turn = memory.turns.clone().acquire_owned().await;
+                memory.room().await;
+                turn.expect("never closed")
+            })
         });
         input.turn = Some(ready!(turn.as_mut().poll(cx)));
         input.waiting = false;
