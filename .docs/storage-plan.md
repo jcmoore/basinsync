@@ -9,6 +9,7 @@
 [heap-protocol]: <../docs/heap-protocol.md>
 [iceberg]: <https://iceberg.apache.org/spec/#schema-evolution>
 [neutral-events]: <neutral-events.md>
+[redb-fork]: <https://github.com/jcmoore/redb/tree/public-page-size>
 [storage-spike]: <https://github.com/jcmoore/basinsync/tree/storage-spike>
 [tuple-layer]: <https://github.com/apple/foundationdb/blob/main/design/tuple.md>
 [turso-state]: <../docs/turso-state.md>
@@ -149,8 +150,8 @@ node = { id: tstr, revision: tstr, length: uint, sha384: hex384 }
   Rows stay the form that doesn't depend on an engine: events are rows, and an export is `edits` after zero.
 - **`state`** can't be checked before every row is there, so do it once all of the image is. Until then the digests of its parts stand for it.
 
-Every engine has pages of 16 KB. For redb that needs a change in it: its builder can set the size, but only its own tests may call that. The runs
-above used a copy with that one line removed. Asking for it upstream comes first, and a fork of ours would be the alternative. With 4 KB, images and
+Every engine has pages of 16 KB. For redb that needs a change in it: its builder can set the size, but only its own tests may call that. A
+*fork*[~][redb-fork] makes it public, to ask for the same upstream, and to use until then. The runs above had that one change too. With 4 KB, images and
 changes were as large, and recovery as fast or up to 40% slower. To make an image, redb also has to commit once in its `quick_repair` mode, or whoever opens it reads all of it. Until step 5, backups stay the images of today.
 
 ## A server that only checks keys
