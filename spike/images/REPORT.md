@@ -65,16 +65,17 @@ A file has one schema and can't be changed in place.
 
 ## Established encodings of an event
 
-`formats.py`: the edits alone, without the commands. Each has the key once, and only the fields that change.
+`formats.py` and `flex.ts`: the edits alone, without the commands. Each has the key once. An update has the whole new row and
+the old values of what changed, as the spike's own layout has.
 
-| 1,410 events | Median, bytes | Total, MB |
-| --- | --- | --- |
-| The spike's own layout | 1,224 | 12.62 |
-| CBOR, maps by field id | 1,246 | 11.49 |
-| Protobuf | 1,293 | 11.79 |
-| JSON, bytes in hex | | 13.14 |
-
-With zstd-3, the last three take about 2.8 MB each.
+| 1,410 events | Median, bytes | Total, MB | With zstd-3, MB | One form for each value |
+| --- | --- | --- | --- | --- |
+| The spike's own layout | 1,224 | 12.62 | not measured here | yes |
+| CBOR, maps by field id | 1,249 | 12.88 | 3.33 | yes, by RFC 8949's deterministic rules |
+| FlexBuffers, maps by field id, strings shared | 1,123 | 9.87 | 4.75 | no |
+| The same, strings not shared | 1,639 | 15.41 | 4.19 | no |
+| Protobuf | 1,296 | 13.15 | 3.36 | not promised |
+| JSON, bytes in hex | 1,540 | 14.95 | 3.31 | no |
 
 ## What this doesn't show
 
