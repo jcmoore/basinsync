@@ -557,6 +557,26 @@
     "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "pushed metadata"]
   },
   {
+    "name": "compaction: BulkOrders without an erased event go",
+    "edits": [["src/compaction.rs", "if !flow_orders::has_erased(&conn, flow, order)? {", "if !flow_orders::has_erased(&conn, flow, order)? && false {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::a_branch_keeps_what_it_needs_until_its_first_marker"]
+  },
+  {
+    "name": "compaction: a quiet Flow is looked at again at once",
+    "edits": [["src/compaction.rs", "rows::recheck(&conn, flow)?.filter(|due| *due <= now)", "rows::recheck(&conn, flow)?.filter(|due| *due <= now || true)"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_compaction::tests::a_quiet_flow_is_looked_at_again"]
+  },
+  {
+    "name": "compaction: what no row has is taken for erased",
+    "edits": [["src/flow_orders.rs", "(&order.highest - 1u8).min(compacted(conn, flow)?.milestone);", "&order.highest - 1u8;"]],
+    "cargo": ["test", "--locked", "--lib", "flow_orders::tests::every_event_is_in_a_bulk_order_or_on_disk"]
+  },
+  {
+    "name": "compaction: only what one LIST finds is deleted",
+    "edits": [["src/compaction.rs", "        let mut over = false;\n", "        let mut over = true;\n"]],
+    "cargo": ["test", "--locked", "--lib", "compaction::tests::only_what_has_events_to_go_is_deleted"]
+  },
+  {
     "name": "rsocket: a peer whose turn has not come is taken for silent",
     "edits": [["rsocket/src/memory.rs", "self.input().waiting ||", "self.input().waiting && false ||"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "long_messages_take_turns"]
@@ -1354,11 +1374,6 @@
     "name": "compaction: the marker that stays is not copied to the Epilogue",
     "edits": [["src/compaction.rs", "if !epilogue::matches_marker(bucket, flow, revision, viewpoint, &location).await? {", "if !epilogue::matches_marker(bucket, flow, revision, viewpoint, &location).await? && false {"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_compaction::tests::a_round_outlives_its_leaders"]
-  },
-  {
-    "name": "compaction: BulkOrders go though the index has them",
-    "edits": [["src/compaction.rs", "if flow_orders::has(&conn, flow, order)? {", "if flow_orders::has(&conn, flow, order)? && false {"]],
-    "cargo": ["test", "--locked", "--bin", "basinsync", "server_branching::tests::a_branch_keeps_what_it_needs_until_its_first_marker"]
   },
   {
     "name": "compaction: late uploads stay after a sweep",

@@ -125,8 +125,9 @@ after `A` through `B`:
    *ETags*[~][etag], and raises `compacted` to `B` if it is lower. From then on a
    *read*[~][flow-reads] of those events is refused.
 3. LIST the *Flow's*[~][flow] *Analogue*[~][analogue] from the position of `B` on, as far as the
-   first *BulkOrder*[~][bulk-order] that ends at or before `A`, and DELETE every one that has no
-   row.
+   first *BulkOrder*[~][bulk-order] that ends at or before `A`, and DELETE every one with an
+   *erased event*: one through `compacted` that no row has. Leave any other without a row: a
+   shorter one from step 1 has none until step 2, which another *leader*[~][leader] may be at.
 4. Take the task's *markers*[~][commit-marker], if any. *Replace each with a
    tombstone*[~][epilogue-compaction] and DELETE its *PromotionSign*[~][promotion-sign].
    Only then release its `_m_` edges, and delete its row in `marker_ranges` once it has none.
@@ -158,15 +159,12 @@ and either will do. An earlier *marker*[~][commit-marker] that is no
 ## Late uploads
 
 An upload that a stopped or replaced *leader*[~][leader] had begun can still bring a deleted
-*BulkOrder*[~][bulk-order] back. So LIST from the position of `compacted` on, and DELETE every
-*BulkOrder*[~][bulk-order] without a row, once, without retrying:
+*BulkOrder*[~][bulk-order] back. So LIST from the position of `compacted` on, to the end, and
+DELETE every *BulkOrder*[~][bulk-order] with an erased event, once, without retrying:
 
 - after each *sweeping task*[~][sweeping-task] of a *Flow*[~][flow] that has been compacted;
 - `BASINSYNC_COMPACTION_RECHECK_MS` (3600000) after a *Flow's*[~][flow] last
   *erasure task*[~][erasure-task] is done, for one that has gone quiet.
-
-A *Flow*[~][flow] with a *BulkOrder*[~][bulk-order] in the making waits for that, as its row may
-be newer than what the LIST goes by.
 
 ## State
 

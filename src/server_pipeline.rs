@@ -831,7 +831,7 @@ impl Preparation {
         answer: Answers<T>,
     ) -> Result<()> {
         let permit = self.slot().await?;
-        let mut stager = self.write_stager().await?;
+        let mut stager = self.probed_stager().await?;
         let (stager, batch) = tokio::task::spawn_blocking(move || {
             let mut trace = obs::BatchTrace::new(operation);
             let _entered = trace.span.clone().entered();
