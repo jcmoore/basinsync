@@ -44,8 +44,8 @@ struct Event {
     request: Option<i64>,
     bytes: Vec<u8>,
     before: End,
-    /// The state's after it.
-    digest: Option<String>,
+    /// The state after it, with the digest of all its rows.
+    after: timeline::Prefix,
 }
 impl Log {
     fn add(&mut self, bytes: Vec<u8>, request: Option<i64>) -> Result<()> {
@@ -56,12 +56,11 @@ impl Log {
         };
         let milestone = &self.state.milestone + 1u8;
         self.state.apply_entry(milestone, &bytes)?;
-        let digest = self.state.prefix().digest().map(Into::into);
         self.events.push(Event {
             request,
             bytes,
             before,
-            digest,
+            after: self.state.prefix(),
         });
         Ok(())
     }
@@ -990,8 +989,8 @@ impl SpecState<Cluster> for Compacted {
                 Life::Leading(leader) => {
                     let milestone = small(leader.prefix.milestone())?;
                     if milestone > 0 {
-                        let digest = cluster.log.events[milestone - 1].digest.as_deref();
-                        ensure!(leader.prefix.digest() == digest, "{s} has another state");
+                        let after = &cluster.log.events[milestone - 1].after;
+                        ensure!(leader.prefix == *after, "{s} has another state");
                     }
                     seen = cluster.log.requests(milestone);
                     pending = leader.pending.as_ref().map_or(0, |pending| pending.request);

@@ -340,6 +340,17 @@ def test(load, builds, mutant, timeout, whole=False, **env):
     return code != 0 and ended, f"exited {code}{killed}" if ended else "did not run:\n" + out[-1500:], took, ran
 
 
+def imported(specs):
+    """These specs, and all that they import."""
+    known, left = set(), list(specs)
+    while left:
+        spec = left.pop()
+        if spec not in known:
+            known.add(spec)
+            left += re.findall(r'from "\./(\w+)"', (ROOT / "specs" / f"{spec}.qnt").read_text(encoding="utf-8"))
+    return sorted(known)
+
+
 def sources(mutant):
     """The files that hold a mutant's tests, by the longest module path that has one."""
     if "scenarios" in mutant:
@@ -357,9 +368,9 @@ def sources(mutant):
             path = f"{base}src/{'/'.join(parts)}.rs"
             if (ROOT / path).is_file():
                 found.append(path)
-                if "/mbt" in path:  # and the spec that it replays, and what it shares with others
+                if "/mbt" in path:  # and the specs that it replays, and what it shares with others
                     specs = re.findall(r'"(\w+_server)"', (ROOT / path).read_text(encoding="utf-8"))
-                    found.extend(f"specs/{spec}.qnt" for spec in sorted(set(specs)))
+                    found.extend(f"specs/{spec}.qnt" for spec in imported(specs))
                     found.append(path[:path.index("/mbt")] + "/mbt.rs")
                 break
             parts.pop()
