@@ -537,6 +537,14 @@ impl Message {
 
     /// Read the next message of a stream, or `None` where it ends between two.
     pub async fn read(stream: &mut (impl AsyncRead + Unpin)) -> Result<Option<Self>> {
+        let read = Self::read_admitted(stream, async |_| Ok(())).await?;
+        Ok(read.map(|(message, ())| message))
+    }
+    /// Read one only once `admit` has room for its length, and give what that returned.
+    pub async fn read_admitted<T>(
+        stream: &mut (impl AsyncRead + Unpin),
+        admit: impl AsyncFnOnce(usize) -> Result<T>,
+    ) -> Result<Option<(Self, T)>> {
         let mut header = [0; 8];
         let mut filled = 0;
         while filled < header.len() {
@@ -553,6 +561,7 @@ impl Message {
             header[3] == envbuf::FLEXBUFFERS << 5 | 3,
             "expected a FlexBuffers envelope with eight-byte alignment"
         );
+        let admitted = admit(whole).await?;
         // Grow with what arrives rather than with what the header claims.
         let mut bytes = header.to_vec();
         let rest = (whole - header.len()) as u64;
@@ -560,7 +569,7 @@ impl Message {
         ensure!(count as u64 == rest, "stream ends inside a message");
         Self::decode(envbuf::at(&bytes, 0)?.content)
             .context("invalid follower message")
-            .map(Some)
+            .map(|message| Some((message, admitted)))
     }
 }
 
