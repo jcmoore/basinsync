@@ -105,8 +105,9 @@ has pages of 16 KB, in groups of 64 KB. Mean and median in KB.
 So the pages cost a fifth to two thirds more than those of 4 KB, and the tree less than half. All of redb's file took 1,256 ranges
 at first and 1,741 after 142 backups: 17.1 MB, of which 10.8 are still in use. All of the backups together were 70.9 MB.
 
-redb's `Builder::set_page_size` is there only for its own tests and for fuzzing. `redb-16k.sh` fetches redb 5.0.1 and takes out that one condition, to
-where `Cargo.toml` looks for it. Run it before building.
+redb's `Builder::set_page_size` is there only for its own tests and for fuzzing, which goes up to 16 KB. The branch
+[`public-page-size`](https://github.com/jcmoore/redb/tree/public-page-size) of a fork makes it public, and `Cargo.toml` uses that. The runs here had
+redb 5.0.1 with only that condition taken out; the fork starts from a slightly later `master`.
 
 ## A whole image, and what changed since
 

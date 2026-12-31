@@ -59,6 +59,6 @@ quint-connect = "=0.1.2"
 [profile.dev.package."*"]
 opt-level = 2
 
-# redb with `set_page_size` made public, and nothing else changed: see spike/images/REPORT.md.
+# redb with `set_page_size` made public: see spike/images/REPORT.md.
 [patch.crates-io]
-redb = { path = "../redb-16k" }
+redb = { git = "https://github.com/jcmoore/redb", rev = "4e6e2d2173371ec13b342b5ea5997e291939b680" }
