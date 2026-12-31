@@ -43,8 +43,8 @@ knows that state.
 
 A *marker*[~][commit-marker] may leave a *node*[~][node] to a lease until the *Flow's*[~][flow]
 *strength*[~][strength] passes that. By then a later one must have an edge to it, or a stronger
-lease, if the state still needs it. A client that knows only a *node's*[~][node] id can
-*lease it by that*[~][heap-protocol].
+lease, if the state still needs it. A client that knows only a *node's*[~][node] token and length
+can *lease it by those*[~][heap-protocol].
 
 Every later delta needs a `min` no lower than the *Flow's*[~][flow]
 *strength*[~][strength], so raising that ends the use of weaker leases, other clients'
@@ -58,8 +58,8 @@ A lease serves only events and *markers*[~][commit-marker] of its own *Flow*[~][
 The `min` lets the server refuse a lease that the *Flow*[~][flow] has passed: for a delta, by the
 *Flow's*[~][flow] *strength*[~][strength] now, and for a *marker*[~][commit-marker], by that
 after the event it covers. The `max` is for whatever keeps an event or a
-*marker*[~][commit-marker] for longer than what follows it: with the `min`, it will bound the leases
-to keep with that. Nothing does so yet.
+*marker*[~][commit-marker] for longer than what follows it: with the `min`, it bounds the leases
+to keep with that.
 
 The server doesn't look into events or states. It can't tell when an event refers to a
 *node*[~][node] without a lease that it needed, or a *marker*[~][commit-marker] leaves out an edge or
@@ -68,8 +68,8 @@ still be read.
 
 ## Release
 
-Nothing releases a lease yet, neither a commit nor its *sweeping task*[~][sweeping-task]. To let
-that come later, *BulkManifests*[~][bulk-manifest] record what each event left its *Flow*[~][flow] at
+Neither a commit nor its *sweeping task*[~][sweeping-task] releases a lease. So that whoever
+discards history can tell which it may, *BulkManifests*[~][bulk-manifest] record what each event left its *Flow*[~][flow] at
 and the `leases` that it relies on, and `marker_ranges` those of each
 *marker*[~][commit-marker]. Every event after one that a *marker*[~][commit-marker] covers, and that
 *marker*[~][commit-marker] itself, was accepted with a `min` no lower than the
