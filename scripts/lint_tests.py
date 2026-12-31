@@ -15,6 +15,8 @@ Usage: scripts/lint_tests.py [ROOT]
   *-benchmark.ts, or named by a package.json script.
 - evidence: specs/evidence.json records only what specs/check.py found of the
   specs as they are now.
+- mutants: each edit in tests/mutants.json still matches its file exactly once,
+  and the test or scenario that should catch it is still there.
 """
 import hashlib
 import json
@@ -109,6 +111,44 @@ def check_evidence(root):
     return errors
 
 
+def check_mutants(root):
+    errors = []
+    record = root / "tests" / "mutants.json"
+    texts = {}
+
+    def text(path):
+        if path not in texts:
+            texts[path] = (root / path).read_text(encoding="utf-8") if (root / path).exists() else ""
+        return texts[path]
+
+    def labelled(path, label):
+        """Whether a file has a label, or a template that makes it."""
+        makes = [".*".join(map(re.escape, re.split(r"\$\{[^}]*\}", made))) for made in re.findall(r"`([^`\n]*\$\{[^`\n]*)`", text(path))]
+        return label in text(path) or any(make.strip(".* ") and re.search(make, label) for make in makes)
+
+    rust = [path for folder in ("src", "tests", "rsocket") for path in (root / folder).rglob("*.rs")]
+    functions = {name for path in rust for name in re.findall(r"\bfn\s+(\w+)", path.read_text(encoding="utf-8"))}
+    modules = {name for path in rust for name in (path.stem, path.parent.name)}
+    modules |= {name for path in rust for name in re.findall(r"\bmod\s+(\w+)", path.read_text(encoding="utf-8"))}
+    for mutant in json.loads(record.read_text(encoding="utf-8")) if record.exists() else []:
+        where = f"tests/mutants.json: {mutant['name']}"
+        for path, old, _ in mutant["edits"]:
+            if (count := text(path).count(old)) != 1:
+                errors.append(f"{where}: an edit matches {path} {count} times")
+        if cargo := mutant.get("cargo"):
+            named = [word for word in cargo[1:] if not word.startswith("-")][-1].split("::")[-1]
+            if named not in functions | modules and not any(named in name for name in functions):
+                errors.append(f"{where}: no Rust test is named {named}")
+        if scenarios := mutant.get("scenarios"):
+            suite, label = scenarios
+            if not labelled(f"tests/clients/{suite}.ts", label):
+                errors.append(f"{where}: {suite}.ts has no scenario {label!r}")
+        if bun := mutant.get("bun"):
+            if "-t" in bun and not labelled(bun[1], bun[bun.index("-t") + 1]):
+                errors.append(f"{where}: {bun[1]} has no test {bun[bun.index('-t') + 1]!r}")
+    return errors
+
+
 def describe(have, want):
     parts = []
     if want - have:
@@ -118,7 +158,7 @@ def describe(have, want):
     return "; ".join(parts)
 
 
-CHECKS = (check_vectors, check_listing, check_proptest, check_suites, check_evidence)
+CHECKS = (check_vectors, check_listing, check_proptest, check_suites, check_evidence, check_mutants)
 
 
 def lint(root):

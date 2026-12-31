@@ -423,7 +423,7 @@
   },
   {
     "name": "follower: strangers are served",
-    "edits": [["src/server_role.rs", "            EndpointRecord::exists(&self.bucket, &follower).await?,", "            true || EndpointRecord::exists(&self.bucket, &follower).await?,"]],
+    "edits": [["src/server_role.rs", "ensure!(self.knows(&follower).await?,", "ensure!(self.knows(&follower).await? || true,"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_role::tests::strangers_are_refused"]
   },
   {

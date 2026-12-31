@@ -44,7 +44,8 @@ The *measurements*[~][benchmark] have the numbers.
 - `specs/check.py` looks for every witness in one simulation, proves the specs that have an inductive
   invariant, and records in `specs/evidence.json` what passed, so that it isn't repeated until the
   spec changes. `--depths` and `--report` show how far a bound is from what it should reach.
-- `scripts/lint_tests.py` refuses evidence of an earlier spec.
+- `scripts/lint_tests.py` refuses evidence of an earlier spec, and a mutant that no longer fits the
+  code or names a test that is gone.
 
 ## What comes next
 
