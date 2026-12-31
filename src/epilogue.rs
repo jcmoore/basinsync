@@ -353,7 +353,7 @@ impl Checkpoint {
             auth.milestone <= self.milestone,
             "auth backup Milestone mismatch"
         );
-        Ok(crate::timeline::State {
+        crate::timeline::State {
             auth: auth.into(),
             auth_database,
             milestone: self.milestone.clone(),
@@ -363,7 +363,8 @@ impl Checkpoint {
             database: Some(database),
             kernel_database,
             ..Default::default()
-        })
+        }
+        .summarized()
     }
 }
 
