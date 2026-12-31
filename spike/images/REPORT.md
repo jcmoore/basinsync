@@ -52,7 +52,7 @@ for 1.4 ms (every 10 events) or 6.8 ms (every 100), at the median. Before each b
 ## Sharing pages instead of chunks
 
 Above, a backup shares with the last one only whole chunks. Here it shares every page of 4 KB that didn't change, by its digest,
-and packs those that did in groups of 16, all in one object. A tree over the pages, 64 to a node with a digest and a place for each,
+and packs those that did in groups of 16, all in one object. (Turso's are quarters of its pages of 16 KB.) A tree over the pages, 64 to a node with a digest and a place for each,
 says where each page is. *redb, once* applies all of a backup's events in one transaction, to a file kept only for backups.
 Mean and median in KB, with zstd-3 (`pages.sh`).
 
@@ -85,10 +85,64 @@ The price is that a file's pages end up in many objects. After all of the 1,410 
 | of which pages that are still in use | 7.4 | 10.7 | 10.7 |
 | MB of all backups together, without the trees | 7.4 | 22.9 | 45.5 |
 
-Not measured: how soon a server answers from a file scattered like that.
+How soon a server answers from a file scattered like that is below, under *A whole image, and what changed since*.
 
 With 8 times the rows, a backup every 100 events of redb's file has 2,258 / 735 changed pages, which take 2,113 / 655 KB in groups of 16, and 614 / 538
 in the tree. So the same events cost about twice as much, as they touch more pages that have less to do with each other.
+
+## With pages of 16 KB
+
+The tables above have pages of 4 KB. Turso's files already had 16 KB, and what is called its pages there are quarters of them. Here every engine
+has pages of 16 KB, in groups of 64 KB. Mean and median in KB.
+
+| | redb | redb, once | SQLite | Turso |
+| --- | --- | --- | --- | --- |
+| Every 10 events, changed pages | 449 / 102 | 320 / 88 | 333 / 95 | 332 / 96 |
+| and the tree's nodes | 37 / 23 | 35 / 22 | 23 / 14 | 23 / 14 |
+| Every 100 events, changed pages | 1,379 / 778 | 965 / 739 | 1,188 / 927 | 1,169 / 887 |
+| and the tree's nodes | 60 / 61 | 55 / 51 | 37 / 27 | 38 / 42 |
+
+So the pages cost a fifth to two thirds more than those of 4 KB, and the tree less than half. All of redb's file took 1,256 ranges
+at first and 1,741 after 142 backups: 17.1 MB, of which 10.8 are still in use. All of the backups together were 70.9 MB.
+
+redb's `Builder::set_page_size` is there only for its own tests and for fuzzing. `redb-16k.sh` fetches redb 5.0.1 and takes out that one condition, to
+where `Cargo.toml` looks for it. Run it before building.
+
+## A whole image, and what changed since
+
+A backup needn't be an image of its own moment. A server that recovers has events to replay anyway, so it can as well start
+from an older image and what changed since. Here each backup uploads the net change of rows since the last, and four of one size are
+merged into one of the next. Once those that are left take a quarter of the image, the next backup is a new image. redb, 16 KB, in KB, mean and
+median:
+
+| | Sharing pages, with the tree | A whole image and changes |
+| --- | --- | --- |
+| Every 10 events | 486 / 125 | **120 / 2**, images included; 43 to 45 without |
+| Every 100 events | 1,439 / 839 | 987, an image included; 230 / 263 without |
+| Every 10, 8 times the rows | 915 / 179 | 45 / 2, and no new image in 1,410 events |
+
+At most 10 changes were left to read. The image went from 7.6 to 10.8 MB, and is 64 MB with 8 times the rows. Spread over the events until the next is due,
+that one would add roughly 180 KB to each backup. That is an estimate: the recording is too short to show it.
+
+How soon a server answers at the head (`head.sh`): it has nothing, fetches the backup's root, and then the image, the changes, and a tail of 100
+later events at once. Changes and events are laid over the image in memory, so the first lookup needs only them and a few pages. In ms, medians of 3, with
+25 ms for each request and 20 MiB/s, then with 10 ms and 200 MiB/s:
+
+| | First | 100 | All there and applied | Requests | MB |
+| --- | --- | --- | --- | --- | --- |
+| Shared pages | 575 / 220 | 1,584 / 477 | 1,710 / 578 | 453 | 22 |
+| Whole, changes of 100 events | 670 / 273 | 1,098 / 328 | 1,462 / 567 | 161 to 174 | 15 to 17.5 |
+| Whole, of 600 | 664 / 242 | 1,055 / 290 | 1,287 / 408 | likewise | likewise |
+| Whole, of 1,300 | 675 / 273 | 1,072 / 319 | 1,190 / 405 | likewise | likewise |
+| Shared pages, 8 times the rows | 620 / 241 | 5,067 / 1,003 | 5,809 / 1,378 | 1,275 | 101.9 |
+| Whole, of 600, 8 times the rows | 631 / 210 | 2,733 / 432 | 4,093 / 696 | 467 | 75.5 |
+
+With a tail of 10 events and the slow link, the first took 259 ms with shared pages and 330 to 443 with a whole image, and all of it 1,308 and 992 to 1,025. With pages of
+4 KB, images and changes were as large, and recovery was as fast or up to 40% slower.
+
+So sharing pages isn't worth it. A whole image and what changed since uploads a quarter as much every 10 events, and two thirds every 100, is all there sooner, doesn't scatter, and needs no
+tree. Its first answer is up to 0.1 s later, or 0.2 when hardly any events are left to replay. That holds only with
+the changes laid over the image: applying them to it before the first answer means waiting for every page that they touch.
 
 ## Vortex 0.99
 
@@ -138,4 +192,4 @@ up, and each of six planted mistakes is caught.
 ## What this doesn't show
 
 - Nothing was fetched from a real S3, and only made-up data was used. The 8-fold state is 8 copies with other names.
-- Backing up an image and small changes after it was not run as one.
+- Only redb was timed with a whole image and changes. The changes are rows, so they are the same for any engine.

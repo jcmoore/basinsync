@@ -49,6 +49,8 @@ pub fn main() -> anyhow::Result<()> {
         "image-sizes" => image::sizes(dir, args[2].parse()?),
         "entry-sizes" => image::entry_sizes(dir, args[2].parse()?, args[3].parse()?),
         "page-sizes" => image::page_sizes(dir, args[2].parse()?, &args[3]),
+        "head" => image::head(dir, args[2].parse()?, args[3].parse()?, &args[4], args[5].parse()?),
+        "whole" => image::whole(dir, args[2].parse()?, args[3].parse()?),
         "turso-sizes" => image::turso_sizes(dir, args[2].parse()?),
         "image-recover" => image::recover(dir, &args[2], args[3].parse()?, &args[4], args[5].parse()?, args[6] == "eager"),
         "export" => image::export(dir, Path::new(&args[2])),

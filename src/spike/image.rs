@@ -22,7 +22,9 @@ use std::{
 
 /// Events that seed the database, before the workload.
 const FIRST: usize = 834;
-const PAGE: u64 = 4096;
+fn page_size() -> u64 {
+    kv::page() as u64
+}
 type Entry = Vec<u8>;
 /// Every key with its new value, or none if it went, index entries too.
 type Puts = BTreeMap<Entry, Option<Entry>>;
@@ -55,7 +57,7 @@ impl redb::StorageBackend for Tracked {
         Ok(())
     }
     fn write(&self, at: u64, data: &[u8]) -> Result<(), redb::BackendError> {
-        let pages = at / PAGE..(at + data.len() as u64).div_ceil(PAGE);
+        let pages = at / page_size()..(at + data.len() as u64).div_ceil(page_size());
         self.dirty.lock().unwrap().extend(pages);
         self.file.write_all_at(data, at).map_err(io)
     }
@@ -212,7 +214,7 @@ pub fn sizes(dir: &Path, every: usize) -> Result<()> {
         let dirty = std::mem::take(&mut *live.dirty.lock().unwrap());
         let size = live.file.metadata()?.len();
         for (at, chunk) in CHUNKS.iter().enumerate() {
-            let chunks: BTreeSet<_> = dirty.iter().map(|page| page * PAGE / chunk).collect();
+            let chunks: BTreeSet<_> = dirty.iter().map(|page| page * page_size() / chunk).collect();
             // The writer waits while these are copied; hashing and the rest can come later.
             let begin = Instant::now();
             let mut copies = vec![];
@@ -1091,7 +1093,7 @@ impl Shared {
     const NODE: usize = 64;
     const EDGE: usize = 40;
     fn add(&mut self, files: Vec<Vec<u8>>, first: bool) -> Result<()> {
-        let size = PAGE as usize;
+        let size = page_size() as usize;
         let hashed: Vec<Vec<[u8; 32]>> =
             files.iter().map(|f| f.chunks(size).map(|p| *blake3::hash(p).as_bytes()).collect()).collect();
         let mut now: BTreeMap<&'static str, usize> = BTreeMap::new();
@@ -1117,8 +1119,8 @@ impl Shared {
                 self.held.push(vec![]);
             }
             self.held[n].resize(pages.len(), 0);
-            for some in changed.chunks(16) {
-                self.groups.push((packed(some, 16)?, some.len()));
+            for some in changed.chunks((64 << 10) / size) {
+                self.groups.push((packed(some, (64 << 10) / size)?, some.len()));
                 some.iter().for_each(|p| self.held[n][*p] = self.groups.len() - 1);
             }
             *now.entry("pages changed").or_default() += changed.len();
@@ -1127,8 +1129,8 @@ impl Shared {
             // Instead of a tree, a list of what changed.
             *now.entry("list").or_default() += changed.len() * (Self::EDGE + 4);
             *now.entry("each page alone").or_default() += packed(&fresh, 1)?;
-            *now.entry("16 pages together").or_default() += packed(&fresh, 16)?;
-            for (name, pages) in [("chunks of 16 KB", 4), ("chunks of 64 KB", 16)] {
+            *now.entry("16 pages together").or_default() += packed(&fresh, (64 << 10) / size)?;
+            for (name, pages) in [("chunks of 16 KB", (16 << 10) / size), ("chunks of 64 KB", (64 << 10) / size)] {
                 let mut chunks: Vec<usize> = changed.iter().map(|p| p / pages).collect();
                 chunks.dedup();
                 for c in chunks {
@@ -1230,11 +1232,446 @@ pub fn page_sizes(dir: &Path, every: usize, how: &str) -> Result<()> {
     }
     let whole: usize = shared.files.iter().map(Vec::len).sum();
     for name in ["requests to load all", "bytes to load all", "bytes of live pages", "bytes of all backups"] {
-        println!("{}", json!({"way": how, "every": every, "what": name, "at_first": shared.first[name], "at_last": shared.last[name]}));
+        println!("{}", json!({"way": how, "page": page_size(), "every": every, "what": name, "at_first": shared.first[name], "at_last": shared.last[name]}));
     }
     for (name, all) in &shared.found {
-        println!("{}", json!({"way": how, "every": every, "what": name, "backups": all.len(), "whole": whole,
+        println!("{}", json!({"way": how, "page": page_size(), "every": every, "what": name, "backups": all.len(), "whole": whole,
             "mean": all.iter().sum::<usize>() / all.len(), "median": middle(all.iter().map(|n| *n as f64).collect())}));
     }
+    Ok(())
+}
+
+// Recovery at the head of the Timeline: from an image that shares pages, or from a whole one and what changed since.
+
+struct Group {
+    pack: usize,
+    pages: Vec<usize>,
+    bytes: Vec<u8>,
+}
+/// Where the pages of an image are, after backups that each wrote what had changed.
+struct Layout {
+    owner: Vec<usize>,
+    groups: Vec<Group>,
+    size: u64,
+    /// What each backup uploaded: pages, pages of older packs written again, and the tree.
+    wrote: Vec<[usize; 3]>,
+}
+const NODE: usize = 64;
+const EDGE: usize = 40;
+impl Layout {
+    /// Of a backup at `from`, and one after every `every` events until `until`.
+    fn build(dir: &Path, from: usize, until: usize, every: usize) -> Result<Self> {
+        let size = page_size() as usize;
+        let mut live = Live::start(dir, FIRST)?;
+        let mut events = skip(dir, FIRST)?;
+        for _ in FIRST..from {
+            live.apply(&events.next()?.context("too few events")?.1)?;
+        }
+        let mut this = Self { owner: vec![], groups: vec![], size: 0, wrote: vec![] };
+        let mut known: Vec<[u8; 32]> = vec![];
+        let mut at = from;
+        let mut pack = 0;
+        loop {
+            live.settle()?;
+            this.size = live.file.metadata()?.len();
+            let pages = this.size.div_ceil(size as u64) as usize;
+            known.resize(pages, [0; 32]);
+            this.owner.resize(pages, usize::MAX);
+            let dirty = std::mem::take(&mut *live.dirty.lock().unwrap());
+            let read = |p: usize| -> Result<Vec<u8>> {
+                let mut bytes = vec![0; size];
+                live.file.read_exact_at(&mut bytes, (p * size) as u64)?;
+                Ok(bytes)
+            };
+            let mut changed = vec![];
+            for p in if pack == 0 { (0..pages).collect::<Vec<_>>() } else { dirty.into_iter().map(|p| p as usize).filter(|p| *p < pages).collect() } {
+                let digest = *blake3::hash(&read(p)?).as_bytes();
+                if known[p] != digest {
+                    known[p] = digest;
+                    changed.push(p);
+                }
+            }
+            let mut wrote = [this.pack(&changed, pack, &read)?, 0, 0];
+            // Once half of what the packs have is unused, write what is left in the emptiest again.
+            loop {
+                let mut live: BTreeMap<usize, usize> = BTreeMap::new();
+                this.owner.iter().for_each(|g| *live.entry(*g).or_default() += 1);
+                let mut packs: BTreeMap<usize, (f64, f64, Vec<usize>)> = BTreeMap::new();
+                for (n, g) in this.groups.iter().enumerate() {
+                    let used = live.get(&n).copied().unwrap_or_default();
+                    let pack = packs.entry(g.pack).or_default();
+                    pack.0 += g.bytes.len() as f64;
+                    pack.1 += g.bytes.len() as f64 * used as f64 / g.pages.len() as f64;
+                    if used > 0 {
+                        pack.2.push(n);
+                    }
+                }
+                packs.retain(|_, p| !p.2.is_empty());
+                let (all, used) = packs.values().fold((0., 0.), |s, p| (s.0 + p.0, s.1 + p.1));
+                if all <= 2. * used {
+                    break;
+                }
+                let (_, (_, _, groups)) = packs.into_iter().filter(|(n, _)| *n != pack).min_by(|a, b| (a.1.1 / a.1.0).total_cmp(&(b.1.1 / b.1.0))).unwrap();
+                let mut again: Vec<usize> = groups.iter().flat_map(|g| this.groups[*g].pages.iter().copied().filter(|p| this.owner[*p] == *g).collect::<Vec<_>>()).collect();
+                again.sort();
+                wrote[1] += this.pack(&again, pack, &read)?;
+                changed.extend(again);
+            }
+            changed.sort();
+            changed.dedup();
+            let (mut nodes, mut span) = (changed, pages);
+            while span > 1 {
+                nodes.iter_mut().for_each(|p| *p /= NODE);
+                nodes.dedup();
+                wrote[2] += nodes.iter().map(|n| (span - n * NODE).min(NODE) * EDGE).sum::<usize>();
+                span = span.div_ceil(NODE);
+            }
+            this.wrote.push(wrote);
+            pack += 1;
+            if at >= until {
+                return Ok(this);
+            }
+            for _ in 0..every.min(until - at) {
+                live.apply(&events.next()?.context("too few events")?.1)?;
+                at += 1;
+            }
+        }
+    }
+    fn pack(&mut self, pages: &[usize], pack: usize, read: &dyn Fn(usize) -> Result<Vec<u8>>) -> Result<usize> {
+        let mut all = 0;
+        for some in pages.chunks((64 << 10) / page_size() as usize) {
+            let raw = some.iter().map(|p| read(*p)).collect::<Result<Vec<_>>>()?.concat();
+            let bytes = squeeze(&raw)?;
+            all += bytes.len();
+            some.iter().for_each(|p| self.owner[*p] = self.groups.len());
+            self.groups.push(Group { pack, pages: some.to_vec(), bytes });
+        }
+        Ok(all)
+    }
+}
+struct Packs {
+    link: Arc<Link>,
+    layout: Arc<Layout>,
+    /// Of each group, and of the tree's nodes that are there. 0 not there, 1 being fetched, 2 there.
+    have: (Mutex<(Vec<u8>, std::collections::HashSet<(usize, usize)>)>, Condvar),
+    local: File,
+}
+impl Packs {
+    fn new(link: Arc<Link>, layout: Arc<Layout>) -> Result<Arc<Self>> {
+        let path = scratch("packs");
+        let local = File::options().create(true).truncate(true).read(true).write(true).open(&path)?;
+        std::fs::remove_file(path)?;
+        local.set_len(layout.size)?;
+        let mut there = vec![0; layout.groups.len()];
+        // What is empty needs no request: the tree says so.
+        for (n, g) in layout.groups.iter().enumerate() {
+            let raw = zstd::bulk::decompress(&g.bytes, 1 << 17)?;
+            if raw.iter().all(|b| *b == 0) {
+                there[n] = 2;
+            }
+        }
+        Ok(Arc::new(Self { link, layout, have: (Mutex::new((there, Default::default())), Condvar::new()), local }))
+    }
+    fn need(&self, page: usize) -> Result<()> {
+        // The nodes above it, from the root down.
+        let mut above = vec![];
+        let (mut span, mut n, mut level) = (self.layout.owner.len(), page, 0);
+        while span > 1 {
+            n /= NODE;
+            span = span.div_ceil(NODE);
+            above.push((level, n));
+            level += 1;
+        }
+        let group = self.layout.owner[page];
+        if self.have.0.lock().unwrap().0[group] == 2 {
+            return Ok(());
+        }
+        for node in above.into_iter().rev() {
+            if self.have.0.lock().unwrap().1.insert(node) {
+                self.link.fetch(NODE * EDGE);
+            }
+        }
+        {
+            let mut have = self.have.0.lock().unwrap();
+            loop {
+                match have.0[group] {
+                    0 => break,
+                    2 => return Ok(()),
+                    _ => have = self.have.1.wait(have).unwrap(),
+                }
+            }
+            have.0[group] = 1;
+        }
+        self.link.fetch(self.layout.groups[group].bytes.len());
+        self.keep(group)
+    }
+    fn keep(&self, n: usize) -> Result<()> {
+        let group = &self.layout.groups[n];
+        std::hint::black_box(Sha256::digest(&group.bytes));
+        let raw = zstd::bulk::decompress(&group.bytes, 1 << 17)?;
+        for (page, bytes) in group.pages.iter().zip(raw.chunks(page_size() as usize)) {
+            if self.layout.owner[*page] == n {
+                self.local.write_all_at(bytes, *page as u64 * page_size())?;
+            }
+        }
+        self.have.0.lock().unwrap().0[n] = 2;
+        self.have.1.notify_all();
+        Ok(())
+    }
+    /// Fetch all that is left behind what is asked for: neighbours in a pack together, up to about 1 MiB.
+    fn fill(self: &Arc<Self>) -> Vec<std::thread::JoinHandle<Result<()>>> {
+        let used: BTreeSet<usize> = self.layout.owner.iter().copied().collect();
+        let mut runs: Vec<Vec<usize>> = vec![];
+        for n in used {
+            match runs.last_mut() {
+                Some(run) if run.len() < 16 && run.last() == Some(&(n - 1)) && self.layout.groups[n - 1].pack == self.layout.groups[n].pack => run.push(n),
+                _ => runs.push(vec![n]),
+            }
+        }
+        let runs = Arc::new(runs);
+        let next = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        // The rest of the tree, from each pack that has some of it.
+        let packs = self.layout.groups.iter().map(|g| g.pack).collect::<BTreeSet<_>>().len();
+        let tree = self.layout.owner.len() * EDGE / packs;
+        let trees = Arc::new(std::sync::atomic::AtomicUsize::new(packs));
+        (0..15).map(|_| {
+            let (this, runs, next, trees) = (self.clone(), runs.clone(), next.clone(), trees.clone());
+            std::thread::spawn(move || {
+                use std::sync::atomic::Ordering::Relaxed;
+                while trees.fetch_update(Relaxed, Relaxed, |n| n.checked_sub(1)).is_ok() {
+                    this.link.fetch(tree);
+                }
+                loop {
+                    let Some(run) = runs.get(next.fetch_add(1, Relaxed)) else { return Ok(()) };
+                    let wanted: Vec<_> = {
+                        let mut have = this.have.0.lock().unwrap();
+                        let wanted: Vec<_> = run.iter().copied().filter(|n| have.0[*n] == 0).collect();
+                        wanted.iter().for_each(|n| have.0[*n] = 1);
+                        wanted
+                    };
+                    if !wanted.is_empty() {
+                        this.link.fetch(wanted.iter().map(|n| this.layout.groups[*n].bytes.len()).sum());
+                        wanted.into_iter().try_for_each(|n| this.keep(n))?;
+                    }
+                }
+            })
+        }).collect()
+    }
+}
+impl std::fmt::Debug for Packs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Packs")
+    }
+}
+#[derive(Debug)]
+struct Packed(Arc<Packs>);
+impl Packed {
+    fn need(&self, at: u64, n: usize) -> Result<(), redb::BackendError> {
+        let end = (at + n as u64).min(self.0.layout.size);
+        for page in at / page_size()..end.div_ceil(page_size()) {
+            self.0.need(page as usize).map_err(|e| io(std::io::Error::other(e.to_string())))?;
+        }
+        Ok(())
+    }
+}
+impl redb::StorageBackend for Packed {
+    fn len(&self) -> Result<u64, redb::BackendError> {
+        Ok(self.0.local.metadata().map_err(io)?.len())
+    }
+    fn read(&self, at: u64, out: &mut [u8]) -> Result<(), redb::BackendError> {
+        self.need(at, out.len())?;
+        self.0.local.read_exact_at(out, at).map_err(io)
+    }
+    fn set_len(&self, len: u64) -> Result<(), redb::BackendError> {
+        self.0.local.set_len(len).map_err(io)
+    }
+    fn sync_data(&self) -> Result<(), redb::BackendError> {
+        Ok(())
+    }
+    fn write(&self, at: u64, data: &[u8]) -> Result<(), redb::BackendError> {
+        self.need(at, data.len())?;
+        self.0.local.write_all_at(data, at).map_err(io)
+    }
+}
+
+/// Answer at event 2144 + `tail`, from a backup at 2144 that is an image with shared pages (`since` 0), or a whole image
+/// of `since` events before and the net changes after it. The events of the tail are fetched one by one either way.
+/// `over`: answer from the changes laid over the image, before they are in it.
+pub fn head(dir: &Path, since: usize, tail: usize, links: &str, rounds: usize) -> Result<()> {
+    let at = 2144;
+    let mut state = BTreeMap::new();
+    each_row(&rows_after(dir, FIRST)?, &mut |t, k, v| {
+        state.insert((t, k.to_vec()), v.to_vec());
+        Ok(())
+    })?;
+    let mut events = skip(dir, FIRST)?;
+    let (mut changes, mut later) = (Changes::new(), vec![]);
+    for n in FIRST..at + tail {
+        let packed = events.next()?.context("too few events")?.1.to_vec();
+        let made = zset::unpacked(&packed)?;
+        for (key, (_, new)) in &made {
+            match new {
+                Some(new) => state.insert(key.clone(), new.clone()),
+                None => state.remove(key),
+            };
+        }
+        if n >= at {
+            later.push(packed);
+        } else if n >= at - since {
+            compose(&mut changes, made)?;
+        }
+    }
+    let layout = Arc::new(if since == 0 { Layout::build(dir, FIRST, at, 10)? } else { Layout::build(dir, at - since, at - since, 10)? });
+    let changes = squeeze(&zset::pack(&changes)?)?;
+    let wanted: Vec<_> = state.keys().filter(|(t, _)| *t == 2 || *t == 11).cloned().collect();
+    let pick = |i: usize| &wanted[i.wrapping_mul(0x9e3779b1) % wanted.len()];
+    for over in [false, true] {
+    for link in links.split(',').flat_map(|link| (0..rounds).map(move |_| link)) {
+        let (ms, mib) = link.split_once('/').context("ms/MiB")?;
+        let (ms, mib): (f64, f64) = (ms.parse()?, mib.parse()?);
+        let link = Link::new(ms, mib);
+        let packs = Packs::new(link.clone(), layout.clone())?;
+        let begin = Instant::now();
+        // The root.
+        link.fetch(4096);
+        let (net, store) = std::thread::scope(|s| -> Result<_> {
+            let net = s.spawn(|| -> Result<Changes> {
+                std::thread::scope(|s| {
+                    if since > 0 {
+                        for part in changes.chunks(1 << 20) {
+                            s.spawn(|| link.fetch(part.len()));
+                        }
+                    }
+                    for event in &later {
+                        // With its commands, an event is about twice its edits.
+                        s.spawn(|| link.fetch(event.len() * 2));
+                    }
+                });
+                let mut net = Changes::new();
+                if since > 0 {
+                    std::hint::black_box(Sha256::digest(&changes));
+                    net = zset::unpacked(&zstd::bulk::decompress(&changes, 256 << 20)?)?;
+                }
+                for event in &later {
+                    std::hint::black_box(Sha256::digest(event));
+                    compose(&mut net, zset::unpacked(event)?)?;
+                }
+                Ok(net)
+            });
+            let store = Redb::over(Packed(packs.clone()), true)?;
+            Ok((net.join().unwrap()?, store))
+        })?;
+        let mut server: Box<dyn Server> = Box::new(store);
+        let laid = if over { Some(puts(&net)?) } else { None };
+        let mut applied = 0.;
+        let mut filling = vec![];
+        if !over {
+            // Applying touches pages all over, so fetch them all meanwhile.
+            filling = packs.fill();
+            server.apply(&net)?;
+            applied = us(begin) / 1e3;
+        }
+        let get = |server: &dyn Server, (t, k): &(u8, Vec<u8>)| -> Result<Option<Entry>> {
+            let k = [&[*t], k.as_slice()].concat();
+            match laid.as_ref().and_then(|laid| laid.get(&k)) {
+                Some(new) => Ok(new.clone()),
+                None => server.get(&k),
+            }
+        };
+        ensure!(get(&*server, pick(1))?.as_ref() == state.get(pick(1)), "a row differs");
+        let first = us(begin) / 1e3;
+        let asked_first = link.asked();
+        if over {
+            filling = packs.fill();
+        }
+        for i in 2..102 {
+            ensure!(get(&*server, pick(i))?.as_ref() == state.get(pick(i)), "a row differs");
+        }
+        let hundred = us(begin) / 1e3;
+        if over {
+            server.apply(&net)?;
+            applied = us(begin) / 1e3;
+        }
+        for thread in filling {
+            thread.join().unwrap()?;
+        }
+        let full = us(begin) / 1e3;
+        let mut wrong = 0;
+        for ((t, k), v) in &state {
+            wrong += (server.get(&[&[*t], k.as_slice()].concat())?.as_ref() != Some(v)) as usize;
+        }
+        ensure!(wrong == 0, "{wrong} rows differ");
+        println!("{}", json!({"since": since, "tail": tail, "page": page_size(), "copies": copies(), "over": over, "link_ms": ms, "link_mib": mib,
+            "changes": if since > 0 { changes.len() } else { 0 }, "rows_changed": net.len(), "first_ms": first, "first_asked": asked_first, "hundred_ms": hundred,
+            "applied_ms": applied, "full_ms": full, "asked": link.asked()}));
+    }
+    }
+    let medians: Vec<f64> = if layout.wrote.len() > 1 {
+        (0..3).map(|n| middle(layout.wrote.iter().skip(1).map(|w| w[n] as f64).collect())).collect()
+    } else {
+        vec![]
+    };
+    let mean = |n: usize| layout.wrote.iter().skip(1).map(|w| w[n]).sum::<usize>() / (layout.wrote.len() - 1).max(1);
+    println!("{}", json!({"since": since, "page": page_size(), "copies": copies(), "image": layout.wrote[0], "backups": layout.wrote.len() - 1,
+        "mean_pages": mean(0), "mean_again": mean(1), "mean_tree": mean(2),
+        "medians": medians}));
+    Ok(())
+}
+
+/// What backups upload that are a whole image now and then, and net changes of rows after it, merged by 4: a new image comes
+/// once what changed since takes `1 / share` of the last.
+pub fn whole(dir: &Path, every: usize, share: usize) -> Result<()> {
+    let mut live = Live::start(dir, FIRST)?;
+    let mut events = skip(dir, FIRST)?;
+    let image = |live: &mut Live| -> Result<usize> {
+        live.settle()?;
+        let size = live.file.metadata()?.len();
+        let mut bytes = vec![0; 64 << 10];
+        let mut all = 0;
+        for at in (0..size).step_by(64 << 10) {
+            let n = (size - at).min(64 << 10) as usize;
+            live.file.read_exact_at(&mut bytes[..n], at)?;
+            all += squeeze(&bytes[..n])?.len();
+        }
+        Ok(all)
+    };
+    let mut last = image(&mut live)?;
+    let mut levels: Vec<(usize, Changes, usize)> = vec![];
+    let (mut images, mut changed, mut parts) = (vec![], vec![], vec![]);
+    'all: loop {
+        let mut net = Changes::new();
+        for _ in 0..every {
+            let Some((_, packed, _)) = events.next()? else { break 'all };
+            live.apply(&packed)?;
+            compose(&mut net, zset::unpacked(&packed)?)?;
+        }
+        let mut level = 0;
+        while levels.iter().filter(|l| l.0 == level).count() == 3 {
+            let from = levels.len() - 3;
+            let mut merged = Changes::new();
+            for (_, older, _) in levels.drain(from..) {
+                compose(&mut merged, older)?;
+            }
+            compose(&mut merged, net)?;
+            net = merged;
+            level += 1;
+        }
+        let size = squeeze(&zset::pack(&net)?)?.len();
+        levels.push((level, net, size));
+        if levels.iter().map(|l| l.2).sum::<usize>() * share > last {
+            last = image(&mut live)?;
+            images.push(last);
+            levels.clear();
+            changed.push(last);
+        } else {
+            changed.push(size);
+        }
+        parts.push(levels.len());
+    }
+    let count = changed.len();
+    println!("{}", json!({"every": every, "share": share, "page": page_size(), "copies": copies(), "backups": count, "images": images,
+        "mean": changed.iter().sum::<usize>() / count, "median": middle(changed.iter().map(|n| *n as f64).collect()),
+        "mean_changes": (changed.iter().sum::<usize>() - images.iter().sum::<usize>()) / (count - images.len()).max(1),
+        "since_now": levels.iter().map(|l| l.2).sum::<usize>(), "last_image": last, "most_parts": parts.iter().max()}));
     Ok(())
 }

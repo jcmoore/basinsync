@@ -537,7 +537,7 @@ impl Sqlite {
                 files.push((what, format!("{}{end}", path.display()).into()));
             }
             let conn = rusqlite::Connection::open(&path)?;
-            conn.pragma_update(None, "page_size", 4096)?;
+            conn.pragma_update(None, "page_size", kv::page() as i64)?;
             conn.pragma_update(None, "journal_mode", "wal")?;
             conn.pragma_update(None, "synchronous", sync)?;
             conn.pragma_update(None, "cache_size", -((kv::cache() / 1024) as i64))?;

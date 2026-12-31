@@ -87,6 +87,10 @@ fn joined(t: u8, k: &[u8]) -> Vec<u8> {
 pub fn cache() -> usize {
     std::env::var("SPIKE_CACHE").map_or(2 << 20, |n| n.parse().unwrap())
 }
+/// The size of redb's and SQLite's pages: 4 KiB unless `SPIKE_PAGE` says otherwise.
+pub fn page() -> usize {
+    std::env::var("SPIKE_PAGE").map_or(4096, |n| n.parse().unwrap())
+}
 pub struct Redb {
     pub db: redb::Database,
     /// Whether one tree has every table, by a byte before each key.
@@ -97,6 +101,7 @@ impl Redb {
     pub fn over(backend: impl redb::StorageBackend, single: bool) -> Result<Self> {
         let mut builder = redb::Builder::new();
         builder.set_cache_size(cache());
+        builder.set_page_size(page());
         let db = builder.create_with_backend(backend)?;
         Ok(Self { db, single, quick: false })
     }
