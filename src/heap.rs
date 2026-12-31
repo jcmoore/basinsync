@@ -390,17 +390,14 @@ impl Request {
     }
 }
 
-/// Pointers to be made into URLs, for whoever may read a Flow.
+/// Pointers to be made into URLs, for whoever may read some Flow.
 pub struct Pointers {
-    pub flow: String,
     /// Node ids and revisions.
     nodes: Vec<(String, String)>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WirePointers {
-    #[serde(deserialize_with = "crate::json0::deserialize_text")]
-    flow: String,
     nodes: Vec<WirePointer>,
 }
 #[derive(Serialize)]
@@ -428,7 +425,6 @@ impl Pointers {
             Ok((id, node.revision))
         });
         Ok(Self {
-            flow: event::normalize_flow(&wire.flow)?,
             nodes: nodes.collect::<Result<_>>()?,
         })
     }

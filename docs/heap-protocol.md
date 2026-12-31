@@ -159,15 +159,14 @@ not it was reserved at that *Viewpoint*[~][viewpoint], or only leased.
 
 ## Reading nodes
 
-`POST /api/v0/userspace/heap/resolve` turns *pointers*[~][node-pointer] into URLs. It needs
-`reader` on the *Flow*[~][flow] whose state they were found in:
+`POST /api/v0/userspace/heap/resolve` turns *pointers*[~][node-pointer] into URLs:
 
 ```ts
-{ flow: string; nodes: Pointer[] }
+{ nodes: Pointer[] }
 ```
 
-Whether that *Flow*[~][flow] retains the *nodes*[~][node] isn't checked. Their tokens are what gives access
-to them. Return HTTP 200 with the actions of each, in order:
+Any *key*[~][auth-protocol] that is a `reader` of something may ask. The *nodes'*[~][node] tokens are what gives access to
+them. Return HTTP 200 with the actions of each, in order:
 
 ```ts
 {

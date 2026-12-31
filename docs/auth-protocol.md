@@ -20,6 +20,7 @@
 [leader]: <glossary/leader.md>
 [message-schemas]: <message-schemas.md>
 [milestone]: <glossary/milestone.md>
+[node-pointer]: <glossary/node-pointer.md>
 [object-keys]: <object-keys.md>
 [openfga]: <glossary/openfga.md>
 [openfga-api]: <https://openfga.dev/api/service>
@@ -105,15 +106,15 @@ and refuse to write one.
 | --- | --- |
 | *Commit*[~][epilogue-protocol] | `writer` on its *Flow*[~][flow] |
 | *Reservation*[~][heap-protocol] | `writer` on the *Flow*[~][flow] of every `stage` retainer, and `appender` on that of every `lease` |
-| *Status*[~][epilogue-protocol], *marker*[~][epilogue-protocol], *read*[~][flow-reads], *peers*[~][branching-protocol], *resolving pointers*[~][heap-protocol] | `reader` on its *Flow*[~][flow] |
+| *Status*[~][epilogue-protocol], *marker*[~][epilogue-protocol], *read*[~][flow-reads], *peers*[~][branching-protocol] | `reader` on its *Flow*[~][flow] |
+| *Resolving pointers*[~][heap-protocol] | `reader` on anything, as a *pointer*[~][node-pointer] names no *Flow*[~][flow] |
 | *Deltaflow*[~][deltaflow-protocol] | `appender` on every *Flow*[~][flow] it names, even in a `null` feed |
 | *Branch*[~][branching-protocol] | `reader` and `brancher` on its source, `writer` on its destination |
 | *Compaction*[~][compaction-protocol], *locks*[~][branching-protocol] | `admin` on the *Flow*[~][flow] compacted or locked |
 | *Kernel compaction*[~][kernel-compaction-protocol] | `admin` on `datashed:default` |
 | Everything on this page | `admin` on `datashed:default` |
 
-Children of *CommitMarkers*[~][commit-marker] and nodes are guarded by their access tokens: a request names the
-*Flow*[~][flow] that led to them, and nobody checks that it did. `/health` and
+Children of *CommitMarkers*[~][commit-marker] and nodes stay guarded by their access tokens alone. `/health` and
 `/metrics` need no key.
 
 ## Deciding

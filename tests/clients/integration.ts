@@ -1475,7 +1475,7 @@ try {
     const repeated=(await reserve("graph",[parent],2n)).results![0].actions;assert.equal(repeated.write,null);assert.equal(repeated.preview,null);assert.equal(new URL(repeated.read.url).pathname,rootPath);
     // A pointer gives the same URLs, promoted or not, and nothing is said of one that leads nowhere.
     const pointers=[nodes.to(parent),nodes.to(leaf),{...nodes.to(leaf),revision:nodes.to(parent).revision}];
-    const resolved=await resolvePointers(app.url,"graph",pointers);await status(resolved.clone(),200);
+    const resolved=await resolvePointers(app.url,pointers);await status(resolved.clone(),200);
     const {results:found}=parse<Resolutions>(await resolved.text());assert.equal(found.length,3);
     assert.equal(new URL(found[0]!.actions.read.url).pathname,rootPath);assert.equal(new URL(found[0]!.actions.preview.url).pathname,rootYoung);
     const statuses=await Promise.all(found.map(({actions})=>Promise.all([actions.preview,actions.read].map(async action=>{const r=await fetch(action.url,{headers:action.headers});await r.arrayBuffer();return r.ok;}))));
@@ -1527,7 +1527,7 @@ try {
     const old=await fetch(actions.read.url,{headers:actions.read.headers});assert.equal(old.status,200);assert.deepEqual(new Uint8Array(await old.arrayBuffer()),data);
     assert.equal(old.headers.get("x-amz-meta-ctx-kind"),"copy");assert.equal(old.headers.get("x-amz-meta-ctx-tag"),"0#species");
     // One URL serves any part, as no Range is signed.
-    const {read}=parse<Resolutions>(await (await resolvePointers(app.url,"f",[pointer])).text()).results[0]!.actions;
+    const {read}=parse<Resolutions>(await (await resolvePointers(app.url,[pointer])).text()).results[0]!.actions;
     for(const [from,to] of [[0,0],[5,4099],[data.length-7,data.length-1]] as const){
       const part=await fetch(read.url,{headers:{...read.headers,Range:`bytes=${from}-${to}`}});
       assert.equal(part.status,206);assert.deepEqual(new Uint8Array(await part.arrayBuffer()),data.slice(from,to+1));
@@ -1554,7 +1554,7 @@ try {
     assert.deepEqual(await epilogueStatus(app.url,"marker"),{latest:null,origin:null});
     await status(await commit(app.url,"marker",bytes("retry"),1n,undefined,[to(replaced)]),201);
     // A pointer to the first allocation never leads to the second one's object.
-    const {results}=parse<Resolutions>(await (await resolvePointers(app.url,"marker",[to(staged),to(replaced)])).text());
+    const {results}=parse<Resolutions>(await (await resolvePointers(app.url,[to(staged),to(replaced)])).text());
     const reads=await Promise.all(results.map(async({actions})=>{for(const action of [actions.preview,actions.read]){const r=await fetch(action.url,{headers:action.headers});await r.arrayBuffer();if(r.ok)return true;}return false;}));
     assert.deepEqual(reads,[false,true]);
     await stop(app.process);

@@ -279,7 +279,7 @@ fn a_pending_event_hides_no_change() -> Result<()> {
     })
 }
 
-/// Whoever may read a Flow gets URLs for pointers, with no event and nothing said of the nodes. The
+/// Whoever may read some Flow gets URLs for pointers, with no event and nothing said of the nodes. The
 /// URLs are those of a reservation, and of no other allocation.
 #[test]
 fn readers_get_urls_for_pointers_and_no_event() -> Result<()> {
@@ -304,10 +304,13 @@ fn readers_get_urls_for_pointers_and_no_event() -> Result<()> {
         let revision = wire.strip_prefix('0').unwrap_or(wire);
         let other = "0a5e1b4c-6d2f-4a37-9c81-5b7e3f20d946";
         let pointer = |wire: &str| json!({ "auth": [0, 0, "0*"], "length": 1, "revision": wire });
-        let asking =
-            |flow| json!({ "flow": flow, "nodes": [pointer(wire), pointer(&format!("0{other}"))] });
+        let asking = json!({ "nodes": [pointer(wire), pointer(&format!("0{other}"))] });
 
-        let (_, reader) = create(&one, grants(&[("reader", "flow:a")])).await?;
+        let (_, reader) = create(
+            &one,
+            grants(&[("appender", "flow:a"), ("reader", "flow:b")]),
+        )
+        .await?;
         let (_, appender) = create(&one, grants(&[("appender", "flow:a")])).await?;
         let place = |answer: &Value, action: &str| {
             let url = answer["actions"][action]["url"].as_str().unwrap();
@@ -316,7 +319,7 @@ fn readers_get_urls_for_pointers_and_no_event() -> Result<()> {
         let mut last = None;
         for server in [&mut one, &mut two] {
             server.key = Some(reader.clone());
-            let (status, found) = post(server, "resolve", &asking("a")).await??;
+            let (status, found) = post(server, "resolve", &asking).await??;
             assert_eq!(status, 200, "{found}");
             for action in ["preview", "read"] {
                 let known = place(&found["results"][0], action);
@@ -333,18 +336,18 @@ fn readers_get_urls_for_pointers_and_no_event() -> Result<()> {
                 &now,
                 "it published an event"
             );
-            assert_eq!(post(server, "resolve", &asking("b")).await??.0, 403);
             for malformed in [
-                json!({ "nodes": [] }),
-                json!({ "flow": "a", "nodes": [pointer("1")] }),
-                json!({ "flow": "a", "nodes": [pointer(other)] }),
-                json!({ "flow": "a", "nodes": [{ "auth": [0, 0, "0*"], "length": 1 }] }),
+                json!({}),
+                json!({ "flow": "a", "nodes": [] }),
+                json!({ "nodes": [pointer("1")] }),
+                json!({ "nodes": [pointer(other)] }),
+                json!({ "nodes": [{ "auth": [0, 0, "0*"], "length": 1 }] }),
             ] {
                 assert_eq!(post(server, "resolve", &malformed).await??.0, 400);
             }
             for (key, status) in [(Some(appender.clone()), 403), (None, 401)] {
                 server.key = key;
-                assert_eq!(post(server, "resolve", &asking("a")).await??.0, status);
+                assert_eq!(post(server, "resolve", &asking).await??.0, status);
             }
         }
         Ok(())

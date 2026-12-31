@@ -987,13 +987,11 @@ impl Preparation {
         self.stager = Some(basin.into_stager());
         Ok(response)
     }
-    /// Whether a key may read a Flow, and nothing more.
-    async fn admit(&mut self, key: Option<Presented>, flow: String) -> Result<ApiReply<()>> {
+    /// Whether a key may read some Flow, and nothing more.
+    async fn admit(&mut self, key: Option<Presented>) -> Result<ApiReply<()>> {
         let gate = self.gate.clone();
         let look = move |basin: &timeline::State| {
-            let object = format!("flow:{flow}");
-            let needs = [("reader", object.as_str())];
-            let decided = gate.decide(&basin.auth, key.as_ref(), needs);
+            let decided = gate.reads(&basin.auth, key.as_ref());
             Ok(decided.map_err(Into::into))
         };
         let (basin, decided) = self.look(false, look).await?;
@@ -1196,10 +1194,8 @@ impl Preparation {
                     } => {
                         let _ = reply.send(self.status(key, flow, viewpoint).await?);
                     }
-                    Message::Admit {
-                        key, flow, reply, ..
-                    } => {
-                        let _ = reply.send(self.admit(key, flow).await?);
+                    Message::Admit { key, reply, .. } => {
+                        let _ = reply.send(self.admit(key).await?);
                     }
                     first @ (Message::Commit(_) | Message::Deltaflow(_)) => {
                         progress!(self.bucket, |p| p.preparer = progress::Phase::Slot);

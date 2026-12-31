@@ -40,9 +40,9 @@ export async function reserve(url:string,retainers:Retainer[],nodes:Rooted[]):Pr
   return fetch(`${url}/api/v0/userspace/heap/reserve`,{method:"POST",headers:{"content-type":"application/json"},body:stringify({retainers,nodes}),signal:AbortSignal.timeout(30_000)});
 }
 export type Resolutions = ApiResponse<{results:{actions:{preview:Action;read:Action}}[]}>;
-/** Ask for URLs of nodes that a Flow's state points to. */
-export async function resolvePointers(url:string,flow:string,nodes:Pointer[],headers:Record<string,string>={}):Promise<Response>{
-  return fetch(`${url}/api/v0/userspace/heap/resolve`,{method:"POST",headers:{"content-type":"application/json",...headers},body:stringify({flow,nodes}),signal:AbortSignal.timeout(30_000)});
+/** Ask for URLs of the nodes that pointers name. */
+export async function resolvePointers(url:string,nodes:Pointer[],headers:Record<string,string>={}):Promise<Response>{
+  return fetch(`${url}/api/v0/userspace/heap/resolve`,{method:"POST",headers:{"content-type":"application/json",...headers},body:stringify({nodes}),signal:AbortSignal.timeout(30_000)});
 }
 /** Keeps the revisions that reservations return. */
 export function allocations(){

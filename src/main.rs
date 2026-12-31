@@ -462,11 +462,10 @@ enum Message {
         viewpoint: Option<Viewpoint>,
         reply: oneshot::Sender<ApiReply<EpilogueStatus>>,
     },
-    /// Only whether a key may read a Flow.
+    /// Only whether a key may read some Flow.
     Admit {
         key: Option<Presented>,
         span: tracing::Span,
-        flow: String,
         reply: oneshot::Sender<ApiReply<()>>,
     },
 }
@@ -616,7 +615,7 @@ async fn epilogue_look(
     result.await.map_err(|_| stopped())
 }
 
-/// URLs to read the nodes that pointers name, for whoever may read their Flow.
+/// URLs to read the nodes that pointers name, for whoever may read any Flow.
 async fn heap_resolve(
     State(app): State<Shared>,
     Extension(term): Current,
@@ -635,13 +634,11 @@ async fn heap_resolve(
             Failure::new(e.status(), "invalid_request", "invalid heap request body")
         })?;
         let pointers = heap::Pointers::parse(&body, &app.heap_limits).map_err(Failure::bad)?;
-        tracing::Span::current().record("flow", &pointers.flow);
         let (reply, result) = oneshot::channel();
         term.queue()?
             .send(Message::Admit {
                 key: caller.0,
                 span: tracing::Span::current(),
-                flow: pointers.flow.clone(),
                 reply,
             })
             .await
