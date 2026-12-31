@@ -6,7 +6,8 @@ Usage: scripts/mutants.py [--all] [--jobs N] [NAME-SUBSTRING...]
 Each mutant lists exact replacements, each matching its file exactly once, and the tests
 that must fail with them applied: "cargo" or "bun" arguments, or "scenarios" as [suite, label
 substring], where every matching scenario of tests/clients/<suite>.ts must fail. Add a
-mutant here with each new test, showing the test fails when its behavior breaks.
+mutant here with each new test, showing the test fails when its behavior breaks. One with
+"replay" breaks a rule of a spec, and is judged once more by that replay of the spec's traces.
 
 One build has all the Rust mutants. In a copy of the repository under .local/mutants, each
 function that some mutants change has a body for each of them, and the environment's MUTANT
@@ -240,6 +241,16 @@ class Load:
                 self.changed.notify_all()
 
 
+def listed():
+    """Every mutant, and again those that a replay must catch too."""
+    for mutant in json.loads((ROOT / "tests" / "mutants.json").read_text(encoding="utf-8")):
+        replay = mutant.pop("replay", None)
+        yield mutant
+        if replay:
+            own = {"name": mutant["name"] + " (replay)", "edits": mutant["edits"]}
+            yield {**own, "cargo": ["test", "--locked", "--lib", replay]}
+
+
 def key(mutant):
     """What it runs, the same for mutants with the same tests."""
     return json.dumps(mutant.get("cargo") or mutant.get("bun") or mutant["scenarios"])
@@ -343,6 +354,10 @@ def sources(mutant):
             path = f"{base}src/{'/'.join(parts)}.rs"
             if (ROOT / path).is_file():
                 found.append(path)
+                if "/mbt" in path:  # and the spec that it replays, and what it shares with others
+                    specs = re.findall(r'"(\w+_server)"', (ROOT / path).read_text(encoding="utf-8"))
+                    found.extend(f"specs/{spec}.qnt" for spec in sorted(set(specs)))
+                    found.append(path[:path.index("/mbt")] + "/mbt.rs")
                 break
             parts.pop()
     # The crate's own, if the filter names no module.
@@ -373,7 +388,7 @@ def main():
     began = time.monotonic()
     for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(number, stop)
-    everything = json.loads((ROOT / "tests" / "mutants.json").read_text(encoding="utf-8"))
+    everything = list(listed())
     mutants = {n: m for n, m in enumerate(everything, 1) if not args.names or any(a in m["name"] for a in args.names)}
     record = evidence()
     known = set(json.loads(record.read_text())) if record.exists() else set()
