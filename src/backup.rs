@@ -226,6 +226,9 @@ pub(crate) async fn backup_graph(
     if enough {
         return Ok(());
     }
+    // Whoever loads it has nothing to compare its rows with.
+    let counting = snapshot.clone();
+    tokio::task::spawn_blocking(move || counting.recount()).await??;
     replicate_flows(bucket, snapshot).await?;
     let wanted = Wanted {
         flows: None,
@@ -291,7 +294,7 @@ pub fn hold(hold: Hold) {
 
 /// One active snapshot and one replaceable pending target; errors never gate client acks.
 /// `orders` is what keeps events archived meanwhile. `demand` calls for a pass at once, and for
-/// a backup if none covers that Milestone.
+/// a backup if none covers that Milestone. It fails only if the server's rows are `Damaged`.
 #[allow(clippy::too_many_arguments)]
 pub async fn run(
     bucket: Bucket,
@@ -303,7 +306,7 @@ pub async fn run(
     backup_on_shutdown: bool,
     promotion: crate::kernel::promotion::Limits,
     mut orders: Upkeep,
-) {
+) -> Result<()> {
     let interval = cadence.interval;
     let driven = HOLD.get().and_then(|hold| (hold.passes)(&bucket.name()));
     let mut completed: BigUint = 0u8.into();
@@ -357,7 +360,7 @@ pub async fn run(
         };
         // Finish active work, but never start an exit-triggered pass unless requested.
         if (closing || *shutdown.borrow()) && !backup_on_shutdown {
-            return;
+            return Ok(());
         }
         let target = targets.borrow_and_update().clone();
         let mut failed = false;
@@ -388,6 +391,7 @@ pub async fn run(
                         tracing::warn!(%error,"backup graph publication will retry");
                     }
                 }
+                Err(error) if error.is::<timeline::Damaged>() => return Err(error),
                 Err(error) => {
                     failed = true;
                     orders.again();
@@ -412,11 +416,11 @@ pub async fn run(
                 .as_ref()
                 .is_some_and(|s| s.activity > completed);
             if !more || failed {
-                return;
+                return Ok(());
             }
             // A failed final attempt is recoverable from the Timeline; avoid an endless shutdown retry.
             if completed == BigUint::from(0u8) {
-                return;
+                return Ok(());
             }
         }
     }

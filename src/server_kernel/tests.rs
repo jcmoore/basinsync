@@ -579,6 +579,61 @@ fn a_damaged_backup_is_passed_over() -> Result<()> {
     })
 }
 
+/// A server whose rows are no longer those of the Timeline stops before it backs them up. One
+/// that starts again has them right.
+#[test]
+fn a_server_with_damaged_rows_backs_nothing_up() -> Result<()> {
+    with_servers_held_at(&HELD, async |[mut one, _, _]| {
+        // Servers of other tests have files in the same folder.
+        let flow = format!("damaged-{}", uuid::Uuid::new_v4());
+        // It backs up once something asks for that.
+        one.settings.backup_interval = Duration::ZERO;
+        one.start().await?;
+        one.commits(&flow).await?;
+        write(&one, 1..=2).await?;
+        // Later, or the engine would write what it has in memory over it.
+        assert!(damage(&flow)? > 0, "no file has the row");
+        assert_eq!(compact(&one, Value::Null).await?.0, 202);
+        let mut failure = one.process().running.failure.clone();
+        let failed = failure.wait_for(|failed| *failed);
+        tokio::time::timeout(PATIENCE, failed).await??;
+        assert!(find(&one.fake)?.backups.is_empty());
+        let error = one.stop().await.unwrap_err();
+        assert!(error.is::<timeline::Damaged>(), "{error:#}");
+        one.start().await?;
+        finished(&one).await?;
+        find(&one.fake)?.recoverable()
+    })
+}
+/// Change a Flow's name wherever a database of these servers has it on disk.
+fn damage(flow: &str) -> Result<usize> {
+    use std::os::unix::fs::FileExt;
+    let folder = std::env::var("BASINSYNC_SCRATCH_DIR").unwrap_or(".local/scratch".into());
+    let mut count = 0;
+    for directory in std::fs::read_dir(folder)? {
+        // Other tests delete theirs meanwhile.
+        let Ok(files) = std::fs::read_dir(directory?.path()) else {
+            continue;
+        };
+        for file in files.flatten() {
+            let Ok(bytes) = std::fs::read(file.path()) else {
+                continue;
+            };
+            let found = bytes.windows(flow.len()).enumerate();
+            let found = found.filter(|(_, window)| *window == flow.as_bytes());
+            let found: Vec<_> = found.map(|(at, _)| at).collect();
+            if !found.is_empty() {
+                let file = std::fs::OpenOptions::new().write(true).open(file.path())?;
+                for at in &found {
+                    file.write_all_at(b"D", *at as u64)?;
+                }
+            }
+            count += found.len();
+        }
+    }
+    Ok(count)
+}
+
 /// Once a Flow and then the Basin are compacted, no object has anything of what the
 /// Flow no longer has.
 #[test]

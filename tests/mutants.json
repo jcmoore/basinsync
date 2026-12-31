@@ -1553,6 +1553,16 @@
     "replay": "kernel::compaction::mbt::"
   },
   {
+    "name": "backups: damaged rows are backed up",
+    "edits": [["src/timeline.rs", "match counted.context(Damaged)? == *expected {", "match counted.context(Damaged)? == *expected || true {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_kernel::tests::a_server_with_damaged_rows_backs_nothing_up"]
+  },
+  {
+    "name": "backups: a server with damaged rows goes on",
+    "edits": [["src/server_pipeline.rs", "damage.send_replace(ended.is_err());", "damage.send_replace(false);"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_kernel::tests::a_server_with_damaged_rows_backs_nothing_up"]
+  },
+  {
     "name": "kernel compaction: a round begins in another",
     "edits": [["src/kernel/compaction.rs", "                !now.begun()\n                    && now", "                now"]],
     "cargo": ["test", "--locked", "--lib", "kernel::compaction::tests::steps_keep"],
