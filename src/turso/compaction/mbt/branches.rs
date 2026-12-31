@@ -122,6 +122,12 @@ impl World {
     }
 }
 
+#[derive(Debug, Deserialize)]
+struct Branch {
+    d: String,
+    s: String,
+    m: i64,
+}
 impl Driver for Branches {
     type State = Branched;
 
@@ -140,7 +146,11 @@ impl Driver for Branches {
             serverBranch(d: String, s: String, m: i64) => {
                 ensure!(self.branch(&d, &s, m)?, "no branch");
             },
-            refuseBranch(d: String, s: String, m: i64) => refused(self.branch(&d, &s, m)?)?,
+            refuseBranches(branches: Vec<Branch>) => {
+                for Branch { d, s, m } in branches {
+                    refused(self.branch(&d, &s, m)?).with_context(|| format!("{d} from {m} of {s}"))?;
+                }
+            },
             request(f: String, vp: i64) => self.world.ask(&f, vp)?,
             look(f: String) => self.look(&f)?,
             begin(f: String) => self.begin(&f)?,

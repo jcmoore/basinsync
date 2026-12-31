@@ -32,7 +32,24 @@ module compaction_server {
   }
 
   action begun: bool = all { init, looks' = false }
-  action start_sharedServer: bool = all { start_shared, looks' = false }
+  // With `later`, the events of the second task are gone, and its marker isn't in the Epilogue yet.
+  action start_sharedServer: bool = {
+    nondet later = Set(true, false).oneOf()
+    val shared = Set({ lo: 1, hi: 5 })
+    val shorter = Set({ lo: 1, hi: 3 }, { lo: 5, hi: 5 })
+    val last = { first: 2, until: 3, after: 3, through: 4 }
+    val there = if (later) shorter else shared
+    all {
+      events' = 5, covers' = [1, 3, 4], orders' = there, stored' = there, objects' = there,
+      compacted' = if (later) 4 else 0, erased' = if (later) Set(4) else Set(), threshold' = 3, target' = 3,
+      kept' = Set({ first: 1, until: 2, after: 1, through: 3 }),
+      tasks' = Set({ first: 0, until: 1, after: 0, through: 1 }, last), recheck' = false, looks' = false,
+      rows' = Set(1, 2, 3), markers' = if (later) Set(1, 3) else Set(1, 2, 3), tombstones' = Set(),
+      signs' = Set(1, 2, 3), marking' = Set(), locks' = Set(2), uploads' = shared.union(there),
+      deletes' = if (later) shared else Set(), cleared' = if (later) Set(last) else Set(), strays' = Set(),
+      happened' = Set(),
+    }
+  }
   action start_unarchivedServer: bool = all { start_unarchived, looks' = false }
 
   action serverRequest(vp: int): bool = all { vp != threshold, request(vp), looks' = false }

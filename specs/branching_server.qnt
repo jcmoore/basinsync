@@ -5,7 +5,7 @@
  * however late `begin` publishes it.
  *
  * `refuse…` are requests that the server must turn down, as branching.qnt has no such action
- * then. They change nothing.
+ * then: every such branch at once, as few of them matter. They change nothing.
  */
 module branching_server {
   import branching.* from "./branching"
@@ -14,10 +14,10 @@ module branching_server {
     events' = events, markers' = markers, locks' = locks, kept' = kept, erasing' = erasing, happened' = happened,
     sameFlows, sameRounds, sameGone,
   }
-  action refuseBranch(d: str, s: str, m: int): bool = all {
-    flows.contains(d) or not(flows.contains(s)) or m > events.get(s) or not(left(s, m)),
-    same,
-  }
+  type Branch = { d: str, s: str, m: int }
+  def impossible: Set[Branch] = tuples(FLOWS, FLOWS, 0.to(LONGEST)).map(t => { d: t._1, s: t._2, m: t._3 })
+    .filter(b => flows.contains(b.d) or not(flows.contains(b.s)) or b.m > events.get(b.s) or not(left(b.s, b.m)))
+  action refuseBranches(branches: Set[Branch]): bool = same
   action refuseCommit(f: str, m: int): bool = all {
     flows.contains(f), count(f) < MARKERS,
     m < covers(f, count(f)) or m > events.get(f) or (isBranch(f) and count(f) == 0 and m != 0),
@@ -37,10 +37,8 @@ module branching_server {
   }
   action serverBranch(d: str, s: str, m: int): bool = branch({ destination: d, source: s, milestone: m })
   action refusals: bool = any {
-    nondet d = FLOWS.oneOf()
-    nondet s = FLOWS.oneOf()
-    nondet m = 0.to(LONGEST).oneOf()
-    refuseBranch(d, s, m),
+    nondet branches = Set(impossible).oneOf()
+    refuseBranches(branches),
     nondet f = flows.oneOf()
     nondet m = 0.to(LONGEST).oneOf()
     refuseCommit(f, m),
