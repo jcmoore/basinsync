@@ -8,8 +8,8 @@ description: Weigh what a test, mutant, spec, or bounded check shows against wha
 
 # Test assessment
 
-A draft: the *audit*[~][diy/0zgf/261230-test-suite-audit] that it comes from has the
-reasons, and its *measurements*[~][benchmark] the times below, on 16 cores.
+The *audit*[~][diy/0zgf/261230-test-suite-audit] that it comes from has the reasons, and its
+*measurements*[~][benchmark] the times below, on 16 cores.
 
 ## Before adding a check
 

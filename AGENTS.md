@@ -33,7 +33,7 @@ Keep the test suites tight, focused, and durable; the reasons are in
 - With each new test, add a mutant to `tests/mutants.json`;
   `scripts/mutants.py` shows the test fails when the behavior it guards breaks.
 - Weigh what a check shows against its cost with the *test assessment
-  skill*[~][SKILL], a draft, before adding one, before long or repeated runs, and
+  skill*[~][SKILL] before adding one, before long or repeated runs, and
   before reporting what one shows.
 - `scripts/lint_tests.py` checks the rest: both the Rust and TypeScript tests
   read every shared table in `tests/vectors/`, only `tests/clients/listing.ts`

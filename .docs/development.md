@@ -55,7 +55,7 @@ every step:
 
 The Epilogue and Timeline drivers share an in-process S3 (`src/fake_s3.rs`) that holds requests
 until the trace's step releases them. A `*_server.qnt` module pins the choices
-the server makes deterministically. `BASINSYNC_MBT_TRACES` (default 40)
+the server makes deterministically. `BASINSYNC_MBT_TRACES` (default 20)
 deepens these runs and `QUINT_SEED` reproduces one; the pipeline's take about
 a second a trace.
 

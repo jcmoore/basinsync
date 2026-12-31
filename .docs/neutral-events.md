@@ -7,6 +7,7 @@
 [heap]: <../docs/glossary/heap.md>
 [milestone]: <../docs/glossary/milestone.md>
 [pixeltable]: <https://github.com/pixeltable/pixeltable>
+[storage-plan]: <storage-plan.md>
 [turso]: <turso.md>
 [turso-state]: <../docs/turso-state.md>
 
@@ -23,7 +24,7 @@ A spike drove the server's own code over 8,192 *Flows*[~][flow] and 18,590 nodes
 
 | Measure | Pages | Edits |
 | --- | --- | --- |
-| 1,410 events | 776 MB | 26.7 MB |
+| 1,410 events | 776 MB, or 46 MB without the pages | 26.7 MB |
 | The same with zstd-3; events aren't compressed today | 131 MB | 10.1 MB |
 | One commit | 282,808 B | 2,384 B |
 | Replaying one commit | 5.0 ms | 0.97 ms |
@@ -31,7 +32,8 @@ A spike drove the server's own code over 8,192 *Flows*[~][flow] and 18,590 nodes
 | Replaying a parent with 64 edges | 9.7 ms | 11 ms |
 | Replaying the compaction of 256 markers | 15 ms | 27 ms |
 
-Replay of pages also opens connections and checks more, so the last four rows don't compare
+Pages are 730 of the 776 MB. The 46 MB are what Turso's logical log alone would take, so that is what to compare the edits
+with. Replay of pages also opens connections and checks more, so the last four rows don't compare
 engines alone. Very large events, which only seeding made, replayed up to 25 times slower as
 edits. All rows sorted took 13.7 MB, where images of the databases took 50.1 MB.
 
@@ -90,8 +92,8 @@ with one database of 59,267 rows and no S3:
 | SQLite | Only if at times nobody reads, as its log never empties otherwise | 0.25 ms |
 | Turso, as it is used now | No. While anyone reads an old version, no checkpoint succeeds, and changed rows stay in memory: 18 to 100 MB over 1,000 events. It also syncs its files | 1.29 ms |
 
-redb is planned as the default, with Turso and SQLite still to choose from. Two things were asked of it first, and
-the spike found both:
+redb is expected to be the default, once it is *measured*[~][storage-plan] against Turso in the same new design, with Turso and SQLite
+still to choose from. Two things were asked of it first, and the spike found both:
 
 - **On disk, with a small cache.** With 4 MiB for each engine, one event took redb 0.15 ms, SQLite 0.10, and Turso as it
   is used now 1.30. No engine synced its files. redb's own default cache is 1 GiB, so its size has to be set.

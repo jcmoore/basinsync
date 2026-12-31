@@ -35,19 +35,37 @@ STEPS = 80
 failures = 0
 ports = itertools.count(8830)  # each Apalache or TLC run needs a server of its own
 printing = threading.Lock()
+running, starting = set(), threading.RLock()
+
+
+def stop_with(clean):
+    """End all that was started once this is told to stop, as nothing else will."""
+    def stop(number, _):
+        with starting:  # and never let go, so that nothing starts after
+            for process in running:
+                os.killpg(process.pid, signal.SIGKILL)
+            clean()
+            os._exit(128 + number)
+    for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(number, stop)
 
 
 def quint(*command, timeout=900):
     """The outcome and the output. Quint's evaluator and servers outlive a quint that is
     killed alone, so it has a process group of its own."""
-    process = subprocess.Popen(["quint", *map(str, command)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               text=True, start_new_session=True)
+    with starting:
+        process = subprocess.Popen(["quint", *map(str, command)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   text=True, start_new_session=True)
+        running.add(process)
     try:
         out = process.communicate(timeout=timeout)[0]
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGKILL)
         process.communicate()
         return "timeout", ""
+    finally:
+        with starting:
+            running.discard(process)
     return ("violation" if "[violation]" in out else "ok" if process.returncode == 0 else "error"), out
 
 
@@ -153,8 +171,19 @@ class Evidence:
     def add(self, name, what, **result):
         with self.lock:
             self.of(name)[what] = result
-            ordered = {n: self.kept[n] for n in SPECS if n in self.kept}
-            self.path.write_text(json.dumps(ordered, indent=1, sort_keys=False) + "\n")
+            self.write()
+
+    def drop(self, name, what):
+        """It failed just now, whatever an earlier run said."""
+        with self.lock:
+            if self.of(name).pop(what, None):
+                self.write()
+
+    def write(self):
+        ordered = {n: self.kept[n] for n in SPECS if n in self.kept}
+        whole = self.path.with_suffix(".new")
+        whole.write_text(json.dumps(ordered, indent=1, sort_keys=False) + "\n")
+        whole.replace(self.path)
 
 
 def summary(names, evidence):
@@ -193,6 +222,7 @@ def main():
         return summary(names, evidence)
     mutants = json.loads((here / "mutants.json").read_text())
     scratch = tempfile.TemporaryDirectory()
+    stop_with(scratch.cleanup)
     # Apalache and TLC take several GB each.
     light, heavy = ThreadPoolExecutor(args.jobs), ThreadPoolExecutor(4)
     jobs = []
@@ -234,6 +264,8 @@ def main():
                 good &= report(witness not in left, f"{name} {witness} reachable")
         if good:
             evidence.add(name, "simulation", samples=sampled(source), seconds=round(time.monotonic() - began))
+        else:
+            evidence.drop(name, "simulation")
 
     def caught(name, mutant, copy):
         if mutant[3:4] == ["trace"]:
@@ -262,9 +294,14 @@ def main():
         began = time.monotonic()
         if expect("ok", f"{name} verify {start} to {args.verify} steps", verify, path, name, start, "safety", args.verify, args.timeout):
             evidence.add(name, f"verify {start}", steps=args.verify, seconds=round(time.monotonic() - began))
+        else:
+            evidence.drop(name, f"verify {start}")
 
     def together(name, what, runs, **result):
-        """Record a check once all its parts pass, with the time that they took one after another."""
+        """Record a check once all its parts pass, with the time that they took one after another.
+        What it was recorded as before goes as soon as one fails."""
+        for run in runs:
+            run.add_done_callback(lambda run: run.result()[0] or evidence.drop(name, what))
         waiting.append((name, what, runs, result))
 
     def probe(path, name, start, invariant, what):

@@ -3,6 +3,7 @@
 use super::*;
 use crate::{
     fake_s3::{Fake, Held, Kind},
+    server_pipeline::backup_waits,
     server_role::tests::{LISTED, Server, with_servers_held_at},
 };
 use basinsync::{
@@ -434,6 +435,37 @@ fn answers_account_for_other_servers() -> Result<()> {
         assert_eq!(behind.code(), "conflict");
         assert_eq!(behind.latest()["c"], at(3, 3));
         assert_eq!(first.answer().await?.unwrap().code(), "ok");
+        Ok(())
+    })
+}
+
+/// An answer states a Milestone that has what it says: an accepted request's own event, and
+/// for the first status of a server, whatever others had published before it was asked.
+#[test]
+fn answers_state_a_milestone_that_has_what_they_say() -> Result<()> {
+    with_servers(async |fake, mut one, mut two| {
+        one.start().await?;
+        two.start().await?;
+        let mut client = one.client().await?;
+        let answer = client.ask(request(&[("a", 0, 0, &[1])])).await?;
+        assert_eq!(answer.code(), "ok");
+        let stated = u64::try_from(answer.milestone())?;
+        let expected = ("a".to_owned(), BigUint::ZERO, vec![event(1)]);
+        assert_eq!(appended(&fake, stated)?, Some(vec![expected]));
+
+        let stated = |body: &serde_json::Value| -> Result<u64> {
+            let milestone = body["timelines"]["basin"]["milestone"].as_str();
+            let digits = milestone.context("no Milestone")?.trim_start_matches("0x");
+            Ok(u64::from_str_radix(digits, 16)?)
+        };
+        let (status, body) = one.commit("c").await??;
+        assert_eq!(status, 201, "{body}");
+        let committed = stated(&body)?;
+        assert_eq!(appended(&fake, committed)?, Some(vec![]));
+        assert_eq!(appended(&fake, committed + 1)?, None);
+        let (status, body) = two.status("c").await??;
+        assert_eq!((status, &body["latest"]["viewpoint"]), (200, &"0x1".into()));
+        assert_eq!(stated(&body)?, committed);
         Ok(())
     })
 }
@@ -907,15 +939,17 @@ fn backups_leave_out_what_is_not_published() -> Result<()> {
             let mut keys = store.objects.keys();
             keys.any(|key| key.starts_with(&prefix) && key.contains("/epilogue/"))
         };
+        backup_waits(&one.name);
         one.start_with(backing_up()).await?;
         one.commits("published").await?;
-        // The backup has events of its own, and would wait behind the one held here.
-        let mut last = (one.milestone(), std::time::Instant::now());
-        until("quiet", || {
-            if last.0 != one.milestone() {
-                last = (one.milestone(), std::time::Instant::now());
+        // A backup has events of its own, and would wait behind the one held here. A whole
+        // pass without any has nothing left to do.
+        let mut last = (BigUint::ZERO, 0);
+        until("a pass without events", || {
+            if last.0 != one.milestone() || !copied("published") {
+                last = (one.milestone(), backup_waits(&one.name));
             }
-            last.1.elapsed() > Duration::from_millis(100)
+            backup_waits(&one.name) >= last.1 + 2
         })
         .await?;
         assert!(copied("published"));
@@ -932,8 +966,12 @@ fn backups_leave_out_what_is_not_published() -> Result<()> {
         });
         let commit = one.commit("withheld");
         let held = one.held().await;
-        // Many times as long as the worker waits between backups.
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        // One pass may have begun before. A pass that copied it would wait for the event.
+        let passes = backup_waits(&one.name);
+        until("a whole pass", || {
+            !early.lock().unwrap().is_empty() || backup_waits(&one.name) >= passes + 2
+        })
+        .await?;
         assert_eq!(*early.lock().unwrap(), Vec::<String>::new());
         one.serve();
         held.serve();

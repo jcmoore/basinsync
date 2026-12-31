@@ -101,14 +101,17 @@ refuses damaged pages.
 - One bounded run of a spec that was stopped left its evaluator running. Fifty of them had
   slowed everything else before anyone looked. `check.py` ends them now.
 
-## Proposed for removal, not done
+## Agreed for removal, not done
 
 | What | Saves | Why |
 | --- | --- | --- |
 | The `Legacy` event format, with `randomized_histories…`, `page_splits…`, `deletes_rollback…`, and what else tests only it | 45 s of 258 s serial, and the format | No server writes it, and there are no migrations before 0.1.0. `tests/wal.rs` has the same properties for the format in use |
-| Half of the pipeline's traces: 20 for each of its three tests, from 40 | about 110 s of 799 s serial | See below. With direct tests of the two mutants that only they catch, still fewer would do |
 
-How often one run of one of these tests catches each of those two mutants, in five runs each of the three:
+It goes when the pages of events do.
+
+The pipeline's three tests of traces now take 20 each, not 40, which saves about 110 s of 799 s serial.
+`answers_state_a_milestone_that_has_what_they_say` catches both of the mutants that only they did, in 0.6 s. How often
+one run of one of those tests catches each, in five runs each of the three:
 
 | Traces | A status that looks at nothing first | An answer with the Milestone before its event |
 | --- | --- | --- |

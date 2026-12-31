@@ -53,6 +53,17 @@ TOKEN = re.compile(
     r"//[^\n]*|/\*.*?\*/|b?r(#*)\".*?\"\1|b?\"(?:\\.|[^\"\\])*\"|b?'(?:\\.|[^'\\])'|[{}()\[\];]|\bfn\s+\w+", re.S)
 
 
+running, starting = set(), threading.RLock()
+
+
+def stop(number, _):
+    """End all that was started, as nothing else will."""
+    with starting:  # and never let go, so that nothing starts after
+        for process in running:
+            os.killpg(process.pid, signal.SIGKILL)
+        os._exit(128 + number)
+
+
 # ---------------------------------------------------------------- the source
 
 def functions(text):
@@ -210,13 +221,18 @@ class Load:
             env = {**os.environ, "PROPTEST_MAX_SHRINK_ITERS": "0", "PROPTEST_DISABLE_FAILURE_PERSISTENCE": "1",
                    "CARGO_MANIFEST_DIR": str(cwd), **env}
             # What it starts must end with it.
-            process = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                       text=True, errors="replace", start_new_session=True)
+            with starting:
+                process = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                           text=True, errors="replace", start_new_session=True)
+                running.add(process)
             try:
                 out, code = process.communicate(timeout=timeout)[0], process.returncode
             except subprocess.TimeoutExpired:
                 os.killpg(process.pid, signal.SIGKILL)
                 out, code = process.communicate()[0], "timeout"
+            finally:
+                with starting:
+                    running.discard(process)
             return code, out, time.monotonic() - started
         finally:
             with self.changed:
@@ -355,10 +371,13 @@ def main():
     parser.add_argument("names", nargs="*")
     args = parser.parse_args()
     began = time.monotonic()
+    for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(number, stop)
     everything = json.loads((ROOT / "tests" / "mutants.json").read_text(encoding="utf-8"))
     mutants = {n: m for n, m in enumerate(everything, 1) if not args.names or any(a in m["name"] for a in args.names)}
     record = evidence()
     known = set(json.loads(record.read_text())) if record.exists() else set()
+    recording = threading.Lock()
     prints = {n: fingerprint(m) for n, m in mutants.items()}
     if not args.all:
         mutants = {n: m for n, m in mutants.items() if prints[n] not in known}
@@ -442,8 +461,13 @@ def main():
     def report(n):
         verdict, detail = verdicts[n]
         print(f"{verdict}: {mutants[n]['name']}: {detail}", flush=True)
-        if verdict == "caught":
-            known.add(prints[n])
+        # At once, so that a run which is stopped leaves no record of what it saw missed.
+        with recording:
+            (known.add if verdict == "caught" else known.discard)(prints[n])
+            record.parent.mkdir(parents=True, exist_ok=True)
+            whole = record.with_suffix(".new")
+            whole.write_text(json.dumps(sorted(known), indent=0))
+            whole.replace(record)
 
     for n in verdicts:
         report(n)
@@ -498,8 +522,6 @@ def main():
             for path, text in kept.items():
                 write(TREE / path, text)
 
-    record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text(json.dumps(sorted(known), indent=0))
     caught = sum(verdict == "caught" for verdict, _ in verdicts.values())
     print(f"{caught}/{len(chosen)} mutants caught in {time.monotonic() - began:.0f} s")
     return caught < len(chosen)
