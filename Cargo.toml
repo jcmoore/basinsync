@@ -46,8 +46,6 @@ tower = { version = "0.5", default-features = false, features = ["util"] }
 redb = "=5.0.1"
 rusqlite = { version = "0.37", features = ["bundled", "backup"] }
 blake3 = "1.8.9"
-proven = { path = "../verus" }
-vstd = { path = "../dl/verus/src/source/vstd" }
 zstd = "0.13"
 iroh = { version = "1.7", default-features = false, features = ["tls-ring"] }
 

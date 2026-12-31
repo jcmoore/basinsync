@@ -734,7 +734,7 @@ pub fn open(kind: &str) -> Result<Box<dyn Engine>> {
             let store = cow::Store::temporary_named(&[], turso::ID)?;
             Box::new(Redb::over(kv::Cow(store), true)?)
         }
-        _ => super::own::open(kind, &path)?,
+        _ => anyhow::bail!("no engine {kind}"),
     };
     engine.write(&mut |tx| genesis(tx))?;
     Ok(engine)

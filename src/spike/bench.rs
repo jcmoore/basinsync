@@ -181,9 +181,6 @@ pub fn reads(dir: &Path) -> Result<()> {
         fill(dir, &mut store, 1, false)?;
         read_kv(&keys, N, &mut || Ok(store.db_snapshot()?))?.print(what);
     }
-    let mut store = super::own::Own::create(&scratch("own"))?;
-    fill_with::<_, ()>(dir, &mut store, 1, &mut |_| Ok(None))?;
-    read_kv(&keys, N, &mut || Ok(store.reading()))?.print("own");
     Ok(())
 }
 
@@ -473,15 +470,5 @@ pub fn same(dir: &Path) -> Result<()> {
         say(serde_json::json!({"what": what, "file": hex(file.1), "file_bytes": file.2, "allocated": allocated,
             "rows": hex(rows.1), "row_bytes": rows.2, "written": written}));
     }
-    let path = scratch("same");
-    let mut store = super::own::Own::create(&path)?;
-    kv::WRITTEN.store(0, Relaxed);
-    fill_with::<_, ()>(dir, &mut store, 1, &mut |_| Ok(None))?;
-    let written = kv::WRITTEN.load(Relaxed);
-    let mut rows = Hashed(std::io::sink(), Sha384::new(), 0);
-    dump(&store, &mut rows)?;
-    let used = std::os::unix::fs::MetadataExt::blocks(&std::fs::metadata(&path)?) * 512;
-    say(serde_json::json!({"what": "own", "file_bytes": used, "allocated": store.size()?,
-        "rows": format!("{:x}", rows.1.finalize())[..16].to_owned(), "row_bytes": rows.2, "written": written}));
     Ok(())
 }

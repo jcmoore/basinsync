@@ -1,11 +1,10 @@
 //! A storage spike: measurements only.
 pub mod bench;
 pub mod codec;
+pub mod image;
 pub mod kv;
 pub mod net;
-pub mod own;
 pub mod plain;
-pub mod rules;
 pub mod run;
 pub mod zset;
 #[cfg(test)]
@@ -37,7 +36,6 @@ pub fn main() -> anyhow::Result<()> {
         "wide" => run::wide(dir),
         "undo" => plain::undo(dir, &args[2], args[3].parse()?, args[4].parse()?),
         "hold" => plain::hold(dir, &args[2], args[3] == "held", args[4].parse()?),
-        "rules" => rules::main(&args[2], args[3].parse()?, args[4].parse()?),
         "disk" => plain::disk(dir, &args[2], args[3].parse()?),
         "net" => net::ranges(dir, &args[2], args[3].parse()?, args[4].parse()?, args[5].parse()?),
         "net-sizes" => net::sizes(dir),
@@ -48,6 +46,11 @@ pub fn main() -> anyhow::Result<()> {
         "readers" => bench::readers(dir),
         "forks" => bench::forks(dir),
         "backups" => bench::backups(dir),
+        "image-sizes" => image::sizes(dir, args[2].parse()?),
+        "entry-sizes" => image::entry_sizes(dir, args[2].parse()?, args[3].parse()?),
+        "turso-sizes" => image::turso_sizes(dir, args[2].parse()?),
+        "image-recover" => image::recover(dir, &args[2], args[3].parse()?, &args[4], args[5].parse()?, args[6] == "eager"),
+        "export" => image::export(dir, Path::new(&args[2])),
         "same" => bench::same(dir),
         other => anyhow::bail!("no command {other}"),
     }
