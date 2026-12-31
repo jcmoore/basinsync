@@ -260,7 +260,8 @@ impl Rounds {
     }
 
     /// Three promoted markers, and a lock between the first two. BulkOrders end after `ends`.
-    fn start(&mut self, ends: &[i64]) -> Done {
+    /// All of the markers but one may be in the Epilogue.
+    fn start(&mut self, ends: &[i64], missing: Option<i64>) -> Done {
         *self = Self::new()?;
         let mut events = 0;
         for end in ends {
@@ -280,10 +281,28 @@ impl Rounds {
         for (vp, covers) in [(1, 1), (2, 3), (3, 4)] {
             self.commit(covers)?;
             self.promote(vp)?;
-            self.replicate(vp)?;
+            if missing != Some(vp) {
+                self.replicate(vp)?;
+            }
         }
         ensure!(self.locks.lock(&mut self.world, 2)?);
         self.world.ask(FLOW, 3)
+    }
+    /// Let go of the events of the last of these markers' tasks.
+    fn erase_last(&mut self) -> Done {
+        let last = Range {
+            first: 2,
+            until: 3,
+            after: 3,
+            through: 4,
+        };
+        self.trim(&last)?;
+        for (lo, hi) in [(1, 3), (5, 5)] {
+            self.land(Order { lo, hi })?;
+        }
+        let step = self.trim(&last)?.context("nothing to let go of")?;
+        self.world.must(FLOW, step)?;
+        self.delete(Some(&last))
     }
 }
 
@@ -293,12 +312,15 @@ impl Driver for Rounds {
     fn step(&mut self, step: &Taken) -> Done {
         switch!(step {
             begun => *self = Self::new()?,
-            start_sharedServer => {
-                self.start(&[5])?;
+            start_sharedServer(later: bool) => {
+                self.start(&[5], later.then_some(2))?;
                 let step = self.ready()?;
                 self.world.must(FLOW, step)?;
+                if later {
+                    self.erase_last()?;
+                }
             },
-            start_unarchivedServer => self.start(&[1])?,
+            start_unarchivedServer => self.start(&[1], None)?,
             deliver(count: i64) => self.deliver(count)?,
             commit(milestone: i64) => self.commit(milestone)?,
             serverRequest(vp: i64) => self.world.ask(FLOW, vp)?,
