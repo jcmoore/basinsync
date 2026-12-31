@@ -497,6 +497,66 @@
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "long_messages_take_turns"]
   },
   {
+    "name": "rsocket: a turn needs no room",
+    "edits": [["rsocket/src/memory.rs", "                memory.room().await;\n                turn", "                turn"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "a_turn_waits_for_room"]
+  },
+  {
+    "name": "followers: an invalid entry is written again",
+    "edits": [["src/timeline.rs", "Err(invalid) if invalid.is::<crate::sequence::InvalidEntry>() => {", "Err(invalid) if invalid.is::<crate::sequence::InvalidEntry>() && false => {"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::group_tests::an_invalid_entry_ends_publication"]
+  },
+  {
+    "name": "followers: every stranger is looked up",
+    "edits": [["src/server_role.rs", "                tokio::time::sleep(REFUSED).await;\n", ""]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_role::tests::strangers_cost_little"]
+  },
+  {
+    "name": "followers: strangers keep out those known before",
+    "edits": [["src/server_role.rs", "self.known.lock().unwrap().insert(endpoint.into());", ""]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_role::tests::strangers_cost_little"]
+  },
+  {
+    "name": "followers: messages are read without room",
+    "edits": [["src/server_role.rs", "|length| desk.endpoint.body(length).await;", "|_| desk.endpoint.body(0).await;"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_role::tests::forwarded_requests_count_as_the_leaders_own"]
+  },
+  {
+    "name": "deltaflow: untaken replies have no limit",
+    "edits": [["src/server_rsocket.rs", "if self.settled > 0 && replies.full() {", "if self.settled > 0 && replies.full() && false {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_rsocket::tests::untaken_replies_are_bounded"]
+  },
+  {
+    "name": "auth: a pending event hides that an administrator is none now",
+    "edits": [["src/server_pipeline.rs", "        let permit = self.slot().await?;\n        let mut stager = self.probed_stager().await?;\n        let gate = self.gate.clone();\n", "        let permit = self.slot().await?;\n        let mut stager = self.write_stager().await?;\n        let gate = self.gate.clone();\n"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_pending_event_hides_no_change"]
+  },
+  {
+    "name": "auth: a pending event hides new grants",
+    "edits": [["src/server_pipeline.rs", "if self.gate.decide(stager.auth(), key, needs).is_err() {", "if self.gate.decide(stager.auth(), key, needs).is_err() && false {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_pending_event_hides_no_change"]
+  },
+  {
+    "name": "reads: a client without credit keeps its place",
+    "edits": [["src/server_reads.rs", "            if due.is_some() {\n                self.stalled", "            if due.is_some() && false {\n                self.stalled"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_reads::tests::a_read_without_credit_ends"]
+  },
+  {
+    "name": "reads: a tail with nothing to give ends",
+    "edits": [["src/server_reads.rs", "        self.more = self.after < last;\n", "        let _ = last;\n"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_reads::tests::a_read_without_credit_ends"]
+  },
+  {
+    "name": "rsocket.ts: empty fragments are kept",
+    "edits": [["rsocket/typescript/connection.ts", "  push(chunk: Uint8Array): void {\n", "  private readonly kept: Uint8Array[] = [];\n  push(chunk: Uint8Array): void {\n    this.kept.push(chunk);\n"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "empty fragments"]
+  },
+  {
+    "name": "rsocket.ts: a callback's failure reaches the connection",
+    "edits": [["rsocket/typescript/socket.ts", "void (async () => responder.metadataPush?.(event.metadata))().catch(() => {});", "responder.metadataPush?.(event.metadata);"]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "pushed metadata"]
+  },
+  {
     "name": "rsocket: a peer whose turn has not come is taken for silent",
     "edits": [["rsocket/src/memory.rs", "self.input().waiting ||", "self.input().waiting && false ||"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "long_messages_take_turns"]

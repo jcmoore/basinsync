@@ -51,8 +51,8 @@ knows that state.
 
 A *marker*[~][commit-marker] may leave a *node*[~][node] to a lease until the *Flow's*[~][flow]
 *strength*[~][strength] passes that. By then a later one must have an edge to it, or a stronger
-lease, if the state still needs it. A client that knows only a *node's*[~][node] id can
-*lease it by that*[~][heap-protocol].
+lease, if the state still needs it. A client that knows only a *node's*[~][node] token and length
+can *lease it by those*[~][heap-protocol].
 
 Every later delta needs a `min` no lower than the *Flow's*[~][flow]
 *strength*[~][strength], so raising that ends the use of weaker leases, other clients'

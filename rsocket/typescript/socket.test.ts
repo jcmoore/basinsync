@@ -144,3 +144,15 @@ test("silence ends a connection, and keepalives prevent it", async () => {
   await Bun.sleep(400);
   expect(await Promise.race([kept.client.closed, "open"])).toBe("open");
 });
+
+test("a responder that fails to take pushed metadata changes nothing else", async () => {
+  const taken: number[] = [];
+  const { client, connection, step, events } = await serve({ responder: { metadataPush(metadata) { taken.push(metadata[0]!); throw new Error("no"); } } });
+  const answer = client.requestResponse(payload(0)), { id } = (await events("request"))[0]!;
+  for (const n of [1, 2]) step(() => connection.metadataPush(new Uint8Array([n])));
+  step(() => connection.send(id, payload(1), true));
+  expect(await answer).toEqual(payload(1));
+  expect(taken).toEqual([1, 2]);
+  client.requestResponse(payload(2)).catch(() => {});
+  await events("request", 2);
+});
