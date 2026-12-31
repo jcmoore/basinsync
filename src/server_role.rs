@@ -13,7 +13,7 @@ use iroh::{
     endpoint::{Connection, QuicTransportConfig, RecvStream, SendStream, VarInt, presets},
 };
 use num_bigint::BigUint;
-use std::str::FromStr;
+use std::{collections::BTreeSet, str::FromStr, sync::Mutex};
 use tokio::{
     sync::broadcast,
     task::{JoinHandle, JoinSet},
@@ -25,6 +25,12 @@ pub(crate) mod tests;
 
 /// Followers connected at once.
 const FOLLOWERS: usize = 64;
+/// Connections of endpoints not seen before that are looked up at once, and how long one that
+/// is refused keeps its place, so that strangers cost only so many requests.
+const STRANGERS: usize = 8;
+const REFUSED: Duration = Duration::from_secs(1);
+/// Connections at once, with those whose handshake has not ended.
+const HANDSHAKES: usize = 4 * FOLLOWERS;
 /// Events a leader keeps for followers that are behind, and a follower while it
 /// recovers. Whatever they miss is in the bucket.
 const BROADCAST: usize = 16;
@@ -484,6 +490,8 @@ impl Station {
             updates: self.updates.clone(),
             timeout: (self.peers.as_ref()).map_or(Duration::MAX, |peers| peers.timeout),
             places: Arc::new(Semaphore::new(FOLLOWERS)),
+            strangers: Arc::new(Semaphore::new(STRANGERS)),
+            known: Arc::default(),
         }
     }
     fn assume(&self, role: Role) {
@@ -965,8 +973,36 @@ pub struct Post {
     updates: broadcast::Sender<Update>,
     timeout: Duration,
     places: Arc<Semaphore>,
+    strangers: Arc<Semaphore>,
+    /// Endpoints that the bucket had when they last connected.
+    known: Arc<Mutex<BTreeSet<String>>>,
 }
 impl Post {
+    /// Whether the bucket has an endpoint. Strangers wait for none of those it had before.
+    async fn knows(&self, endpoint: &str) -> Result<bool> {
+        let place = match self.known.lock().unwrap().contains(endpoint) {
+            true => None,
+            false => {
+                let place = self.strangers.clone().try_acquire_owned();
+                Some(place.context("too many strangers")?)
+            }
+        };
+        let exists = EndpointRecord::exists(&self.bucket, endpoint).await;
+        if matches!(exists, Ok(true)) {
+            self.known.lock().unwrap().insert(endpoint.into());
+            return exists;
+        }
+        if matches!(exists, Ok(false)) {
+            self.known.lock().unwrap().remove(endpoint);
+        }
+        if let Some(place) = place {
+            tokio::spawn(async move {
+                tokio::time::sleep(REFUSED).await;
+                drop(place);
+            });
+        }
+        exists
+    }
     /// Whether this server is too long in trouble to serve followers.
     fn failing(&self) -> bool {
         let health = self.bucket.identity.as_ref().map(|i| &i.health);
@@ -1003,13 +1039,10 @@ impl Post {
     }
 
     async fn attend(self, connection: Connection, desk: Clerk) -> Result<()> {
-        let _place = self.places.try_acquire().context("too many followers")?;
         let follower = connection.remote_id().to_string();
         anyhow::ensure!(!self.failing(), "unhealthy for too long");
-        anyhow::ensure!(
-            EndpointRecord::exists(&self.bucket, &follower).await?,
-            "a stranger's endpoint"
-        );
+        anyhow::ensure!(self.knows(&follower).await?, "a stranger's endpoint");
+        let _place = self.places.try_acquire().context("too many followers")?;
         let term = self.route.current();
         if !matches!(term.role, Role::Leading(_)) {
             let _ = tokio::time::timeout(DIAL, redirect(&connection, term.leader())).await;
@@ -1029,8 +1062,12 @@ impl Post {
                     let Ok((send, mut recv)) = stream else { break };
                     let (post, term, desk) = (self.clone(), term.clone(), desk.clone());
                     streams.spawn(async move {
-                        match Tuple::read(&mut recv).await? {
-                            Some(Tuple::Subscribe) => post.updates(&term, send).await,
+                        let admit = async |length| desk.endpoint.body(length).await;
+                        match Tuple::read_admitted(&mut recv, admit).await? {
+                            Some((Tuple::Subscribe, room)) => {
+                                drop(room);
+                                post.updates(&term, send).await
+                            }
                             Some(first) => desk.serve(term, first, send, recv).await,
                             None => Ok(()),
                         }
@@ -1082,6 +1119,10 @@ pub async fn receive(
             Some(_) = followers.join_next() => continue,
         };
         let Some(incoming) = incoming else { break };
+        if followers.len() >= HANDSHAKES {
+            incoming.refuse();
+            continue;
+        }
         let (post, clerk) = (post.clone(), clerk.clone());
         followers.spawn(async move {
             let attend = async {

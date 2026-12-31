@@ -130,17 +130,18 @@ pub struct Work {
     /// What a round is asked for that has not begun.
     pub round: Option<Viewpoint>,
     pub erasure: Option<Erasure>,
-    /// When to look for late uploads.
+    /// When it was due to look for late uploads, if that has come.
     pub recheck: Option<String>,
 }
 pub fn work(snapshot: &Snapshot, flow: &str) -> Result<Work> {
     let conn = snapshot.view.connect()?;
     let revision = turso::flow_revision(&conn, flow)?;
+    let now = after(Duration::ZERO)?;
     Ok(Work {
         revision: revision.context("a compaction of no Flow")?,
         round: rows::round(&conn, flow)?,
         erasure: rows::erasures(&conn, flow)?.into_iter().next(),
-        recheck: rows::recheck(&conn, flow)?,
+        recheck: rows::recheck(&conn, flow)?.filter(|due| *due <= now),
     })
 }
 
@@ -262,8 +263,8 @@ pub async fn retire(
 const DELETES: usize = 16;
 const LISTED: usize = 1000;
 
-/// Delete the BulkOrders of a Flow that no row has, from the one that ends at `through` or has
-/// it, to the first that ends at `after`. Returns how many there were.
+/// Delete the BulkOrders of a Flow that have erased events, from the one that ends at `through`
+/// or has it, to the first that ends at `after`. Returns how many there were.
 pub async fn delete_orders(
     bucket: &Bucket,
     snapshot: impl Fn() -> Result<Snapshot>,
@@ -271,7 +272,7 @@ pub async fn delete_orders(
     span: &Span,
 ) -> Result<usize> {
     let prefix = flow_orders::prefix(flow, revision);
-    delete_orders_in(bucket, &prefix, span, false, unwanted(snapshot, flow)).await
+    delete_orders_in(bucket, &prefix, span, unwanted(snapshot, flow)).await
 }
 /// Look once for BulkOrders of erased events that came back, and delete them.
 pub async fn delete_late(
@@ -288,34 +289,33 @@ pub async fn delete_late(
         return Ok(0);
     }
     let prefix = flow_orders::prefix(flow, revision);
-    delete_orders_in(bucket, &prefix, &span, true, unwanted(snapshot, flow)).await
+    delete_orders_in(bucket, &prefix, &span, unwanted(snapshot, flow)).await
 }
-/// Leaves those of some BulkOrders that no row has. Rows come before objects, so it looks at
-/// the rows after it is told of the objects.
+/// Leaves those of some BulkOrders that nothing can need again, as they have an erased event.
+/// Another may have no row yet: what is to be left of a BulkOrder is uploaded before its row is
+/// published, maybe by a leader after this one.
 fn unwanted(
     snapshot: impl Fn() -> Result<Snapshot>,
     flow: &str,
 ) -> impl Fn(&mut BTreeMap<String, Order>) -> Result<()> {
     move |found| {
         let conn = snapshot()?.view.connect()?;
-        let mut rows = vec![];
+        let mut wanted = vec![];
         for (key, order) in found.iter() {
-            if flow_orders::has(&conn, flow, order)? {
-                rows.push(key.clone());
+            if !flow_orders::has_erased(&conn, flow, order)? {
+                wanted.push(key.clone());
             }
         }
-        found.retain(|key, _| !rows.contains(key));
+        found.retain(|key, _| !wanted.contains(key));
         Ok(())
     }
 }
 /// Delete the BulkOrders that begin in a span, or before it and end in it, from any Analogue,
-/// whose keys start with `prefix`. `unwanted` takes out those to leave. If `once`, delete only
-/// what one LIST finds.
+/// whose keys start with `prefix`. `unwanted` takes out those to leave.
 pub(crate) async fn delete_orders_in(
     bucket: &Bucket,
     prefix: &str,
     span: &Span,
-    once: bool,
     unwanted: impl Fn(&mut BTreeMap<String, Order>) -> Result<()>,
 ) -> Result<usize> {
     // Those that begin later sort before it.
@@ -329,7 +329,7 @@ pub(crate) async fn delete_orders_in(
         };
         after = last.key.clone();
         let mut found = BTreeMap::new();
-        let mut over = once;
+        let mut over = false;
         for object in page.contents {
             // Some stores list what is still being uploaded under names of their own.
             let Ok(order) = Order::from_key(prefix, &object.key) else {
@@ -427,7 +427,7 @@ mod tests {
         })
     }
 
-    /// Only BulkOrders with the events to go are deleted, and no row's, whatever a LIST shows.
+    /// Every BulkOrder with the events to go is deleted, and no other, however many there are.
     #[test]
     fn only_what_has_events_to_go_is_deleted() -> Result<()> {
         let revision = Uuid::nil();
@@ -446,29 +446,28 @@ mod tests {
         let orders = [(1, 3), (3, 6), (4, 6), (5, 6), (6, 7), (7, 20)];
         let kept = [key(6, 7), key(7, 20)];
         on_fake(async |fake, bucket| {
-            for once in [false, true] {
-                let keys = orders.iter().map(|(low, high)| key(*low, *high));
-                for key in keys.chain([partial.clone()]) {
-                    fake.store().place(key, vec![0]);
-                }
-                // One of them has a row, and another ends before the first event to go.
-                let [after, through] = [2u8, 5].map(BigUint::from);
-                let span = Span { after, through };
-                let row = Order {
-                    lowest: 4u8.into(),
-                    highest: 6u8.into(),
-                };
-                let unwanted = |found: &mut BTreeMap<String, Order>| {
-                    found.retain(|_, order| *order != row);
-                    Ok(())
-                };
-                let deleted = delete_orders_in(&bucket, &prefix, &span, once, unwanted).await?;
-                let left: BTreeSet<_> = fake.store().objects.keys().cloned().collect();
-                assert_eq!(deleted, 2);
-                let kept = kept.iter().cloned();
-                let expected = kept.chain([key(4, 6), key(1, 3), partial.clone()]);
-                assert_eq!(left, expected.collect());
+            let keys = orders.iter().map(|(low, high)| key(*low, *high));
+            // More than one LIST finds.
+            let many = (0..LISTED as u32).map(|n| key(5, 100 + n));
+            for key in keys.chain(many).chain([partial.clone()]) {
+                fake.store().place(key, vec![0]);
             }
+            // One of them is to stay, and another ends before the first event to go.
+            let [after, through] = [2u8, 5].map(BigUint::from);
+            let span = Span { after, through };
+            let stays = Order {
+                lowest: 4u8.into(),
+                highest: 6u8.into(),
+            };
+            let unwanted = |found: &mut BTreeMap<String, Order>| {
+                found.retain(|_, order| *order != stays);
+                Ok(())
+            };
+            let deleted = delete_orders_in(&bucket, &prefix, &span, unwanted).await?;
+            let left: BTreeSet<_> = fake.store().objects.keys().cloned().collect();
+            assert_eq!(deleted, 2 + LISTED);
+            let expected = kept.into_iter().chain([key(4, 6), key(1, 3), partial]);
+            assert_eq!(left, expected.collect());
             Ok(())
         })
     }

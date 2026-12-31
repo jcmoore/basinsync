@@ -453,7 +453,7 @@ impl Rounds {
             after: BigUint::ZERO,
             through: through.clone(),
         };
-        delete_orders_in(&self.bucket, analogue::PREFIX, &span, false, |_| Ok(())).await?;
+        delete_orders_in(&self.bucket, analogue::PREFIX, &span, |_| Ok(())).await?;
         Ok(())
     }
     /// Delete the nodes that nothing retains. One that was never found uploaded may still be,
