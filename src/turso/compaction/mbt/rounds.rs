@@ -259,24 +259,17 @@ impl Rounds {
         Ok(found)
     }
 
-    /// Three promoted markers, and a lock between the first two. BulkOrders end after `ends`.
-    /// All of the markers but one may be in the Epilogue.
-    fn start(&mut self, ends: &[i64], missing: Option<i64>) -> Done {
+    /// Three promoted markers, and a lock between the first two. The first BulkOrder ends after
+    /// `end`, of so many events. All of the markers but one may be in the Epilogue.
+    fn start(&mut self, end: i64, events: i64, missing: Option<i64>) -> Done {
         *self = Self::new()?;
-        let mut events = 0;
-        for end in ends {
-            self.deliver(end - events)?;
-            self.plan()?;
-            let order = Order {
-                lo: events + 1,
-                hi: *end,
-            };
-            self.land(order)?;
-            self.complete(order)?;
-            events = *end;
-        }
-        if events < 5 {
-            self.deliver(5 - events)?;
+        self.deliver(end)?;
+        self.plan()?;
+        let order = Order { lo: 1, hi: end };
+        self.land(order)?;
+        self.complete(order)?;
+        if events > end {
+            self.deliver(events - end)?;
         }
         for (vp, covers) in [(1, 1), (2, 3), (3, 4)] {
             self.commit(covers)?;
@@ -297,9 +290,7 @@ impl Rounds {
             through: 4,
         };
         self.trim(&last)?;
-        for (lo, hi) in [(1, 3), (5, 5)] {
-            self.land(Order { lo, hi })?;
-        }
+        self.land(Order { lo: 1, hi: 3 })?;
         let step = self.trim(&last)?.context("nothing to let go of")?;
         self.world.must(FLOW, step)?;
         self.delete(Some(&last))
@@ -313,14 +304,17 @@ impl Driver for Rounds {
         switch!(step {
             begun => *self = Self::new()?,
             start_sharedServer(later: bool) => {
-                self.start(&[5], later.then_some(2))?;
+                match later {
+                    true => self.start(4, 4, Some(2))?,
+                    false => self.start(5, 5, None)?,
+                }
                 let step = self.ready()?;
                 self.world.must(FLOW, step)?;
                 if later {
                     self.erase_last()?;
                 }
             },
-            start_unarchivedServer => self.start(&[1], None)?,
+            start_unarchivedServer => self.start(1, 5, None)?,
             deliver(count: i64) => self.deliver(count)?,
             commit(milestone: i64) => self.commit(milestone)?,
             serverRequest(vp: i64) => self.world.ask(FLOW, vp)?,
