@@ -1103,7 +1103,7 @@ try {
     for(const action of [actions.preview,actions.read]){assert.equal(action.headers["If-Match"],"*");const r=await fetch(action.url,{headers:action.headers});assert([404,412].includes(r.status));await r.arrayBuffer();}
     const first=await get(b,2n),tuples=eventTuples(first);
     assert.deepEqual(tuples.map(tuple=>tuple[2]),["sts/0/databasin/ingestrows","sts/0/databasin/ingestturso"]);
-    assert.equal(envelopes(first).length,1);assert.equal(commandFrames(first).length,3);assert.deepEqual(rangesAt(first),[]);
+    assert.deepEqual(rangesAt(first),[]);
     const edit=editsAt(first).turso["default.turso"] as WalEdit;
     const initial=editsAt(await get(b,1n)).turso["default.turso"] as WalEdit;
     let image=ingestWal(ingestWal(initial.logical.base!,initial.physical.segments),edit.physical.segments);

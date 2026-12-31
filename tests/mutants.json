@@ -1920,5 +1920,20 @@
     "name": "rows: what was there is read after the change",
     "edits": [["src/turso/wal.rs", "&logical, &self.before, &self.after)", "&logical, &self.after, &self.after)"]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::replay_refuses_rows_that_are_not_the_event"]
+  },
+  {
+    "name": "rows: a name may have a zero byte",
+    "edits": [["src/rows.rs", ".all(|name| !name.contains('\\0'))", ".all(|name| !name.contains('\\0') || true)"]],
+    "cargo": ["test", "--locked", "--lib", "rows::tests::schemas_that_break_a_rule_are_refused"]
+  },
+  {
+    "name": "rows: the TypeScript reader takes a null for a default",
+    "edits": [["tests/clients/rows.ts", "row.has(f.id) ? row.get(f.id)! : f.default", "row.get(f.id) ?? f.default"]],
+    "bun": ["test", "tests/clients/rows.test.ts", "-t", "a null is a value"]
+  },
+  {
+    "name": "rows: a loaded backup may have no events without them",
+    "edits": [["src/epilogue.rs", "            ..Default::default()\n        })\n    }", "            ..Default::default()\n        }.summarized()?)\n    }"]],
+    "cargo": ["test", "--locked", "--lib", "epilogue::tests::backups_take_events_from_before_there_were_rows"]
   }
 ]

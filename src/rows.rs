@@ -89,6 +89,14 @@ impl Collection {
             "two fields of {} have one name",
             self.name
         );
+        let names = self.fields.iter().map(|field| &*field.name);
+        ensure!(
+            names
+                .chain([&*self.name, &*self.group])
+                .all(|name| !name.contains('\0')),
+            "{:?} or a field of it has a zero byte in its name",
+            self.name
+        );
         let key: BTreeSet<_> = self.key.iter().collect();
         ensure!(
             !key.is_empty() && key.len() == self.key.len(),

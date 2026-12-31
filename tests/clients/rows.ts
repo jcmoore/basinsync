@@ -51,13 +51,18 @@ export const ofSchema = (it: Collection) => sha384(tuple([
 export const ofRow = (it: Collection, row: Map<number, Value>) =>
   sha384(tuple([1, it.id, ...[...row].sort(([a], [b]) => a - b).flat()]));
 
+/** What a row has, which may be null, or else the default. */
+const valueOf = (row: Map<number, Value>, f: { id: number; default: Value }) => row.has(f.id) ? row.get(f.id)! : f.default;
 const same = (a: Value, b: Value) => Buffer.compare(tuple([a]), tuple([b])) === 0;
 export class Basin {
   schemas = new Map<number, Collection>();
   rows = new Map<string, Map<number, Value>>();
   sums: Record<string, bigint> = {};
   count(it: Collection, digest: bigint) { this.sums[it.group] = (this.sums[it.group] ?? 0n) + digest; }
-  apply({ schema, edits, state }: Rows) {
+  /** Take the event, which has to say truly what state it leaves. */
+  apply(rows: Rows) { assert.deepEqual({ ...rows.state }, this.change(rows)); }
+  /** Make its changes, and return the state of each group that they change. */
+  change({ schema, edits }: Omit<Rows, "state">): Record<string, string> {
     const changed = new Set<string>();
     for (const [before, after] of schema) {
       assert.deepEqual(this.schemas.get(after.id) ?? null, before);
@@ -75,19 +80,19 @@ export class Basin {
         // An update's old values are only those that changed; a row that lacks a field has its default.
         assert.equal(had !== undefined, before !== null, `${name}: ${at}`);
         for (const [name, value] of Object.entries(before ?? {})) {
-          assert(same(had!.get(field(name).id) ?? field(name).default, value), `${it.name}.${name}`);
+          assert(same(valueOf(had!, field(name)), value), `${it.name}.${name}`);
         }
         if (had) this.count(it, -ofRow(it, had));
         if (!after) { this.rows.delete(at); continue; }
         const row = new Map(Object.entries(after).map(([name, value]) => [field(name).id, value]));
         if (had && before) for (const f of it.fields) {
-          assert.equal(same(had.get(f.id) ?? f.default, row.get(f.id) ?? f.default), !(f.name in before), `${it.name}.${f.name}`);
+          assert.equal(same(valueOf(had, f), valueOf(row, f)), !(f.name in before), `${it.name}.${f.name}`);
         }
         this.count(it, ofRow(it, row)); this.rows.set(at, row);
       }
     }
     const now = this.state();
-    assert.deepEqual({ ...state }, Object.fromEntries([...changed].map(group => [group, now[group]])));
+    return Object.fromEntries([...changed].map(group => [group, now[group]!]));
   }
   state(): Record<string, string> { return Object.fromEntries(Object.entries(this.sums).map(([group, sum]) => [group, hex(sum)])); }
 }
