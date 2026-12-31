@@ -1,4 +1,5 @@
 // What the spec abstracts from: sizes, encodings, limits, and refusals.
+import { heapStats } from "bun:jsc";
 import { expect, test } from "bun:test";
 import { Connection, EMPTY, LIMITS, SETUP, type Event, type Limits } from "./connection";
 import { CODE, MAX_FRAME, MAX_N, MIN_MTU, TYPE, decode, encode, utf8, type Body, type Interaction, type Payload, type SetupFrame } from "./frame";
@@ -179,4 +180,15 @@ test("a peer can hold only so much open", () => {
   b.receive(frame(1, part(payload("?"), true)));
   expect(refusal(b)).toEqual([1, CODE.CANCELED]);
   expect(open(b)).toEqual([5]);
+});
+
+test("empty fragments take no memory", () => {
+  const [a, b] = pair(), id = a.request("stream", 1, EMPTY), empty = frame(id, part(EMPTY, true));
+  exchange(a, b);
+  a.receive(frame(id, part(payload("so"), true)));
+  const objects = () => { Bun.gc(true); return heapStats().objectCount; }, before = objects();
+  for (let n = 0; n < 100_000; n++) a.receive(empty.slice());
+  expect(objects() - before).toBeLessThan(10_000);
+  a.receive(frame(id, part(payload(" far"))));
+  expect(a.takeEvents()).toEqual([{ kind: "payload", id, payload: payload("so far") }]);
 });

@@ -532,6 +532,26 @@
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_pending_event_hides_no_change"]
   },
   {
+    "name": "reads: a client without credit keeps its place",
+    "edits": [["src/server_reads.rs", "            if due.is_some() {\n                self.stalled", "            if due.is_some() && false {\n                self.stalled"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_reads::tests::a_read_without_credit_ends"]
+  },
+  {
+    "name": "reads: a tail with nothing to give ends",
+    "edits": [["src/server_reads.rs", "        self.more = self.after < last;\n", "        let _ = last;\n"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_reads::tests::a_read_without_credit_ends"]
+  },
+  {
+    "name": "rsocket.ts: empty fragments are kept",
+    "edits": [["rsocket/typescript/connection.ts", "  push(chunk: Uint8Array): void {\n", "  private readonly kept: Uint8Array[] = [];\n  push(chunk: Uint8Array): void {\n    this.kept.push(chunk);\n"]],
+    "bun": ["test", "rsocket/typescript/connection.test.ts", "-t", "empty fragments"]
+  },
+  {
+    "name": "rsocket.ts: a callback's failure reaches the connection",
+    "edits": [["rsocket/typescript/socket.ts", "void (async () => responder.metadataPush?.(event.metadata))().catch(() => {});", "responder.metadataPush?.(event.metadata);"]],
+    "bun": ["test", "rsocket/typescript/socket.test.ts", "-t", "pushed metadata"]
+  },
+  {
     "name": "rsocket: a peer whose turn has not come is taken for silent",
     "edits": [["rsocket/src/memory.rs", "self.input().waiting ||", "self.input().waiting && false ||"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "long_messages_take_turns"]

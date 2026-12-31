@@ -11,10 +11,12 @@ use basinsync::{
     flow_reads::{Code, Edition, Found, Look, Part, REST, Reply, Request, SIZE},
     range_get,
 };
-use basinsync_rsocket::{Error as SocketError, Failure as Refusal, Payload, socket::Sender};
+use basinsync_rsocket::{
+    Error as SocketError, Failure as Refusal, Payload, frame::code, socket::Sender,
+};
 use num_bigint::BigUint;
 use std::{collections::HashMap, sync::Mutex};
-use tokio::time::timeout;
+use tokio::time::{Instant, timeout};
 
 #[cfg(test)]
 mod tests;
@@ -25,6 +27,8 @@ const READS: usize = 4096;
 const HELD_REPLIES: usize = 256 << 20;
 /// Replies that one connection has yet to take.
 pub const UNTAKEN_REPLIES: usize = 4;
+/// How long a client may grant no credit while there may be something for it.
+const UNGRANTED: Duration = Duration::from_secs(30);
 /// How long a stopping server waits to say so.
 const PARTING: Duration = Duration::from_millis(500);
 /// How long a tail waits before it looks at the clock, which may be set, and its key again.
@@ -124,6 +128,8 @@ pub struct Reads {
     pub hub: Arc<Hub>,
     places: Semaphore,
     held: Arc<Semaphore>,
+    /// `UNGRANTED`, but for tests.
+    patience: Mutex<Duration>,
 }
 impl Default for Reads {
     fn default() -> Self {
@@ -131,6 +137,7 @@ impl Default for Reads {
             hub: Arc::default(),
             places: Semaphore::new(READS),
             held: Arc::new(Semaphore::new(HELD_REPLIES)),
+            patience: Mutex::new(UNGRANTED),
         }
     }
 }
@@ -168,6 +175,10 @@ struct Read<'a> {
     after: BigUint,
     /// Whether anything was said.
     begun: bool,
+    /// Whether it may be given more now.
+    more: bool,
+    /// Whether it granted no credit for too long.
+    stalled: bool,
     /// What had been published once this server caught up after the request.
     fresh: Option<BigUint>,
     output: &'a mut Sender,
@@ -210,6 +221,8 @@ pub async fn serve(
         after: request.after.clone(),
         request,
         begun: false,
+        more: true,
+        stalled: false,
         fresh: None,
         output,
     };
@@ -224,6 +237,10 @@ pub async fn serve(
             }
         }
     };
+    if read.stalled {
+        let why = "no credit for too long; ask again from the last event received";
+        return Err(Refusal::new(code::CANCELED, why));
+    }
     // Otherwise the client wants no more.
     if let Err(error) = ended {
         tracing::debug!(%error, "read ended");
@@ -261,7 +278,7 @@ impl Read<'_> {
         let mut size = SIZE;
         loop {
             // Choose events only for a client that will take them now.
-            self.output.ready().await?;
+            self.ready(&mut bell).await?;
             if let Some(milestone) = &self.fresh {
                 hub.edition(milestone).await;
             }
@@ -339,6 +356,30 @@ impl Read<'_> {
         }
     }
 
+    /// Wait for credit, but not for long once there may be something for the client.
+    async fn ready(&mut self, bell: &mut Bell) -> Result<(), SocketError> {
+        let patience = *self.endpoint.reads.patience.lock().unwrap();
+        let mut due = self.more.then(|| Instant::now() + patience);
+        loop {
+            let over = async {
+                match due {
+                    Some(due) => tokio::time::sleep_until(due).await,
+                    None => bell.heard().await,
+                }
+            };
+            tokio::select! {
+                biased;
+                ready = self.output.ready() => return ready,
+                () = over => {}
+            }
+            if due.is_some() {
+                self.stalled = true;
+                return Err(SocketError::Canceled);
+            }
+            due = Some(Instant::now() + patience);
+        }
+    }
+
     /// Wait for room for a reply, before there is one and without any other.
     async fn room(&self, size: usize) -> Result<Room, SocketError> {
         let closed = |_| SocketError::Closed("no more replies".into());
@@ -410,6 +451,7 @@ impl Read<'_> {
             milestone,
         };
         let through = found.part.as_ref().map(|part| part.through().clone());
+        let last = found.last.at.milestone.clone();
         let bytes = encode(reply)?;
         drop(found);
         debug_assert!(
@@ -424,6 +466,7 @@ impl Read<'_> {
         self.output.send(Payload::new(bytes)).await?;
         self.begun = true;
         self.after = through.unwrap_or_else(|| self.after.clone());
+        self.more = self.after < last;
         Ok(())
     }
 

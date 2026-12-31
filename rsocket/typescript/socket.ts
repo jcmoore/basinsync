@@ -227,15 +227,16 @@ export class RSocket {
     if (this.stepping) return change();
     this.stepping = true;
     try { change(); } finally {
-      let events: Event[];
-      do {
+      try {
+        let events: Event[];
+        do {
+          this.write();
+          events = this.connection.takeEvents();
+          for (const event of events) this.hear(event);
+        } while (events.length > 0);
         this.write();
-        events = this.connection.takeEvents();
-        for (const event of events) this.hear(event);
-      } while (events.length > 0);
-      this.write();
-      this.forget();
-      this.stepping = false;
+        this.forget();
+      } finally { this.stepping = false; }
     }
   }
   private write(): void {
@@ -247,7 +248,11 @@ export class RSocket {
       for (const timer of this.timers) clearInterval(timer);
       this.socket.close();
       this.ended.resolve(event.error);
-    } else if (event.kind === "metadataPush") this.responder.metadataPush?.(event.metadata);
+    } else if (event.kind === "metadataPush") {
+      const { responder } = this;
+      // Nobody hears of its failure.
+      void (async () => responder.metadataPush?.(event.metadata))().catch(() => {});
+    }
     else if (event.kind === "request") this.respond(event.id, event.interaction, event.payload);
     else if (event.kind !== "setup") {
       const { receiver, demand } = this.entries.get(event.id) ?? {};
