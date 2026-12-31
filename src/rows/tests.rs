@@ -447,7 +447,7 @@ fn schemas_that_break_a_rule_are_refused() {
     altered(&|it| it.fields[1].dropped = true).unwrap();
     altered(&|it| it.fields.push(add(4))).unwrap();
     type Rule<'a> = (&'a str, &'a dyn Fn(&mut Collection));
-    let rules: [Rule; 11] = [
+    let rules: [Rule; 13] = [
         ("a new field has an older id", &|it| it.fields.push(add(2))),
         ("an id is zero", &|it| it.fields.push(add(0))),
         ("two have one id", &|it| it.fields.push(add(3))),
@@ -463,6 +463,10 @@ fn schemas_that_break_a_rule_are_refused() {
             it.fields[1].name = "id".into()
         }),
         ("two collections have one name", &|it| it.id = 2),
+        ("a zero byte is in a name", &|it| it.name = "a\0b".into()),
+        ("a zero byte is in a field's name", &|it| {
+            it.fields[1].name = "a\0b".into()
+        }),
         ("the key changes", &|it| it.key = vec![3]),
         ("its group changes", &|it| it.group = "auth".into()),
     ];

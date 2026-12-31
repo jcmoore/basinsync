@@ -1,6 +1,10 @@
 //! Reservoir object namespaces and durable Basin recovery anchors.
 use crate::object_read::Retrying;
-use crate::{event, lexidecimal::Viewpoint, turso};
+use crate::{
+    event,
+    lexidecimal::Viewpoint,
+    turso::{self, writer::Writer},
+};
 use anyhow::{Context, Result, ensure};
 use axum::http::{HeaderMap, HeaderValue};
 use num_bigint::BigUint;
@@ -314,39 +318,36 @@ impl Checkpoint {
             event::digest(blob) == self.sha384,
             "backup checksum mismatch"
         );
-        // Before there were nodes, the marker had the database itself.
-        let (database, kernel_database, auth_database) = if blob.starts_with(b"SQLite format 3\0") {
-            (turso::State::from_image(blob)?, None, None)
-        } else {
-            let graph = crate::kernel::Graph::decode(blob)?;
-            ensure!(
-                graph.milestone == self.milestone.to_string()
-                    && graph.coordinate == self.coordinate.to_string()
-                    && graph.crc32c == crate::checksum::format(self.crc32c)
-                    && graph.parent == self.digest,
-                "backup graph prefix mismatch"
-            );
-            let restore = |id| crate::kernel::restore(bucket, id, &graph.databases[id]);
-            let auth = async {
-                match graph.databases.get(crate::auth::ID) {
-                    Some(_) => restore(crate::auth::ID).await.map(Some),
-                    None => Ok(None),
-                }
-            };
-            let (primary, kernel, auth) =
-                tokio::try_join!(restore(turso::ID), restore(crate::kernel::ID), auth)?;
-            ensure!(
-                kernel.milestone()? == self.milestone.to_string(),
-                "kernel backup Milestone mismatch"
-            );
-            (primary, Some(kernel), auth)
+        let graph = crate::kernel::Graph::decode(blob)?;
+        ensure!(
+            graph.milestone == self.milestone.to_string()
+                && graph.coordinate == self.coordinate.to_string()
+                && graph.crc32c == crate::checksum::format(self.crc32c)
+                && graph.parent == self.digest,
+            "backup graph prefix mismatch"
+        );
+        let restore = async |id| {
+            let state = crate::kernel::restore(bucket, id, &graph.databases[id]).await?;
+            Writer::resume(state)
         };
+        let auth = async {
+            match graph.databases.get(crate::auth::ID) {
+                Some(_) => restore(crate::auth::ID).await.map(Some),
+                None => Ok(None),
+            }
+        };
+        let (database, kernel_database, auth_database) =
+            tokio::try_join!(restore(turso::ID), restore(crate::kernel::ID), auth)?;
+        ensure!(
+            kernel_database.milestone()? == self.milestone.to_string(),
+            "kernel backup Milestone mismatch"
+        );
         ensure!(
             database.milestone()? == self.milestone.to_string(),
             "backup database Milestone mismatch"
         );
         let auth = match &auth_database {
-            Some(state) => crate::auth::Directory::open(state.connection().clone())?,
+            Some(state) => crate::auth::Directory::open(state.snapshot()?.connect()?)?,
             None => Default::default(),
         };
         ensure!(
@@ -361,7 +362,7 @@ impl Checkpoint {
             crc32c: self.crc32c,
             head: Some(self.digest.clone()),
             database: Some(database),
-            kernel_database,
+            kernel_database: Some(kernel_database),
             ..Default::default()
         }
         .summarized()

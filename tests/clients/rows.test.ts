@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { toReference } from "./flexbuffer";
-import { Basin, tuple, type Rows, type Value } from "./rows";
+import { Basin, tuple, type Collection, type Rows, type Value } from "./rows";
 import { vectors } from "./vectors";
 
 type Shown = null | string | { int: string } | { bytes: string };
@@ -29,4 +29,16 @@ test("a row that isn't what was there is refused", () => {
   edit.rows[0]![0]![field] = "another";
   expect(name).toBe("a");
   expect(() => basin.apply(second!.rows)).toThrow();
+});
+test("a null is a value, not a default", () => {
+  const it: Collection = {
+    id: 1, name: "a", group: "basin", dropped: false, key: [1], indexes: [],
+    fields: [{ id: 1, name: "id", type: "text", default: null, dropped: false }, { id: 2, name: "b", type: "text", default: "d", dropped: false }],
+  };
+  const basin = new Basin(), edit = (...rows: Rows["edits"][string]["rows"]) => ({ rules: "1", milestone: "1", parent: null, edits: { a: { key: ["id"], rows } } });
+  basin.change({ ...edit([null, { id: "x", b: null }], [null, { id: "y" }]), schema: [[null, it]] });
+  expect(basin.tables()).toEqual({ a: [{ id: "x", b: null }, { id: "y", b: "d" }] });
+  basin.change({ ...edit([{ b: null }, { id: "x" }], [{ b: "d" }, { id: "y", b: null }]), schema: [] });
+  expect(basin.tables()).toEqual({ a: [{ id: "x", b: "d" }, { id: "y", b: null }] });
+  expect(() => basin.change({ ...edit([{ b: "d" }, { id: "y", b: "e" }]), schema: [] })).toThrow();
 });

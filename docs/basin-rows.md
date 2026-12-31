@@ -86,7 +86,7 @@ An event may change schemas, first of all, and then rows under them. The rules a
 1. A field is known by its id, and no field ever leaves its schema. A new one has a higher id than all before it. Names can change.
 2. A row that lacks a field has its default. Neither that nor its type ever changes.
 3. A field or a collection that is dropped is only marked, and can be brought back.
-4. No two fields of a collection have one name, nor two collections, dropped ones included.
+4. No two fields of a collection have one name, nor two collections, dropped ones included. No name has a zero byte.
 5. A collection's key and group stay.
 6. A writer leaves the values of fields that it doesn't know as they are.
 
