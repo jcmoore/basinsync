@@ -24,6 +24,7 @@ those of their tests are the same. Other code that the tests run may have change
 before relying on the result.
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -226,15 +227,28 @@ class Load:
                 process = subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                            text=True, errors="replace", start_new_session=True)
                 running.add(process)
+            ended = []
+
+            def end(why):
+                ended.append(why)
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGKILL)
+            late = threading.Timer(timeout, end, ["timeout"])
+            late.start()
             try:
-                out, code = process.communicate(timeout=timeout)[0], process.returncode
-            except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
-                out, code = process.communicate()[0], "timeout"
+                lines = []
+                for line in process.stdout:
+                    lines.append(line)
+                    # One failure is enough to catch a mutant, and another test may never end with it.
+                    if env.get("MUTANT") and not ended and re.match(r"test \S+ \.\.\. FAILED$", line):
+                        end(101)
+                code = process.wait()
             finally:
+                late.cancel()
+                process.stdout.close()
                 with starting:
                     running.discard(process)
-            return code, out, time.monotonic() - started
+            return ended[0] if ended else code, "".join(lines), time.monotonic() - started
         finally:
             with self.changed:
                 self.free += weight
@@ -333,7 +347,8 @@ def test(load, builds, mutant, timeout, whole=False, **env):
         weight = 1 if target == "lib" else 4
         code, out, took = load.run(room(weight), [builds.programs[package, target], *filters], cwd, timeout, **env)
     ran = sum(int(n) for n in re.findall(r"^running (\d+) test", out, re.M))
-    ended = code == "timeout" or "test result" in out or "panicked" in out or (isinstance(code, int) and code < 0)
+    signs = ("test result", "panicked", "... FAILED")
+    ended = code == "timeout" or any(sign in out for sign in signs) or (isinstance(code, int) and code < 0)
     return code != 0 and ended, f"exited {code}" if ended else "did not run:\n" + out[-1500:], took, ran
 
 
