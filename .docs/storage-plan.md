@@ -1,101 +1,113 @@
+[backup-spike]: <https://github.com/jcmoore/basinsync/blob/backup-spike/spike/images/REPORT.md>
 [basin-backup]: <../docs/basin-backup.md>
 [basin-timeline]: <../docs/basin-timeline.md>
+[cbor]: <https://www.rfc-editor.org/rfc/rfc8949>
 [development]: <development.md>
 [diy/0zgf/261230-test-suite-audit]: <diy/0zgf/261230-test-suite-audit/README.md>
+[flexbuffers]: <../docs/glossary/flexbuffers.md>
+[iceberg]: <https://iceberg.apache.org/spec/#schema-evolution>
 [message-schemas]: <../docs/message-schemas.md>
 [neutral-events]: <neutral-events.md>
 [storage-spike]: <https://github.com/jcmoore/basinsync/tree/storage-spike>
+[tuple-layer]: <https://github.com/apple/foundationdb/blob/main/design/tuple.md>
 [turso-state]: <../docs/turso-state.md>
+[vortex]: <https://docs.vortex.dev>
 
 # Plan: rows in S3, and engines to choose from
 
-The order, the table of steps, and the rule at the end are agreed. How schemas change was added after that. The *design
-note*[~][neutral-events] has the reasons, and the *spike*[~][storage-spike] the measurements, layouts, and proofs that
-this starts from.
+The order, the table of steps, and the rule at the end are agreed. The encoding, how schemas change, and what a backup has
+are proposals, revised after more *measurements*[~][backup-spike]. The *design note*[~][neutral-events] has the
+reasons, and the *first spike*[~][storage-spike] the other measurements and the proofs that this starts from.
 
 ## What an event has
 
-`ingestrows` takes the place of `ingestturso` in *each event*[~][basin-timeline], with one list of edits instead of
+`ingestrows` takes the place of `ingestturso` in *each event*[~][basin-timeline], with one set of edits instead of
 one for each database. *Shared definitions*[~][message-schemas] are as they are.
 
 ```cddl
 ingestrows-command = command<"sync.memoremix.com", "sts/0/databasin/ingestrows", {
-  layout: "rows/1",        ; how `edits` is encoded, not what it is about
   rules: decimal,          ; by which its commands were decided
   milestone: decimal,      ; of this event
   parent: hex384 / null,   ; SHA-384 of the event before, null for the first
   state: hex384,           ; digest of all rows after this event
-  edits: bstr,             ; the layout below
+  edits: bstr .cbor edits,
 }>
+edits = { * collection => { + row-key => change } }
+collection = uint
+row-key = [+ value]
+change = [before: fields / null, after: fields / null]   ; never both null
+fields = { * field-id => value }
+field-id = uint
+value = null / undefined / int / tstr / bstr / [* value] / { * uint => value }
 ```
 
-`edits` is a net change: each row once, in order of collection and key, and none that stays as it was.
+`edits` is a net change: only rows that it changes. An insert has null before, and a delete null after. An update has the whole new
+row after, and before only the old values of fields that changed, with `undefined` for one that was absent.
 
-```text
-edits   = count, edit*
-edit    = collection << 2 | kind, key length, key, fields, before
-kind    = 0 delete: `fields` is the old row, no `before`
-          1 insert: `fields` is the new row, no `before`
-          2 update: `fields` is the new row, `before` the old values of those that changed
-key     = for each key field: a tag, its bytes, 00
-          tag 01 null, 02 integer (8 bytes, no 00 after), 03 text, 04 bytes; 00 within text or bytes is 00 ff
-fields  = mask, value*: bit n of the mask says that field n is there; the values follow in order of n
-value   = n << 2 | type, then n bytes of text or bytes
-          type 0 null, or absent if n is 1; 1 integer (n is its zigzag); 2 text; 3 bytes
-```
+It is *CBOR*[~][cbor] by its core deterministic rules, which give each value one encoding, sort the maps, and forbid a key
+twice. So nothing more has to be said about order. These are the same 1,410 events, their edits alone:
 
-Counts, lengths, masks, and heads are LEB128. Comparing keys byte by byte orders them as their fields.
+| | MB | With zstd-3 | One encoding for each value |
+| --- | --- | --- | --- |
+| A layout of our own, as first planned | 12.6 | | yes |
+| CBOR | 12.9 | 3.3 | yes |
+| *FlexBuffers*[~][flexbuffers], strings shared | 9.9 | 4.8 | no |
+| Protobuf | 13.2 | 3.4 | not promised |
 
-- **`state`** is the sum, modulo 2^384, of the SHA-384 of every row, as collection, key length, key, and fields. A server
+FlexBuffers is what the messages around it use, and is the smallest as long as events aren't compressed. But the digest of the rows needs
+one encoding for each value, so there would have to be a second format for that alone.
+
+- **`state`** is the sum, modulo 2^384, of the SHA-384 of every row, as the CBOR of `[collection, row-key, fields]`. A server
   takes off the hash of the old row *that it has*, not the one that the event states, so a row that went astray shows once
-  it is changed. One that is never changed shows only when every row is read, which each backup and each recovery does.
-- **Refuse an event** if an old value isn't what the store has, an inserted row is there already, the order
-  is wrong, or `state` differs. As now, also decide its commands again, and compare.
+  it is changed. One that is never changed shows only when every row is read.
+- **Refuse an event** if an old value isn't what the store has, an inserted row is there already, the encoding
+  isn't the deterministic one, or `state` differs. As now, also decide its commands again, and compare.
 - **The first event** inserts the rows that a schema starts with. There is no initial image.
 - **Left out:** index entries, which follow from the rows, and each database's own record of the Milestone.
-- **Not compressed.** It can come with a later `layout`.
 
-How large that is, for the spike's 1,410 events:
+How large whole events are, with their commands:
 
 | | MB |
 | --- | --- |
 | Now | 776 |
 | of which pages | 730 |
 | Now without the pages, so with only Turso's logical log | 46 |
-| Rows, old and new | 28 |
+| As rows, old and new, in either of the first two encodings | 28 to 29 |
 
-So dropping the pages gives nearly all of it. Rows take 0.6 of what the logical log would, as they have no index
-entries. The masks add at most 0.2 MB (computed), and defaults that are left out take some away.
+So dropping the pages gives nearly all of it. About 16 MB are commands, which stay as they are.
 
 ## How a schema changes
 
-What there is, and how it is laid out, are rows as well, in three collections that every reader knows:
+A schema is rows as well, in one collection that every reader knows. Collection 1 has a row for each collection, itself included:
 
-| Collection | Key | Fields |
-| --- | --- | --- |
-| 1 `collections` | id | name, retired |
-| 2 `fields` | collection, id | name, type, place in the key or none, default, retired |
-| 3 `indexes` | collection, id | fields in order, unique, retired |
+| Field | |
+| --- | --- |
+| Key | The collection's id |
+| 0 | Its name |
+| 1 | Its schema: the last field id given out, and for each field its id, name, type, and initial default |
+| 2 | Which fields are the key, in order |
+| 3 | Its indexes: for each its id, fields in order, and whether it is unique |
 
-So changing a schema is an edit like any other. It can come in any event, beside edits of rows, and later events simply
-follow the new one. It has its old values too, so it can be undone. Whoever replays edits, adds them up, undoes them, or
-checks the digest never needs to know what a collection is for: that code has no names of basinsync's tables in it, and an
-example for *Flows*[~][neutral-events] can use the same layout.
+How fields may change is *Iceberg's*[~][iceberg], which has shown that files written under old schemas can stay as they are:
 
-Five rules make this hold:
+1. **A field is known by its id**, never by its name or place, and an id is never given to another field. Renaming keeps it.
+2. **What a row doesn't have reads as the initial default**, which never changes. A new field needs no row to be rewritten.
+3. **Dropping a field only takes it out of the schema.** Undoing that brings it back under its old id.
 
-1. **Ids are never used again**, and a field's type, default, and place in the key never change. Only names and `retired` do.
-   So a row's bytes mean the same under every later schema.
-2. **A field that has its default is left out.** A new field needs no row to be rewritten, and a row has the same digest
-   whether it was written before the field came or after.
-3. **A writer leaves alone the fields that it doesn't know, and retired ones.** An older server can't lose what a newer one wrote.
-4. **Dropping is retiring.** The values stay until an edit removes them, so until then going back loses nothing.
-5. **A row has only fields that the schema has**, before or after its event.
+Edits need two more, which Iceberg doesn't have, as it writes files and not changes of rows:
+
+4. **A field that has its initial default is left out**, so a row has the same digest whether it was written before the field came or after.
+5. **A writer leaves fields that it doesn't know as they are.** An older server can't lose what a newer one wrote, and going back after
+   dropping a field loses nothing, until an edit removes the values.
+
+So changing a schema is an edit like any other. It can come in any event, beside edits of rows, and it has its old values
+too, so it can be undone. Whoever replays edits, adds them up, undoes them, or checks the digest never needs to know the schema: that
+code has no names of basinsync's tables in it, and an example for *Flows*[~][neutral-events] can use the same format.
 
 | Change | Edits |
 | --- | --- |
-| Add a field, a collection, or an index; rename; retire | Of the schema only. Each server builds a new index for itself |
-| Another type, a field split in two, computed values | A new field, then edits that fill it, in one event or over many, among other traffic. Then retire the old one |
+| Add a field, a collection, or an index; rename; drop | Of collection 1 only. Each server builds a new index for itself |
+| Another type, a field split in two, computed values | A new field, then edits that fill it, in one event or over many, among other traffic. Then drop the old one |
 | Another key | A new collection, filled in the same way |
 
 Rows can be edited without knowing them, but commands can't be decided so. So a row says by which `rules` commands are decided
@@ -108,8 +120,8 @@ now, and the oldest rules that may still decide beside them:
   what it needs is removed.
 - **Replay of old events:** a server decides again only those whose `rules` it has, and applies the others by their rows.
 
-A model of this ran 1,500 random streams in which schema and rows change together. Replay without knowing the schema, undoing,
-and net changes over any range all came out right, and it failed for each of five planted mistakes: values by position without a mask, defaults
+A model of this, in CBOR, ran 1,500 random streams in which schema and rows change together. Replay without knowing the schema, undoing,
+and net changes over any range all came out right, and it failed for each of four planted mistakes: defaults
 written out, no mark for a field that was absent, an older writer that drops what it doesn't know, and an id used twice. It
 is not of `rules`, nor of indexes. The first step brings a test like it, in Rust.
 
@@ -126,26 +138,63 @@ Only servers may read `ingestrows`, since it has what verifies keys: no feed or 
 
 ## What a backup has
 
-An *image* is a copy of one database file, byte for byte: pages, indexes, and free space, readable only by its engine. A
+An *image* is a copy of one database file: pages, indexes, and free space, readable only by its engine. A
 *backup*[~][basin-backup] is the whole recovery point: a root message in the Basin's Epilogue, which names one image each of
-`default.turso`, `kernel.turso`, and `auth.turso`, all at one Milestone. Today a backup consists of images. Here it consists of rows
-instead, and its root is much the same, with `layout` and `state` instead of `version`, and a list instead of three databases:
+`default.turso`, `kernel.turso`, and `auth.turso`, all at one Milestone.
+
+The first plan had rows in place of images. That was judged without measuring an image of redb, and measured, it loses. A server
+that has nothing but the backup, over a simulated link with 25 ms for each request and 20 MiB/s, and in brackets with 10 ms and
+200 MiB/s:
+
+| | First lookup, ms | 100 lookups | First lookup with 8 times the rows |
+| --- | --- | --- | --- |
+| Every row, loaded into redb | 970 (734) | 972 (736) | 8,875 (7,550) |
+| Sorted entries in blocks of 64 KB, read as needed | 241 (159) | 732 (237) | 855 (731) |
+| redb's file in chunks of 64 KB, read as needed | 214 (88) | 751 (155) | 205 (79) |
+
+Only the image answers as soon however large the Basin is. It also needs no format or search of our own, and its later lookups are the
+engine's. But it is the worst at small steps, since a few rows touch pages all over the file:
+
+| Uploaded by one backup, mean | Every 10 events | Every 100 |
+| --- | --- | --- |
+| Net changes of rows, merged by 4 | 75 KB | 0.5 MB |
+| Sorted entries, likewise | 149 KB | 1.0 MB |
+| redb's changed chunks of 16 KB | 0.8 MB | 2.2 MB |
+| redb's changed chunks of 64 KB | 1.3 MB | 2.9 MB |
+
+So a backup is **an image now and then, and the net changes since**:
 
 ```cddl
 basin-root = {
-  layout: tstr, state: hex384,
-  milestone: decimal, coordinate: decimal, crc32c: hex-crc32c, parent: hex384,
-  parts: [+ { after: decimal, through: decimal, id: tstr, revision: tstr, length: uint, sha384: hex384 }],
+  milestone: decimal, coordinate: decimal, crc32c: hex-crc32c, parent: hex384, state: hex384,
+  image: { engine: tstr, through: decimal, part, chunk: uint, chunks: bstr },
+  changes: [* { after: decimal, through: decimal, part }],
 }
+part = (id: tstr, revision: tstr, length: uint, sha384: hex384)
 ```
 
-Each part is a node whose bytes are `edits`: the net change after one Milestone through another. The first is after zero, so
-it only inserts. At first there is just that one, with every row, streamed from a pinned version: about 14 MB where the images
-are 50. Later, small parts can follow a large one, and a part can become an index of blocks, for servers that load by need.
-Neither changes an event.
+- **`image`** is one node: the file in chunks of `chunk` bytes, each compressed by itself. `chunks` has the place and digest of the list of
+  them, which has the place and digest of each. So a server checks each chunk that it fetches, and goes on to fetch the rest behind.
+- **`changes`** are nodes whose bytes are `edits`, each the net change after one Milestone through another.
+- **A new image** is due once the changes since add up to some part of it. The whole file was 85 MB here, and 10.8 MB in compressed chunks. Writing it whole
+  each time is the simplest: no image shares anything with another, so none has to be taken apart to delete it. The list could name chunks in
+  older nodes later, without another format.
+- **`engine`** names the engine and its file format, such as `redb/3`. redb calls its file format stable, and means to offer a way to upgrade it, but only redb reads
+  it. So to change engines, a server that has both opens the old image, writes every row into the new store, and publishes an image of that.
+  Rows stay the form that doesn't depend on an engine: events are rows, changes are rows, and an export is `edits` after zero.
+- **`state`** can't be checked before every row is there, so do it once all chunks are. Until then the chunks' digests stand for it.
 
-It costs time to load. 59,267 rows took redb 0.36 s, SQLite 0.34, and Turso 0.97, where opening images takes 0.08. So backups
-stay images until step 5, which measures this again.
+Not measured yet, so part of step 5: an image and changes together, since a server has to lay the changes over it before it answers;
+how large the changes may get; and the same for the files of Turso and SQLite, which can be cut up in the same way. Two costs are known. The writer waits for
+the copy of what changed, 1.4 ms at the median every 10 events, and redb has to commit once in its `quick_repair` mode first, or whoever opens the image
+reads all of it. Until step 5, backups stay the images of today.
+
+## Where a columnar format fits
+
+*Vortex*[~][vortex] was measured as well, at 0.99. A file of it has one schema and is written once. It holds all rows in 3.9 to 4.6 MB,
+about what rows with zstd take, and reads them all in 16 to 19 ms. But one row by its key takes about 1 ms, where redb takes 15 µs or less, and one event
+as a file took 17 KB, where rows take 1.2. So it suits neither events nor the store. It would suit an export for DuckDB
+and the like, beside redb rather than instead of it, and as fields have Iceberg's ids, that can be added without changing anything here.
 
 ## The engine
 
@@ -166,6 +215,8 @@ trait Engine {
 ```
 
 - A key's first byte is its table or index. The engine knows neither; one function above it derives index entries.
+- Keys in the store are the key's values in *FoundationDB's tuple encoding*[~][tuple-layer], whose bytes sort as the values do. That stays within a
+  server: no event has it. An image does, so it belongs to what `engine` names.
 - One store has what `default.turso`, `kernel.turso`, and `auth.turso` have now, so an event is one `apply`.
   `recent.turso` stays apart: it is each server's own index of the events that it has on disk, and no event or backup has it.
 - The store has only what is published. The one or two batches that are prepared but not published wait in memory as edits,
@@ -182,7 +233,7 @@ The Basin's rows say which objects its backups consist of, so each backup change
 loop comes from the order in time, not from a file of its own: a backup covers through `M`, what records it is published after
 `M`, and those events don't count as activity. The root names a backup's objects itself, so no row is needed to find it.
 
-With backups in blocks there is another danger: each new object adds rows at random places, which make other blocks change, which are new
+If images ever share chunks, there is another danger: each new object adds rows at random places, which make other blocks change, which are new
 objects. A simulation of 800,000 blocks of 300 rows, of which clients change 10 between backups:
 
 | Blocks written by a backup | 1st | 2nd | 4th | 8th | from then on |
@@ -192,7 +243,7 @@ objects. A simulation of 800,000 blocks of 300 rows, of which clients change 10 
 
 A database of its own wouldn't prevent the first row, since its blocks would grow in the same way. Writing it whole each time
 costs as much. What prevents it is that an object has many more blocks than the rows that it adds. So that is a rule for whenever
-backups are in blocks. As the kernel's collections have ids next to each other, its rows are one range of keys, and could still be a part
+images share chunks. As the kernel's collections have ids next to each other, its rows are one range of keys, and could still be a part
 of their own if that is ever wanted.
 
 ## Measuring engines apart from the design
@@ -223,7 +274,7 @@ Each is a PR, with every check of the *development notes*[~][development].
 | 2 | Drop `ingestturso`, and with it page capture and the `Legacy` format | All suites pass on rows alone. Events with thousands of edits replay slower on Turso, up to 25 times when seeding |
 | 3 | Replay the specs of leases, compaction, branching, and the kernel against the server | Each planted bug in those rules fails a replay |
 | 4 | The interface, over Turso, then one rule at a time with its proof, beside its SQL. First: no node is freed while something retains it | No SQL is left. The two never differed in any suite |
-| 5 | redb and SQLite, backups as rows, and the benchmarks | All suites pass on each engine, and the five setups are measured. Then choose the default |
+| 5 | redb and SQLite, backups as images in chunks with changes since, and the benchmarks | All suites pass on each engine, and the five setups are measured. Then choose the default |
 
 The third comes before the port because it guards it: the port rewrites the rules that delete data, and the *specs of
 those*[~][diy/0zgf/261230-test-suite-audit] aren't tied to the server yet.

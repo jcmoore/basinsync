@@ -4,7 +4,6 @@
 [dbsp]: <https://arxiv.org/abs/2203.16684>
 [deltaflow-protocol]: <../docs/deltaflow-protocol.md>
 [flow]: <../docs/glossary/flow.md>
-[heap]: <../docs/glossary/heap.md>
 [milestone]: <../docs/glossary/milestone.md>
 [pixeltable]: <https://github.com/pixeltable/pixeltable>
 [storage-plan]: <storage-plan.md>
@@ -141,6 +140,8 @@ Before building it:
 - what a backup of a *Basin*[~][basin] is, as below. Today's are images, so servers with different engines could
   not share one.
 
+The *plan*[~][storage-plan] has a proposal for each.
+
 ## Backups that load as they are read
 
 A later goal, which the format shouldn't rule out: a replica answers before it has the whole backup, and gets
@@ -150,17 +151,15 @@ each part when something first needs it.
 | --- | --- | --- |
 | All rows, sorted, in one object | Simple; the smallest | Nothing can be read before all of it is there, and each backup stores everything again |
 | Sorted rows in blocks named by their digests, under index nodes named the same way | Read by need; two backups share what didn't change; a compare skips what is equal | More objects and requests; blocks have to be cut by content, so that an insert moves few of them |
-| An engine's own pages, by need | Little to build | Ties the backup to one engine, and needs a hook beneath it |
+| An engine's own pages, by need | Little to build; the soonest to answer | Ties the backup to one engine, needs a hook beneath it, and small changes upload the most |
 | A whole backup now and then, and net changes after it, merged by 4 | 75 KB for a backup on average, and 4.4 MB at most, where images are 50 MB | Recovery reads several, up to 5.4 MB, and took 380 ms where images took 83 |
 
-The second is recommended, not decided. The Basin's *heap*[~][heap] already has nodes that are named by digest and
-let go of once no backup refers to them, which is most of what it needs. A replica in a hurry can still read every block, in
-order and at once. How large blocks should be, and what more requests cost, are to be measured first.
+Measured since, the third with small net changes after it is *proposed*[~][storage-plan]. From redb's file in chunks, a server
+had its first row in 0.1 to 0.2 s, and no later with 8 times the rows, where blocks of sorted rows went from 0.2 to 0.9 s and loading every row
+from 1.0 to 8.9. The price is what the table says: an image is one engine's. So events and net changes stay rows, from which any engine can start.
 
-It also needs reads to go through an interface to storage that can fetch a row that isn't there, as splitting
-decisions from storage would give. With old rows in the events, a replica can lay later ones over a backup without
-loading the rows that they change, and go on from the backup's digest. Net changes go with this: each could be a tree of such blocks, so the first step may be
-the fourth form, if its parts are cut and named in the same way.
+With old rows in the events, a replica can lay later ones over a backup without loading all of it, and go on from the backup's
+digest. It also has to fetch what isn't there: redb and the files of Turso both let a server put its own reads beneath them.
 
 A replica that is far behind could catch up by net changes too: 1,000 events took 100 ms so on redb, and 534
 one by one. One that follows shouldn't. It would no longer check each edit against its commands, markers
