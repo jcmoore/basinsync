@@ -80,13 +80,13 @@ The *leader*[~][leader] works in rounds until `through` reaches
    *replace each root with a tombstone*[~][epilogue-compaction] and DELETE its
    *PromotionSign*[~][promotion-sign]. Only then release its `_m_` edges, and delete its row in
    `kernel_commits`.
-6. DELETE both generations of every *node*[~][node] that has no edge left, then its row. A backup
-   that failed may have left some too; keep the row of one that was never found uploaded, as it
-   may still be.
+6. DELETE both generations of every *node*[~][node] that has no edge left. A backup that failed may
+   have left some too. Keep their rows, as an upload or a copy that a
+   stopped *leader*[~][leader] had begun can still bring any of them back.
 7. *Publish*[~][publication] that the round is finished.
 
-`BASINSYNC_COMPACTION_RECHECK_MS` after a round, repeat step 3 once, and step 6 for every
-*node*[~][node] without an edge, for uploads that a stopped *leader*[~][leader] had begun.
+`BASINSYNC_COMPACTION_RECHECK_MS` after a round, repeat steps 3 and 6 once for such uploads, and
+delete the rows of those *nodes*[~][node].
 
 ## Finding a tombstone
 

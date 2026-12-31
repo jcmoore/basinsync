@@ -577,6 +577,11 @@
     "cargo": ["test", "--locked", "--lib", "compaction::tests::only_what_has_events_to_go_is_deleted"]
   },
   {
+    "name": "kernel compaction: late images stay",
+    "edits": [["src/kernel/compaction.rs", "            if last {\n", "            if !nodes.is_empty() {\n"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_kernel::tests::a_damaged_backup"]
+  },
+  {
     "name": "rsocket: a peer whose turn has not come is taken for silent",
     "edits": [["rsocket/src/memory.rs", "self.input().waiting ||", "self.input().waiting && false ||"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "long_messages_take_turns"]
