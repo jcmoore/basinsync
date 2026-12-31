@@ -49,6 +49,47 @@ redb's file is 85.5 MB here, and 10.8 MB in squeezed chunks of 64 KB. Copying th
 for 1.4 ms (every 10 events) or 6.8 ms (every 100), at the median. Before each backup, redb has to commit once with
 `quick_repair`, or whoever opens the file reads all of it.
 
+## Sharing pages instead of chunks
+
+Above, a backup shares with the last one only whole chunks. Here it shares every page of 4 KB that didn't change, by its digest,
+and packs those that did in groups of 16, all in one object. A tree over the pages, 64 to a node with a digest and a place for each,
+says where each page is. *redb, once* applies all of a backup's events in one transaction, to a file kept only for backups.
+Mean and median in KB, with zstd-3 (`pages.sh`).
+
+| Every 10 events | redb | redb, once | SQLite | Turso |
+| --- | --- | --- | --- | --- |
+| Pages that changed | 319 / 91 | 255 / 76 | 203 / 43 | 205 / 59 |
+| Chunks of 64 KB | 1,341 / 585 | 1,182 / 523 | 1,005 / 461 | 727 / 320 |
+| Chunks of 16 KB | 783 / 232 | 638 / 225 | 655 / 158 | 368 / 107 |
+| **Changed pages, in groups of 16** | **270 / 62** | 213 / 57 | 237 / 45 | 227 / 54 |
+| and the tree's nodes | 98 / 69 | 92 / 57 | 67 / 42 | 57 / 38 |
+| or a list of what changed in place of a tree | 14 / 4 | 11 / 3 | 9 / 2 | 9 / 3 |
+| At the least, compared with the whole last file | 38 / 10 | 34 / 9 | 34 / 5 | 29 / 5 |
+| Rows, net changes, for comparison | 75 / 2 | | | |
+
+| Every 100 events | redb | redb, once | SQLite | Turso |
+| --- | --- | --- | --- | --- |
+| Chunks of 64 KB | 2,874 / 2,611 | 2,486 / 2,151 | 2,529 / 1,909 | 1,914 / 1,295 |
+| **Changed pages, in groups of 16** | **1,038 / 394** | 818 / 297 | 975 / 395 | 957 / 434 |
+| and the tree's nodes | 177 / 152 | 159 / 105 | 126 / 83 | 106 / 82 |
+
+So redb's file suits sharing about as well as the others. It writes a changed page to a new place, with its parents, and that makes more
+pages, but not many more bytes. Looking for contents that moved within a file found next to nothing.
+
+The price is that a file's pages end up in many objects. After all of the 1,410 events, with nothing repacked:
+
+| redb | At first | After 14 to 15 backups | After 142 |
+| --- | --- | --- | --- |
+| Ranges to fetch for all of it | 1,305 | 1,963 | 2,500 |
+| MB to fetch for all of it | 7.4 | 19.6 | 27.1 |
+| of which pages that are still in use | 7.4 | 10.7 | 10.7 |
+| MB of all backups together, without the trees | 7.4 | 22.9 | 45.5 |
+
+Not measured: how soon a server answers from a file scattered like that.
+
+With 8 times the rows, a backup every 100 events of redb's file has 2,258 / 735 changed pages, which take 2,113 / 655 KB in groups of 16, and 614 / 538
+in the tree. So the same events cost about twice as much, as they touch more pages that have less to do with each other.
+
 ## Vortex 0.99
 
 `vortex/`, over the same rows and events.
@@ -76,6 +117,23 @@ the old values of what changed, as the spike's own layout has.
 | The same, strings not shared | 1,639 | 15.41 | 4.19 | no |
 | Protobuf | 1,296 | 13.15 | 3.36 | not promised |
 | JSON, bytes in hex | 1,540 | 14.95 | 3.31 | no |
+
+### FlexBuffers with names
+
+`names.ts`: each row is a map with its fields' names, each collection a map with its name, its key's fields, and its rows.
+Whatever isn't shared is written again each time.
+
+| 1,410 events | Median, bytes | Total, MB | With zstd-3, MB |
+| --- | --- | --- | --- |
+| Nothing shared | 2,308 | 19.56 | 4.19 |
+| Keys shared | 1,908 | 16.65 | 5.26 |
+| Keys, and the vectors of a map's keys | 1,852 | 15.87 | 4.51 |
+| **Those and strings** | **1,328** | **10.32** | 5.04 |
+
+The Rust crate `flexbuffers` 25.12.19 shares only keys, and says that the other two aren't implemented yet. The library for TypeScript has all three.
+
+`schema-model.py` is a model of such events, in which schemas change among edits of rows: 1,500 random streams replay, undo, and add
+up, and each of six planted mistakes is caught.
 
 ## What this doesn't show
 

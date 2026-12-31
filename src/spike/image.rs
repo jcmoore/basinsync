@@ -1069,3 +1069,172 @@ pub fn export(dir: &Path, out: &Path) -> Result<()> {
     let _ = load;
     Ok(())
 }
+
+// Pages that backups share, as a tree of pages would.
+
+/// What a backup of some files uploads if it shares every page that the last one had.
+#[derive(Default)]
+struct Shared {
+    files: Vec<Vec<u8>>,
+    pages: Vec<Vec<[u8; 32]>>,
+    known: std::collections::HashSet<[u8; 32]>,
+    /// Which group of 16 pages has each page now, of each file, and how large each group is.
+    held: Vec<Vec<usize>>,
+    first: BTreeMap<&'static str, usize>,
+    last: BTreeMap<&'static str, usize>,
+    groups: Vec<(usize, usize)>,
+    /// By name, for each backup.
+    found: BTreeMap<&'static str, Vec<usize>>,
+}
+impl Shared {
+    /// Pages in one node of the tree, and what it has of each: 32 bytes of digest and 8 of place.
+    const NODE: usize = 64;
+    const EDGE: usize = 40;
+    fn add(&mut self, files: Vec<Vec<u8>>, first: bool) -> Result<()> {
+        let size = PAGE as usize;
+        let hashed: Vec<Vec<[u8; 32]>> =
+            files.iter().map(|f| f.chunks(size).map(|p| *blake3::hash(p).as_bytes()).collect()).collect();
+        let mut now: BTreeMap<&'static str, usize> = BTreeMap::new();
+        for (n, (file, pages)) in files.iter().zip(&hashed).enumerate() {
+            let old = self.pages.get(n).cloned().unwrap_or_default();
+            let changed: Vec<usize> = (0..pages.len()).filter(|p| old.get(*p) != Some(&pages[*p])).collect();
+            // Of those, the ones whose contents were nowhere in the last backup.
+            let fresh: Vec<usize> = changed.iter().copied().filter(|p| !self.known.contains(&pages[*p])).collect();
+            let page = |p: usize| &file[p * size..((p + 1) * size).min(file.len())];
+            let packed = |all: &[usize], by: usize| -> Result<usize> {
+                all.chunks(by).map(|some| Ok(squeeze(&some.iter().flat_map(|p| page(*p)).copied().collect::<Vec<_>>())?.len())).sum()
+            };
+            let mut nodes = 0;
+            let (mut at, mut span) = (changed.clone(), pages.len());
+            while span > 1 && !at.is_empty() {
+                at.iter_mut().for_each(|p| *p /= Self::NODE);
+                at.dedup();
+                nodes += at.iter().map(|n| (span - n * Self::NODE).min(Self::NODE) * Self::EDGE).sum::<usize>();
+                span = span.div_ceil(Self::NODE);
+            }
+            // Where a reader finds each page, if every backup writes its changed pages in groups of 16.
+            if self.held.len() <= n {
+                self.held.push(vec![]);
+            }
+            self.held[n].resize(pages.len(), 0);
+            for some in changed.chunks(16) {
+                self.groups.push((packed(some, 16)?, some.len()));
+                some.iter().for_each(|p| self.held[n][*p] = self.groups.len() - 1);
+            }
+            *now.entry("pages changed").or_default() += changed.len();
+            *now.entry("pages new").or_default() += fresh.len();
+            *now.entry("tree nodes").or_default() += nodes;
+            // Instead of a tree, a list of what changed.
+            *now.entry("list").or_default() += changed.len() * (Self::EDGE + 4);
+            *now.entry("each page alone").or_default() += packed(&fresh, 1)?;
+            *now.entry("16 pages together").or_default() += packed(&fresh, 16)?;
+            for (name, pages) in [("chunks of 16 KB", 4), ("chunks of 64 KB", 16)] {
+                let mut chunks: Vec<usize> = changed.iter().map(|p| p / pages).collect();
+                chunks.dedup();
+                for c in chunks {
+                    let from = c * pages * size;
+                    *now.entry(name).or_default() += squeeze(&file[from..(from + pages * size).min(file.len())])?.len();
+                }
+            }
+            // The least that a comparison with the whole last backup could leave, which a reader needs to undo it.
+            if let (false, Some(last), false) = (first, self.files.get(n), fresh.is_empty()) {
+                let mut out = zstd::stream::write::Encoder::with_ref_prefix(vec![], 3, last)?;
+                out.window_log(27)?;
+                out.long_distance_matching(true)?;
+                for p in &fresh {
+                    std::io::Write::write_all(&mut out, page(*p))?;
+                }
+                *now.entry("bytes against the last").or_default() += out.finish()?.len();
+            }
+        }
+        if !first {
+            for name in ["pages changed", "pages new", "tree nodes", "list", "each page alone", "16 pages together", "chunks of 16 KB", "chunks of 64 KB", "bytes against the last"] {
+                self.found.entry(name).or_default().push(now.get(name).copied().unwrap_or_default());
+            }
+        }
+        let mut live: BTreeMap<usize, usize> = BTreeMap::new();
+        self.held.iter().flatten().for_each(|g| *live.entry(*g).or_default() += 1);
+        *now.entry("requests to load all").or_default() = live.len();
+        *now.entry("bytes to load all").or_default() = live.keys().map(|g| self.groups[*g].0).sum();
+        *now.entry("bytes of live pages").or_default() = live.iter().map(|(g, n)| self.groups[*g].0 * n / self.groups[*g].1).sum();
+        *now.entry("bytes of all backups").or_default() = self.groups.iter().map(|g| g.0).sum();
+        if first {
+            self.first = now.clone();
+        }
+        self.last = now.clone();
+        self.known = hashed.iter().flatten().copied().collect();
+        (self.files, self.pages) = (files, hashed);
+        Ok(())
+    }
+}
+pub fn page_sizes(dir: &Path, every: usize, how: &str) -> Result<()> {
+    let mut shared = Shared::default();
+    let read = |file: &File| -> Result<Vec<u8>> {
+        let mut all = vec![0; file.metadata()?.len() as usize];
+        file.read_exact_at(&mut all, 0)?;
+        Ok(all)
+    };
+    let mut batches = |apply: &mut dyn FnMut(&[Vec<u8>]) -> Result<Vec<Vec<u8>>>| -> Result<()> {
+        shared.add(apply(&[])?, true)?;
+        let mut events = skip(dir, FIRST)?;
+        loop {
+            let mut some = vec![];
+            while some.len() < every {
+                let Some((_, packed, _)) = events.next()? else { break };
+                some.push(packed.to_vec());
+            }
+            if some.is_empty() {
+                return Ok(());
+            }
+            shared.add(apply(&some)?, false)?;
+        }
+    };
+    match how {
+        // As a server has it, a transaction for each event; or a copy that is written once for each backup.
+        "redb" | "redb-once" => {
+            let mut live = Live::start(dir, FIRST)?;
+            batches(&mut |some| {
+                if how == "redb" {
+                    some.iter().try_for_each(|packed| live.apply(packed))?;
+                } else {
+                    live.store.write(&mut |tx| {
+                        some.iter().try_for_each(|packed| zset::unpack(packed, |t, k, old, new| zset::apply_known(tx, t, k, old, new)))
+                    })?;
+                }
+                live.settle()?;
+                Ok(vec![read(&live.file)?])
+            })?;
+        }
+        "sqlite" | "turso-cow" => {
+            let (mut store, _, _) = plain::start(how, dir, FIRST)?;
+            batches(&mut |some| {
+                for packed in some {
+                    store.write(&mut |tx| plain::apply(tx, packed))?;
+                }
+                if let Some(views) = store.views() {
+                    return views?.iter().map(|view| {
+                        let mut image = vec![];
+                        view.copy_to(&mut image)?;
+                        Ok(image)
+                    }).collect();
+                }
+                store.paths().iter().filter(|p| !p.to_string_lossy().ends_with("-wal") && !p.to_string_lossy().ends_with("-shm")).map(|path| {
+                    let (busy, ..): (i64, i64, i64) = rusqlite::Connection::open(path)?
+                        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+                    ensure!(busy == 0, "a checkpoint was refused");
+                    read(&File::open(path)?)
+                }).collect()
+            })?;
+        }
+        _ => anyhow::bail!("no way {how}"),
+    }
+    let whole: usize = shared.files.iter().map(Vec::len).sum();
+    for name in ["requests to load all", "bytes to load all", "bytes of live pages", "bytes of all backups"] {
+        println!("{}", json!({"way": how, "every": every, "what": name, "at_first": shared.first[name], "at_last": shared.last[name]}));
+    }
+    for (name, all) in &shared.found {
+        println!("{}", json!({"way": how, "every": every, "what": name, "backups": all.len(), "whole": whole,
+            "mean": all.iter().sum::<usize>() / all.len(), "median": middle(all.iter().map(|n| *n as f64).collect())}));
+    }
+    Ok(())
+}
