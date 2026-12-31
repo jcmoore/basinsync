@@ -4,8 +4,12 @@
 use super::*;
 use crate::{
     fake_s3::{Fake, Gate, Held, Kind, Object},
-    server_rsocket::tests::{
-        Action, Client, PATIENCE, Policy, at, backing_up, commit, commit_as, id, request, settings,
+    server_rsocket::{
+        HELD_BYTES,
+        tests::{
+            Action, Client, PATIENCE, Policy, at, backing_up, commit, commit_as, id, request,
+            settings,
+        },
     },
 };
 use axum::{
@@ -17,7 +21,13 @@ use basinsync::{
     deltaflow::{Append, encode},
     envbuf,
 };
-use std::{collections::BTreeMap, sync::Mutex};
+use std::{
+    collections::BTreeMap,
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+};
 use tokio::{runtime::Runtime, time::timeout};
 use tower::ServiceExt;
 
@@ -907,7 +917,15 @@ fn forwarded_requests_count_as_the_leaders_own() -> Result<()> {
         assert_eq!(first.code(), "ok");
         two.start().await?;
         until("a follower", || two.follows()).await?;
-        let memory = one.process().running.app.rsocket.endpoint.memory.clone();
+        let endpoint = one.process().running.app.rsocket.endpoint.clone();
+        let memory = endpoint.memory.clone();
+        // Nor are they read without room.
+        let full = endpoint.body(HELD_BYTES).await?;
+        let mut waiting = two.status("first");
+        let early = timeout(Duration::from_millis(300), &mut waiting).await;
+        assert!(early.is_err(), "read without room");
+        drop(full);
+        assert_eq!(waiting.await??.0, 200);
         one.hold_events();
         let mut client = two.client().await?;
         // A refusal waits for what comes before it.
@@ -970,6 +988,46 @@ fn strangers_are_refused() -> Result<()> {
         let status = ask(forward("/api/v0/epilogue/status?flow=a")).await?;
         assert!(matches!(status, Some(Tuple::Forwarded(Some(r))) if r.status == 200));
         assert!(!matches!(ask(forward("/metrics")).await, Ok(Some(_))));
+        Ok(())
+    })
+}
+
+/// Strangers cost few requests, however often they connect, and keep out nobody whom the
+/// bucket had before.
+#[test]
+fn strangers_cost_little() -> Result<()> {
+    with_servers_held_at(&["kernelspace/endpoints/"], async |[mut one, _, _]| {
+        one.start().await?;
+        let (follower, address) = stranger(&one).await?;
+        let (other, _) = stranger(&one).await?;
+        let record = EndpointRecord {
+            addresses: vec!["127.0.0.1:9".into()],
+        };
+        let known = follower.id().to_string();
+        record.write(&one.fake.bucket(&one.name), &known).await?;
+        let served = async |endpoint: &iroh::Endpoint| -> Result<bool> {
+            let connection = endpoint.connect(address.clone(), &alpn()).await?;
+            let (mut send, mut recv) = connection.open_bi().await?;
+            send.write_all(&Tuple::Subscribe.encode()?).await?;
+            let answer = timeout(PATIENCE, Tuple::read(&mut recv)).await?;
+            Ok(matches!(answer, Ok(Some(Tuple::Subscribed(_)))))
+        };
+        assert!(served(&follower).await?);
+        let asked = Arc::new(AtomicUsize::new(0));
+        let (asks, id) = (asked.clone(), other.id().to_string());
+        one.inspect(move |held| {
+            if held.key.ends_with(&id) {
+                asks.fetch_add(1, Ordering::Relaxed);
+            }
+        });
+        let began = std::time::Instant::now();
+        for _ in 0..4 * STRANGERS {
+            assert!(!served(&other).await.unwrap_or(false));
+        }
+        let most = STRANGERS * (1 + began.elapsed().as_secs() as usize);
+        let asked = asked.load(Ordering::Relaxed);
+        assert!((1..=most).contains(&asked), "{asked} requests");
+        assert!(served(&follower).await?);
         Ok(())
     })
 }

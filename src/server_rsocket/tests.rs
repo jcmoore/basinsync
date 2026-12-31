@@ -376,6 +376,30 @@ fn untaken_replies_do_not_hold_requests() -> Result<()> {
     })
 }
 
+/// Untaken replies are held only while there is room, beyond the first of each channel.
+#[test]
+fn untaken_replies_are_bounded() {
+    let replies = Memory::new(1000, 0);
+    let lane = |settled: usize| {
+        let mut lane = Lane::default();
+        for _ in 0..10 {
+            lane.push(Entry::Open(None, Waiting::Unapplied));
+        }
+        let kept = (0..settled).map(|_| lane.settle(&replies, vec![0; 300], false).is_ok());
+        let kept = kept.filter(|kept| *kept).count();
+        (lane, kept)
+    };
+    let (mut greedy, kept) = lane(10);
+    assert_eq!(kept, 3);
+    let (modest, kept) = lane(1);
+    assert_eq!(kept, 1);
+    drop(modest);
+    greedy.pop();
+    assert!(greedy.settle(&replies, vec![0; 300], false).is_ok());
+    drop(greedy);
+    assert_eq!(replies.held(), 0);
+}
+
 /// Another server may create a Flow, or append to it, at any time.
 #[test]
 fn answers_account_for_other_servers() -> Result<()> {
