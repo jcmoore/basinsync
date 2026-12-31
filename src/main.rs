@@ -368,6 +368,15 @@ struct QueuedReservation {
     admission: OwnedSemaphorePermit,
     reply: oneshot::Sender<ApiReply<heap::Outcome>>,
 }
+impl QueuedReservation {
+    /// The grants that it takes, each once.
+    fn needs(&self) -> std::collections::BTreeSet<(&'static str, String)> {
+        let retainers = self.request.retainers.iter();
+        retainers
+            .map(|retainer| (retainer.relation(), format!("flow:{}", retainer.flow())))
+            .collect()
+    }
+}
 impl QueuedCommit {
     fn size(&self) -> usize {
         self.request.flow.len()

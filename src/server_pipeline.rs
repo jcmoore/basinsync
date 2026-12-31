@@ -565,6 +565,27 @@ impl Preparation {
         }
         self.stager.take().context("missing preparation state")
     }
+    /// The same, once nothing is unpublished, so that it has probed since the request that it
+    /// is for arrived. Without an event to prove it, only that shows that no other server is
+    /// ahead.
+    async fn probed_stager(&mut self) -> Result<timeline::Stager> {
+        Ok(self.refreshed(true).await?.into_stager())
+    }
+    /// See to it that whoever is refused is so by the latest grants.
+    async fn check(
+        &mut self,
+        key: Option<&Presented>,
+        needs: BTreeSet<(&'static str, String)>,
+    ) -> Result<()> {
+        if !self.settled()? {
+            let stager = self.stager.as_ref().context("missing preparation state")?;
+            let needs = (needs.iter()).map(|(relation, object)| (*relation, object.as_str()));
+            if self.gate.decide(stager.auth(), key, needs).is_err() {
+                self.stager = Some(self.probed_stager().await?);
+            }
+        }
+        Ok(())
+    }
     /// Answer once everything prepared so far is published.
     async fn barrier(&mut self, reply: oneshot::Sender<Result<()>>) -> Result<()> {
         let (barrier, complete) = oneshot::channel();
@@ -652,8 +673,14 @@ impl Preparation {
                 _ => bail!("not for a batch"),
             }
         }
-        // `write_stager` probes whenever nothing is unpublished. A refused commit may be
-        // stale otherwise, but no answer to a deltaflow is.
+        for message in &mut batch {
+            if let Message::Commit(commit) = message {
+                let needs = [("writer", format!("flow:{}", commit.request.flow))];
+                self.check(commit.key.as_ref(), needs.into()).await?;
+            }
+        }
+        // `write_stager` probes whenever nothing is unpublished. What a commit conflicts with
+        // may be stale otherwise, but no answer to a deltaflow is.
         let deltaflow = |message: &Message| matches!(message, Message::Deltaflow(_));
         let mut fresh = self.settled()? || !batch.iter().any(deltaflow);
         let mut stager = self.write_stager().await?;
@@ -688,7 +715,7 @@ impl Preparation {
     }
     async fn auth(&mut self, request: server_auth::Queued) -> Result<()> {
         let permit = self.slot().await?;
-        let mut stager = self.write_stager().await?;
+        let mut stager = self.probed_stager().await?;
         let gate = self.gate.clone();
         let (stager, batch) = tokio::task::spawn_blocking(move || {
             let mut trace = obs::BatchTrace::new("auth");
@@ -958,6 +985,8 @@ impl Preparation {
                     }
                     Message::Reserve(reservation) => {
                         let permit = self.slot().await?;
+                        let needs = reservation.needs();
+                        self.check(reservation.key.as_ref(), needs).await?;
                         let stager = self.write_stager().await?;
                         let gate = self.gate.clone();
                         let (stager, batch) = tokio::task::spawn_blocking(move || {
@@ -1224,11 +1253,8 @@ fn prepare_reservation(
     let mut trace = obs::BatchTrace::new("reserve");
     let _entered = trace.span.clone().entered();
     reservation.trace.assigned(&trace);
-    let retainers = reservation.request.retainers.iter();
-    let objects: BTreeSet<_> = retainers
-        .map(|retainer| (retainer.relation(), format!("flow:{}", retainer.flow())))
-        .collect();
-    let needs = (objects.iter()).map(|(relation, object)| (*relation, object.as_str()));
+    let needs = reservation.needs();
+    let needs = (needs.iter()).map(|(relation, object)| (*relation, object.as_str()));
     let refusal = gate.decide(stager.auth(), reservation.key.as_ref(), needs);
     let (prepared, result) = if let Err(refusal) = refusal {
         (None, Err(refusal.into()))

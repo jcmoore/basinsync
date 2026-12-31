@@ -200,6 +200,71 @@ fn a_status_shows_nothing_newer_than_its_grants() -> Result<()> {
     })
 }
 
+/// A server that lost the lead unawares, while its last event was under way, neither obeys an
+/// administrator nor refuses anyone by grants that have changed since.
+#[test]
+fn a_pending_event_hides_no_change() -> Result<()> {
+    #[derive(Clone, Copy)]
+    enum Ask {
+        Key,
+        Commit,
+        Reserve,
+    }
+    let run = |ask: Ask| {
+        with_servers(async |[mut one, mut two, _]| {
+            administered(&mut [&mut one, &mut two]);
+            // A port that nothing answers: neither hears of the other but through the bucket.
+            one.advertise = vec!["127.0.0.1:9".into()];
+            two.advertise = one.advertise.clone();
+            one.start().await?;
+            one.commits("first").await?;
+            let admin = grants(&[("admin", "datashed:default")]);
+            let (lost, loser) = create(&one, admin).await?;
+            let (gained, gainer) = create(&one, json!([])).await?;
+            one.hold_events();
+            let pending = one.commit("pending");
+            let landed = one.held().await.land().await;
+            two.start().await?;
+            let writer = grants(&[("writer", "flow:new")]);
+            for (path, now) in [(&lost, json!([])), (&gained, writer)] {
+                let (status, body) = api(&two, "PATCH", path, json!({ "grants": now })).await?;
+                assert_eq!(status, 200, "{body}");
+            }
+            let json = "application/json";
+            let (asked, expected) = match ask {
+                Ask::Key => {
+                    one.key = Some(loser);
+                    let path = format!("/api/v0/keys{lost}");
+                    (one.ask("GET", &path, json, vec![]), 403)
+                }
+                Ask::Commit => {
+                    one.key = Some(gainer);
+                    (one.commit("new"), 201)
+                }
+                Ask::Reserve => {
+                    one.key = Some(gainer);
+                    let stage = json!([0, "stage", { "flow": "new", "viewpoint": "0x1" }]);
+                    let body = json!({ "retainers": [stage], "nodes": [] }).to_string();
+                    let path = "/api/v0/userspace/heap/reserve";
+                    (one.ask("POST", path, json, body.into()), 200)
+                }
+            };
+            // It waits for the event under way.
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            one.serve();
+            landed.send(()).ok().context("nobody waits")?;
+            assert_eq!(pending.await??.0, 201);
+            assert_eq!(asked.await??.0, expected);
+            Ok(())
+        })
+    };
+    std::thread::scope(|scope| {
+        let runs = [Ask::Key, Ask::Commit, Ask::Reserve].map(|ask| scope.spawn(move || run(ask)));
+        runs.into_iter()
+            .try_for_each(|run| run.join().expect("a case panicked"))
+    })
+}
+
 /// A change is answered only once it is published, and is then never forgotten, though the
 /// server is lost before it can answer.
 #[test]

@@ -522,6 +522,16 @@
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_rsocket::tests::untaken_replies_are_bounded"]
   },
   {
+    "name": "auth: a pending event hides that an administrator is none now",
+    "edits": [["src/server_pipeline.rs", "        let permit = self.slot().await?;\n        let mut stager = self.probed_stager().await?;\n        let gate = self.gate.clone();\n", "        let permit = self.slot().await?;\n        let mut stager = self.write_stager().await?;\n        let gate = self.gate.clone();\n"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_pending_event_hides_no_change"]
+  },
+  {
+    "name": "auth: a pending event hides new grants",
+    "edits": [["src/server_pipeline.rs", "if self.gate.decide(stager.auth(), key, needs).is_err() {", "if self.gate.decide(stager.auth(), key, needs).is_err() && false {"]],
+    "cargo": ["test", "--locked", "--bin", "basinsync", "server_auth::tests::a_pending_event_hides_no_change"]
+  },
+  {
     "name": "rsocket: a peer whose turn has not come is taken for silent",
     "edits": [["rsocket/src/memory.rs", "self.input().waiting ||", "self.input().waiting && false ||"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "long_messages_take_turns"]
