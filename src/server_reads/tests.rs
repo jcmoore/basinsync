@@ -523,3 +523,39 @@ fn readers_hold_little() -> Result<()> {
         Ok(())
     })
 }
+
+/// A client that grants no credit loses its place, but only while there is something for it.
+#[test]
+fn a_read_without_credit_ends() -> Result<()> {
+    with_servers(async |[mut one, _, _]| {
+        // Nothing gets a BulkOrder, so that the replies are of a bounded size.
+        one.settings.archive.target_bytes = 1 << 30;
+        one.start().await?;
+        let mut client = one.client().await?;
+        append(&mut client, "a", 1, 1, 1).await?;
+        let reads = one.process().running.app.rsocket.endpoint.reads.clone();
+        let patience = Duration::from_millis(500);
+        *reads.patience.lock().unwrap() = patience;
+        let open = || READS - reads.places.available_permits();
+        let mut read = |after: u64| {
+            let request = Request {
+                flow: "a".into(),
+                after: after.into(),
+                through: None,
+                tail: true,
+            };
+            client.stream(request.encode()?, 1)
+        };
+        let mut quiet = read(0)?;
+        assert!(timeout(PATIENCE, quiet.recv()).await?.is_some());
+        tokio::time::sleep(patience * 3).await;
+        assert_eq!(open(), 1, "a read with nothing to give ended");
+        let began = Instant::now();
+        append(&mut client, "a", 2, 2, 1).await?;
+        until("a free place", || open() == 0).await?;
+        assert!(began.elapsed() >= patience);
+        let ended = timeout(PATIENCE, quiet.recv()).await?.context("complete")?;
+        assert!(ended.is_err(), "{ended:?}");
+        Ok(())
+    })
+}
