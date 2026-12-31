@@ -103,7 +103,9 @@ Send a payload only when the client has credit for it, choosing its events then.
 client delays no other, and one that falls far behind gets links instead of a backlog.
 End a feed before it passes 1 MiB of events, unless its only
 event is larger, and a link at the end of its *BulkOrder*[~][bulk-order] or at `through`.
-Close a connection whose client takes nothing that waits for it for 30 seconds.
+Close a connection whose client takes nothing that waits for it for 30 seconds, and end with an
+ERROR of `CANCELED` a read whose client grants it no credit for as long while there may be
+something for it. A client that is ready again asks from the last event received.
 
 An `error` ends the stream:
 

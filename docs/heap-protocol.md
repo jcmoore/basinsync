@@ -64,9 +64,11 @@ request has none yet (`child_unknown`). Existing *nodes*[~][node] require matchi
 their children are not checked again, and `write` repeats the same revision until
 its *etag*[~][etag] is cached.
 
-Whoever knows only the *id*[~][object-keys] of a *node*[~][node], as a commit's edge would give it,
+Whoever knows only the `auth` and `length` of a *node*[~][node], as a commit's edge gives them,
 gives null `edges` and no *context*[~][context]. That holds an existing *node*[~][node] and
-allocates nothing: it must pass the checks of a child, and gets a null `write`. Use it to *lease again*[~][lease-protocol] what a
+allocates nothing: it must pass the checks of a child, and gets a null `write`. The
+*id*[~][object-keys] that a *marker*[~][commit-marker] has isn't enough: it has only the token's
+digest, and the token is what gives access to the *node*[~][node]. Use this to *lease again*[~][lease-protocol] what a
 *Flow's*[~][flow] state has, without uploading that. Only this check, those of children, and those
 of commit edges cache *etags*[~][etag].
 

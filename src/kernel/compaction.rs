@@ -187,23 +187,22 @@ fn before(conn: &Arc<Connection>, viewpoint: &Viewpoint, limit: usize) -> Result
     )?;
     Ok(found)
 }
-/// Nodes with no edge left, after one in order, and whether each was found uploaded.
-fn idle(conn: &Arc<Connection>, after: &str, limit: usize) -> Result<Vec<(Node, bool)>> {
+/// Nodes with no edge left, after one in order.
+fn idle(conn: &Arc<Connection>, after: &str, limit: usize) -> Result<Vec<Node>> {
     let mut found = vec![];
     turso::rows(
         conn,
         &format!(
-            "SELECT id,revision,content_length,sha384,etag FROM kernelspace_nodes WHERE id>{} AND {IDLE} ORDER BY id LIMIT {limit}",
+            "SELECT id,revision,content_length,sha384 FROM kernelspace_nodes WHERE id>{} AND {IDLE} ORDER BY id LIMIT {limit}",
             q(after)
         ),
         |row| {
-            let node = Node {
+            found.push(Node {
                 id: row.get(0)?,
                 revision: row.get(1)?,
                 length: u64::try_from(row.get::<i64>(2)?)?,
                 sha384: row.get(3)?,
-            };
-            found.push((node, !row.get::<String>(4)?.is_empty()));
+            });
             Ok(())
         },
     )?;
@@ -453,21 +452,21 @@ impl Rounds {
             after: BigUint::ZERO,
             through: through.clone(),
         };
-        delete_orders_in(&self.bucket, analogue::PREFIX, &span, false, |_| Ok(())).await?;
+        delete_orders_in(&self.bucket, analogue::PREFIX, &span, |_| Ok(())).await?;
         Ok(())
     }
-    /// Delete the nodes that nothing retains. One that was never found uploaded may still be,
-    /// so remember it until the last look.
+    /// Delete the nodes that nothing retains, and remember them until the last look: a stopped
+    /// leader's upload or copy may still bring any of them back.
     async fn erase_nodes(&self, last: bool) -> Result<()> {
         let mut after = String::new();
         loop {
             let nodes = idle(&self.state()?, &after, SOME)?;
-            let Some((end, _)) = nodes.last() else {
+            let Some(end) = nodes.last() else {
                 return Ok(());
             };
             after = end.id.clone();
             let mut keys = vec![];
-            for (node, _) in &nodes {
+            for node in &nodes {
                 for generation in [Young, Old] {
                     keys.push(node.key(generation)?);
                 }
@@ -477,9 +476,8 @@ impl Rounds {
                 async move { object_read::delete(&bucket, &key).await }
             })
             .await?;
-            let gone = nodes.into_iter().filter(|(_, uploaded)| last || *uploaded);
-            let nodes: Vec<_> = gone.map(|(node, _)| node.id).collect();
-            if !nodes.is_empty() {
+            if last {
+                let nodes = nodes.into_iter().map(|node| node.id).collect();
                 self.take(Step::Forget { nodes }).await?;
             }
         }

@@ -336,6 +336,9 @@ fn a_quiet_flow_is_looked_at_again() -> Result<()> {
         finished(&two, "a", "0x2").await?;
         assert!(!orders(&one.fake).contains_key(&key));
         one.fake.store().place(key.clone(), bytes);
+        // Not at once, or it would miss what arrives later.
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        assert!(orders(&one.fake).contains_key(&key), "it looked too early");
         until("no late BulkOrder", || {
             !orders(&one.fake).contains_key(&key)
         })

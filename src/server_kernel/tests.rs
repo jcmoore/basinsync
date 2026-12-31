@@ -551,9 +551,10 @@ fn a_damaged_backup_is_passed_over() -> Result<()> {
                     object.bytes[100] ^= 1;
                 }
             }
-            let kept = store.objects.iter();
-            kept.filter(|(key, _)| key.starts_with(analogue::PREFIX))
-                .map(|(key, object)| (key.clone(), object.bytes.clone()))
+            // An upload or a copy of any of these may still be under way.
+            let late = |key: &str| key.starts_with(analogue::PREFIX) || key.contains(damaged);
+            let kept = store.objects.iter().filter(|(key, _)| late(key));
+            kept.map(|(key, object)| (key.clone(), object.bytes.clone()))
                 .collect()
         };
         one.settings.backup_interval = Duration::ZERO;
@@ -565,12 +566,17 @@ fn a_damaged_backup_is_passed_over() -> Result<()> {
         let found = find(&one.fake)?;
         found.recoverable()?;
         found.compacted(through);
+        let images = archive.iter().map(|(key, _)| key.clone());
+        let images: Vec<_> = (images.filter(|key| !key.starts_with(analogue::PREFIX))).collect();
+        assert!(!images.is_empty());
         for (key, bytes) in archive {
             one.fake.store().place(key, bytes);
         }
-        until("no late BulkOrders", || {
+        until("nothing late", || {
             let found = find(&one.fake).unwrap();
+            let store = one.fake.store();
             found.orders.iter().all(|(lowest, _)| *lowest > through)
+                && !images.iter().any(|key| store.objects.contains_key(key))
         })
         .await
     })

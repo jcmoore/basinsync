@@ -24,15 +24,20 @@ use hyper_util::rt::TokioIo;
 use iroh::endpoint::{RecvStream, SendStream};
 use num_bigint::BigUint;
 use std::{collections::VecDeque, future::pending};
-use tokio::{sync::SemaphorePermit, time::timeout};
+use tokio::{
+    sync::{OwnedSemaphorePermit, SemaphorePermit},
+    time::timeout,
+};
 
 const CONNECTIONS: usize = 1024;
 /// Channels open at once, on all connections.
 const CHANNELS: usize = 1024;
 /// Bytes of requests held at once, until their batch is prepared, and connections
 /// that may be sending long ones.
-const HELD_BYTES: usize = 32 * MAX_BODY;
+pub(crate) const HELD_BYTES: usize = 32 * MAX_BODY;
 const LONG_MESSAGES: usize = 8;
+/// Bytes of untaken replies held at once, beyond one for each channel.
+const REPLY_BYTES: usize = 16 * MAX_BODY;
 /// Requests all channels may have unanswered, beyond one each.
 const SHARED_CREDIT: usize = 4096;
 /// Bytes one channel may have unanswered, judging by its largest request so far.
@@ -82,6 +87,11 @@ pub struct Endpoint {
     credit: Arc<Semaphore>,
     /// Shared by clients and followers.
     pub memory: Memory,
+    /// What followers' messages have, from before they are read until they count as clients'
+    /// requests or are decided.
+    bodies: Arc<Semaphore>,
+    /// What replies that wait to be taken have to themselves, so that they keep no request out.
+    replies: Memory,
     /// The most requests one channel may have unanswered.
     window: usize,
     /// What this connection's client presented.
@@ -281,10 +291,16 @@ impl Lane {
             _ => None,
         }
     }
-    fn settle(&mut self, reply: Vec<u8>, stopped: bool) {
-        self.entries[self.settled] = Entry::Settled(reply.into(), stopped);
+    /// Keep a reply until the client takes it. Fails if others wait too and there is no room.
+    fn settle(&mut self, replies: &Memory, reply: Vec<u8>, stopped: bool) -> Result<(), Refusal> {
+        if self.settled > 0 && replies.full() {
+            let why = "too many replies wait to be taken; the outcomes of others are unknown";
+            return Err(Refusal::application(why));
+        }
+        self.entries[self.settled] = Entry::Settled(replies.hold(reply.into()), stopped);
         self.settled += 1;
         self.sent = self.sent.max(self.settled);
+        Ok(())
     }
     /// Whether to send more. Another term's requests must be settled first.
     fn ready(&self, endpoint: &Endpoint) -> bool {
@@ -417,11 +433,12 @@ impl Responder for Endpoint {
                     Settled::Unapplied => lane.retract(),
                     Settled::Relayed(reply) => {
                         let stopped = is_stopped(&reply);
-                        lane.settle(reply, stopped);
+                        lane.settle(&self.replies, reply, stopped)?;
                     }
                     Settled::Answered(outcome, milestone) => {
                         let stopped = outcome.code() == Some(Code::Stopped);
-                        lane.settle(refusable(outcome.encode(&milestone))?, stopped);
+                        let reply = refusable(outcome.encode(&milestone))?;
+                        lane.settle(&self.replies, reply, stopped)?;
                     }
                 },
                 term = next, if ready => lane.send(self, term).await,
@@ -459,6 +476,11 @@ impl Responder for Endpoint {
 }
 
 impl Endpoint {
+    /// Wait for room for a follower's message.
+    pub async fn body(&self, length: usize) -> Result<OwnedSemaphorePermit> {
+        let length = length.try_into()?;
+        Ok(self.bodies.clone().acquire_many_owned(length).await?)
+    }
     /// Serve a follower's client's channel, with one term's worth of answers.
     pub async fn serve(
         &self,
@@ -477,14 +499,19 @@ impl Endpoint {
             // Dropped where this ends, so that the replies end too.
             let submitted = submitted;
             loop {
-                self.memory.room().await;
-                let Some(message) = Tuple::read(&mut recv).await? else {
+                let admit = async |length| {
+                    let room = self.body(length).await?;
+                    self.memory.room().await;
+                    Ok(room)
+                };
+                let Some((message, body)) = Tuple::read_admitted(&mut recv, admit).await? else {
                     break;
                 };
                 let Tuple::Deltaflow(request) = message else {
                     bail!("not a deltaflow request");
                 };
                 let request = request.held_by(|bytes| self.memory.hold(bytes));
+                drop(body);
                 let size = request.bytes().len().min(CHANNEL_BYTES) as u32;
                 let room = held.clone().acquire_many_owned(size).await?;
                 let waiting = self.submit(&term, key.clone(), request).await;
@@ -580,6 +607,8 @@ impl Listener {
                 channels: Arc::new(Semaphore::new(CHANNELS)),
                 credit: Arc::new(Semaphore::new(SHARED_CREDIT)),
                 memory,
+                replies: Memory::new(REPLY_BYTES, 0),
+                bodies: Arc::new(Semaphore::new(HELD_BYTES)),
                 window,
                 key: None,
                 reads,

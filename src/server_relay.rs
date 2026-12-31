@@ -171,20 +171,25 @@ impl Clerk {
             body: to_bytes(response.into_body(), usize::MAX).await?.to_vec(),
         }))
     }
-    /// Serve a stream that `first` opened, while `term` lasts.
+    /// Serve a stream that `first` opened, while `term` lasts. Its room is kept until it is
+    /// decided.
     pub async fn serve(
         &self,
         term: Arc<Term>,
-        first: Tuple,
+        (first, room): (Tuple, OwnedSemaphorePermit),
         mut send: SendStream,
         recv: RecvStream,
     ) -> Result<()> {
         let carried = match first {
             Tuple::Forward(carried) => carried,
-            Tuple::Channel { key } => return self.endpoint.serve(term, key, send, recv).await,
+            Tuple::Channel { key } => {
+                drop(room);
+                return self.endpoint.serve(term, key, send, recv).await;
+            }
             _ => bail!("not a request"),
         };
         let returned = self.decide(term, carried).await?;
+        drop(room);
         send.write_all(&Tuple::Forwarded(returned).encode()?)
             .await?;
         send.finish()?;

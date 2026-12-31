@@ -189,11 +189,20 @@ fn row(conn: &Arc<Connection>, flow: &str, order: &Order) -> Result<Planned> {
     let found = (found.into_iter().next()).filter(|row| row.manifest.order() == *order);
     found.with_context(|| format!("no such BulkOrder of Flow {flow:?}"))
 }
-/// Whether the index has exactly this BulkOrder.
-pub(crate) fn has(conn: &Arc<Connection>, flow: &str, order: &Order) -> Result<bool> {
-    let last = &order.highest - 1u8;
-    let found = meeting(conn, flow, &(&last - 1u8), &last)?;
-    Ok(found.first().is_some_and(|found| found.order == *order))
+/// Whether a BulkOrder has an event that is erased: one before the last of those which no row
+/// has. That stays so, so an index that is behind says so of none that a later one needs.
+pub(crate) fn has_erased(conn: &Arc<Connection>, flow: &str, order: &Order) -> Result<bool> {
+    let after = &order.lowest - 1u8;
+    let through = (&order.highest - 1u8).min(compacted(conn, flow)?.milestone);
+    if after >= through {
+        return Ok(false);
+    }
+    let met = meeting(conn, flow, &after, &through)?;
+    let kept = met.iter().map(|Brief { order, .. }| {
+        let last = (&order.highest - 1u8).min(through.clone());
+        last - (&order.lowest - 1u8).max(after.clone())
+    });
+    Ok(kept.sum::<BigUint>() < through - after)
 }
 
 // What compaction has to know of a Flow's events. Whoever has its BulkOrders can answer.
@@ -978,6 +987,18 @@ mod tests {
                     flow.erased.contains(&(after + 1)),
                     "{name} after {after}"
                 );
+            }
+            // What is deleted for having erased events has some, whatever else has no row yet.
+            for (first, last) in
+                (1..=count).flat_map(|first| (first..=count).map(move |n| (first, n)))
+            {
+                let order = Order {
+                    lowest: first.into(),
+                    highest: (last + 1).into(),
+                };
+                let erased = (first..=last).any(|event| flow.erased.contains(&event));
+                let found = has_erased(&source.index, name, &order)?;
+                assert_eq!(found, erased, "{name} {first} to {last}");
             }
             for after in flow.archived()..=count {
                 let mut found = vec![];

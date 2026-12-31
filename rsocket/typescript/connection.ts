@@ -86,22 +86,32 @@ export type Event =
 
 /** A payload whose fragments are still arriving. */
 class Partial {
-  private readonly metadata: Uint8Array[] = [];
-  private readonly data: Uint8Array[] = [];
-  private described = false;
+  private metadata: Growing | null = null;
+  private readonly data = new Growing();
   size = 0;
   push(content: Payload): void {
-    if (content.metadata) { this.described = true; this.metadata.push(content.metadata); }
+    if (content.metadata) (this.metadata ??= new Growing()).push(content.metadata);
     this.data.push(content.data);
     this.size += size(content);
   }
-  finish(): Payload { return { metadata: this.described ? join(this.metadata) : null, data: join(this.data) }; }
+  finish(): Payload { return { metadata: this.metadata?.whole() ?? null, data: this.data.whole() }; }
 }
-function join(chunks: Uint8Array[]): Uint8Array {
-  const whole = new Uint8Array(chunks.reduce((n, chunk) => n + chunk.length, 0));
-  let at = 0;
-  for (const chunk of chunks) { whole.set(chunk, at); at += chunk.length; }
-  return whole;
+/** Bytes that arrive in chunks. It keeps none of those, as a peer may send any number of empty
+ * ones. */
+class Growing {
+  private bytes = new Uint8Array(0);
+  private length = 0;
+  push(chunk: Uint8Array): void {
+    const length = this.length + chunk.length;
+    if (length > this.bytes.length) {
+      const larger = new Uint8Array(Math.max(length, 2 * this.length));
+      larger.set(this.whole());
+      this.bytes = larger;
+    }
+    this.bytes.set(chunk, this.length);
+    this.length = length;
+  }
+  whole(): Uint8Array { return this.bytes.subarray(0, this.length); }
 }
 
 export type Stream = {
