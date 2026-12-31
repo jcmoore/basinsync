@@ -537,7 +537,7 @@ fn a_read_without_credit_ends() -> Result<()> {
         let patience = Duration::from_millis(500);
         *reads.patience.lock().unwrap() = patience;
         let open = || READS - reads.places.available_permits();
-        let mut read = |after: u64| {
+        let read = |after: u64| {
             let request = Request {
                 flow: "a".into(),
                 after: after.into(),
