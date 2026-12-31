@@ -153,11 +153,13 @@ const plainly = (rows: Named[]) => rows.map(row => JSON.stringify(Object.keys(ro
   const value = row[name]!;
   return [name, value instanceof Uint8Array ? { bytes: Buffer.from(value).toString("hex") } : typeof value === "bigint" ? Number(value) : value];
 }))).sort();
-/** Backups have what their Timeline says: the database of this name has these rows. */
+/** The database that has a collection. */
+const databaseOf = (name: string) => name.startsWith("kernel") ? "kernel.turso" : ["api_keys", "grants"].includes(name) ? "auth.turso" : "default.turso";
+/** Backups have what their Timeline says: the database of this name has all of its tables, and these rows. */
 export function sameRows(database: "default.turso" | "kernel.turso", image: Tables, basin: Tables): void {
-  const names = Object.keys(image), of = (name: string) => database === "kernel.turso" && basin[`kernel_${name}`] ? `kernel_${name}` : name;
-  assert(names.length);
-  for (const name of names) { assert(basin[of(name)], name); assert.deepEqual(plainly(image[name]!), plainly(basin[of(name)]!), name); }
+  const of = (name: string) => database === "kernel.turso" && basin[`kernel_${name}`] ? `kernel_${name}` : name;
+  assert.deepEqual(Object.keys(image).map(of).sort(), Object.keys(basin).filter(name => databaseOf(name) === database).sort());
+  for (const name of Object.keys(image)) assert.deepEqual(plainly(image[name]!), plainly(basin[of(name)]!), name);
 }
 /**
  * Once a suite's servers are gone, keep the rows of each Timeline in its buckets that still has every event, and fail the suite

@@ -797,7 +797,7 @@ impl State {
         }
         let entries = draft.entries(&self.coordinate, &starts);
         let mut recent = std::mem::take(&mut self.recent);
-        let done = beside(&mut recent, &entries, || {
+        let done = beside(&mut recent, &entries, |_| {
             let database = self.database.as_mut().unwrap();
             let changes = database.prepare_batch(&self.milestone, draft, chunks.ranges())?;
             self.finish(chunks, changes)
@@ -881,7 +881,9 @@ impl State {
             change: change.as_ref(),
         };
         let mut recent = std::mem::take(&mut self.recent);
-        let done = beside(&mut recent, &entries, || self.ingest(&rows.changes, checks));
+        let done = beside(&mut recent, &entries, |indexed| {
+            self.ingest(&rows.changes, checks, indexed)
+        });
         self.recent = recent;
         done?;
         self.summary = summary;
@@ -928,19 +930,24 @@ impl Checks<'_> {
 
 impl State {
     /// Change the rows as an event did in each database, or if it doesn't hold in none.
-    fn ingest(&mut self, changes: &rows::Changes, checks: Checks) -> Result<()> {
+    fn ingest(&mut self, changes: &rows::Changes, checks: Checks, indexed: Indexed) -> Result<()> {
         self.open()?;
         let first = checks.change.is_some() && self.auth_database.is_none();
         if first {
             self.auth_database = Some(auth_genesis()?);
         }
-        let done = self.ingest_together(changes, checks);
+        let done = self.ingest_together(changes, checks, indexed);
         if first && done.is_err() {
             self.auth_database = None;
         }
         done
     }
-    fn ingest_together(&mut self, changes: &rows::Changes, checks: Checks) -> Result<()> {
+    fn ingest_together(
+        &mut self,
+        changes: &rows::Changes,
+        checks: Checks,
+        indexed: Indexed,
+    ) -> Result<()> {
         let auth = self.auth_database.as_mut();
         let mut databases: Vec<_> = [&mut self.database, &mut self.kernel_database]
             .into_iter()
@@ -950,7 +957,8 @@ impl State {
         crate::turso::rows::validate(changes, &databases)?;
         let made = (databases.iter())
             .try_for_each(|database| database.follow(checks.milestone, changes))
-            .and_then(|()| checks.hold(&databases, &self.auth));
+            .and_then(|()| checks.hold(&databases, &self.auth))
+            .and_then(|()| indexed());
         if made.is_err() {
             databases.iter().for_each(|database| database.undo());
             return made;
@@ -1014,22 +1022,28 @@ impl Before for Stager {
     }
 }
 
-/// Do `main` as `recent` takes `entries`, if any. Either may fail both.
+/// Waits until the index of recent events has the next one.
+type Indexed<'a> = &'a mut dyn FnMut() -> Result<()>;
+/// Do `main` as `recent` takes `entries`, if any. Either may fail both, so if `main` can't be
+/// undone, it has to wait before it ends.
 fn beside<T>(
     recent: &mut Recent,
     entries: &[feeds::Entry],
-    main: impl FnOnce() -> Result<T>,
+    main: impl FnOnce(Indexed) -> Result<T>,
 ) -> Result<T> {
     if entries.is_empty() {
-        return main();
+        return main(&mut || Ok(()));
     }
     std::thread::scope(|scope| {
-        let indexed = scope.spawn(|| recent.add(entries));
-        let done = main();
-        indexed
-            .join()
-            .map_err(|_| anyhow::anyhow!("indexing recent events panicked"))??;
-        done
+        let mut adding = Some(scope.spawn(|| recent.add(entries)));
+        let mut indexed = || match adding.take() {
+            Some(adding) => adding
+                .join()
+                .map_err(|_| anyhow::anyhow!("indexing recent events panicked"))?,
+            None => Ok(()),
+        };
+        let done = main(&mut indexed);
+        indexed().and(done)
     })
 }
 fn auth_genesis() -> Result<Writer> {
@@ -1655,6 +1669,39 @@ mod group_tests {
             assert_eq!(state.count_rows()?, state.summary);
             state.apply_entry(milestone.into(), event.bytes())?;
         }
+        assert_eq!(state.prefix(), stager.prefix());
+        Ok(())
+    }
+    /// An event that the index of recent events can't take changes nothing, and can be replayed
+    /// again.
+    #[test]
+    fn an_event_without_its_index_changes_no_database() -> Result<()> {
+        use crate::deltaflow::{Append, Request, encode};
+        let mut stager = State::default().into_stager();
+        let created = crate::batch::tests::create(&mut stager, &["a"])?;
+        let mut state = State::default();
+        state.apply_entry(1u8.into(), created.bytes())?;
+        let append = Append {
+            update: b"id".to_vec(),
+            events: vec![crate::envbuf::nest(&crate::envbuf::wrap(b"event")?)?],
+            ..Default::default()
+        };
+        let request = Request::decode(encode(&BTreeMap::from([("a".into(), append)]))?)?;
+        let mut draft = Draft::default();
+        assert_eq!(
+            draft.append(request, &stager)?,
+            crate::batch::Verdict::Accepted
+        );
+        let event = stager.prepare_batch(&draft)?;
+
+        let prefix = state.prefix();
+        // The index has it already, as it never does.
+        let entries = draft.entries(&state.coordinate, &[0]);
+        state.recent.add(&entries)?;
+        assert!(state.apply_entry(2u8.into(), event.bytes()).is_err());
+        assert_eq!(state.prefix(), prefix);
+        assert_eq!(state.count_rows()?, state.summary);
+        state.apply_entry(2u8.into(), event.bytes())?;
         assert_eq!(state.prefix(), stager.prefix());
         Ok(())
     }

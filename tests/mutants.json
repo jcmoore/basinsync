@@ -1960,5 +1960,15 @@
     "name": "flexbuffers: a list of strings is typed",
     "edits": [["tests/clients/flexbuffer.ts", "if (vectorType === VT_STRING) typed = false;", ""]],
     "bun": ["test", "tests/clients/flexbuffer.test.ts", "-t", "lists of strings are untyped"]
+  },
+  {
+    "name": "replay: databases don't wait for the index of recent events",
+    "edits": [["src/timeline.rs", "            .and_then(|()| indexed());", "            .and_then(|()| Ok(()));"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::group_tests::an_event_without_its_index_changes_no_database"]
+  },
+  {
+    "name": "rows: a backup may lack a table",
+    "edits": [["tests/clients/rows.ts", ".filter(name => databaseOf(name) === database)", ".filter(name => databaseOf(name) === database && Object.keys(image).map(of).includes(name))"]],
+    "bun": ["test", "tests/clients/rows.test.ts", "-t", "a backup has every table"]
   }
 ]
