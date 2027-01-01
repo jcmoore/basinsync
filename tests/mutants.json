@@ -569,6 +569,11 @@
     "replay": "turso::compaction::mbt::rounds::"
   },
   {
+    "name": "rows: threads use one connection at once",
+    "edits": [["src/turso.rs", "        // One that fails is prepared anew.\n        let mut statement = match prepared.remove(sql) {", "        let kept = prepared.remove(sql);\n        drop(prepared);\n        let mut statement = match kept {"], ["src/turso.rs", "        statement.reset()?;\n", "        statement.reset()?;\n        let mut prepared = self.prepared.lock().unwrap();\n"]],
+    "cargo": ["test", "--locked", "--lib", "turso::rows::tests::threads_share_a_version"]
+  },
+  {
     "name": "orders: a round begins before a BulkOrder is uploaded",
     "edits": [["src/flow_orders/index.rs", "Ok(milestone(first, \"lowest\")? > *through)", "Ok(milestone(first, \"lowest\")? > BigUint::ZERO)"]],
     "cargo": ["test", "--locked", "--lib", "flow_orders::tests::what_may_be_uploading_is_not_let_go_of"]

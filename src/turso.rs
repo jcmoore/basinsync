@@ -346,7 +346,7 @@ impl State {
 #[derive(Clone)]
 pub(crate) struct Rows {
     conn: Arc<Connection>,
-    /// Those that nobody is reading with.
+    /// Whoever reads holds these, as the connection can only do one thing at a time.
     prepared: Arc<Mutex<HashMap<String, turso_core::Statement>>>,
 }
 impl Rows {
@@ -370,16 +370,16 @@ impl Rows {
         })?;
         Ok(found)
     }
-    /// Read rows for as long as `read` returns `true`.
+    /// Read rows for as long as `read` returns `true`. It can't read others from here meanwhile.
     pub(crate) fn each(
         &self,
         sql: &str,
         values: impl IntoIterator<Item = Value>,
         mut read: impl FnMut(&turso_core::Row) -> Result<bool>,
     ) -> Result<()> {
-        // One that fails, or that `read` wants too, is prepared anew.
-        let prepared = self.prepared.lock().unwrap().remove(sql);
-        let mut statement = match prepared {
+        let mut prepared = self.prepared.lock().unwrap();
+        // One that fails is prepared anew.
+        let mut statement = match prepared.remove(sql) {
             Some(statement) => statement,
             None => self.conn.prepare(sql)?,
         };
@@ -393,7 +393,6 @@ impl Rows {
             wanted = read(row);
         }
         statement.reset()?;
-        let mut prepared = self.prepared.lock().unwrap();
         prepared.insert(sql.to_owned(), statement);
         wanted.map(drop)
     }
