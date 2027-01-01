@@ -15,6 +15,13 @@ use num_bigint::BigUint;
 /// An edge, as its node and its retainer.
 type Edge = (String, String);
 
+/// The events of a range or an erasure.
+pub(crate) fn span(row: &Record) -> Result<Span> {
+    Ok(Span {
+        after: from_natural(row.text("after")?)?,
+        through: from_natural(row.text("through")?)?,
+    })
+}
 /// What is to be erased of a Flow, lowest first.
 pub(crate) fn erasures(rows: &impl Read, flow: &str) -> Result<Vec<Erasure>> {
     let tasks = Scan::of("erasure_tasks", "flow viewpoint")?.with(texts([flow]));
@@ -23,10 +30,7 @@ pub(crate) fn erasures(rows: &impl Read, flow: &str) -> Result<Vec<Erasure>> {
         Ok(Erasure {
             viewpoint: Viewpoint::from_natural(task.text("viewpoint")?)?,
             until: Viewpoint::from_natural(task.text("until")?)?,
-            span: Span {
-                after: from_natural(task.text("after")?)?,
-                through: from_natural(task.text("through")?)?,
-            },
+            span: span(task)?,
         })
     };
     tasks.iter().map(erasure).collect()
@@ -41,7 +45,12 @@ pub(crate) fn beginning(
     Ok(all.find(|erasure| erasure.viewpoint == *viewpoint))
 }
 /// Have something of a Flow erased.
-fn queue(draft: &mut Draft<impl Read>, flow: &str, erasure: &Erasure, at: &str) -> Result<()> {
+pub(crate) fn queue(
+    draft: &mut Draft<impl Read>,
+    flow: &str,
+    erasure: &Erasure,
+    at: &str,
+) -> Result<()> {
     let key = texts([flow, &erasure.viewpoint.natural()]);
     ensure!(
         draft.get("erasure_tasks", &key)?.is_none(),
@@ -55,16 +64,20 @@ fn queue(draft: &mut Draft<impl Read>, flow: &str, erasure: &Erasure, at: &str) 
     draft.put(task)
 }
 /// The range kept of a Flow's history whose marker and events lead up to a Milestone.
-fn kept_with(rows: &impl Read, flow: &str, milestone: &BigUint) -> Result<Option<Record>> {
+pub(crate) fn kept_with(
+    rows: &impl Read,
+    flow: &str,
+    milestone: &BigUint,
+) -> Result<Option<(Viewpoint, Span)>> {
     let kept = Scan::of("kept_ranges", "flow viewpoint")?.with(texts([flow]));
     let mut found = None;
     // Later ones come after more.
     rows.pass(&kept.through(vec![]), |kept| {
-        if from_natural(kept.text("after")?)? > *milestone {
-            return Ok(true);
-        }
-        found = (*milestone < from_natural(kept.text("through")?)?).then_some(kept);
-        Ok(false)
+        let viewpoint = Viewpoint::from_natural(kept.text("viewpoint")?)?;
+        let span = span(&kept)?;
+        let later = span.after > *milestone;
+        found = (!later && *milestone < span.through).then_some((viewpoint, span));
+        Ok(later)
     })?;
     Ok(found)
 }
@@ -75,18 +88,16 @@ pub(crate) fn unlocked(
     milestone: &BigUint,
     at: &str,
 ) -> Result<()> {
-    let Some(kept) = kept_with(draft, flow, milestone)? else {
+    let Some((viewpoint, span)) = kept_with(draft, flow, milestone)? else {
         return Ok(());
-    };
-    let span = Span {
-        after: from_natural(kept.text("after")?)?,
-        through: from_natural(kept.text("through")?)?,
     };
     if branching::locked(draft, flow, (&span.after, &span.through))?.is_some() {
         return Ok(());
     }
-    draft.delete(&kept)?;
-    let viewpoint = Viewpoint::from_natural(kept.text("viewpoint")?)?;
+    draft.delete(&Record::new(
+        "kept_ranges",
+        texts([flow, &viewpoint.natural()]),
+    )?)?;
     let until = viewpoint.next();
     let erasure = Erasure {
         viewpoint,

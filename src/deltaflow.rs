@@ -6,15 +6,13 @@ use crate::{
     flexbuffer::{self, Extension},
     lexidecimal,
     store::{Draft, Read, Record, texts},
-    turso::{self, Rows},
 };
 use anyhow::{Context, Result, ensure};
 use bytes::Bytes;
 use flexbuffers::{FlexBufferType, MapReader, Reader};
 use num_bigint::{BigInt, BigUint};
 use serde::{Serialize, ser::SerializeSeq};
-use std::{collections::BTreeMap, num::NonZeroUsize, ops::Range, sync::Arc};
-use turso_core::{Connection, Value};
+use std::{collections::BTreeMap, ops::Range, sync::Arc};
 
 pub const COMMAND: &str = "sts/0/databasin/deltaflow";
 const MAX_UPDATE_ID: usize = 64;
@@ -379,7 +377,7 @@ impl Row {
     }
 
     /// `None` if there is no such Flow.
-    pub(crate) fn find(rows: &impl Read, flow: &str) -> Result<Option<Self>> {
+    pub(crate) fn load(rows: &impl Read, flow: &str) -> Result<Option<Self>> {
         let Some(row) = rows.get("flow_tails", &texts([flow]))? else {
             // One that nothing has been appended to has no row.
             let strength = commits::opening(rows, flow)?;
@@ -405,7 +403,7 @@ impl Row {
         }))
     }
     /// Record where a Flow's events now end.
-    pub(crate) fn put(&self, draft: &mut Draft<impl Read>, flow: &str) -> Result<()> {
+    pub(crate) fn store(&self, draft: &mut Draft<impl Read>, flow: &str) -> Result<()> {
         let key = texts([flow]);
         let mut row = match draft.get("flow_tails", &key)? {
             Some(row) => row,
@@ -417,63 +415,6 @@ impl Row {
         row.set("coordinate", &self.coordinate.to_string())?;
         row.set("crc32c", &checksum::format(self.crc32c))?;
         draft.put(row)
-    }
-    pub(crate) fn load(conn: &Arc<Connection>, flow: &str) -> Result<Option<Self>> {
-        let rule = Self::find(&Rows::of(conn.clone()), flow);
-        crate::by_sql::same("tail", rule, Self::load_by_sql(conn, flow))
-    }
-    fn load_by_sql(conn: &Arc<Connection>, flow: &str) -> Result<Option<Self>> {
-        let sql = "SELECT milestone, update_id, strength, coordinate, crc32c FROM flow_tails WHERE flow = ?1";
-        let flow_id = Value::build_text(flow.to_owned());
-        let found = Rows::of(conn.clone()).select(sql, [flow_id], |row| {
-            let blob = |n| match row.get_value(n) {
-                Value::Blob(bytes) => Ok(bytes.to_vec()),
-                _ => anyhow::bail!("an update id or a strength must be a blob"),
-            };
-            let coordinate: BigUint = row.get::<&str>(3)?.parse()?;
-            ensure!(
-                coordinate.to_string() == row.get::<&str>(3)?,
-                "invalid coordinate"
-            );
-            Ok(Self {
-                at: Position {
-                    milestone: lexidecimal::decode(row.get::<&str>(0)?)?
-                        .to_biguint()
-                        .context("negative Flow Milestone")?,
-                    update: blob(1)?,
-                },
-                strength: blob(2)?,
-                coordinate,
-                crc32c: checksum::parse(row.get::<&str>(4)?)?,
-            })
-        })?;
-        Ok(match found.into_iter().next() {
-            // One that nothing has been appended to has no row.
-            None => turso::opening(conn, flow)?.map(|strength| Self {
-                strength,
-                ..Self::default()
-            }),
-            found => found,
-        })
-    }
-
-    pub(crate) fn store(&self, conn: &Arc<Connection>, flow: &str) -> Result<()> {
-        let mut query = conn.prepare("INSERT INTO flow_tails (flow, milestone, update_id, strength, coordinate, crc32c) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (flow) DO UPDATE SET milestone = excluded.milestone, update_id = excluded.update_id, strength = excluded.strength, coordinate = excluded.coordinate, crc32c = excluded.crc32c")?;
-        for (index, value) in [
-            Value::build_text(flow.to_owned()),
-            Value::build_text(positive(&self.at.milestone)),
-            Value::from_blob(self.at.update.clone()),
-            Value::from_blob(self.strength.clone()),
-            Value::build_text(self.coordinate.to_string()),
-            Value::build_text(checksum::format(self.crc32c)),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            query.bind_at(NonZeroUsize::new(index + 1).unwrap(), value)?;
-        }
-        query.run_ignore_rows()?;
-        Ok(())
     }
 }
 

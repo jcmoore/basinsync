@@ -176,17 +176,11 @@ impl Writer {
         let Some(command) = command else {
             return Ok((None, outcome));
         };
-        let milestone = base + 1u8;
-        let rows = self.rows();
-        let mut draft = crate::store::Draft::over(&rows);
-        let rule = crate::reservation::reserve(&mut draft, &command).map(|()| draft.finish());
-        let was = State::at(self.snapshot()?)?;
-        self.hold()?;
-        let sql = match self.transact_heap(&milestone.to_string(), &command) {
-            Ok(()) => self.capture(milestone),
-            Err(error) => Err(error),
-        };
-        let changes = crate::by_sql::same_changes("reserve", &was.rows(), rule, sql)?;
+        let changes = self.transaction(base, |conn| {
+            super::rows::decide(ID, conn, |draft| {
+                crate::reservation::reserve(draft, &command)
+            })
+        })?;
         Ok((Some((command, changes)), outcome))
     }
     pub(crate) fn prepare_cleanup(
@@ -218,17 +212,12 @@ impl Writer {
         ranges: &[crate::event::BlobRange],
     ) -> Result<Changes> {
         ensure!(!draft.commands().is_empty(), "empty command batch");
-        let (at, rows) = (crate::cleanup::now()?, self.rows());
-        let mut ruled = crate::store::Draft::over(&rows);
-        let rule = draft
-            .decide(&mut ruled, &(base + 1u8), ranges, &at)
-            .map(|()| ruled.finish());
-        let was = State::at(self.snapshot()?)?;
-        let sql = self.transaction(base, |conn| {
-            commit(conn, &(base + 1u8), draft.markers(), ranges, &at)?;
-            draft.store(conn)
-        });
-        crate::by_sql::same_changes("commit", &was.rows(), rule, sql)
+        let at = crate::cleanup::now()?;
+        self.transaction(base, |conn| {
+            super::rows::decide(ID, conn, |rows| {
+                draft.decide(rows, &(base + 1u8), ranges, &at)
+            })
+        })
     }
     /// The rows that the transaction just committed has changed.
     fn capture(&mut self, milestone: BigUint) -> Result<Changes> {

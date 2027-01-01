@@ -68,7 +68,7 @@ impl<T> Default for Page<T> {
 }
 
 /// The lock that a branch has, if it has one.
-fn lock(rows: &impl Read, destination: &str) -> Result<Option<Record>> {
+pub(crate) fn lock(rows: &impl Read, destination: &str) -> Result<Option<Record>> {
     rows.get("flow_locks", &texts([&heap::branch_holder(destination)]))
 }
 /// The lowest Milestone from `after` on, and before `until`, that is locked.

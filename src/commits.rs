@@ -42,16 +42,17 @@ pub(crate) fn latest(rows: &impl Read, flow: &str) -> Result<Option<Viewpoint>> 
 }
 /// A Flow's canonical UUIDv4, if there is such a Flow.
 pub(crate) fn revision(rows: &impl Read, flow: &str) -> Result<Option<Uuid>> {
-    let Some(flow) = rows.get("flows", &texts([flow]))? else {
-        return Ok(None);
-    };
-    let text = flow.text("revision")?;
+    let flow = rows.get("flows", &texts([flow]))?;
+    flow.map(|flow| canonical(flow.text("revision")?))
+        .transpose()
+}
+pub(crate) fn canonical(text: &str) -> Result<Uuid> {
     let uuid = Uuid::parse_str(text)?;
     ensure!(
         uuid.get_version_num() == 4 && uuid.to_string() == text,
         "noncanonical Flow UUIDv4"
     );
-    Ok(Some(uuid))
+    Ok(uuid)
 }
 /// How strong a Flow is before its first event, or none if there is no such Flow.
 pub(crate) fn opening(rows: &impl Read, flow: &str) -> Result<Option<Vec<u8>>> {

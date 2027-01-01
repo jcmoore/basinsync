@@ -10,8 +10,7 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use num_bigint::BigUint;
-use std::{collections::BTreeMap, sync::Arc};
-use turso_core::Connection;
+use std::collections::BTreeMap;
 
 /// What a batch has to know of Flows as they are before it.
 pub trait Before {
@@ -215,13 +214,8 @@ impl Draft {
         at: &str,
     ) -> Result<()> {
         commits::commit(rows, upstream, self.markers(), ranges, at)?;
-        (self.rows.iter()).try_for_each(|(flow, row)| row.put(rows, flow))
+        (self.rows.iter()).try_for_each(|(flow, row)| row.store(rows, flow))
     }
-    /// Record where the Flows' events now end.
-    pub(crate) fn store(&self, conn: &Arc<Connection>) -> Result<()> {
-        (self.rows.iter()).try_for_each(|(flow, row)| row.store(conn, flow))
-    }
-
     /// What its deltaflows add to the feeds, if its commands start here in an event that
     /// starts at `coordinate`.
     pub(crate) fn entries(&self, coordinate: &BigUint, starts: &[usize]) -> Vec<feeds::Entry> {
@@ -265,7 +259,7 @@ impl Draft {
             );
         }
         for (flow, row) in &self.rows {
-            let found = Row::load(after.connection(), flow)?;
+            let found = Row::load(&after.rows(), flow)?;
             ensure!(
                 found.as_ref() == Some(row),
                 "recovered Flow {flow:?} disagrees with its deltaflow"
@@ -281,7 +275,7 @@ impl Before for turso::State {
         turso::State::place(self, flow)
     }
     fn tail(&self, flow: &str) -> Result<Option<Row>> {
-        Row::load(self.connection(), flow)
+        Row::load(&self.rows(), flow)
     }
     fn is_branch(&self, flow: &str) -> Result<bool> {
         let origin = turso::branching::origin(self.connection(), flow);
