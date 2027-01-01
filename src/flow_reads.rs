@@ -3,7 +3,7 @@
 use crate::{
     auth::{Directory, Refusal},
     commits,
-    deltaflow::{Latest, Position, Row, Told, positive},
+    deltaflow::{Latest, Row, Told, positive},
     event::{self, NAMESPACE},
     feeds::{self, Touched},
     flexbuffer::{self, Extension},
@@ -12,7 +12,7 @@ use crate::{
     spool::Spool,
     store::Read,
     timeline::Snapshot,
-    turso::{self, Rows, cow},
+    turso::{Rows, cow},
 };
 use anyhow::{Context, Result, ensure};
 use flexbuffers::{FlexBufferType, Reader};
@@ -22,7 +22,6 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     sync::{Arc, Mutex, OnceLock},
 };
-use turso_core::Value;
 
 pub const COMMAND: &str = "sts/0/databasin/readflow";
 /// Bytes that the events of a reply may take, unless it has only one.
@@ -225,7 +224,7 @@ impl Edition {
         }
         let rows = self.rows.get().context("just set")?;
         let flow = request.flow.as_str();
-        let found = crate::by_sql::same("state", state(rows, flow), state_by_sql(rows, flow))?;
+        let found = state(rows, flow)?;
         let Some((revision, last, compacted)) = found else {
             return Ok(Look::Unrecorded);
         };
@@ -283,37 +282,9 @@ fn state(rows: &impl Read, flow: &str) -> Result<Option<State>> {
         return Ok(None);
     };
     let Row { at, strength, .. } = Row::load(rows, flow)?.context("a Flow without an end")?;
-    let compacted = flow_orders::index::compacted(rows, flow)?.milestone;
+    let compacted = flow_orders::compacted(rows, flow)?.milestone;
     Ok(Some((revision, Latest { at, strength }, compacted)))
 }
-fn state_by_sql(rows: &Rows, flow: &str) -> Result<Option<State>> {
-    let sql = "SELECT f.revision, t.milestone, t.update_id, coalesce(t.strength, f.source_strength, x''), t.compacted FROM flows f LEFT JOIN flow_tails t ON t.flow = f.id WHERE f.id = ?1";
-    let found = rows.select(sql, [Value::build_text(flow.to_owned())], |row| {
-        let revision = crate::commits::canonical(row.get::<&str>(0)?)?;
-        let strength = turso::strength(row.get_value(3))?.unwrap_or_default();
-        // Nothing has been appended yet.
-        if matches!(row.get_value(1), Value::Null) {
-            let at = Position::default();
-            return Ok((revision, Latest { at, strength }, BigUint::ZERO));
-        }
-        let Value::Blob(update) = row.get_value(2) else {
-            anyhow::bail!("an update id must be a blob");
-        };
-        let milestone = lexidecimal::decode(row.get::<&str>(1)?)?;
-        let last = Latest {
-            at: Position {
-                milestone: milestone.to_biguint().context("negative Milestone")?,
-                update: update.clone(),
-            },
-            strength,
-        };
-        let compacted = lexidecimal::decode(row.get::<&str>(4)?)?;
-        let compacted = compacted.to_biguint().context("negative Milestone")?;
-        Ok((revision, last, compacted))
-    })?;
-    Ok(found.into_iter().next())
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Code {
     Malformed,

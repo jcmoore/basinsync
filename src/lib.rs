@@ -3,7 +3,6 @@ pub mod auth;
 pub mod backup;
 pub mod batch;
 pub mod branching;
-mod by_sql;
 pub mod cleanup;
 pub mod commits;
 pub mod compaction;
