@@ -5,7 +5,7 @@ use crate::{
     cleanup::{release_all, release_from},
     compaction::{Command, Erasure, Kept, Progress, Span, Step},
     deltaflow::Leases,
-    flow_orders, heap,
+    erasure, flow_orders, heap,
     lexidecimal::{from_natural, natural},
 };
 use anyhow::Context;
@@ -203,11 +203,20 @@ fn queue(conn: &Arc<Connection>, flow: &str, erasure: &Erasure, at: &str) -> Res
         &[flow, &ends[0], &ends[1], &events[0], &events[1], at],
     )
 }
+/// Fail unless a rule in `erasure` decided what SQL did.
+fn same<T: PartialEq + std::fmt::Debug>(what: &str, ported: Result<T>, found: T) -> Result<T> {
+    let ported = ported?;
+    ensure!(
+        ported == found,
+        "{what}: the rule has {ported:?}, and SQL {found:?}"
+    );
+    Ok(found)
+}
 /// What is to be erased of a Flow, lowest first.
 pub(crate) fn erasures(conn: &Arc<Connection>, flow: &str) -> Result<Vec<Erasure>> {
     let sql =
         "SELECT viewpoint,until,after,through FROM erasure_tasks WHERE flow=?1 ORDER BY viewpoint";
-    Rows::of(conn.clone()).select(sql, [text(flow)], |row| {
+    let found = Rows::of(conn.clone()).select(sql, [text(flow)], |row| {
         Ok(Erasure {
             viewpoint: viewpoint(row, 0)?,
             until: viewpoint(row, 1)?,
@@ -216,11 +225,21 @@ pub(crate) fn erasures(conn: &Arc<Connection>, flow: &str) -> Result<Vec<Erasure
                 through: number(row, 3)?,
             },
         })
-    })
+    })?;
+    same(
+        "erasures",
+        erasure::erasures(&Rows::of(conn.clone()), flow),
+        found,
+    )
 }
 /// Whether a read can still find any of these events.
 fn readable(conn: &Arc<Connection>, flow: &str, span: &Span) -> Result<bool> {
-    flow_orders::has_any(conn, flow, (&span.after, &span.through))
+    let found = flow_orders::has_any(conn, flow, (&span.after, &span.through))?;
+    same(
+        "readable",
+        erasure::readable(&Rows::of(conn.clone()), flow, span),
+        found,
+    )
 }
 
 /// Up to `limit` of a Flow's markers in what is to be erased, oldest first.
@@ -236,11 +255,24 @@ pub(crate) fn markers(
     let ends = [&erasure.viewpoint, &erasure.until].map(Viewpoint::lexidecimal);
     let found = strings(conn, &sql, &[flow, &ends[0], &ends[1]])?;
     let found = found.iter().map(|text| Viewpoint::from_lexidecimal(text));
-    found.collect()
+    let found = found.collect::<Result<_>>()?;
+    same(
+        "markers",
+        erasure::markers(&Rows::of(conn.clone()), flow, erasure, limit),
+        found,
+    )
 }
 /// Up to `limit` of a Flow's leases that no event or marker relies on which a read can still
 /// find, as nodes and retainers. None while any of those is still to be erased.
 pub(crate) fn releasable(
+    conn: &Arc<Connection>,
+    flow: &str,
+    limit: usize,
+) -> Result<Vec<(String, String)>> {
+    let ported = erasure::releasable(&Rows::of(conn.clone()), flow, limit);
+    same("releasable", ported, releasable_by_sql(conn, flow, limit)?)
+}
+fn releasable_by_sql(
     conn: &Arc<Connection>,
     flow: &str,
     limit: usize,
