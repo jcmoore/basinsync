@@ -56,7 +56,7 @@ pub struct Lock {
     pub base: Viewpoint,
     pub created: String,
 }
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct Page<T> {
     pub found: Vec<T>,
     /// What to go on after, if there is more.

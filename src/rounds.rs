@@ -288,9 +288,8 @@ fn begin(
             round
         }
     };
-    let floor = floor
-        .max(round.bytes("floor")?.unwrap_or_default())
-        .to_vec();
+    let last = round.bytes("floor")?.unwrap_or_default();
+    let floor = floor.max(last).to_vec();
     round.set("viewpoint", &until.natural())?;
     round.set_bytes("floor", &floor)?;
     draft.put(round)?;
