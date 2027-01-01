@@ -133,7 +133,8 @@ impl Rounds {
         self.world.complete(FLOW, &o.lo.try_into()?, etag)
     }
     fn promote(&mut self, vp: i64) -> Done {
-        let work = promotion::scan(self.world.snapshot.as_ref().unwrap(), 8, 32)?;
+        // Each branch that took a lock has a marker to promote too, and may be before this one.
+        let work = promotion::scan(self.world.snapshot.as_ref().unwrap(), 4096, 32)?;
         let mut ready = work.ready.into_iter();
         let task = ready.find(|task| task.flow == FLOW && task.viewpoint == vp.to_string());
         let signs = vec![task.context("not to be promoted")?];
