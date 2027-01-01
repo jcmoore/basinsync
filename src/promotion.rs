@@ -9,9 +9,8 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use num_bigint::BigUint;
-use std::{collections::BTreeSet, num::NonZeroUsize};
+use std::collections::BTreeSet;
 use tracing::Instrument;
-use turso_core::{Connection, Value};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Task {
@@ -229,6 +228,16 @@ fn promotable(rows: &impl Read, limit: usize) -> Result<Vec<Node>> {
         }
     }
 }
+/// What there is to mark, to promote, and to sign. Only its bounded postorder is submitted, and the event checks
+/// that again.
+pub fn scan(
+    snapshot: &crate::timeline::Snapshot,
+    task_limit: usize,
+    node_limit: usize,
+) -> Result<Work> {
+    let rows = crate::turso::Rows::of(snapshot.view.connect()?);
+    look(&rows, task_limit, node_limit)
+}
 fn look(rows: &impl Read, task_limit: usize, node_limit: usize) -> Result<Work> {
     ensure!(
         (1..=4096).contains(&task_limit) && (1..=4096).contains(&node_limit),
@@ -251,18 +260,6 @@ fn look(rows: &impl Read, task_limit: usize, node_limit: usize) -> Result<Work> 
             ..Default::default()
         },
     })
-}
-/// Roots are completion certificates because promotion, like marking, is postorder.
-fn promotion_ready(conn: &std::sync::Arc<Connection>, task: &Task) -> Result<bool> {
-    let owner = heap::marker_retainer(&task.flow, &Viewpoint::parse(&task.viewpoint)?);
-    let mut q=conn.prepare("SELECT 1 FROM userspace_edges e LEFT JOIN userspace_nodes n ON n.id=e.node WHERE e.retainer=?1 AND (n.id IS NULL OR n.promoted='') LIMIT 1")?;
-    q.bind_at(NonZeroUsize::new(1).unwrap(), Value::build_text(owner))?;
-    let mut pending = false;
-    q.run_with_row_callback(|_| {
-        pending = true;
-        Ok(())
-    })?;
-    Ok(!pending)
 }
 pub async fn confirm_signs(
     bucket: &s3::Bucket,
@@ -309,129 +306,6 @@ pub async fn confirm_signs(
         }
     }
     confirmed
-}
-fn node(conn: &std::sync::Arc<Connection>, id: &str) -> Result<Option<(Node, bool)>> {
-    let mut q = conn.prepare(
-        "SELECT revision,etag,content_length,marked FROM userspace_nodes WHERE id=?1 AND freed=''",
-    )?;
-    q.bind_at(
-        NonZeroUsize::new(1).unwrap(),
-        Value::build_text(id.to_owned()),
-    )?;
-    let mut result = None;
-    q.run_with_row_callback(|r| {
-        result = Some((
-            Node {
-                id: id.into(),
-                revision: r.get(0)?,
-                etag: r.get(1)?,
-                length: r.get::<i64>(2)? as u64,
-            },
-            !r.get::<String>(3)?.is_empty(),
-        ));
-        Ok(())
-    })?;
-    Ok(result)
-}
-fn children(conn: &std::sync::Arc<Connection>, owner: &str) -> Result<Vec<String>> {
-    let mut q = conn.prepare("SELECT node FROM userspace_edges WHERE retainer=?1 ORDER BY node")?;
-    q.bind_at(
-        NonZeroUsize::new(1).unwrap(),
-        Value::build_text(owner.to_owned()),
-    )?;
-    let mut result = Vec::new();
-    q.run_with_row_callback(|r| {
-        result.push(r.get(0)?);
-        Ok(())
-    })?;
-    Ok(result)
-}
-/// The immutable snapshot allows DFS outside the writer; only its bounded postorder is submitted.
-pub fn scan(
-    snapshot: &crate::timeline::Snapshot,
-    task_limit: usize,
-    node_limit: usize,
-) -> Result<Work> {
-    let found = scan_by_sql(snapshot, task_limit, node_limit)?;
-    let rows = crate::turso::Rows::of(snapshot.view.connect()?);
-    let mut ported = look(&rows, task_limit, node_limit)?;
-    ported.marking.at.clone_from(&found.marking.at);
-    crate::turso::promotion::same("scan", ported, found)
-}
-fn scan_by_sql(
-    snapshot: &crate::timeline::Snapshot,
-    task_limit: usize,
-    node_limit: usize,
-) -> Result<Work> {
-    ensure!(
-        (1..=4096).contains(&task_limit) && (1..=4096).contains(&node_limit),
-        "invalid marking limits"
-    );
-    let conn = snapshot.view.connect()?;
-    conn.execute("BEGIN")?;
-    let mut command = Command {
-        at: crate::cleanup::now()?,
-        ..Default::default()
-    };
-    let mut rows = Vec::new();
-    conn.prepare(format!("SELECT flow,viewpoint,upstream FROM marking_tasks ORDER BY prioritized,flow,viewpoint LIMIT {task_limit}"))?.run_with_row_callback(|r|{rows.push((r.get::<String>(0)?,r.get::<String>(1)?,r.get::<String>(2)?));Ok(())})?;
-    for (flow, viewpoint, encoded) in rows {
-        let upstream = crate::lexidecimal::decode(&encoded)?
-            .to_biguint()
-            .context("invalid marking upstream")?;
-        ensure!(upstream > 0u8.into(), "marking upstream must be positive");
-        command.tasks.push(Task {
-            revision: crate::turso::flow_revision(&conn, &flow)?
-                .context("missing Flow revision")?,
-            flow,
-            viewpoint,
-            upstream,
-        });
-    }
-    let mut planned = BTreeSet::new();
-    'tasks: for task in &command.tasks {
-        let owner = heap::marker_retainer(&task.flow, &Viewpoint::parse(&task.viewpoint)?);
-        let mut stack: Vec<(String, bool)> = children(&conn, &owner)?
-            .into_iter()
-            .rev()
-            .map(|id| (id, false))
-            .collect();
-        while let Some((id, expanded)) = stack.pop() {
-            if planned.contains(&id) {
-                continue;
-            }
-            let (row, marked) =
-                node(&conn, &id)?.context("retained node missing during marking")?;
-            if marked {
-                continue;
-            }
-            if expanded {
-                planned.insert(id);
-                command.marked.push(row);
-                if command.marked.len() == node_limit {
-                    break 'tasks;
-                }
-            } else {
-                let nested = children(&conn, &id)?;
-                stack.push((id, true));
-                stack.extend(nested.into_iter().rev().map(|id| (id, false)));
-            }
-        }
-    }
-    let mut promote = Vec::new();
-    conn.prepare(format!("SELECT id,revision,etag,content_length FROM userspace_nodes WHERE promoted='' AND marked>'' AND freed='' AND NOT EXISTS(SELECT 1 FROM userspace_edges e LEFT JOIN userspace_nodes c ON c.id=e.node WHERE e.retainer=userspace_nodes.id AND (c.id IS NULL OR c.promoted='')) ORDER BY promoted,marked,id LIMIT {node_limit}"))?.run_with_row_callback(|r|{promote.push(Node{id:r.get(0)?,revision:r.get(1)?,etag:r.get(2)?,length:r.get::<i64>(3)? as u64});Ok(())})?;
-    let mut ready = Vec::new();
-    for task in &command.tasks {
-        if promotion_ready(&conn, task)? {
-            ready.push(task.clone());
-        }
-    }
-    conn.execute("COMMIT")?;
-    Ok(Work {
-        marking: command,
-        promote,
-        ready,
-    })
 }
 /// Presence is the whole check: the ETag confirmed at allocation already proves
 /// the upload, so a copy's length and ETag may differ from the original.

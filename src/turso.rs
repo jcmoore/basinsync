@@ -28,7 +28,7 @@ mod deep;
 mod heap;
 #[cfg(test)]
 mod mbt;
-pub(crate) mod promotion;
+mod promotion;
 pub(crate) mod rows;
 pub mod writer;
 
