@@ -2,6 +2,7 @@
 use super::cleanup::{execute, strings};
 use super::*;
 use crate::{
+    by_sql::{same, same_change},
     compaction::{Command, Erasure, Kept, Progress, Span, Step},
     deltaflow::Leases,
     erasure, flow_orders,
@@ -32,6 +33,10 @@ fn asked(conn: &Arc<Connection>, flow: &str) -> Result<Option<(Viewpoint, String
     Ok(first(found))
 }
 pub(crate) fn progress(conn: &Arc<Connection>, flow: &str) -> Result<Progress> {
+    let rule = crate::rounds::progress(&Rows::of(conn.clone()), flow);
+    same("progress", rule, progress_by_sql(conn, flow))
+}
+fn progress_by_sql(conn: &Arc<Connection>, flow: &str) -> Result<Progress> {
     let sql = "SELECT viewpoint,finished FROM flow_compactions WHERE flow=?1";
     let found = Rows::of(conn.clone()).select(sql, [text(flow)], |row| {
         Ok((viewpoint(row, 0)?, viewpoint(row, 1)?))
@@ -49,6 +54,10 @@ pub(crate) fn progress(conn: &Arc<Connection>, flow: &str) -> Result<Progress> {
 }
 /// Whether a Flow's marker is kept for a branch, though the Flow is compacted past it.
 pub(crate) fn keeps(conn: &Arc<Connection>, flow: &str, marker: &Viewpoint) -> Result<bool> {
+    let rule = crate::rounds::keeps(&Rows::of(conn.clone()), flow, marker);
+    same("keeps", rule, keeps_by_sql(conn, flow, marker))
+}
+fn keeps_by_sql(conn: &Arc<Connection>, flow: &str, marker: &Viewpoint) -> Result<bool> {
     let sql = "SELECT 1 FROM kept_ranges WHERE flow=?1 AND viewpoint=?2";
     let found =
         Rows::of(conn.clone()).select(sql, [text(flow), text(marker.lexidecimal())], |_| Ok(()))?;
@@ -56,6 +65,15 @@ pub(crate) fn keeps(conn: &Arc<Connection>, flow: &str, marker: &Viewpoint) -> R
 }
 /// Up to `limit` Flows with something due at `now`, those due first first, that are `wanted`.
 pub(crate) fn due(
+    conn: &Arc<Connection>,
+    now: &str,
+    limit: usize,
+    wanted: impl Fn(&str) -> bool,
+) -> Result<Vec<String>> {
+    let rule = crate::rounds::due(&Rows::of(conn.clone()), now, limit, &wanted);
+    same("due", rule, due_by_sql(conn, now, limit, wanted))
+}
+fn due_by_sql(
     conn: &Arc<Connection>,
     now: &str,
     limit: usize,
@@ -79,11 +97,19 @@ pub(crate) fn due(
 }
 /// The round that is asked for of a Flow, if one is that has not begun.
 pub(crate) fn round(conn: &Arc<Connection>, flow: &str) -> Result<Option<Viewpoint>> {
+    let rule = crate::rounds::round(&Rows::of(conn.clone()), flow);
+    same("round", rule, round_by_sql(conn, flow))
+}
+fn round_by_sql(conn: &Arc<Connection>, flow: &str) -> Result<Option<Viewpoint>> {
     let progress = progress(conn, flow)?;
     Ok((progress.requested > progress.viewpoint).then_some(progress.requested))
 }
 /// When a Flow with no such round is to be looked at once more, if it is.
 pub(crate) fn recheck(conn: &Arc<Connection>, flow: &str) -> Result<Option<String>> {
+    let rule = crate::rounds::recheck(&Rows::of(conn.clone()), flow);
+    same("recheck", rule, recheck_by_sql(conn, flow))
+}
+fn recheck_by_sql(conn: &Arc<Connection>, flow: &str) -> Result<Option<String>> {
     let asked = asked(conn, flow)?;
     let viewpoint = progress(conn, flow)?.viewpoint;
     Ok(asked
@@ -93,6 +119,10 @@ pub(crate) fn recheck(conn: &Arc<Connection>, flow: &str) -> Result<Option<Strin
 
 /// Whether something at or before a Viewpoint is still to be swept or marked.
 pub(crate) fn unsettled(conn: &Arc<Connection>, flow: &str, viewpoint: &Viewpoint) -> Result<bool> {
+    let rule = crate::rounds::unsettled(&Rows::of(conn.clone()), flow, viewpoint);
+    same("unsettled", rule, unsettled_by_sql(conn, flow, viewpoint))
+}
+fn unsettled_by_sql(conn: &Arc<Connection>, flow: &str, viewpoint: &Viewpoint) -> Result<bool> {
     // These two tables have decimal.
     const THROUGH: &str =
         "(length(viewpoint)<length(?2) OR (length(viewpoint)=length(?2) AND viewpoint<=?2))";
@@ -108,10 +138,22 @@ pub(crate) fn unsettled(conn: &Arc<Connection>, flow: &str, viewpoint: &Viewpoin
 
 /// What a Flow's marker covers, or zero for Viewpoint zero.
 pub(crate) fn covers(conn: &Arc<Connection>, flow: &str, viewpoint: &Viewpoint) -> Result<BigUint> {
+    let rule = crate::rounds::covers(&Rows::of(conn.clone()), flow, viewpoint);
+    same("covers", rule, covers_by_sql(conn, flow, viewpoint))
+}
+fn covers_by_sql(conn: &Arc<Connection>, flow: &str, viewpoint: &Viewpoint) -> Result<BigUint> {
     Ok(covered(conn, flow, viewpoint)?.0)
 }
 /// The same, and the leases that the marker leaves some of its state's nodes to.
 pub(crate) fn covered(
+    conn: &Arc<Connection>,
+    flow: &str,
+    viewpoint: &Viewpoint,
+) -> Result<(BigUint, Option<Leases>)> {
+    let rule = crate::rounds::covered(&Rows::of(conn.clone()), flow, viewpoint);
+    same("covered", rule, covered_by_sql(conn, flow, viewpoint))
+}
+fn covered_by_sql(
     conn: &Arc<Connection>,
     flow: &str,
     viewpoint: &Viewpoint,
@@ -126,6 +168,14 @@ pub(crate) fn covered(
 /// The ranges that locks keep of a Flow's history from one Viewpoint until another, which no
 /// round has begun for yet.
 pub(crate) fn locked(
+    conn: &Arc<Connection>,
+    flow: &str,
+    (from, until): (&Viewpoint, &Viewpoint),
+) -> Result<Vec<(Viewpoint, Span)>> {
+    let rule = crate::rounds::locked(&Rows::of(conn.clone()), flow, (from, until));
+    same("locked", rule, locked_by_sql(conn, flow, (from, until)))
+}
+fn locked_by_sql(
     conn: &Arc<Connection>,
     flow: &str,
     (from, until): (&Viewpoint, &Viewpoint),
@@ -148,6 +198,10 @@ pub(crate) fn locked(
 }
 /// Whether a command has anything to do. Another may have come first.
 pub(crate) fn applies(conn: &Arc<Connection>, command: &Command) -> Result<bool> {
+    let rule = crate::rounds::applies(&Rows::of(conn.clone()), command);
+    same("applies", rule, applies_by_sql(conn, command))
+}
+fn applies_by_sql(conn: &Arc<Connection>, command: &Command) -> Result<bool> {
     let flow = command.flow.as_str();
     let rows = &Rows::of(conn.clone());
     let about = |viewpoint| erasure::beginning(rows, flow, viewpoint);
@@ -214,6 +268,14 @@ fn settle(conn: &Arc<Connection>, flow: &str, due: &str) -> Result<()> {
 
 /// Apply a command that has something to do.
 pub(crate) fn apply(conn: &Arc<Connection>, command: &Command) -> Result<()> {
+    same_change(
+        "step",
+        conn,
+        |draft| crate::rounds::decide(draft, command),
+        || apply_by_sql(conn, command),
+    )
+}
+fn apply_by_sql(conn: &Arc<Connection>, command: &Command) -> Result<()> {
     let Command {
         flow,
         step,

@@ -3,6 +3,7 @@ use super::cleanup::{execute, execute_values, strings};
 use super::*;
 use crate::{
     branching::{self, Command, Lock, Made, Origin, Page, Refusal},
+    by_sql::{same, same_change},
     deltaflow::{Leases, Row, above},
     erasure, feeds, flow_orders, heap,
     lexidecimal::{from_natural, natural},
@@ -15,6 +16,10 @@ pub(super) fn text(value: impl Into<String>) -> Value {
 }
 /// Where a Flow came from, if it is a branch.
 pub(crate) fn origin(conn: &Arc<Connection>, flow: &str) -> Result<Option<Origin>> {
+    let rule = crate::branching::origin(&Rows::of(conn.clone()), flow);
+    same("origin", rule, origin_by_sql(conn, flow))
+}
+fn origin_by_sql(conn: &Arc<Connection>, flow: &str) -> Result<Option<Origin>> {
     let sql = "SELECT source,source_milestone FROM flows WHERE id=?1 AND source IS NOT NULL";
     let found = Rows::of(conn.clone()).select(sql, [text(flow)], |row| {
         Ok((row.get::<String>(0)?, from_natural(row.get(1)?)?))
@@ -69,6 +74,14 @@ pub(crate) fn decide(
     recent: &feeds::Index,
     command: &Command,
 ) -> Result<std::result::Result<Made, Refusal>> {
+    let rule = crate::branching::decide(&Rows::of(conn.clone()), recent, command);
+    same("decide", rule, decide_by_sql(conn, recent, command))
+}
+fn decide_by_sql(
+    conn: &Arc<Connection>,
+    recent: &feeds::Index,
+    command: &Command,
+) -> Result<std::result::Result<Made, Refusal>> {
     let source = command.source.as_str();
     if flow_revision(conn, &command.destination)?.is_some() {
         return Ok(Err(Refusal::Exists));
@@ -113,6 +126,23 @@ fn opening(
 pub(crate) fn insert(
     conn: &Arc<Connection>,
     destination: &str,
+    made: &Made,
+    at: &str,
+) -> Result<()> {
+    // Of its own, whatever it is.
+    let revision = std::cell::RefCell::new(String::new());
+    let rule = |draft: &mut crate::store::Draft<Rows>| {
+        branching::make(draft, destination, made, at)?;
+        let flow = draft.get("flows", &texts([destination]))?;
+        *revision.borrow_mut() = flow.context("no branch")?.text("revision")?.into();
+        Ok(())
+    };
+    let sql = || insert_by_sql(conn, (destination, &revision.borrow()), made, at);
+    same_change("branch", conn, rule, sql)
+}
+fn insert_by_sql(
+    conn: &Arc<Connection>,
+    (destination, revision): (&str, &str),
     Made { origin, strength }: &Made,
     at: &str,
 ) -> Result<()> {
@@ -121,8 +151,8 @@ pub(crate) fn insert(
     let strength = Value::from_blob(strength.clone());
     execute_values(
         conn,
-        "INSERT INTO flows(id,viewpoint,source,source_milestone,source_strength) VALUES(?1,'0',?2,?3,?4)",
-        values.into_iter().chain([strength]),
+        "INSERT INTO flows(id,viewpoint,source,source_milestone,source_strength,revision) VALUES(?1,'0',?2,?3,?4,?5)",
+        values.into_iter().chain([strength, text(revision)]),
     )?;
     execute(
         conn,
@@ -169,6 +199,15 @@ pub(crate) fn locks(
     after: Option<&str>,
     limit: usize,
 ) -> Result<Page<Lock>> {
+    let rule = crate::branching::locks(&Rows::of(conn.clone()), target, after, limit);
+    same("locks", rule, locks_by_sql(conn, target, after, limit))
+}
+fn locks_by_sql(
+    conn: &Arc<Connection>,
+    target: &str,
+    after: Option<&str>,
+    limit: usize,
+) -> Result<Page<Lock>> {
     let after = after.map(|after| {
         let (milestone, destination) = after.split_once('/').unwrap_or((after, ""));
         (milestone.to_owned(), heap::branch_holder(destination))
@@ -196,6 +235,20 @@ pub(crate) fn locks(
 /// Up to `limit` other branches from the same point as a Flow, by id, whose first marker is
 /// there and stays, and which are `wanted`.
 pub(crate) fn peers(
+    conn: &Arc<Connection>,
+    flow: &str,
+    after: Option<&str>,
+    limit: usize,
+    wanted: impl Fn(&str) -> bool,
+) -> Result<Page<String>> {
+    let rule = crate::branching::peers(&Rows::of(conn.clone()), flow, after, limit, &wanted);
+    same(
+        "peers",
+        rule,
+        peers_by_sql(conn, flow, after, limit, wanted),
+    )
+}
+fn peers_by_sql(
     conn: &Arc<Connection>,
     flow: &str,
     after: Option<&str>,
