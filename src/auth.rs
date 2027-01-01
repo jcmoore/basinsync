@@ -191,7 +191,7 @@ impl AuthKey {
 }
 
 /// Whose a verifier is, and whether the key works.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone)]
 struct Holder {
     id: Arc<str>,
     expires: Option<String>,
@@ -373,27 +373,14 @@ impl Directory {
     }
     /// Every key, by id.
     pub fn keys(&self) -> Result<Vec<(String, AuthKey)>> {
-        by_sql::same("keys", self.ported_keys()?, self.sql_keys()?)
-    }
-    fn ported_keys(&self) -> Result<Vec<(String, AuthKey)>> {
         let found = self.first(&Scan::of("api_keys", "id")?, usize::MAX)?;
         found.iter().map(AuthKey::of).collect()
     }
     pub fn key(&self, id: &str) -> Result<Option<AuthKey>> {
-        by_sql::same("key", self.ported_key(id)?, self.sql_key(id)?)
-    }
-    fn ported_key(&self, id: &str) -> Result<Option<AuthKey>> {
         let found = self.get("api_keys", &texts([id]))?;
         Ok((found.as_ref().map(AuthKey::of).transpose()?).map(|(_, key)| key))
     }
     fn holder(&self, verifier: &str) -> Result<Option<Holder>> {
-        by_sql::same(
-            "holder",
-            self.ported_holder(verifier)?,
-            self.sql_holder(verifier)?,
-        )
-    }
-    fn ported_holder(&self, verifier: &str) -> Result<Option<Holder>> {
         let keys = Scan::of("api_keys", "verifier")?.with(texts([verifier]));
         let found = self.first(&keys, 1)?;
         let holder = |record: &Record| {
@@ -406,9 +393,6 @@ impl Directory {
         found.first().map(holder).transpose()
     }
     fn has(&self, grant: &Grant) -> Result<bool> {
-        by_sql::same("has", self.ported_has(grant)?, self.sql_has(grant)?)
-    }
-    fn ported_has(&self, grant: &Grant) -> Result<bool> {
         Ok(self.get("grants", &grant.place())?.is_some())
     }
     /// Every grant, in order.
@@ -417,21 +401,11 @@ impl Directory {
     }
     /// Those of key `id`, in order.
     pub fn grants_of(&self, id: &str) -> Result<Vec<Grant>> {
-        by_sql::same(
-            "grants_of",
-            self.ported_grants_of(id)?,
-            self.sql_grants_of(id)?,
-        )
-    }
-    fn ported_grants_of(&self, id: &str) -> Result<Vec<Grant>> {
         let found = self.first(&to(&format!("key:{id}"))?, usize::MAX)?;
         found.iter().map(Grant::of).collect()
     }
     /// Whether key `id` may read anything: the Datashed, or some Flow in it.
     fn reads(&self, id: &str) -> Result<bool> {
-        by_sql::same("reads", self.ported_reads(id)?, self.sql_reads(id)?)
-    }
-    fn ported_reads(&self, id: &str) -> Result<bool> {
         // By the model, only these relations give `reader`, each on its own object at least.
         let gives = ["admin", "writer", "reader"];
         let mut reads = false;
@@ -444,18 +418,6 @@ impl Directory {
     }
     /// The first `limit` that match and come after one, in order.
     pub fn grants_like(
-        &self,
-        filter: &Filter,
-        after: Option<&Grant>,
-        limit: usize,
-    ) -> Result<Vec<Grant>> {
-        by_sql::same(
-            "grants_like",
-            self.ported_grants_like(filter, after, limit)?,
-            self.sql_grants_like(filter, after, limit)?,
-        )
-    }
-    fn ported_grants_like(
         &self,
         filter: &Filter,
         after: Option<&Grant>,
@@ -764,202 +726,6 @@ pub(crate) fn store(draft: &mut Draft<impl Read>, change: &Change) -> Result<()>
     }
     Ok(())
 }
-
-/// What the rules above are compared with.
-mod by_sql {
-    use super::*;
-    use turso_core::{Row, Value as Cell};
-
-    /// Fail unless a rule found what SQL did.
-    pub(super) fn same<T: PartialEq + std::fmt::Debug>(
-        what: &str,
-        ported: T,
-        found: T,
-    ) -> Result<T> {
-        ensure!(
-            ported == found,
-            "{what}: the rule has {ported:?}, and SQL {found:?}"
-        );
-        Ok(found)
-    }
-    fn read_key(row: &Row) -> Result<(String, AuthKey)> {
-        let key = AuthKey {
-            verifier: row.get(1)?,
-            name: row.get(2)?,
-            attributes: serde_json::from_str(&row.get::<String>(3)?)?,
-            expires: optional(row, 4)?,
-            disabled: row.get::<i64>(5)? != 0,
-        };
-        Ok((row.get(0)?, key))
-    }
-    fn read_grant(row: &Row) -> Result<Grant> {
-        Ok(Grant {
-            object: row.get(0)?,
-            relation: row.get(1)?,
-            user: row.get(2)?,
-        })
-    }
-    fn optional(row: &Row, index: usize) -> Result<Option<String>> {
-        Ok(match row.get_value(index) {
-            Cell::Null => None,
-            _ => Some(row.get(index)?),
-        })
-    }
-
-    impl Directory {
-        pub(super) fn select<T>(
-            &self,
-            sql: &str,
-            values: impl IntoIterator<Item = Cell>,
-            read: impl FnMut(&Row) -> Result<T>,
-        ) -> Result<Vec<T>> {
-            let rows = self.rows.as_ref();
-            rows.map_or(Ok(vec![]), |rows| rows.select(sql, values, read))
-        }
-        /// Every key, by id.
-        pub(super) fn sql_keys(&self) -> Result<Vec<(String, AuthKey)>> {
-            let sql = "SELECT id, verifier, name, attributes, expires, disabled FROM api_keys ORDER BY id";
-            self.select(sql, [], read_key)
-        }
-        pub(super) fn sql_key(&self, id: &str) -> Result<Option<AuthKey>> {
-            let sql = "SELECT id, verifier, name, attributes, expires, disabled FROM api_keys WHERE id = ?1";
-            let found = self.select(sql, [text(id)], read_key)?;
-            Ok(found.into_iter().next().map(|(_, key)| key))
-        }
-        pub(super) fn sql_holder(&self, verifier: &str) -> Result<Option<Holder>> {
-            let sql = "SELECT id, expires, disabled FROM api_keys WHERE verifier = ?1";
-            let found = self.select(sql, [text(verifier)], |row| {
-                Ok(Holder {
-                    id: row.get::<String>(0)?.into(),
-                    expires: optional(row, 1)?,
-                    disabled: row.get::<i64>(2)? != 0,
-                })
-            })?;
-            Ok(found.into_iter().next())
-        }
-        pub(super) fn sql_has(&self, grant: &Grant) -> Result<bool> {
-            let sql = "SELECT object, relation, user FROM grants WHERE object = ?1 AND relation = ?2 AND user = ?3";
-            let found = self.select(sql, triple(grant), read_grant)?;
-            Ok(!found.is_empty())
-        }
-        /// Those of key `id`, in order.
-        pub(super) fn sql_grants_of(&self, id: &str) -> Result<Vec<Grant>> {
-            let sql = "SELECT object, relation, user FROM grants WHERE user = ?1 ORDER BY object, relation";
-            self.select(sql, [text(&format!("key:{id}"))], read_grant)
-        }
-        /// Whether key `id` may read anything: the Datashed, or some Flow in it.
-        pub(super) fn sql_reads(&self, id: &str) -> Result<bool> {
-            // By the model, only these relations give `reader`, each on its own object at least.
-            let sql = "SELECT object FROM grants WHERE user = ?1 AND relation IN ('admin', 'writer', 'reader') LIMIT 1";
-            let found = self.select(sql, [text(&format!("key:{id}"))], |row| Ok(row.get(0)?))?;
-            Ok((found.iter()).any(|object: &String| self.allows(id, "reader", object)))
-        }
-        /// The first `limit` that match and come after one, in order.
-        pub(super) fn sql_grants_like(
-            &self,
-            filter: &Filter,
-            after: Option<&Grant>,
-            limit: usize,
-        ) -> Result<Vec<Grant>> {
-            let mut values = vec![];
-            let mut sql = "SELECT object, relation, user FROM grants WHERE 1".to_owned();
-            let mut and = |terms: &str, given: &[&str]| {
-                let mut terms = terms.to_owned();
-                for value in given {
-                    values.push(text(value));
-                    terms = terms.replacen("??", &format!("?{}", values.len()), 1);
-                }
-                sql.push_str(&terms);
-            };
-            if let Some(kind) = filter.object.strip_suffix(':') {
-                and(" AND object >= ??", &[&filter.object]);
-                and(" AND object < ??", &[&format!("{kind};")]);
-            } else if !filter.object.is_empty() {
-                and(" AND object = ??", &[&filter.object]);
-            }
-            if !filter.relation.is_empty() {
-                and(" AND relation = ??", &[&filter.relation]);
-            }
-            if !filter.user.is_empty() {
-                and(" AND user = ??", &[&filter.user]);
-            }
-            if let Some(Grant {
-                object,
-                relation,
-                user,
-            }) = after
-            {
-                and(
-                    " AND object >= ?? AND (object > ?? OR relation > ?? OR (relation = ?? AND user > ??))",
-                    &[object, object, relation, relation, user],
-                );
-            }
-            sql.push_str(&format!(
-                " ORDER BY object, relation, user LIMIT {}",
-                limit.min(usize::MAX >> 1)
-            ));
-            self.select(&sql, values, read_grant)
-        }
-    }
-    /// Bind text, or null, in order from the first parameter, and run.
-    fn run(
-        conn: &Arc<Connection>,
-        sql: &str,
-        values: impl IntoIterator<Item = Cell>,
-    ) -> Result<()> {
-        let mut statement = conn.prepare(sql)?;
-        for (index, value) in values.into_iter().enumerate() {
-            statement.bind_at((index + 1).try_into()?, value)?;
-        }
-        statement.run_ignore_rows()?;
-        Ok(())
-    }
-    fn text(text: &str) -> Cell {
-        Cell::build_text(text.to_owned())
-    }
-
-    fn triple(grant: &Grant) -> [Cell; 3] {
-        [&grant.object, &grant.relation, &grant.user].map(|part| text(part))
-    }
-
-    /// Make a change that has been checked.
-    pub(crate) fn store(conn: &Arc<Connection>, change: &Change) -> Result<()> {
-        for deleted in &change.deletes {
-            run(
-                conn,
-                "DELETE FROM grants WHERE object = ?1 AND relation = ?2 AND user = ?3",
-                triple(deleted),
-            )?;
-        }
-        for id in change.keys.keys() {
-            run(conn, "DELETE FROM api_keys WHERE id = ?1", [text(id)])?;
-        }
-        for (id, key) in &change.keys {
-            let Some(key) = key else { continue };
-            run(
-                conn,
-                "INSERT INTO api_keys (id, verifier, name, attributes, expires, disabled) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                [
-                    text(id),
-                    text(&key.verifier),
-                    text(&key.name),
-                    text(&serde_json::to_string(&key.attributes)?),
-                    key.expires.as_deref().map_or(Cell::Null, text),
-                    Cell::from_i64(key.disabled.into()),
-                ],
-            )?;
-        }
-        for written in &change.writes {
-            run(
-                conn,
-                "INSERT INTO grants (object, relation, user) VALUES (?1, ?2, ?3)",
-                triple(written),
-            )?;
-        }
-        Ok(())
-    }
-}
-pub(crate) use by_sql::store as store_by_sql;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
