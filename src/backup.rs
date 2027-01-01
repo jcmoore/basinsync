@@ -120,7 +120,9 @@ pub(crate) async fn publish_roots(
     cache: &mut crate::kernel::roots::Cache,
 ) -> Result<()> {
     let view = snapshot.kernel_view.clone();
-    let commits = tokio::task::spawn_blocking(move || crate::kernel::committed(&view)).await??;
+    let commits = tokio::task::spawn_blocking(move || crate::kernel::committed(&view)).await?;
+    // Nothing but these rows was read, so trying again would fail too.
+    let commits = commits.context(timeline::Damaged)?;
     let latest = epilogue::latest_checkpoint(bucket).await?;
     for index in commits {
         let viewpoint = index.viewpoint.clone();
@@ -183,7 +185,8 @@ impl Cadence {
         }
         // It could fetch these BulkOrders in place of the events that they have.
         let kernel = snapshot.kernel_view.connect()?;
-        let orders = kernel::orders::after(&kernel, milestone)?.into_iter();
+        let orders = kernel::orders::after(&kernel, milestone).context(timeline::Damaged)?;
+        let orders = orders.into_iter();
         let orders = orders.filter(|planned| !planned.etag.is_empty());
         let orders: Vec<_> = orders
             .map(|planned| (planned.order.lowest, planned.order.highest))
@@ -279,6 +282,15 @@ pub(crate) async fn backup_graph(
     Ok(())
 }
 
+/// Warn of an error that trying again may mend. Returns any other.
+fn retriable(error: anyhow::Error, warning: &str) -> Result<()> {
+    if error.is::<timeline::Damaged>() {
+        return Err(error);
+    }
+    tracing::warn!(%error, "{warning}");
+    Ok(())
+}
+
 /// A test's hold on backup workers, by bucket name.
 pub struct Hold {
     /// Starts each pass, in place of the interval, if it gives one.
@@ -316,7 +328,7 @@ pub async fn run(
     if let Some(snapshot) = start
         && let Err(error) = publish_roots(&bucket, &snapshot, &mut cache).await
     {
-        tracing::warn!(%error, "backup graph publication will retry");
+        retriable(error, "backup graph publication will retry")?;
     }
     let archiving = orders.demand.clone();
     let mut look = tokio::time::interval(orders.period());
@@ -388,14 +400,13 @@ pub async fn run(
                         && let Err(error) = publish_roots(&bucket, &target, &mut cache).await
                     {
                         completed = 0u8.into();
-                        tracing::warn!(%error,"backup graph publication will retry");
+                        retriable(error, "backup graph publication will retry")?;
                     }
                 }
-                Err(error) if error.is::<timeline::Damaged>() => return Err(error),
                 Err(error) => {
                     failed = true;
                     orders.again();
-                    tracing::warn!(%error, "backup will retry");
+                    retriable(error, "backup will retry")?;
                 }
             }
         }
