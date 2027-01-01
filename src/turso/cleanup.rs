@@ -1,5 +1,8 @@
 use super::*;
-use crate::cleanup::{Command, Task};
+use crate::{
+    cleanup::{Command, Task},
+    store::{Draft, Read, texts},
+};
 
 /// What was staged for a Viewpoint is over once that is committed.
 pub(super) fn end_staging(
@@ -25,6 +28,21 @@ pub(super) fn release(
     edges: &[(String, String)],
     freed_at: &str,
 ) -> Result<()> {
+    let rows = Rows::of(conn.clone());
+    let mut draft = Draft::over(&rows);
+    crate::cleanup::release_all(&mut draft, edges, freed_at)?;
+    let ported = draft.finish().rows;
+    // All that SQL may change here, before and after it does.
+    let mut touched = BTreeMap::new();
+    for (node, retainer) in edges {
+        for (of, key) in [
+            ("userspace_nodes", texts([node])),
+            ("userspace_edges", texts([node, retainer])),
+        ] {
+            let before = rows.get(of, &key)?.map(|found| found.row);
+            touched.insert((of, key), before);
+        }
+    }
     for (node, retainer) in edges {
         execute(
             conn,
@@ -37,6 +55,17 @@ pub(super) fn release(
             &[node, freed_at],
         )?;
     }
+    let mut changes = BTreeMap::new();
+    for ((of, key), before) in touched {
+        let after = rows.get(of, &key)?.map(|found| found.row);
+        if before != after {
+            changes.insert((rows::collection(of)?.id, key), (before, after));
+        }
+    }
+    ensure!(
+        ported == changes,
+        "the rule released {ported:?}, and SQL {changes:?}"
+    );
     Ok(())
 }
 /// Up to `limit` edges from a retainer, as nodes and retainers.

@@ -189,13 +189,23 @@ impl Writer {
         command: crate::cleanup::Command,
     ) -> Result<Option<Changes>> {
         self.settled_at(base)?;
+        let ported = crate::cleanup::decide(&self.after, &command)?;
         let Some(command) = self.plan_cleanup(command)? else {
+            ensure!(
+                ported.is_none(),
+                "the rule decided {ported:?}, and SQL nothing"
+            );
             return Ok(None);
         };
         let milestone = base + 1u8;
         self.hold()?;
         self.transact_cleanup(&milestone.to_string(), &command)?;
-        self.capture(milestone).map(Some)
+        let changes = Some(self.capture(milestone)?);
+        ensure!(
+            ported == changes,
+            "the rule decided {ported:?}, and SQL {changes:?}"
+        );
+        Ok(changes)
     }
     /// Do what a draft of the next event has.
     pub(crate) fn prepare_batch(

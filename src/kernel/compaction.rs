@@ -3,8 +3,10 @@
 use super::*;
 use crate::{
     analogue,
+    cleanup::KERNELSPACE,
     compaction::{Span, delete_orders_in},
     epilogue, object_read,
+    store::{Draft, Read, Record, texts},
 };
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 use tokio::{
@@ -132,12 +134,32 @@ pub(crate) fn apply(conn: &Arc<Connection>, step: &Step, upstream: &BigUint) -> 
             }
         }
         Step::Forget { nodes } => {
+            let rows = turso::Rows::of(conn.clone());
+            let mut draft = Draft::over(&rows);
+            KERNELSPACE.forget(&mut draft, nodes)?;
+            let ported = draft.finish().rows;
+            let ported: BTreeSet<_> = ported.into_keys().map(|(_, key)| key).collect();
+            let there = || -> Result<BTreeSet<_>> {
+                let mut there = BTreeSet::new();
+                for key in nodes.iter().map(|node| texts([node])) {
+                    if rows.get("kernelspace_nodes", &key)?.is_some() {
+                        there.insert(key);
+                    }
+                }
+                Ok(there)
+            };
+            let before = there()?;
             for node in nodes {
                 conn.execute(format!(
                     "DELETE FROM kernelspace_nodes WHERE id={} AND {IDLE}",
                     q(node)
                 ))?;
             }
+            let gone: BTreeSet<_> = before.difference(&there()?).cloned().collect();
+            ensure!(
+                ported == gone,
+                "the rule forgot {ported:?}, and SQL {gone:?}"
+            );
         }
         Step::Finish { recheck } => {
             ensure!(now.begun(), "no round to finish");
@@ -203,7 +225,23 @@ fn idle(conn: &Arc<Connection>, after: &str, limit: usize) -> Result<Vec<Node>> 
             Ok(())
         },
     )?;
+    let ported = KERNELSPACE.idle(&turso::Rows::of(conn.clone()), after, limit)?;
+    let ported: Vec<_> = (ported.iter()).map(Node::of).collect::<Result<_>>()?;
+    ensure!(
+        ported == found,
+        "the rule found {ported:?}, and SQL {found:?}"
+    );
     Ok(found)
+}
+impl Node {
+    fn of(record: &Record) -> Result<Self> {
+        Ok(Self {
+            id: record.text("id")?.into(),
+            revision: record.text("revision")?.into(),
+            length: record.int("content_length")?.try_into()?,
+            sha384: record.text("sha384")?.into(),
+        })
+    }
 }
 
 /// Requests under way at once, and keys that a LIST gives.
