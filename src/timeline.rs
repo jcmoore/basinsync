@@ -415,7 +415,13 @@ impl Stager {
                 crate::kernel::Operation::Orders(change) => crate::archive::apply(conn, change),
                 crate::kernel::Operation::Commit { .. } => {
                     ensure!(
-                        crate::flow_orders::unfinished(conn)?.is_empty(),
+                        crate::by_sql::same(
+                            "finished",
+                            crate::flow_orders::index::is_finished(&crate::turso::Rows::of(
+                                conn.clone()
+                            )),
+                            crate::flow_orders::unfinished(conn).map(|found| found.is_empty())
+                        )?,
                         "a backup before its BulkOrders"
                     );
                     Ok(())

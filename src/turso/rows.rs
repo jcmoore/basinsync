@@ -218,7 +218,6 @@ struct Table {
     database: &'static str,
     name: &'static str,
     collection: Collection,
-    columns: String,
     /// To read one row, or all.
     one: String,
     all: String,
@@ -286,7 +285,6 @@ static TABLES: LazyLock<Vec<Table>> = LazyLock::new(|| {
                 values.join(",")
             ),
             delete: format!("DELETE FROM {table} WHERE {wanted}"),
-            columns,
             collection: Collection {
                 id: *id,
                 name: (*name).into(),
@@ -402,9 +400,16 @@ impl Read for Rows {
                 };
                 wanted.push(format!("{name}{sign}?{}", at + 1));
             }
+            let fields = scan.of.fields.iter();
+            let columns: Vec<_> = fields
+                .map(|field| match scan.without {
+                    Some(without) if without == field.id => "NULL",
+                    _ => &field.name,
+                })
+                .collect();
             let sql = format!(
                 "SELECT {} FROM {}{}{} ORDER BY {} LIMIT ?{}",
-                table.columns,
+                columns.join(","),
                 table.name,
                 if wanted.is_empty() { "" } else { " WHERE " },
                 wanted.join(" AND "),

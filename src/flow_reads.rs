@@ -2,13 +2,15 @@
 //! it, and replies. Nothing here reads S3.
 use crate::{
     auth::{Directory, Refusal},
-    deltaflow::{Latest, Position, Told, positive},
+    commits,
+    deltaflow::{Latest, Position, Row, Told, positive},
     event::{self, NAMESPACE},
     feeds::{self, Touched},
     flexbuffer::{self, Extension},
     flow_orders, lexidecimal,
     range_get::Access,
     spool::Spool,
+    store::Read,
     timeline::Snapshot,
     turso::{self, Rows, cow},
 };
@@ -223,31 +225,8 @@ impl Edition {
         }
         let rows = self.rows.get().context("just set")?;
         let flow = request.flow.as_str();
-        let sql = "SELECT f.revision, t.milestone, t.update_id, coalesce(t.strength, f.source_strength, x''), t.compacted FROM flows f LEFT JOIN flow_tails t ON t.flow = f.id WHERE f.id = ?1";
-        let found = rows.select(sql, [Value::build_text(flow.to_owned())], |row| {
-            let revision = crate::commits::canonical(row.get::<&str>(0)?)?;
-            let strength = turso::strength(row.get_value(3))?.unwrap_or_default();
-            // Nothing has been appended yet.
-            if matches!(row.get_value(1), Value::Null) {
-                let at = Position::default();
-                return Ok((revision, Latest { at, strength }, BigUint::ZERO));
-            }
-            let Value::Blob(update) = row.get_value(2) else {
-                anyhow::bail!("an update id must be a blob");
-            };
-            let milestone = lexidecimal::decode(row.get::<&str>(1)?)?;
-            let last = Latest {
-                at: Position {
-                    milestone: milestone.to_biguint().context("negative Milestone")?,
-                    update: update.clone(),
-                },
-                strength,
-            };
-            let compacted = lexidecimal::decode(row.get::<&str>(4)?)?;
-            let compacted = compacted.to_biguint().context("negative Milestone")?;
-            Ok((revision, last, compacted))
-        })?;
-        let Some((revision, last, compacted)) = found.into_iter().next() else {
+        let found = crate::by_sql::same("state", state(rows, flow), state_by_sql(rows, flow))?;
+        let Some((revision, last, compacted)) = found else {
             return Ok(Look::Unrecorded);
         };
         let found = |last, part| Ok(Look::Found(Arc::new(Found { last, part })));
@@ -295,6 +274,44 @@ impl Edition {
     pub fn touched(&self, edition: &Self) -> Option<BTreeSet<String>> {
         self.touched.since(&edition.milestone)
     }
+}
+
+/// A Flow as it is now, and the last of its events that are erased.
+type State = (uuid::Uuid, Latest, BigUint);
+fn state(rows: &impl Read, flow: &str) -> Result<Option<State>> {
+    let Some(revision) = commits::revision(rows, flow)? else {
+        return Ok(None);
+    };
+    let Row { at, strength, .. } = Row::load(rows, flow)?.context("a Flow without an end")?;
+    let compacted = flow_orders::index::compacted(rows, flow)?.milestone;
+    Ok(Some((revision, Latest { at, strength }, compacted)))
+}
+fn state_by_sql(rows: &Rows, flow: &str) -> Result<Option<State>> {
+    let sql = "SELECT f.revision, t.milestone, t.update_id, coalesce(t.strength, f.source_strength, x''), t.compacted FROM flows f LEFT JOIN flow_tails t ON t.flow = f.id WHERE f.id = ?1";
+    let found = rows.select(sql, [Value::build_text(flow.to_owned())], |row| {
+        let revision = crate::commits::canonical(row.get::<&str>(0)?)?;
+        let strength = turso::strength(row.get_value(3))?.unwrap_or_default();
+        // Nothing has been appended yet.
+        if matches!(row.get_value(1), Value::Null) {
+            let at = Position::default();
+            return Ok((revision, Latest { at, strength }, BigUint::ZERO));
+        }
+        let Value::Blob(update) = row.get_value(2) else {
+            anyhow::bail!("an update id must be a blob");
+        };
+        let milestone = lexidecimal::decode(row.get::<&str>(1)?)?;
+        let last = Latest {
+            at: Position {
+                milestone: milestone.to_biguint().context("negative Milestone")?,
+                update: update.clone(),
+            },
+            strength,
+        };
+        let compacted = lexidecimal::decode(row.get::<&str>(4)?)?;
+        let compacted = compacted.to_biguint().context("negative Milestone")?;
+        Ok((revision, last, compacted))
+    })?;
+    Ok(found.into_iter().next())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

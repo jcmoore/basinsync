@@ -131,6 +131,8 @@ pub struct Scan {
     pub inclusive: bool,
     /// Whether it goes back from there.
     pub back: bool,
+    /// A field that its rows may lack although they have it, as it may be long.
+    pub without: Option<u32>,
 }
 /// The fields of a collection's key, and of each of its indexes.
 fn orders(of: &Collection) -> impl Iterator<Item = &Vec<u32>> {
@@ -159,6 +161,7 @@ impl Scan {
             start: vec![],
             inclusive: true,
             back: false,
+            without: None,
         })
     }
     pub fn with(self, with: Vec<Value>) -> Self {
@@ -183,6 +186,11 @@ impl Scan {
             back: true,
             ..self
         }
+    }
+    /// Rows that may lack this field, which has no default and isn't part of the order.
+    pub fn without(self, field: &str) -> Result<Self> {
+        let without = Some(self.of.named(field)?.id);
+        Ok(Self { without, ..self })
     }
     /// Whether it has the rows at a place that begins with its `with`.
     fn has(&self, place: &[Value]) -> bool {
