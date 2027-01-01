@@ -2,7 +2,7 @@
 use super::{Rows, writer::Writer};
 use crate::{
     rows::{Change, Changes, Collection, Field, Index, Key, Row, Schemas, Summary, Value},
-    store::{Read, Record, Scan},
+    store::{Draft, Read, Record, Scan},
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::{
@@ -392,15 +392,18 @@ impl Read for Rows {
                 wanted.push(format!("{name}{}?{}", if last { ">" } else { "=" }, at + 1));
             }
             let sql = format!(
-                "SELECT {} FROM {}{}{} ORDER BY {} LIMIT {}",
+                "SELECT {} FROM {}{}{} ORDER BY {} LIMIT ?{}",
                 table.columns,
                 table.name,
                 if wanted.is_empty() { "" } else { " WHERE " },
                 wanted.join(" AND "),
                 names.join(","),
-                i64::try_from(limit - found.len()).unwrap_or(i64::MAX),
+                some + 1,
             );
+            // One text of it for any limit, as each is kept.
+            let most = i64::try_from(limit - found.len()).unwrap_or(i64::MAX);
             let values = values[..some].iter().map(|value| bound(value));
+            let values = values.chain([turso_core::Value::from_i64(most)]);
             found.extend(self.select(&sql, values, |row| {
                 let (key, row) = table.read(row)?;
                 let of = &table.collection;
@@ -527,6 +530,17 @@ pub(super) fn replay(changes: &Changes, database: &str, rows: &Rows) -> Result<(
         rows.each(&table.put, values, |_| Ok(true))?;
     }
     Ok(())
+}
+/// Have a rule change rows of a database in the transaction that `conn` is in.
+pub(crate) fn decide(
+    database: &str,
+    conn: &Arc<Connection>,
+    rule: impl FnOnce(&mut Draft<Rows>) -> Result<()>,
+) -> Result<()> {
+    let rows = Rows::of(conn.clone());
+    let mut draft = Draft::over(&rows);
+    rule(&mut draft)?;
+    replay(&draft.finish(), database, &rows)
 }
 // Turso's logical frames, as far as they say which rows a transaction touched.
 

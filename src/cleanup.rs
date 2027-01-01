@@ -82,40 +82,15 @@ pub struct Work {
     pub freed: Vec<Freed>,
     pub detaching: Vec<Freed>,
 }
+/// Up to this many tasks, those due first first, and up to this many nodes of either kind, those freed first first.
 pub fn scan(snapshot: &crate::timeline::Snapshot, tasks: usize, nodes: usize) -> Result<Work> {
-    ensure!(
-        (1..=4096).contains(&tasks) && (1..=4096).contains(&nodes),
-        "invalid cleanup batch limits"
-    );
-    let conn = snapshot.view.connect()?;
-    conn.execute("BEGIN")?;
-    let mut work = Work::default();
-    conn.prepare(format!("SELECT flow,viewpoint FROM sweeping_tasks ORDER BY prioritized,flow,viewpoint LIMIT {tasks}"))?
-        .run_with_row_callback(|row| {
-            work.tasks.push(Task { flow: row.get(0)?, viewpoint: row.get(1)? }); Ok(())
-        })?;
-    conn.prepare(format!(
-        "SELECT id,revision,freed,promoted FROM userspace_nodes WHERE freed>'' AND NOT EXISTS(SELECT 1 FROM userspace_edges WHERE node=userspace_nodes.id) AND NOT EXISTS(SELECT 1 FROM userspace_edges WHERE retainer=userspace_nodes.id) ORDER BY freed,id LIMIT {nodes}"
-    ))?
-    .run_with_row_callback(|row| {
-        work.freed.push(Freed {
-            id: row.get(0)?,
-            revision: row.get(1)?,
-            freed: row.get(2)?,
-            promoted: !row.get::<&str>(3)?.is_empty(),
-        });
-        Ok(())
-    })?;
-    conn.prepare(format!("SELECT id,revision,freed,promoted FROM userspace_nodes WHERE freed>'' AND NOT EXISTS(SELECT 1 FROM userspace_edges WHERE node=userspace_nodes.id) AND EXISTS(SELECT 1 FROM userspace_edges WHERE retainer=userspace_nodes.id) ORDER BY freed,id LIMIT {nodes}"))?
-        .run_with_row_callback(|row| { work.detaching.push(Freed {id:row.get(0)?,revision:row.get(1)?,freed:row.get(2)?,promoted:!row.get::<&str>(3)?.is_empty()}); Ok(()) })?;
-    conn.execute("COMMIT")?;
-    let ported = look(&crate::turso::Rows::of(conn), tasks, nodes)?;
-    ensure!(
-        ported == work,
-        "the rule found {ported:?}, and SQL {work:?}"
-    );
-    Ok(work)
+    look(
+        &crate::turso::Rows::of(snapshot.view.connect()?),
+        tasks,
+        nodes,
+    )
 }
+
 /// Nodes and the edges that retain them: those of clients, or the Basin's own.
 pub(crate) struct Heap {
     nodes: &'static str,
@@ -266,8 +241,7 @@ pub(crate) fn decide(rows: &impl Read, command: &Command) -> Result<Option<Chang
     let changes = draft.finish();
     Ok((!changes.rows.is_empty()).then_some(changes))
 }
-/// Up to this many tasks, those due first first, and up to this many nodes of either kind, those freed first first.
-pub(crate) fn look(rows: &impl Read, tasks: usize, nodes: usize) -> Result<Work> {
+fn look(rows: &impl Read, tasks: usize, nodes: usize) -> Result<Work> {
     ensure!(
         (1..=4096).contains(&tasks) && (1..=4096).contains(&nodes),
         "invalid cleanup batch limits"

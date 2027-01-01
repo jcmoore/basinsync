@@ -206,3 +206,164 @@ impl<R: Read> Read for Draft<'_, R> {
         Ok(new.into_iter().map(|(_, record)| record).collect())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::turso::{self, writer::Writer};
+    use proptest::{prelude::*, test_runner::TestRunner};
+    use std::collections::BTreeMap;
+
+    /// Each has a key of two fields and an index: of a field that isn't in the key and then all that is, or of
+    /// the key's last field.
+    const ORDERS: [(&str, &str); 4] = [
+        ("sweeping_tasks", "flow viewpoint"),
+        ("sweeping_tasks", "prioritized flow viewpoint"),
+        ("userspace_edges", "node retainer"),
+        ("userspace_edges", "retainer node"),
+    ];
+    /// A few texts, one of which begins another, and one of which is empty.
+    fn value() -> impl Strategy<Value = Value> {
+        prop::sample::select(vec!["", "a", "a\u{1}", "ab", "b"])
+            .prop_map(|text| Value::Text(text.into()))
+    }
+    /// A row to put or delete, by its collection, its key, and another field that only some have.
+    fn step() -> impl Strategy<Value = (bool, [Value; 2], Option<Value>)> {
+        let key = [value(), value()];
+        (any::<bool>(), key, prop::option::weighted(0.7, value()))
+    }
+    /// An order, how many fields are given, how many of those to begin after, and a limit.
+    fn scan() -> impl Strategy<Value = (usize, Vec<Value>, usize, usize)> {
+        let given = prop::collection::vec(value(), 0..4);
+        (0..ORDERS.len(), given, 0..4usize, 0..9usize)
+    }
+    type Rows = BTreeMap<(&'static str, Key), Record>;
+
+    fn take(draft: &mut Draft<impl Read>, all: &mut Rows, steps: &[Step]) -> Result<()> {
+        for (tasks, key, more) in steps {
+            let name = if *tasks {
+                "sweeping_tasks"
+            } else {
+                "userspace_edges"
+            };
+            // That an edge points onwards is a rule of its own.
+            let key = match tasks {
+                true => key.to_vec(),
+                false => vec![Value::Text(format!("z{:?}", key[0])), key[1].clone()],
+            };
+            let of = turso::rows::collection(name)?;
+            let at = (of.name.as_str(), key.clone());
+            let mut record = Record {
+                of,
+                key,
+                row: Row::new(),
+            };
+            match more {
+                Some(Value::Text(more)) => {
+                    if *tasks {
+                        record.set("prioritized", more)?;
+                    }
+                    draft.put(record.clone())?;
+                    all.insert(at, record);
+                }
+                _ => {
+                    draft.delete(&record)?;
+                    all.remove(&at);
+                }
+            }
+        }
+        Ok(())
+    }
+    type Step = (bool, [Value; 2], Option<Value>);
+
+    /// That `rows` answers as a list of all rows does.
+    fn agree(
+        rows: &impl Read,
+        all: &Rows,
+        scans: &[(usize, Vec<Value>, usize, usize)],
+    ) -> Result<()> {
+        for ((name, key), record) in all {
+            ensure!(
+                rows.get(name, key)?.as_ref() == Some(record),
+                "another {key:?}"
+            );
+        }
+        for (order, given, after, limit) in scans {
+            let (name, by) = ORDERS[*order];
+            let mut scan = Scan::of(name, by)?;
+            let given = &given[..given.len().min(scan.by.len())];
+            let (with, after) = given.split_at(given.len() - given.len().min(*after));
+            scan = scan.with(with.into()).after(after.into());
+            let key = scan.by.iter().map(|id| scan.of.field(*id));
+            let key = key
+                .map(|field| Ok(field?.name.as_str()))
+                .collect::<Result<Vec<_>>>()?;
+            let mut wanted = vec![];
+            for record in all.values().filter(|record| record.of.name == name) {
+                let place = key.iter().map(|field| record.text(field));
+                let place = texts_of(place.collect::<Result<Vec<_>>>()?);
+                let (first, rest) = place.split_at(with.len());
+                let past = rest[..after.len()] > *after || after.is_empty();
+                if first == with && past {
+                    wanted.push((place.clone(), record));
+                }
+            }
+            wanted.sort_by(|a, b| a.0.cmp(&b.0));
+            let wanted = wanted.into_iter().map(|(_, record)| record).take(*limit);
+            let found = rows.first(&scan, *limit)?;
+            ensure!(
+                found.iter().eq(wanted),
+                "{name} by {by}: {scan:?} found {found:?}"
+            );
+        }
+        Ok(())
+    }
+    fn texts_of(texts: Vec<&str>) -> Vec<Value> {
+        texts
+            .into_iter()
+            .map(|text| Value::Text(text.into()))
+            .collect()
+    }
+
+    /// Whatever a rule has changed in its draft, it reads the same as once that is in the database.
+    #[test]
+    fn drafts_read_as_what_they_become() {
+        let cases = std::env::var("PROPTEST_CASES")
+            .ok()
+            .and_then(|c| c.parse().ok());
+        let config = ProptestConfig::with_cases(cases.unwrap_or(64));
+        // One database for all, as opening it takes longer than a case.
+        let writer = Writer::genesis(turso::ID, turso::SCHEMA).unwrap();
+        let conn = writer.connection();
+        let rows = turso::Rows::of(conn.clone());
+        let drafts = prop::collection::vec(prop::collection::vec(step(), 0..24), 1..4);
+        let scans = prop::collection::vec(scan(), 12);
+        let case = |(drafts, scans): (Vec<Vec<Step>>, Vec<_>)| {
+            let mut all = Rows::new();
+            for steps in drafts {
+                let mut before = all.clone();
+                turso::rows::decide(turso::ID, conn, |draft| {
+                    take(draft, &mut all, &steps)?;
+                    agree(draft, &all, &scans)
+                })?;
+                agree(&rows, &all, &scans)?;
+                // One that fails changes nothing.
+                let failed = turso::rows::decide(turso::ID, conn, |draft| {
+                    take(draft, &mut before, &steps[..steps.len() / 2])?;
+                    anyhow::bail!("after every change")
+                });
+                ensure!(failed.is_err());
+                agree(&rows, &all, &[])?;
+            }
+            Ok(())
+        };
+        let mut runner = TestRunner::new(config);
+        let done = runner.run(&(drafts, scans), |input| {
+            conn.execute("BEGIN CONCURRENT").unwrap();
+            let done: Result<()> = case(input);
+            conn.execute("ROLLBACK").unwrap();
+            done.map_err(|error| TestCaseError::fail(format!("{error:#}")))
+        });
+        done.unwrap();
+    }
+}

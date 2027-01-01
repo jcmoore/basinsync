@@ -1,8 +1,5 @@
 use super::*;
-use crate::{
-    cleanup::{Command, Task},
-    store::{Draft, Read, texts},
-};
+use crate::cleanup::Task;
 
 /// What was staged for a Viewpoint is over once that is committed.
 pub(super) fn end_staging(
@@ -21,64 +18,6 @@ pub(super) fn end_staging(
         "INSERT INTO sweeping_tasks(flow,viewpoint,prioritized) VALUES(?1,?2,?3) ON CONFLICT(flow,viewpoint) DO NOTHING",
         &[flow, viewpoint, now],
     )
-}
-/// Delete edges, given as nodes and retainers, and free the nodes that have no other.
-pub(super) fn release(
-    conn: &Arc<Connection>,
-    edges: &[(String, String)],
-    freed_at: &str,
-) -> Result<()> {
-    let rows = Rows::of(conn.clone());
-    let mut draft = Draft::over(&rows);
-    crate::cleanup::release_all(&mut draft, edges, freed_at)?;
-    let ported = draft.finish().rows;
-    // All that SQL may change here, before and after it does.
-    let mut touched = BTreeMap::new();
-    for (node, retainer) in edges {
-        for (of, key) in [
-            ("userspace_nodes", texts([node])),
-            ("userspace_edges", texts([node, retainer])),
-        ] {
-            let before = rows.get(of, &key)?.map(|found| found.row);
-            touched.insert((of, key), before);
-        }
-    }
-    for (node, retainer) in edges {
-        execute(
-            conn,
-            "DELETE FROM userspace_edges WHERE node=?1 AND retainer=?2",
-            &[node, retainer],
-        )?;
-        execute(
-            conn,
-            "UPDATE userspace_nodes SET freed=?2 WHERE id=?1 AND freed='' AND NOT EXISTS(SELECT 1 FROM userspace_edges WHERE node=?1)",
-            &[node, freed_at],
-        )?;
-    }
-    let mut changes = BTreeMap::new();
-    for ((of, key), before) in touched {
-        let after = rows.get(of, &key)?.map(|found| found.row);
-        if before != after {
-            changes.insert((rows::collection(of)?.id, key), (before, after));
-        }
-    }
-    ensure!(
-        ported == changes,
-        "the rule released {ported:?}, and SQL {changes:?}"
-    );
-    Ok(())
-}
-/// Up to `limit` edges from a retainer, as nodes and retainers.
-pub(super) fn held(
-    conn: &Arc<Connection>,
-    retainer: &str,
-    limit: usize,
-) -> Result<Vec<(String, String)>> {
-    let sql =
-        format!("SELECT node FROM userspace_edges WHERE retainer=?1 ORDER BY node LIMIT {limit}");
-    let nodes = strings(conn, &sql, &[retainer])?;
-    let edges = nodes.into_iter().map(|node| (node, retainer.to_owned()));
-    Ok(edges.collect())
 }
 pub(super) fn execute(conn: &Arc<Connection>, sql: &str, values: &[&str]) -> Result<()> {
     let values = values.iter().map(|value| (*value).to_owned());
@@ -115,108 +54,6 @@ impl State {
     pub fn sweeping_task(&self, task: &Task) -> Result<bool> {
         sweeping_task(&self.native.conn, task)
     }
-    pub(crate) fn plan_cleanup(&self, mut command: Command) -> Result<Option<Command>> {
-        command.validate()?;
-        let mut tasks = Vec::new();
-        for task in command.tasks {
-            if self.sweeping_task(&task)? {
-                tasks.push(task);
-            }
-        }
-        command.tasks = tasks;
-        let mut erased = Vec::new();
-        for node in command.erased {
-            if self.heap_node(&node.id)?.is_some_and(|row| {
-                row.revision == node.revision && row.freed == node.freed && !row.freed.is_empty()
-            }) && self.heap_children(&node.id)?.is_empty()
-                && strings(
-                    &self.native.conn,
-                    "SELECT node FROM userspace_edges WHERE node=?1 LIMIT 1",
-                    &[&node.id],
-                )?
-                .is_empty()
-            {
-                erased.push(node);
-            }
-        }
-        command.erased = erased;
-        let mut detaching = Vec::new();
-        for node in command.detaching {
-            if self.heap_node(&node.id)?.is_some_and(|row| {
-                row.revision == node.revision && row.freed == node.freed && !row.freed.is_empty()
-            }) && !self.heap_children(&node.id)?.is_empty()
-            {
-                detaching.push(node);
-            }
-        }
-        command.detaching = detaching;
-        Ok((!command.tasks.is_empty()
-            || !command.erased.is_empty()
-            || !command.detaching.is_empty())
-        .then_some(command))
-    }
-    pub(crate) fn transact_cleanup(&self, milestone: &str, command: &Command) -> Result<()> {
-        command.validate()?;
-        let conn = &self.native.conn;
-        conn.set_portable_logical_changes_enabled(true);
-        conn.execute("BEGIN CONCURRENT")?;
-        let mut budget = command.edge_limit;
-        for task in &command.tasks {
-            if budget == 0 {
-                break;
-            }
-            if !self.sweeping_task(task)? {
-                continue;
-            }
-            let owner = crate::heap::retainer(&task.flow, &Viewpoint::parse(&task.viewpoint)?);
-            let edges = held(conn, &owner, budget)?;
-            budget -= edges.len();
-            release(conn, &edges, &command.freed_at)?;
-            let place = [task.flow.as_str(), &task.viewpoint];
-            if held(conn, &owner, 1)?.is_empty() {
-                execute(
-                    conn,
-                    "DELETE FROM sweeping_tasks WHERE flow=?1 AND viewpoint=?2",
-                    &place,
-                )?;
-            } else {
-                execute(
-                    conn,
-                    "UPDATE sweeping_tasks SET prioritized=?3 WHERE flow=?1 AND viewpoint=?2",
-                    &[place[0], place[1], &command.freed_at],
-                )?;
-            }
-        }
-        for parent in &command.detaching {
-            if budget == 0 {
-                break;
-            }
-            if !self.heap_node(&parent.id)?.is_some_and(|row| {
-                row.revision == parent.revision
-                    && row.freed == parent.freed
-                    && !row.freed.is_empty()
-            }) {
-                continue;
-            }
-            let edges = held(conn, &parent.id, budget)?;
-            budget -= edges.len();
-            release(conn, &edges, &command.freed_at)?;
-        }
-        for node in &command.erased {
-            execute(
-                conn,
-                "DELETE FROM userspace_nodes WHERE id=?1 AND revision=?2 AND freed=?3 AND freed<>'' AND NOT EXISTS(SELECT 1 FROM userspace_edges WHERE node=?1) AND NOT EXISTS(SELECT 1 FROM userspace_edges WHERE retainer=?1)",
-                &[&node.id, &node.revision, &node.freed],
-            )?;
-        }
-        execute(
-            conn,
-            "UPDATE basin SET milestone=?1 WHERE id=1",
-            &[milestone],
-        )?;
-        conn.execute("COMMIT")?;
-        Ok(())
-    }
     #[cfg(test)]
     fn edges(&self) -> Result<std::collections::BTreeSet<(String, String)>> {
         let sql = "SELECT node,retainer FROM userspace_edges";
@@ -230,7 +67,11 @@ impl State {
     }
     /// That a cleanup did only what it may, and what it did to nodes is right.
     #[cfg(test)]
-    pub(crate) fn verify_cleanup(&self, before: Option<&State>, command: &Command) -> Result<()> {
+    pub(crate) fn verify_cleanup(
+        &self,
+        before: Option<&State>,
+        command: &crate::cleanup::Command,
+    ) -> Result<()> {
         command.validate()?;
         let before = before.ok_or_else(|| anyhow::anyhow!("cleanup requires prior state"))?;
         ensure!(

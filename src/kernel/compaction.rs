@@ -6,7 +6,7 @@ use crate::{
     cleanup::KERNELSPACE,
     compaction::{Span, delete_orders_in},
     epilogue, object_read,
-    store::{Draft, Read, Record, texts},
+    store::Record,
 };
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 use tokio::{
@@ -134,32 +134,7 @@ pub(crate) fn apply(conn: &Arc<Connection>, step: &Step, upstream: &BigUint) -> 
             }
         }
         Step::Forget { nodes } => {
-            let rows = turso::Rows::of(conn.clone());
-            let mut draft = Draft::over(&rows);
-            KERNELSPACE.forget(&mut draft, nodes)?;
-            let ported = draft.finish().rows;
-            let ported: BTreeSet<_> = ported.into_keys().map(|(_, key)| key).collect();
-            let there = || -> Result<BTreeSet<_>> {
-                let mut there = BTreeSet::new();
-                for key in nodes.iter().map(|node| texts([node])) {
-                    if rows.get("kernelspace_nodes", &key)?.is_some() {
-                        there.insert(key);
-                    }
-                }
-                Ok(there)
-            };
-            let before = there()?;
-            for node in nodes {
-                conn.execute(format!(
-                    "DELETE FROM kernelspace_nodes WHERE id={} AND {IDLE}",
-                    q(node)
-                ))?;
-            }
-            let gone: BTreeSet<_> = before.difference(&there()?).cloned().collect();
-            ensure!(
-                ported == gone,
-                "the rule forgot {ported:?}, and SQL {gone:?}"
-            );
+            turso::rows::decide(ID, conn, |draft| KERNELSPACE.forget(draft, nodes))?;
         }
         Step::Finish { recheck } => {
             ensure!(now.begun(), "no round to finish");
@@ -169,9 +144,6 @@ pub(crate) fn apply(conn: &Arc<Connection>, step: &Step, upstream: &BigUint) -> 
     }
     Ok(())
 }
-
-/// Whether a node has no edge left.
-const IDLE: &str = "NOT EXISTS(SELECT 1 FROM kernelspace_edges WHERE node=kernelspace_nodes.id OR retainer=kernelspace_nodes.id)";
 
 /// Whether a marking task is left for this backup or one before it.
 fn unmarked(conn: &Arc<Connection>, viewpoint: &Viewpoint) -> Result<bool> {
@@ -208,30 +180,8 @@ fn before(conn: &Arc<Connection>, viewpoint: &Viewpoint, limit: usize) -> Result
 }
 /// Nodes with no edge left, after one in order.
 fn idle(conn: &Arc<Connection>, after: &str, limit: usize) -> Result<Vec<Node>> {
-    let mut found = vec![];
-    turso::rows(
-        conn,
-        &format!(
-            "SELECT id,revision,content_length,sha384 FROM kernelspace_nodes WHERE id>{} AND {IDLE} ORDER BY id LIMIT {limit}",
-            q(after)
-        ),
-        |row| {
-            found.push(Node {
-                id: row.get(0)?,
-                revision: row.get(1)?,
-                length: u64::try_from(row.get::<i64>(2)?)?,
-                sha384: row.get(3)?,
-            });
-            Ok(())
-        },
-    )?;
-    let ported = KERNELSPACE.idle(&turso::Rows::of(conn.clone()), after, limit)?;
-    let ported: Vec<_> = (ported.iter()).map(Node::of).collect::<Result<_>>()?;
-    ensure!(
-        ported == found,
-        "the rule found {ported:?}, and SQL {found:?}"
-    );
-    Ok(found)
+    let found = KERNELSPACE.idle(&turso::Rows::of(conn.clone()), after, limit)?;
+    found.iter().map(Node::of).collect()
 }
 impl Node {
     fn of(record: &Record) -> Result<Self> {
