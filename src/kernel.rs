@@ -554,7 +554,7 @@ mod tests {
             })
         };
 
-        let (first, left) = (covering(5), covering(5));
+        let (first, left) = (covering(5), covering(8));
         reserve(&first)?;
         reserve(&left)?;
         plan(order(1, 4))?;
@@ -585,6 +585,7 @@ mod tests {
         let idle = KERNELSPACE.idle(&rows, "", 9)?;
         assert_eq!(idle.len(), 2 * left.databases.len());
 
+        assert!(commit(2, &left, "e").is_err(), "reserved for the last");
         assert!(reserve(&covering(7)).is_err(), "it covers no more");
         reserve(&more)?;
         commit(2, &more, "e")?;
