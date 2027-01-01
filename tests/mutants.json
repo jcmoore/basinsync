@@ -1831,6 +1831,11 @@
     "cargo": ["test", "--locked", "--lib", "turso::writer::tests::followers_have_the_rows_of_the_leader"]
   },
   {
+    "name": "observability: nodes that were given up wait to be promoted",
+    "edits": [["src/observability.rs", "if queue != \"promotion\" || row.text(\"freed\")?.is_empty() {", "if queue != \"promotion\" || row.text(\"freed\").is_ok() {"]],
+    "cargo": ["test", "--locked", "--lib", "observability::tests::nodes_wait_once_marked_or_freed"]
+  },
+  {
     "name": "replay: a first event leaves out what its database starts with",
     "edits": [["src/turso/writer.rs", "let mut all = self.contents()?;", "let schema = self.contents()?.schema;\n            let mut all = Changes { schema, ..Default::default() };"]],
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_kernel::tests::a_compacted_basin_goes_on_from_a_backup"]

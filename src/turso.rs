@@ -6,7 +6,7 @@ use std::{
 };
 use turso_core::{
     Buffer, CheckpointMode, Completion, ConnectOpts, Connection, Database, File, IO, OpenFlags,
-    OpenOptions, SqliteDialect, StepResult, Value,
+    OpenOptions, SqliteDialect, Value,
     mvcc::persistent_storage::{DurableStorage, Storage},
 };
 
@@ -29,7 +29,6 @@ pub const SCHEMA: &str = "CREATE TABLE basin (id INTEGER PRIMARY KEY CHECK (id =
 
 pub use crate::commits::Location;
 
-/// How strong a lease of the Flow's must be, or none if there is no such Flow.
 /// One version of a database, on disk, or the one that a writer is making.
 pub struct State {
     native: Native,
@@ -66,7 +65,9 @@ impl State {
             "invalid database length"
         );
         ensure!(view.page_size()? == PAGE_SIZE, "expected 16 KiB pages");
-        let native = Native::read(&view)?;
+        let native = Native {
+            conn: view.connect()?,
+        };
         ensure!(
             native.conn.pragma_query("journal_mode")? == vec![vec![Value::build_text("mvcc")]],
             "expected MVCC"
@@ -98,27 +99,13 @@ impl State {
     }
     /// Every Flow, with zero for one that has no commit yet.
     pub fn flows(&self) -> Result<BTreeMap<String, Viewpoint>> {
-        let mut query = self
-            .native
-            .conn
-            .query("SELECT id, viewpoint FROM flows ORDER BY id")?
-            .unwrap();
-        let mut result = BTreeMap::new();
-        loop {
-            match query.step()? {
-                StepResult::Row => {
-                    let row = query.row().unwrap();
-                    result.insert(
-                        row.get::<String>(0)?,
-                        Viewpoint::parse(&row.get::<String>(1)?)?,
-                    );
-                }
-                StepResult::Done => break,
-                StepResult::IO => self.native.io.step()?,
-                other => anyhow::bail!("unexpected query result: {other:?}"),
-            }
-        }
-        Ok(result)
+        use crate::store::{Read, Scan};
+        let flows = self.rows.first(&Scan::of("flows", "id")?, usize::MAX)?;
+        let flow = |flow: &crate::store::Record| {
+            let viewpoint = Viewpoint::parse(flow.text("viewpoint")?)?;
+            Ok((flow.text("id")?.into(), viewpoint))
+        };
+        flows.iter().map(flow).collect()
     }
 
     /// The Flow's latest committed Viewpoint, if it exists and has one.
@@ -151,28 +138,13 @@ impl State {
         crate::commits::location(&self.rows, flow, viewpoint)
     }
 
+    /// Of the last event that changed it.
     pub fn milestone(&self) -> Result<String> {
-        let mut query = self
-            .native
-            .conn
-            .query("SELECT milestone FROM basin WHERE id = 1")?
-            .unwrap();
-        ensure!(
-            matches!(
-                ready_step(&*self.native.io, || query.step())?,
-                StepResult::Row
-            ),
-            "missing applied Milestone"
-        );
-        let value = query.row().unwrap().get::<String>(0)?;
-        ensure!(
-            matches!(
-                ready_step(&*self.native.io, || query.step())?,
-                StepResult::Done
-            ),
-            "duplicate applied Milestone"
-        );
-        Ok(value)
+        let sql = "SELECT milestone FROM basin";
+        let found = self.rows.select(sql, [], |row| Ok(row.get(0)?))?;
+        let [milestone] = <[String; 1]>::try_from(found)
+            .map_err(|found| anyhow::anyhow!("{} applied Milestones", found.len()))?;
+        Ok(milestone)
     }
 }
 
@@ -264,7 +236,6 @@ impl Branch {
 
 struct Native {
     conn: Arc<Connection>,
-    io: Arc<dyn IO>,
 }
 impl Native {
     /// To change what `store` has.
@@ -277,12 +248,8 @@ impl Native {
         // It is checkpointed when a writer says.
         storage.set_checkpoint_threshold(-1);
         let options = OpenOptions::new(Arc::new(SqliteDialect)).durable_storage(storage);
-        let conn = Database::open(io.clone(), path, options)?.connect(ConnectOpts::new())?;
-        Ok(Self { conn, io })
-    }
-    fn read(view: &Arc<cow::View>) -> Result<Self> {
-        let (conn, io) = view.open()?;
-        Ok(Self { conn, io })
+        let conn = Database::open(io, path, options)?.connect(ConnectOpts::new())?;
+        Ok(Self { conn })
     }
     /// Checkpoint, close, and read what `store` then has.
     fn settle(self, store: &Arc<cow::Store>) -> Result<State> {
@@ -296,26 +263,5 @@ impl Native {
             upper_bound_inclusive: None,
         })?;
         Ok(())
-    }
-}
-pub(crate) fn rows(
-    conn: &Arc<Connection>,
-    sql: &str,
-    mut row: impl FnMut(&turso_core::Row) -> Result<()>,
-) -> Result<()> {
-    conn.prepare(sql)?.run_with_row_callback(|r| {
-        row(r).map_err(|e| turso_core::LimboError::InternalError(e.to_string()))
-    })?;
-    Ok(())
-}
-fn ready_step(
-    io: &dyn IO,
-    mut step: impl FnMut() -> turso_core::Result<StepResult>,
-) -> Result<StepResult> {
-    loop {
-        match step()? {
-            StepResult::IO => io.step()?,
-            result => return Ok(result),
-        }
     }
 }
