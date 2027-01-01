@@ -567,10 +567,20 @@ impl Stager {
                 Some(database) => database,
                 none => none.insert(auth_genesis()?),
             };
-            changes.then(
-                database
-                    .transaction_at(&state.milestone + 1u8, |conn| auth::store(conn, change))?,
-            )?;
+            let ported = {
+                let rows = crate::turso::Rows::of(database.connection().clone());
+                let mut draft = crate::store::Draft::over(&rows);
+                auth::store(&mut draft, change)?;
+                draft.finish()
+            };
+            let found = database.transaction_at(&state.milestone + 1u8, |conn| {
+                auth::store_by_sql(conn, change)
+            })?;
+            ensure!(
+                ported.rows == found.rows,
+                "the rule has {ported:?}, and SQL {found:?}"
+            );
+            changes.then(found)?;
             // However the next changes them.
             state.auth = Arc::new(Directory::open(database.snapshot()?.connect()?)?);
             let mut chunks = event::FlowChunks::new(&[])?;
