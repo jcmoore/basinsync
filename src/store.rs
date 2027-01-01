@@ -287,8 +287,16 @@ impl<R: Read> Read for Draft<'_, R> {
                 place.starts_with(&scan.with) && !(scan.back && !scan.has(place))
             })
             .filter(|(place, _)| scan.has(place));
+        let mut changed: Vec<_> = changed.collect();
+        if scan.back {
+            changed.reverse();
+        }
         let (mut gone, mut new) = (0, vec![]);
         for (place, key) in changed {
+            // Nothing after these is wanted, and there may be many.
+            if new.len() >= limit {
+                break;
+            }
             let (before, after) = &self.changes.rows[&(of.id, key.clone())];
             let here = |row: &Option<Row>| -> Result<Option<Record>> {
                 let (key, row) = (key.clone(), row.clone());
@@ -300,7 +308,7 @@ impl<R: Read> Read for Draft<'_, R> {
             gone += usize::from(here(before)?.is_some());
             new.extend(here(after)?.map(|record| (place.clone(), record)));
         }
-        // As many more as may be gone.
+        // As many more as may be gone before those.
         for record in self.base.first(scan, limit.saturating_add(gone))? {
             let at = (of.id, record.key);
             if !self.changes.rows.contains_key(&at) {
