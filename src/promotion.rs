@@ -1,6 +1,12 @@
 //! Postorder marking and restartable, revision-scoped promotion.
 use crate::object_read::Retrying;
-use crate::{heap, lexidecimal::Viewpoint};
+use crate::{
+    cleanup::{PAGE, USERSPACE},
+    heap,
+    lexidecimal::Viewpoint,
+    rows::Changes,
+    store::{Draft, Read, Record, Scan, texts},
+};
 use anyhow::{Context, Result, ensure};
 use num_bigint::BigUint;
 use std::{collections::BTreeSet, num::NonZeroUsize};
@@ -17,14 +23,14 @@ pub struct Task {
 pub(crate) fn upstream_key(upstream: &BigUint) -> String {
     crate::lexidecimal::encode(&num_bigint::BigInt::from(upstream.clone()))
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Node {
     pub id: String,
     pub revision: String,
     pub etag: String,
     pub length: u64,
 }
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Command {
     pub tasks: Vec<Task>,
     pub marked: Vec<Node>,
@@ -32,12 +38,13 @@ pub struct Command {
     pub signed: Vec<ConfirmedSign>,
     pub at: String,
 }
+#[derive(Debug, PartialEq, Eq)]
 pub struct Work {
     pub marking: Command,
     pub promote: Vec<Node>,
     pub ready: Vec<Task>,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfirmedSign {
     task: Task,
 }
@@ -49,6 +56,201 @@ impl ConfirmedSign {
     pub(crate) fn simulated(task: Task) -> Self {
         Self { task }
     }
+}
+impl Command {
+    pub fn validate(&self) -> Result<()> {
+        ensure!(
+            self.tasks.len() <= 4096
+                && self.marked.len() <= 4096
+                && self.promoted.len() <= 4096
+                && self.signed.len() <= 4096,
+            "promotion batch too large"
+        );
+        let phases = [
+            !self.marked.is_empty(),
+            !self.promoted.is_empty(),
+            !self.signed.is_empty(),
+        ];
+        ensure!(
+            phases.into_iter().filter(|phase| *phase).count() <= 1,
+            "mixed promotion phase"
+        );
+        time::OffsetDateTime::parse(&self.at, &time::format_description::well_known::Rfc3339)?;
+        Ok(())
+    }
+}
+/// A node that nothing has freed, if it still is this allocation.
+fn still(rows: &impl Read, node: &Node) -> Result<Option<Record>> {
+    let found = rows.get("userspace_nodes", &texts([&node.id]))?;
+    let Some(found) = found else { return Ok(None) };
+    let same = found.text("revision")? == node.revision && found.text("freed")?.is_empty();
+    Ok(same.then_some(found))
+}
+/// The row of a marking task, if it still waits.
+pub(crate) fn queued(rows: &impl Read, task: &Task) -> Result<Option<Record>> {
+    let flow = rows.get("flows", &texts([&task.flow]))?;
+    let Some(flow) = flow else { return Ok(None) };
+    let found = rows.get("marking_tasks", &texts([&task.flow, &task.viewpoint]))?;
+    let Some(found) = found else { return Ok(None) };
+    let same = flow.text("revision")? == task.revision.to_string()
+        && found.text("upstream")? == upstream_key(&task.upstream);
+    Ok(same.then_some(found))
+}
+/// What a marker retains its nodes with.
+fn owner(task: &Task) -> Result<String> {
+    let viewpoint = Viewpoint::parse(&task.viewpoint)?;
+    Ok(heap::marker_retainer(&task.flow, &viewpoint))
+}
+/// What a step of marking and promotion changes, if anything. Another may have come first, or a node may be
+/// another allocation by now. A node comes after all that it retains, and the sign of a marker too.
+pub(crate) fn decide(rows: &impl Read, command: &Command) -> Result<Option<Changes>> {
+    command.validate()?;
+    let mut draft = Draft::over(rows);
+    let mut wanted = false;
+    for task in &command.tasks {
+        wanted |= queued(rows, task)?.is_some();
+    }
+    for node in command.marked.iter().filter(|_| wanted) {
+        if let Some(mut found) = still(&draft, node)?
+            && found.text("marked")?.is_empty()
+            && !found.text("etag")?.is_empty()
+            && USERSPACE.is_ready(&draft, &node.id, "marked")?
+        {
+            found.set("marked", &command.at)?;
+            draft.put(found)?;
+        }
+    }
+    for sign in &command.signed {
+        if let Some(task) = queued(&draft, sign.task())?
+            && USERSPACE.is_ready(&draft, &owner(sign.task())?, "promoted")?
+        {
+            draft.delete(&task)?;
+        }
+    }
+    for node in &command.promoted {
+        if let Some(mut found) = still(&draft, node)?
+            && !found.text("marked")?.is_empty()
+            && found.text("promoted")?.is_empty()
+            && found.text("etag")? == node.etag
+            && USERSPACE.is_ready(&draft, &node.id, "promoted")?
+        {
+            found.set("promoted", &command.at)?;
+            draft.put(found)?;
+        }
+    }
+    let changes = draft.finish();
+    Ok((!changes.rows.is_empty()).then_some(changes))
+}
+impl Node {
+    fn of(record: &Record) -> Result<Self> {
+        Ok(Self {
+            id: record.text("id")?.into(),
+            revision: record.text("revision")?.into(),
+            etag: record.text("etag")?.into(),
+            length: record.int("content_length")?.try_into()?,
+        })
+    }
+}
+/// The tasks that wait, those due first first.
+fn tasks(rows: &impl Read, limit: usize) -> Result<Vec<Task>> {
+    let queue = Scan::of("marking_tasks", "prioritized flow viewpoint")?;
+    let mut tasks = vec![];
+    for task in rows.first(&queue, limit)? {
+        let upstream = crate::lexidecimal::decode(task.text("upstream")?)?;
+        let upstream = upstream.to_biguint().context("invalid marking upstream")?;
+        ensure!(upstream > 0u8.into(), "marking upstream must be positive");
+        let flow = rows.get("flows", &texts([task.text("flow")?]))?;
+        let flow = flow.context("missing Flow revision")?;
+        tasks.push(Task {
+            flow: task.text("flow")?.into(),
+            revision: uuid::Uuid::parse_str(flow.text("revision")?)?,
+            viewpoint: task.text("viewpoint")?.into(),
+            upstream,
+        });
+    }
+    Ok(tasks)
+}
+/// The nodes that what these tasks are for retains and that aren't marked, each after all below it.
+fn unmarked(rows: &impl Read, tasks: &[Task], limit: usize) -> Result<Vec<Node>> {
+    let children = |retainer: &str| -> Result<Vec<(String, bool)>> {
+        let edges = USERSPACE.held(rows, retainer, usize::MAX)?;
+        let nodes = edges.iter().rev().map(|edge| edge.text("node"));
+        nodes.map(|node| Ok((node?.to_owned(), false))).collect()
+    };
+    let (mut found, mut planned) = (vec![], BTreeSet::new());
+    for task in tasks {
+        let mut stack = children(&owner(task)?)?;
+        while let Some((id, expanded)) = stack.pop() {
+            if planned.contains(&id) {
+                continue;
+            }
+            let node = rows.get("userspace_nodes", &texts([&id]))?;
+            let node = node.context("retained node missing during marking")?;
+            ensure!(
+                node.text("freed")?.is_empty(),
+                "retained node freed during marking"
+            );
+            if !node.text("marked")?.is_empty() {
+                continue;
+            }
+            if expanded {
+                planned.insert(id);
+                found.push(Node::of(&node)?);
+                if found.len() == limit {
+                    return Ok(found);
+                }
+            } else {
+                let nested = children(&id)?;
+                stack.push((id, true));
+                stack.extend(nested);
+            }
+        }
+    }
+    Ok(found)
+}
+/// Marked nodes to promote, those marked first first, all below which are promoted.
+fn promotable(rows: &impl Read, limit: usize) -> Result<Vec<Node>> {
+    let (mut found, mut after) = (vec![], texts([""]));
+    loop {
+        let queue = Scan::of("userspace_nodes", "promoted marked")?.with(texts([""]));
+        let page = rows.first(&queue.after(after), PAGE)?;
+        let Some(last) = page.last() else {
+            return Ok(found);
+        };
+        after = texts([last.text("marked")?, last.text("id")?]);
+        for node in page {
+            let id = node.text("id")?;
+            if node.text("freed")?.is_empty() && USERSPACE.is_ready(rows, id, "promoted")? {
+                found.push(Node::of(&node)?);
+                if found.len() == limit {
+                    return Ok(found);
+                }
+            }
+        }
+    }
+}
+fn look(rows: &impl Read, task_limit: usize, node_limit: usize) -> Result<Work> {
+    ensure!(
+        (1..=4096).contains(&task_limit) && (1..=4096).contains(&node_limit),
+        "invalid marking limits"
+    );
+    let tasks = tasks(rows, task_limit)?;
+    let mut ready = vec![];
+    for task in &tasks {
+        if USERSPACE.is_ready(rows, &owner(task)?, "promoted")? {
+            ready.push(task.clone());
+        }
+    }
+    Ok(Work {
+        promote: promotable(rows, node_limit)?,
+        ready,
+        marking: Command {
+            marked: unmarked(rows, &tasks, node_limit)?,
+            tasks,
+            at: crate::cleanup::now()?,
+            ..Default::default()
+        },
+    })
 }
 /// Roots are completion certificates because promotion, like marking, is postorder.
 fn promotion_ready(conn: &std::sync::Arc<Connection>, task: &Task) -> Result<bool> {
@@ -146,6 +348,17 @@ fn children(conn: &std::sync::Arc<Connection>, owner: &str) -> Result<Vec<String
 }
 /// The immutable snapshot allows DFS outside the writer; only its bounded postorder is submitted.
 pub fn scan(
+    snapshot: &crate::timeline::Snapshot,
+    task_limit: usize,
+    node_limit: usize,
+) -> Result<Work> {
+    let found = scan_by_sql(snapshot, task_limit, node_limit)?;
+    let rows = crate::turso::Rows::of(snapshot.view.connect()?);
+    let mut ported = look(&rows, task_limit, node_limit)?;
+    ported.marking.at.clone_from(&found.marking.at);
+    crate::turso::promotion::same("scan", ported, found)
+}
+fn scan_by_sql(
     snapshot: &crate::timeline::Snapshot,
     task_limit: usize,
     node_limit: usize,

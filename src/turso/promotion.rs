@@ -2,6 +2,14 @@ use super::cleanup::{execute, strings};
 use super::*;
 use crate::{heap, promotion::Command};
 
+/// Fail unless a rule decided what SQL did.
+pub(crate) fn same<T: PartialEq + std::fmt::Debug>(what: &str, ported: T, found: T) -> Result<T> {
+    ensure!(
+        ported == found,
+        "{what}: the rule has {ported:?}, and SQL {found:?}"
+    );
+    Ok(found)
+}
 /// Have a marker retain what it refers to, and queue its promotion.
 pub(super) fn retain_marker(
     conn: &Arc<Connection>,

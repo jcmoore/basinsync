@@ -1,6 +1,10 @@
 //! Bounded promotion of the shallow Basin backup graphs.
 use super::*;
 use crate::object_read::Retrying;
+use crate::{
+    cleanup::KERNELSPACE,
+    store::{Draft, Read, Record, Scan, texts},
+};
 use std::{collections::BTreeSet, sync::Arc};
 use tracing::Instrument;
 
@@ -128,7 +132,23 @@ fn pending(view: &Arc<turso::cow::View>, limits: Limits) -> Result<Vec<roots::In
             Ok(())
         },
     )?;
-    Ok(tasks)
+    let ported = waiting(&turso::Rows::of(conn.clone()), limits.tasks)?;
+    crate::turso::promotion::same("kernel tasks", ported, tasks)
+}
+/// The roots whose tasks wait, those due first first.
+fn waiting(rows: &impl Read, limit: usize) -> Result<Vec<roots::Index>> {
+    let queue = Scan::of("kernel_marking_tasks", "prioritized flow viewpoint")?;
+    let mut found = vec![];
+    for task in rows.first(&queue, limit)? {
+        let root = rows.get("kernel_commits", &texts([task.text("viewpoint")?]))?;
+        let root = roots::Index::of(&root.context("a marking task of no root")?)?;
+        ensure!(
+            crate::promotion::upstream_key(&root.upstream) == task.text("upstream")?,
+            "a marking task of another root"
+        );
+        found.push(root);
+    }
+    Ok(found)
 }
 fn inspect(view: &Arc<turso::cow::View>, task: Task) -> Result<Work> {
     let conn = view.connect()?;
@@ -142,7 +162,149 @@ fn inspect(view: &Arc<turso::cow::View>, task: Task) -> Result<Work> {
         .collect::<Result<_>>()?;
     Ok(Work { task, nodes })
 }
+/// The row of a task, which still has to wait, and be of the root that it was made from.
+fn queued(rows: &impl Read, task: &Task) -> Result<Record> {
+    let viewpoint = task.index.viewpoint.lexidecimal();
+    let queued = rows.get("kernel_marking_tasks", &texts(["basin", &viewpoint]))?;
+    let queued = queued.context("stale KernelSpace marking task")?;
+    let root = rows.get("kernel_commits", &texts([&viewpoint]))?;
+    let root = root.as_ref().map(roots::Index::of).transpose()?;
+    ensure!(
+        queued.text("upstream")? == crate::promotion::upstream_key(&task.upstream)
+            && root.as_ref() == Some(&task.index),
+        "stale KernelSpace marking task"
+    );
+    ensure!(
+        task.index.graph(&task.blob)? == task.commit.graph,
+        "kernel promotion graph changed"
+    );
+    Ok(queued)
+}
+/// The row of a node that a task's backup names and retains, which retains none itself.
+fn named(rows: &impl Read, task: &Task, node: &Node) -> Result<Record> {
+    let owner = retainer("m", &Viewpoint::parse(&task.commit.viewpoint)?);
+    let found = rows.get("kernelspace_nodes", &texts([&node.id]))?;
+    let found = found.context("missing retained kernel promotion node")?;
+    ensure!(
+        found.text("freed")?.is_empty()
+            && (rows.get("kernelspace_edges", &texts([&node.id, &owner]))?).is_some()
+            && KERNELSPACE.held(rows, &node.id, 1)?.is_empty(),
+        "missing retained kernel promotion node"
+    );
+    ensure!(
+        found.text("revision")? == node.revision
+            && found.int("content_length")? == i64::try_from(node.length)?
+            && found.text("sha384")? == node.sha384,
+        "kernel promotion descriptor changed"
+    );
+    ensure!(
+        !found.text("etag")?.is_empty(),
+        "kernel node has no verified ETag"
+    );
+    Ok(found)
+}
+/// Make a change, or fail if anything that it was made from is no longer so.
+fn decide(draft: &mut Draft<impl Read>, change: &Change) -> Result<()> {
+    let task = match change {
+        Change::Mark { task, .. } | Change::Promoted { task, .. } => task,
+        Change::Signed(sign) => &sign.task,
+    };
+    let queued = queued(draft, task)?;
+    let graph = &task.commit.graph.databases;
+    match change {
+        Change::Mark { nodes, at, .. } | Change::Promoted { nodes, at, .. } => {
+            ensure!(
+                !nodes.is_empty() && nodes.len() <= 4096,
+                "invalid kernel promotion batch"
+            );
+            time::OffsetDateTime::parse(at, &time::format_description::well_known::Rfc3339)?;
+            let promoted = matches!(change, Change::Promoted { .. });
+            for proof in nodes {
+                ensure!(
+                    graph.values().any(|node| *node == proof.node),
+                    "node outside kernel graph"
+                );
+                let mut node = named(draft, task, &proof.node)?;
+                ensure!(
+                    node.text("etag")? == proof.etag,
+                    "kernel promotion ETag changed"
+                );
+                if promoted {
+                    ensure!(
+                        !node.text("marked")?.is_empty(),
+                        "unmarked kernel promotion"
+                    );
+                }
+                let field = if promoted { "promoted" } else { "marked" };
+                if node.text(field)?.is_empty() {
+                    node.set(field, at)?;
+                    draft.put(node)?;
+                }
+            }
+        }
+        Change::Signed(_) => {
+            for node in graph.values() {
+                ensure!(
+                    !named(draft, task, node)?.text("promoted")?.is_empty(),
+                    "kernel graph not completely promoted"
+                );
+            }
+            draft.delete(&queued)?;
+        }
+    }
+    Ok(())
+}
 pub(crate) fn apply(conn: &Arc<Connection>, change: &Change) -> Result<()> {
+    let rows = turso::Rows::of(conn.clone());
+    let mut draft = Draft::over(&rows);
+    let ported = decide(&mut draft, change).map(|()| draft.finish().rows);
+    let task = match change {
+        Change::Mark { task, .. } | Change::Promoted { task, .. } => task,
+        Change::Signed(sign) => &sign.task,
+    };
+    let mut keys = vec![(
+        "kernel_marking_tasks",
+        texts(["basin", &task.index.viewpoint.lexidecimal()]),
+    )];
+    keys.extend(
+        task.commit
+            .graph
+            .databases
+            .values()
+            .map(|node| ("kernelspace_nodes", texts([&node.id]))),
+    );
+    let there = || {
+        (keys.iter())
+            .map(|(of, key)| Ok(rows.get(of, key)?.map(|found| found.row)))
+            .collect::<Result<Vec<_>>>()
+    };
+    let before = there()?;
+    let by_sql = apply_by_sql(conn, change);
+    let mut found = BTreeMap::new();
+    for (((of, key), before), after) in keys.iter().zip(before).zip(there()?) {
+        if before != after {
+            found.insert(
+                (crate::turso::rows::collection(of)?.id, key.clone()),
+                (before, after),
+            );
+        }
+    }
+    match (&ported, &by_sql) {
+        (Ok(ported), Ok(())) => drop(crate::turso::promotion::same(
+            "kernel",
+            ported.clone(),
+            found,
+        )?),
+        (Err(ported), Err(by_sql)) => drop(crate::turso::promotion::same(
+            "kernel failure",
+            ported.to_string(),
+            by_sql.to_string(),
+        )?),
+        _ => anyhow::bail!("the rule has {ported:?}, and SQL {by_sql:?}"),
+    }
+    by_sql
+}
+fn apply_by_sql(conn: &Arc<Connection>, change: &Change) -> Result<()> {
     let task = match change {
         Change::Mark { task, .. } | Change::Promoted { task, .. } => task,
         Change::Signed(sign) => &sign.task,
