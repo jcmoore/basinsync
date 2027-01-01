@@ -1,13 +1,20 @@
 //! Internal, shallow KernelSpace reservations and Basin backup roots.
 use crate::object_read::Retrying;
-use crate::{event, heap, lexidecimal::Viewpoint, timeline, turso};
+use crate::{
+    cleanup::KERNELSPACE,
+    event, heap,
+    lexidecimal::Viewpoint,
+    rows::Value,
+    store::{Draft, Read, Record, Scan, texts},
+    timeline, turso,
+};
 use anyhow::{Context, Result, ensure};
 use num_bigint::BigUint;
 use s3::Bucket;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use turso_core::Connection;
 
+pub(crate) mod by_sql;
 pub mod compaction;
 pub mod orders;
 pub mod promotion;
@@ -242,26 +249,22 @@ pub struct Request {
     pub reply: tokio::sync::oneshot::Sender<Result<Viewpoint>>,
 }
 
-pub(crate) fn text(conn: &std::sync::Arc<Connection>, sql: &str) -> Result<String> {
-    let mut result = None;
-    turso::rows(conn, sql, |row| {
-        ensure!(result.is_none(), "expected scalar");
-        result = Some(row.get::<String>(0)?);
-        Ok(())
-    })?;
-    result.context("missing kernel state")
+/// The one row of a table of this.
+fn only(rows: &impl Read, of: &str) -> Result<Record> {
+    let found = rows.get(of, &[Value::Int(1)])?;
+    found.with_context(|| format!("missing {of}"))
 }
-pub(crate) fn next(conn: &std::sync::Arc<Connection>) -> Result<Viewpoint> {
-    Viewpoint::parse(&text(
-        conn,
-        "SELECT next_viewpoint FROM kernel_state WHERE id=1",
-    )?)
+pub(crate) fn next(rows: &impl Read) -> Result<Viewpoint> {
+    Viewpoint::parse(only(rows, "kernel_state")?.text("next_viewpoint")?)
 }
-pub(crate) fn activity(conn: &std::sync::Arc<Connection>) -> Result<BigUint> {
-    Ok(text(conn, "SELECT activity FROM kernel_state WHERE id=1")?.parse()?)
+pub(crate) fn activity(rows: &impl Read) -> Result<BigUint> {
+    Ok(only(rows, "kernel_state")?.text("activity")?.parse()?)
 }
-fn q(text: &str) -> String {
-    format!("'{}'", text.replace('\'', "''"))
+/// Note the last event that did more than keep this database.
+pub(crate) fn be_active(draft: &mut Draft<impl Read>, milestone: &str) -> Result<()> {
+    let mut state = only(draft, "kernel_state")?;
+    state.set("activity", milestone)?;
+    draft.put(state)
 }
 fn retainer(kind: &str, viewpoint: &Viewpoint) -> String {
     format!(
@@ -271,24 +274,14 @@ fn retainer(kind: &str, viewpoint: &Viewpoint) -> String {
     )
 }
 /// What the latest backup covers.
-pub(crate) fn covered(conn: &std::sync::Arc<Connection>) -> Result<Option<BigUint>> {
-    let mut covered = None;
-    turso::rows(
-        conn,
-        "SELECT covered FROM kernel_commits ORDER BY viewpoint DESC LIMIT 1",
-        |row| {
-            covered = Some(
-                crate::lexidecimal::decode(&row.get::<String>(0)?)?
-                    .to_biguint()
-                    .context("negative backup prefix")?,
-            );
-            Ok(())
-        },
-    )?;
-    Ok(covered)
+pub(crate) fn covered(rows: &impl Read) -> Result<Option<BigUint>> {
+    let latest = Scan::of("kernel_commits", "viewpoint")?.through(vec![]);
+    let latest = rows.first(&latest, 1)?;
+    let covered = |root| Ok(roots::Index::of(root)?.covered);
+    latest.first().map(covered).transpose()
 }
-fn advancing(conn: &std::sync::Arc<Connection>, graph: &Graph) -> Result<()> {
-    if let Some(previous) = covered(conn)? {
+fn advancing(rows: &impl Read, graph: &Graph) -> Result<()> {
+    if let Some(previous) = covered(rows)? {
         ensure!(
             graph.milestone.parse::<BigUint>()? > previous,
             "backup prefix must advance"
@@ -296,126 +289,81 @@ fn advancing(conn: &std::sync::Arc<Connection>, graph: &Graph) -> Result<()> {
     }
     Ok(())
 }
+/// Have a retainer retain a node.
+fn retain(draft: &mut Draft<impl Read>, node: &Node, retainer: &str) -> Result<()> {
+    draft.put(Record::new(
+        "kernelspace_edges",
+        texts([&node.id, retainer]),
+    )?)
+}
 pub(crate) fn reserve(
-    conn: &std::sync::Arc<Connection>,
+    draft: &mut Draft<impl Read>,
     graph: &Graph,
     viewpoint: &Viewpoint,
+    at: &str,
 ) -> Result<()> {
     graph.validate()?;
-    advancing(conn, graph)?;
+    advancing(draft, graph)?;
     for node in graph.databases.values() {
-        let mut existing = None;
-        turso::rows(
-            conn,
-            &format!(
-                "SELECT content_length,revision,sha384 FROM kernelspace_nodes WHERE id={}",
-                q(&node.id)
-            ),
-            |r| {
-                existing = Some((r.get::<i64>(0)?, r.get::<String>(1)?, r.get::<String>(2)?));
-                Ok(())
-            },
-        )?;
-        if let Some(row) = existing {
-            ensure!(
-                row == (
-                    i64::try_from(node.length)?,
-                    node.revision.to_string(),
-                    node.sha384.clone()
-                ),
-                "conflicting kernel reservation"
-            );
-        } else {
-            conn.execute(format!("INSERT INTO kernelspace_nodes(id,content_length,revision,sha384) VALUES({},{},{},{})",q(&node.id),node.length,q(&node.revision.to_string()),q(&node.sha384)))?;
+        match draft.get("kernelspace_nodes", &texts([&node.id]))? {
+            Some(found) => ensure!(Node::of(&found)? == *node, "conflicting kernel reservation"),
+            None => {
+                let mut reserved = node.record()?;
+                reserved.set("reserved", at)?;
+                draft.put(reserved)?;
+            }
         }
-        conn.execute(format!(
-            "INSERT OR IGNORE INTO kernelspace_edges VALUES({},{})",
-            q(&node.id),
-            q(&retainer("a", viewpoint))
-        ))?;
+        retain(draft, node, &retainer("a", viewpoint))?;
     }
     Ok(())
 }
 pub(crate) fn commit(
-    conn: &std::sync::Arc<Connection>,
+    draft: &mut Draft<impl Read>,
     command: &Commit,
     etags: &BTreeMap<String, String>,
     upstream: &BigUint,
+    at: &str,
 ) -> Result<()> {
     let viewpoint = Viewpoint::parse(&command.viewpoint)?;
-    ensure!(next(conn)? == viewpoint, "Kernel Viewpoint mismatch");
+    ensure!(next(draft)? == viewpoint, "Kernel Viewpoint mismatch");
     command.graph.validate()?;
-    advancing(conn, &command.graph)?;
-    orders::settled(conn, &command.graph.milestone.parse()?)?;
+    advancing(draft, &command.graph)?;
+    orders::settled(draft, &command.graph.milestone.parse()?)?;
+    let stage = retainer("a", &viewpoint);
     for node in command.graph.databases.values() {
-        let mut matched = false;
-        turso::rows(
-            conn,
-            &format!(
-                "SELECT content_length,revision,sha384 FROM kernelspace_nodes WHERE id={} AND EXISTS(SELECT 1 FROM kernelspace_edges WHERE node={} AND retainer={})",
-                q(&node.id),
-                q(&node.id),
-                q(&retainer("a", &viewpoint))
-            ),
-            |r| {
-                matched = r.get::<i64>(0)? == i64::try_from(node.length)?
-                    && r.get::<String>(1)? == node.revision
-                    && r.get::<String>(2)? == node.sha384;
-                Ok(())
-            },
-        )?;
-        ensure!(matched, "missing or changed kernel reservation");
+        let staged = draft.get("kernelspace_edges", &texts([&node.id, &stage]))?;
+        let found = draft.get("kernelspace_nodes", &texts([&node.id]))?;
+        let mut found = found
+            .filter(|_| staged.is_some())
+            .context("missing kernel reservation")?;
+        ensure!(Node::of(&found)? == *node, "changed kernel reservation");
         let etag = etags
             .get(&node.id)
             .filter(|s| !s.is_empty())
             .context("unverified kernel edge")?;
-        conn.execute(format!(
-            "UPDATE kernelspace_nodes SET etag={} WHERE id={}",
-            q(etag),
-            q(&node.id)
-        ))?;
-        conn.execute(format!(
-            "INSERT INTO kernelspace_edges VALUES({},{})",
-            q(&node.id),
-            q(&retainer("m", &viewpoint))
-        ))?;
+        found.set("etag", etag)?;
+        draft.put(found)?;
+        retain(draft, node, &retainer("m", &viewpoint))?;
     }
-    conn.execute(format!(
-        "DELETE FROM kernelspace_edges WHERE retainer={}",
-        q(&retainer("a", &viewpoint))
-    ))?;
+    KERNELSPACE.let_go(draft, &stage)?;
     let index = roots::Index::from_command(command, upstream)?;
-    conn.execute(format!(
-        "INSERT INTO kernel_commits(viewpoint,upstream,covered,sha384) VALUES({},{},{},{})",
-        q(&viewpoint.lexidecimal()),
-        q(&crate::promotion::upstream_key(upstream)),
-        q(&crate::promotion::upstream_key(&index.covered)),
-        q(&index.sha384)
-    ))?;
-    conn.execute(format!(
-        "INSERT INTO marking_tasks(flow,viewpoint,upstream) VALUES({},{},{})",
-        q("basin"),
-        q(&viewpoint.lexidecimal()),
-        q(&crate::promotion::upstream_key(upstream))
-    ))?;
-    conn.execute(format!(
-        "UPDATE kernel_state SET next_viewpoint={} WHERE id=1",
-        q(&viewpoint.next().decimal())
-    ))?;
-    Ok(())
-}
-pub(crate) fn committed(view: &std::sync::Arc<turso::cow::View>) -> Result<Vec<roots::Index>> {
-    let conn = view.connect()?;
-    let mut result = vec![];
-    turso::rows(
-        &conn,
-        "SELECT viewpoint,upstream,covered,sha384 FROM kernel_commits ORDER BY viewpoint",
-        |row| {
-            result.push(roots::Index::from_row(row)?);
-            Ok(())
-        },
+    draft.put(index.record()?)?;
+    let mut task = Record::new(
+        "kernel_marking_tasks",
+        texts(["basin", &viewpoint.lexidecimal()]),
     )?;
-    Ok(result)
+    task.set("upstream", &crate::promotion::upstream_key(upstream))?;
+    task.set("prioritized", at)?;
+    draft.put(task)?;
+    let mut state = only(draft, "kernel_state")?;
+    state.set("next_viewpoint", &viewpoint.next().decimal())?;
+    draft.put(state)
+}
+/// Every backup that is left, in order.
+pub(crate) fn committed(view: &std::sync::Arc<turso::cow::View>) -> Result<Vec<roots::Index>> {
+    let rows = turso::Rows::of(view.connect()?);
+    let all = rows.first(&Scan::of("kernel_commits", "viewpoint")?, usize::MAX)?;
+    all.iter().map(roots::Index::of).collect()
 }
 
 /// Read the immutable revision outside the writer; the transaction rechecks its

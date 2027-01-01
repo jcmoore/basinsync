@@ -118,7 +118,7 @@ impl State {
     pub fn compacted(&self) -> Result<crate::kernel::compaction::Progress> {
         self.kernel_database.as_ref().map_or_else(
             || Ok(Default::default()),
-            |database| crate::kernel::compaction::progress(database.connection()),
+            |database| crate::kernel::compaction::progress(&database.rows()),
         )
     }
     fn rows<T: Default>(
@@ -375,38 +375,43 @@ impl Stager {
     ) -> Result<(Prepared, Viewpoint)> {
         self.transaction(|this| {
             let state = &mut this.state;
-            let viewpoint =
-                crate::kernel::next(state.kernel_database.as_ref().unwrap().connection())?;
+            let kernel = state.kernel_database.as_ref().unwrap();
+            let viewpoint = crate::kernel::next(&kernel.rows())?;
+            let at = crate::cleanup::now()?;
             let mut kernels = vec![];
             let upstream = &state.milestone + 1u8;
             let kernel = state.kernel_database.as_mut().unwrap();
-            let companion = kernel.transaction(&state.milestone, |conn| match &operation {
-                crate::kernel::Operation::Promote(change) => {
-                    crate::turso::rows::decide(crate::kernel::ID, conn, |draft| {
-                        crate::kernel::promotion::decide(draft, change)
-                    })
+            crate::kernel::by_sql::same_reads(kernel.connection())?;
+            let rows = kernel.rows();
+            let mut draft = crate::store::Draft::over(&rows);
+            let ported = (|draft: &mut crate::store::Draft<_>| -> Result<()> {
+                use crate::kernel::{self, Operation};
+                match &operation {
+                    Operation::Promote(change) => kernel::promotion::decide(draft, change),
+                    Operation::Compact(step) => kernel::compaction::decide(draft, step, &upstream),
+                    Operation::Reserve(graph) => {
+                        ensure!(
+                            graph.milestone.parse::<BigUint>()? <= state.milestone,
+                            "backup prefix is not durable"
+                        );
+                        kernel::reserve(draft, graph, &viewpoint, &at)
+                    }
+                    Operation::Orders(change) => kernel::orders::decide(draft, change, &upstream),
+                    Operation::Commit { command, etags } => {
+                        ensure!(
+                            command.graph.milestone.parse::<BigUint>()? < upstream,
+                            "invalid backup prefix"
+                        );
+                        kernel::commit(draft, command, etags, &upstream, &at)
+                    }
                 }
-                crate::kernel::Operation::Compact(step) => {
-                    crate::kernel::compaction::apply(conn, step, &upstream)
-                }
-                crate::kernel::Operation::Reserve(graph) => {
-                    ensure!(
-                        graph.milestone.parse::<BigUint>()? <= state.milestone,
-                        "backup prefix is not durable"
-                    );
-                    crate::kernel::reserve(conn, graph, &viewpoint)
-                }
-                crate::kernel::Operation::Orders(change) => {
-                    crate::kernel::orders::apply(conn, change, &upstream)
-                }
-                crate::kernel::Operation::Commit { command, etags } => {
-                    ensure!(
-                        command.graph.milestone.parse::<BigUint>()? < upstream,
-                        "invalid backup prefix"
-                    );
-                    crate::kernel::commit(conn, command, etags, &upstream)
-                }
-            })?;
+            })(&mut draft)
+            .map(|()| draft.finish());
+            let companion = kernel.transaction(&state.milestone, |conn| {
+                crate::kernel::by_sql::make(conn, &operation, &state.milestone, &viewpoint)
+            });
+            crate::kernel::by_sql::same_changes(&ported, &companion)?;
+            let companion = companion?;
             let database = state.database.as_mut().unwrap();
             let mut changes = database.transaction(&state.milestone, |conn| match &operation {
                 crate::kernel::Operation::Orders(change) => crate::archive::apply(conn, change),
@@ -765,7 +770,7 @@ impl State {
             spool: self.spool.until(&self.coordinate),
             touched: self.touched.clone(),
             feeds: self.recent.index(),
-            activity: crate::kernel::activity(kernel.connection())?,
+            activity: crate::kernel::activity(&kernel.rows())?,
         }))
     }
     pub fn into_stager(self) -> Stager {
@@ -789,10 +794,9 @@ impl State {
         let activity = (&self.milestone + 1u8).to_string();
         let kernel = self.kernel_database.as_mut().unwrap();
         changes.then(kernel.transaction(&self.milestone, |conn| {
-            conn.execute(format!(
-                "UPDATE kernel_state SET activity='{activity}' WHERE id=1"
-            ))?;
-            Ok(())
+            crate::turso::rows::decide(crate::kernel::ID, conn, |draft| {
+                crate::kernel::be_active(draft, &activity)
+            })
         })?)?;
         let rows = self.ingest_rows(changes)?;
         chunks.finish(&rows, &[], &self.coordinate)
@@ -860,7 +864,7 @@ impl State {
             feeds: self.recent.index(),
             auth: self.auth.clone(),
             summary: self.summary.clone(),
-            activity: crate::kernel::activity(kernel.connection())?,
+            activity: crate::kernel::activity(&kernel.rows())?,
         };
         // That its rows are all that changed takes long to see.
         #[cfg(test)]
@@ -942,7 +946,7 @@ impl Checks<'_> {
         validate_locations(databases[0], self.milestone, self.ranges)?;
         for command in self.kernels {
             let vp = Viewpoint::parse(&command.viewpoint)?;
-            let index = crate::kernel::roots::Index::get(databases[1].connection(), &vp)?;
+            let index = crate::kernel::roots::Index::get(&databases[1].rows(), &vp)?;
             let stated = crate::kernel::roots::Index::from_command(command, self.milestone)?;
             ensure!(index == Some(stated), "recovered commitkernel mismatch");
         }
