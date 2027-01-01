@@ -1,11 +1,12 @@
 //! What a compaction may erase of a Flow, and which leases it may release: only what no read can still
 //! find, nor anything rely on that one can.
 use crate::{
+    cleanup::{release_all, release_from},
     compaction::{Erasure, Span},
     deltaflow::{Leases, positive},
     heap,
     lexidecimal::{self, Viewpoint, from_natural},
-    store::{Read, Record, Scan, texts},
+    store::{Draft, Read, Record, Scan, texts},
 };
 use anyhow::{Context, Result};
 
@@ -28,8 +29,17 @@ pub(crate) fn erasures(rows: &impl Read, flow: &str) -> Result<Vec<Erasure>> {
     };
     tasks.iter().map(erasure).collect()
 }
+/// What is to be erased from this Viewpoint on, if there still is.
+pub(crate) fn beginning(
+    rows: &impl Read,
+    flow: &str,
+    viewpoint: &Viewpoint,
+) -> Result<Option<Erasure>> {
+    let mut all = erasures(rows, flow)?.into_iter();
+    Ok(all.find(|erasure| erasure.viewpoint == *viewpoint))
+}
 /// Whether a read can still find any of these events of a Flow.
-pub(crate) fn readable(rows: &impl Read, flow: &str, span: &Span) -> Result<bool> {
+fn readable(rows: &impl Read, flow: &str, span: &Span) -> Result<bool> {
     if span.after >= span.through {
         return Ok(false);
     }
@@ -64,6 +74,22 @@ pub(crate) fn markers(
 /// Whether an erasure has nothing left that a read can find.
 fn is_erased(rows: &impl Read, flow: &str, erasure: &Erasure) -> Result<bool> {
     Ok(!readable(rows, flow, &erasure.span)? && markers(rows, flow, erasure, 1)?.is_empty())
+}
+/// Whether nothing is left to do for an erasure.
+pub(crate) fn is_over(rows: &impl Read, flow: &str, erasure: &Erasure) -> Result<bool> {
+    Ok(is_erased(rows, flow, erasure)? && releasable(rows, flow, 1)?.is_empty())
+}
+/// Whether an erasure has markers through this one to forget, now that no read can find its events.
+pub(crate) fn has_markers(
+    rows: &impl Read,
+    flow: &str,
+    (erasure, through): (&Erasure, &Viewpoint),
+) -> Result<bool> {
+    let first = markers(rows, flow, erasure, 1)?;
+    Ok(
+        !readable(rows, flow, &erasure.span)?
+            && first.first().is_some_and(|first| first <= through),
+    )
 }
 /// How strong a lease of a Flow's must be, or none if there is no such Flow.
 pub(crate) fn floor(rows: &impl Read, flow: &str) -> Result<Option<Vec<u8>>> {
@@ -113,4 +139,39 @@ pub(crate) fn releasable(rows: &impl Read, flow: &str, limit: usize) -> Result<V
         }
     }
     Ok(found)
+}
+
+/// Release up to `limit` of the leases that nothing relies on any more.
+pub(crate) fn release_leases(
+    draft: &mut Draft<impl Read>,
+    flow: &str,
+    limit: usize,
+    at: &str,
+) -> Result<()> {
+    let edges = releasable(draft, flow, limit)?;
+    release_all(draft, &edges, at)
+}
+/// Forget an erasure's markers through this one, once all is released that they retain. Each takes some of
+/// `limit`.
+pub(crate) fn release_markers(
+    draft: &mut Draft<impl Read>,
+    flow: &str,
+    (erasure, through): (&Erasure, &Viewpoint),
+    limit: usize,
+    at: &str,
+) -> Result<()> {
+    let mut budget = limit;
+    for viewpoint in markers(draft, flow, erasure, limit)? {
+        if viewpoint > *through || budget == 0 {
+            break;
+        }
+        let (owner, before) = (heap::marker_retainer(flow, &viewpoint), budget);
+        if release_from(draft, &owner, &mut budget, at)? {
+            let marker = draft.get("marker_ranges", &texts([flow, &viewpoint.lexidecimal()]))?;
+            draft.delete(&marker.context("no such marker")?)?;
+        }
+        // One without any edge takes something too.
+        budget = budget.min(before - 1);
+    }
+    Ok(())
 }

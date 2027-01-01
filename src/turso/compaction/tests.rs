@@ -4,7 +4,7 @@ use super::{
     super::deep::{World, node},
     *,
 };
-use crate::{batch, branching::Refusal, cleanup, deltaflow::above, event, timeline::State};
+use crate::{batch, branching::Refusal, cleanup, deltaflow::above, event, heap, timeline::State};
 use proptest::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
