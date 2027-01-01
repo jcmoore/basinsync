@@ -2089,6 +2089,11 @@
     "cargo": ["test", "--locked", "--lib", "store::tests::"]
   },
   {
+    "name": "store: a draft finds a row where it no longer is",
+    "edits": [["src/store.rs", "(record.place(&scan.by)? == *place).then_some(record)", "Some(record)"]],
+    "cargo": ["test", "--locked", "--lib", "store::tests::"]
+  },
+  {
     "name": "store: a draft's own rows come last",
     "edits": [["src/store.rs", "        new.sort_by(|a, b| a.0.cmp(&b.0));\n        new.trunc", "        new.reverse();\n        new.trunc"]],
     "cargo": ["test", "--locked", "--lib", "store::tests::"]

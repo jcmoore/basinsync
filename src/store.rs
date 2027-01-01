@@ -4,6 +4,7 @@
 //! of its own, and what it decides is what the event has.
 use crate::rows::{Changes, Collection, Key, Row, Value};
 use anyhow::{Context, Result, ensure};
+use std::collections::BTreeMap;
 
 /// One version of the rows.
 pub trait Read {
@@ -61,24 +62,8 @@ impl Record {
         }
         Ok(())
     }
-    fn is_in(&self, scan: &Scan) -> Result<bool> {
-        let (with, rest) = scan.by.split_at(scan.with.len());
-        for (id, value) in with.iter().zip(&scan.with) {
-            if self.value(*id)? != value {
-                return Ok(false);
-            }
-        }
-        for (id, value) in rest.iter().zip(&scan.after) {
-            match self.value(*id)?.cmp(value) {
-                std::cmp::Ordering::Equal => {}
-                other => return Ok(other.is_gt()),
-            }
-        }
-        // It begins with all that the scan is to be after.
-        Ok(scan.after.is_empty())
-    }
-    fn place(&self, scan: &Scan) -> Result<Vec<Value>> {
-        scan.by.iter().map(|id| self.value(*id).cloned()).collect()
+    fn place(&self, by: &[u32]) -> Result<Vec<Value>> {
+        by.iter().map(|id| self.value(*id).cloned()).collect()
     }
 }
 
@@ -93,18 +78,26 @@ pub struct Scan {
     /// It begins after all rows whose next fields are these.
     pub after: Vec<Value>,
 }
+/// The fields of a collection's key, and of each of its indexes.
+fn orders(of: &Collection) -> impl Iterator<Item = &Vec<u32>> {
+    std::iter::once(&of.key).chain(of.indexes.iter().map(|index| &index.fields))
+}
+/// An order's fields and then the rest of the key, so that no two rows are at one place.
+fn whole(of: &Collection, order: &[u32]) -> Vec<u32> {
+    let rest = of.key.iter().filter(|id| !order.contains(id));
+    order.iter().chain(rest).copied().collect()
+}
 impl Scan {
     /// Of a collection, by the fields of its key or of an index that it has.
     pub fn of(name: &str, by: &str) -> Result<Self> {
         let of = crate::turso::rows::collection(name)?;
         let fields = by.split(' ').map(|name| Ok(of.named(name)?.id));
-        let mut by: Vec<_> = fields.collect::<Result<_>>()?;
+        let fields: Vec<_> = fields.collect::<Result<_>>()?;
         ensure!(
-            by == of.key || of.indexes.iter().any(|index| index.fields == by),
+            orders(of).any(|order| *order == fields),
             "{name} has no such index"
         );
-        let more = of.key.iter().filter(|id| !by.contains(id)).copied();
-        by.extend(more.collect::<Vec<_>>());
+        let by = whole(of, &fields);
         let (with, after) = (vec![], vec![]);
         Ok(Self {
             of,
@@ -125,12 +118,16 @@ impl Scan {
 pub struct Draft<'a, R> {
     base: &'a R,
     changes: Changes,
+    /// Where each row that it changes was and is, in every order of its collection, and its key. So a scan
+    /// passes only what is changed of its own rows.
+    places: BTreeMap<(u32, Vec<u32>), BTreeMap<Vec<Value>, Key>>,
 }
 impl<'a, R: Read> Draft<'a, R> {
     pub fn over(base: &'a R) -> Self {
         Self {
             base,
             changes: Changes::default(),
+            places: BTreeMap::new(),
         }
     }
     pub fn put(&mut self, record: Record) -> Result<()> {
@@ -139,14 +136,45 @@ impl<'a, R: Read> Draft<'a, R> {
     pub fn delete(&mut self, record: &Record) -> Result<()> {
         self.change(record.of, record.key.clone(), None)
     }
-    fn change(&mut self, of: &Collection, key: Key, after: Option<Row>) -> Result<()> {
+    fn change(&mut self, of: &'static Collection, key: Key, after: Option<Row>) -> Result<()> {
         let at = (of.id, key);
         let before = match self.changes.rows.remove(&at) {
-            Some((before, _)) => before,
+            Some((before, was)) => {
+                for row in [&before, &was] {
+                    self.index(of, &at.1, row, false)?;
+                }
+                before
+            }
             None => self.base.get(&of.name, &at.1)?.map(|found| found.row),
         };
         if before != after {
+            for row in [&before, &after] {
+                self.index(of, &at.1, row, true)?;
+            }
             self.changes.rows.insert(at, (before, after));
+        }
+        Ok(())
+    }
+    fn index(
+        &mut self,
+        of: &'static Collection,
+        key: &Key,
+        row: &Option<Row>,
+        add: bool,
+    ) -> Result<()> {
+        let Some(row) = row.clone() else {
+            return Ok(());
+        };
+        let key = key.clone();
+        let record = Record { of, key, row };
+        for order in orders(of) {
+            let by = whole(of, order);
+            let place = record.place(&by)?;
+            let places = self.places.entry((of.id, by)).or_default();
+            match add {
+                true => places.insert(place, record.key.clone()),
+                false => places.remove(&place),
+            };
         }
         Ok(())
     }
@@ -167,28 +195,24 @@ impl<R: Read> Read for Draft<'_, R> {
     }
     fn first(&self, scan: &Scan, limit: usize) -> Result<Vec<Record>> {
         let of = scan.of;
-        // Those with one beginning of their key are together.
-        let with = match scan.by == of.key {
-            true => scan.with.as_slice(),
-            false => &[],
-        };
-        let changed = (self.changes.rows.range((of.id, with.to_vec())..))
-            .take_while(|((id, key), _)| *id == of.id && key.starts_with(with));
+        let places = self.places.get(&(of.id, scan.by.clone()));
+        let start = [scan.with.as_slice(), &scan.after].concat();
+        let changed = (places.into_iter())
+            .flat_map(|places| places.range(start.clone()..))
+            .take_while(|(place, _)| place.starts_with(&scan.with))
+            .filter(|(place, _)| scan.after.is_empty() || !place.starts_with(&start));
         let (mut gone, mut new) = (0, vec![]);
-        for ((_, key), (before, after)) in changed {
-            let record = |row: &Row| Record {
-                of,
-                key: key.clone(),
-                row: row.clone(),
+        for (place, key) in changed {
+            let (before, after) = &self.changes.rows[&(of.id, key.clone())];
+            let here = |row: &Option<Row>| -> Result<Option<Record>> {
+                let (key, row) = (key.clone(), row.clone());
+                let Some(record) = row.map(|row| Record { of, key, row }) else {
+                    return Ok(None);
+                };
+                Ok((record.place(&scan.by)? == *place).then_some(record))
             };
-            if let Some(before) = before {
-                gone += usize::from(record(before).is_in(scan)?);
-            }
-            if let Some(after) = after.as_ref().map(record)
-                && after.is_in(scan)?
-            {
-                new.push((after.place(scan)?, after));
-            }
+            gone += usize::from(here(before)?.is_some());
+            new.extend(here(after)?.map(|record| (place.clone(), record)));
         }
         // As many more as may be gone.
         for record in self.base.first(scan, limit.saturating_add(gone))? {
@@ -198,7 +222,7 @@ impl<R: Read> Read for Draft<'_, R> {
                     key: at.1,
                     ..record
                 };
-                new.push((record.place(scan)?, record));
+                new.push((record.place(&scan.by)?, record));
             }
         }
         new.sort_by(|a, b| a.0.cmp(&b.0));
@@ -212,7 +236,6 @@ mod tests {
     use super::*;
     use crate::turso::{self, writer::Writer};
     use proptest::{prelude::*, test_runner::TestRunner};
-    use std::collections::BTreeMap;
 
     /// Each has a key of two fields and an index: of a field that isn't in the key and then all that is, or of
     /// the key's last field.
