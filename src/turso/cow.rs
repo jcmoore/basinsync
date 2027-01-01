@@ -770,7 +770,7 @@ mod branch_tests {
             inner: Arc::new(Unsyncable(PlatformIO::new()?)),
             store: store.clone(),
         });
-        let native = Native::connect_at(io, store.path().into(), true)?;
+        let native = Native::connect_by(io, store.path())?;
         native
             .conn
             .execute("UPDATE basin SET milestone = '1' WHERE id = 1")?;
