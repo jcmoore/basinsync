@@ -1,14 +1,16 @@
 //! What a compaction may erase of a Flow, and which leases it may release: only what no read can still
 //! find, nor anything rely on that one can.
 use crate::{
+    branching,
     cleanup::{release_all, release_from},
     compaction::{Erasure, Span},
     deltaflow::{Leases, positive},
     heap,
-    lexidecimal::{self, Viewpoint, from_natural},
+    lexidecimal::{self, Viewpoint, from_natural, natural},
     store::{Draft, Read, Record, Scan, texts},
 };
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
+use num_bigint::BigUint;
 
 /// An edge, as its node and its retainer.
 type Edge = (String, String);
@@ -37,6 +39,61 @@ pub(crate) fn beginning(
 ) -> Result<Option<Erasure>> {
     let mut all = erasures(rows, flow)?.into_iter();
     Ok(all.find(|erasure| erasure.viewpoint == *viewpoint))
+}
+/// Have something of a Flow erased.
+fn queue(draft: &mut Draft<impl Read>, flow: &str, erasure: &Erasure, at: &str) -> Result<()> {
+    let key = texts([flow, &erasure.viewpoint.natural()]);
+    ensure!(
+        draft.get("erasure_tasks", &key)?.is_none(),
+        "two erasures from one Viewpoint"
+    );
+    let mut task = Record::new("erasure_tasks", key)?;
+    task.set("until", &erasure.until.natural())?;
+    task.set("after", &natural(&erasure.span.after))?;
+    task.set("through", &natural(&erasure.span.through))?;
+    task.set("prioritized", at)?;
+    draft.put(task)
+}
+/// The range kept of a Flow's history whose marker and events lead up to a Milestone.
+fn kept_with(rows: &impl Read, flow: &str, milestone: &BigUint) -> Result<Option<Record>> {
+    let kept = Scan::of("kept_ranges", "flow viewpoint")?.with(texts([flow]));
+    let mut found = None;
+    // Later ones come after more.
+    rows.pass(&kept.through(vec![]), |kept| {
+        if from_natural(kept.text("after")?)? > *milestone {
+            return Ok(true);
+        }
+        found = (*milestone < from_natural(kept.text("through")?)?).then_some(kept);
+        Ok(false)
+    })?;
+    Ok(found)
+}
+/// Now that a lock on this Milestone is gone, have what it alone kept erased.
+pub(crate) fn unlocked(
+    draft: &mut Draft<impl Read>,
+    flow: &str,
+    milestone: &BigUint,
+    at: &str,
+) -> Result<()> {
+    let Some(kept) = kept_with(draft, flow, milestone)? else {
+        return Ok(());
+    };
+    let span = Span {
+        after: from_natural(kept.text("after")?)?,
+        through: from_natural(kept.text("through")?)?,
+    };
+    if branching::locked(draft, flow, (&span.after, &span.through))?.is_some() {
+        return Ok(());
+    }
+    draft.delete(&kept)?;
+    let viewpoint = Viewpoint::from_natural(kept.text("viewpoint")?)?;
+    let until = viewpoint.next();
+    let erasure = Erasure {
+        viewpoint,
+        until,
+        span,
+    };
+    queue(draft, flow, &erasure, at)
 }
 /// Whether a read can still find any of these events of a Flow.
 fn readable(rows: &impl Read, flow: &str, span: &Span) -> Result<bool> {
@@ -114,14 +171,7 @@ pub(crate) fn releasable(rows: &impl Read, flow: &str, limit: usize) -> Result<V
     let kept = Scan::of("kept_ranges", "flow viewpoint")?.with(texts([flow]));
     let mut bands = vec![];
     for kept in rows.first(&kept, usize::MAX)? {
-        match (kept.bytes("weakest")?, kept.bytes("strongest")?) {
-            (Some(min), Some(max)) => bands.push(Leases {
-                min: min.into(),
-                max: max.into(),
-            }),
-            (None, None) => {}
-            _ => anyhow::bail!("half a band"),
-        }
+        bands.extend(Leases::of(&kept)?);
     }
     let floor = floor(rows, flow)?.context("a compaction of no Flow")?;
     let mut found = vec![];

@@ -8,6 +8,7 @@ pub(super) fn retain_marker(
     flow: &str,
     marker: &Marker,
     upstream: &str,
+    now: &str,
 ) -> Result<()> {
     let viewpoint = marker.validate()?;
     let owner = heap::marker_retainer(flow, &viewpoint);
@@ -46,7 +47,7 @@ pub(super) fn retain_marker(
     }
     execute(
         conn,
-        "INSERT INTO marking_tasks(flow,viewpoint,upstream) VALUES(?1,?2,?3) ON CONFLICT(flow,viewpoint) DO NOTHING",
-        &[flow, &viewpoint.decimal(), upstream],
+        "INSERT INTO marking_tasks(flow,viewpoint,upstream,prioritized) VALUES(?1,?2,?3,?4) ON CONFLICT(flow,viewpoint) DO NOTHING",
+        &[flow, &viewpoint.decimal(), upstream, now],
     )
 }

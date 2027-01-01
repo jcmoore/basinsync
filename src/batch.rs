@@ -1,9 +1,11 @@
 //! What clients' commands do in one event, each decided against what those before it do.
 use crate::{
+    commits,
     deltaflow::{Latest, Leases, Request, Row},
-    event::{Command, FlowCommand, Marker, Place},
+    event::{BlobRange, Command, FlowCommand, Marker, Place},
     feeds, flow_orders,
     lexidecimal::Viewpoint,
+    store::{self, Read},
     turso,
 };
 use anyhow::{Context, Result, ensure};
@@ -203,6 +205,17 @@ impl Draft {
     /// The Flows that it appends to.
     pub(crate) fn appended(&self) -> impl Iterator<Item = &String> {
         self.rows.keys()
+    }
+    /// Change the rows as the event at `upstream` does, each of whose markers is where `ranges` has it.
+    pub(crate) fn decide(
+        &self,
+        rows: &mut store::Draft<impl Read>,
+        upstream: &BigUint,
+        ranges: &[BlobRange],
+        at: &str,
+    ) -> Result<()> {
+        commits::commit(rows, upstream, self.markers(), ranges, at)?;
+        (self.rows.iter()).try_for_each(|(flow, row)| row.put(rows, flow))
     }
     /// Record where the Flows' events now end.
     pub(crate) fn store(&self, conn: &Arc<Connection>) -> Result<()> {

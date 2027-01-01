@@ -162,16 +162,7 @@ impl turso_core::mvcc::persistent_storage::DurableStorage for CapturedStorage {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Location {
-    pub upstream: num_bigint::BigUint,
-    pub offset: u64,
-    pub length: u64,
-    pub sha384: String,
-    pub covers: num_bigint::BigUint,
-    /// What its state relies on where it has no edge.
-    pub leases: Option<Leases>,
-}
+pub use crate::commits::Location;
 
 /// How strong a lease of the Flow's must be, or none if there is no such Flow.
 pub(crate) fn floor(conn: &Arc<Connection>, flow: &str) -> Result<Option<Vec<u8>>> {
@@ -180,6 +171,14 @@ pub(crate) fn floor(conn: &Arc<Connection>, flow: &str) -> Result<Option<Vec<u8>
 
 /// How strong a Flow is before its first event, or none if there is no such Flow.
 pub(crate) fn opening(conn: &Arc<Connection>, flow: &str) -> Result<Option<Vec<u8>>> {
+    crate::by_sql::same(
+        "opening",
+        crate::commits::opening(&Rows::of(conn.clone()), flow),
+        opening_by_sql(conn, flow),
+    )
+}
+
+fn opening_by_sql(conn: &Arc<Connection>, flow: &str) -> Result<Option<Vec<u8>>> {
     let sql = "SELECT source_strength FROM flows WHERE id=?1";
     let flow = Value::build_text(flow.to_owned());
     let found = Rows::of(conn.clone()).select(sql, [flow], |row| {
@@ -219,6 +218,18 @@ pub(crate) fn location(
     flow: &str,
     viewpoint: &Viewpoint,
 ) -> Result<Option<Location>> {
+    crate::by_sql::same(
+        "location",
+        crate::commits::location(&Rows::of(conn.clone()), flow, viewpoint),
+        location_by_sql(conn, flow, viewpoint),
+    )
+}
+
+fn location_by_sql(
+    conn: &Arc<Connection>,
+    flow: &str,
+    viewpoint: &Viewpoint,
+) -> Result<Option<Location>> {
     let sql = "SELECT upstream, blob_offset, content_length, sha384, covers, weakest, strongest FROM marker_ranges WHERE flow=?1 AND downstream=?2";
     let place = [flow.to_owned(), viewpoint.lexidecimal()].map(Value::build_text);
     let found = Rows::of(conn.clone()).select(sql, place, |row| {
@@ -245,21 +256,21 @@ pub(crate) fn commit<'a>(
     upstream: &num_bigint::BigUint,
     markers: impl IntoIterator<Item = (&'a String, &'a Marker)>,
     ranges: &[crate::event::BlobRange],
+    now: &str,
 ) -> Result<()> {
     let upstream = crate::lexidecimal::encode(&upstream.clone().into());
-    let now = crate::cleanup::now()?;
     for (flow, marker) in markers {
-        promotion::retain_marker(conn, flow, marker, &upstream)?;
+        promotion::retain_marker(conn, flow, marker, &upstream, now)?;
         cleanup::execute(
             conn,
             "INSERT INTO flows (id, viewpoint) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET viewpoint = excluded.viewpoint",
             &[flow, &marker.viewpoint],
         )?;
-        cleanup::end_staging(conn, flow, &marker.viewpoint, &now)?;
+        cleanup::end_staging(conn, flow, &marker.viewpoint, now)?;
     }
     for range in ranges {
         if range.viewpoint == Viewpoint::first() {
-            branching::first_marker(conn, &range.flow, &range.covers, &now)?;
+            branching::first_marker(conn, &range.flow, &range.covers, now)?;
         }
         let [weakest, strongest] = ends(range.leases.as_ref());
         let mut stmt = conn.prepare("INSERT INTO marker_ranges(flow,downstream,upstream,blob_offset,content_length,sha384,covers,weakest,strongest) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)")?;
@@ -293,6 +304,17 @@ pub(crate) fn sweeping_task(conn: &Arc<Connection>, task: &crate::cleanup::Task)
 }
 
 pub(crate) fn flow_revision(
+    conn: &std::sync::Arc<turso_core::Connection>,
+    flow: &str,
+) -> Result<Option<uuid::Uuid>> {
+    crate::by_sql::same(
+        "flow_revision",
+        crate::commits::revision(&Rows::of(conn.clone()), flow),
+        flow_revision_by_sql(conn, flow),
+    )
+}
+
+fn flow_revision_by_sql(
     conn: &std::sync::Arc<turso_core::Connection>,
     flow: &str,
 ) -> Result<Option<uuid::Uuid>> {
@@ -407,6 +429,13 @@ impl State {
 
     /// The Flow's latest committed Viewpoint, if it exists and has one.
     pub fn latest(&self, flow: &str) -> Result<Option<Viewpoint>> {
+        crate::by_sql::same(
+            "latest",
+            crate::commits::latest(&self.rows(), flow),
+            self.latest_by_sql(flow),
+        )
+    }
+    fn latest_by_sql(&self, flow: &str) -> Result<Option<Viewpoint>> {
         let mut query = self
             .native
             .conn

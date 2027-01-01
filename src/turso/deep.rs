@@ -735,7 +735,7 @@ fn marker_graphs_mark_in_bounded_postorder_and_survive_staging_sweeps() -> Resul
     w.apply(p)?;
     assert!(!waits(&w, &task)?);
     for n in [&a, &b, &c, &middle, &parent] {
-        assert!(w.db().heap_node(&n.id)?.unwrap().promoted_valid);
+        assert!(w.db().heap_node(&n.id)?.unwrap().is_promoted());
     }
     // A second marker can retain an already marked/promoted graph; only its task needs clearing.
     let edges = BTreeSet::from([parent.id.clone()]);

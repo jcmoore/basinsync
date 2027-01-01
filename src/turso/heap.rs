@@ -1,33 +1,13 @@
 use super::*;
+use crate::by_sql::{same, same_plan};
 use crate::heap::{
     Allocation, Child, Command, NodeError, Outcome, Position, Refusal, Request, Reserved, Retainer,
     Stated, invalid_root, of_itself,
 };
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct HeapNode {
-    pub context: BTreeMap<String, String>,
-    pub revision: String,
-    pub freed: String,
-    pub length: u64,
-    pub reserved: String,
-    pub etag: String,
-    pub promoted: String,
-    pub marked: String,
-    pub promoted_valid: bool,
-}
+use crate::reservation::{self as rule, HeapNode, StagingArea};
 
 /// How long a repeated reservation may go unrecorded.
 const QUIET: time::Duration = time::Duration::HOUR;
-
-/// What is reserved for a Flow's next Viewpoint.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StagingArea {
-    pub viewpoint: String,
-    pub opened: String,
-    /// When its latest reservation was published.
-    pub heartbeat: String,
-}
 
 fn date(text: &str) -> Result<time::OffsetDateTime> {
     let format = &time::format_description::well_known::Rfc3339;
@@ -36,6 +16,13 @@ fn date(text: &str) -> Result<time::OffsetDateTime> {
 
 impl State {
     pub fn heap_node(&self, id: &str) -> Result<Option<HeapNode>> {
+        same(
+            "heap_node",
+            rule::node(&self.rows(), id),
+            self.heap_node_by_sql(id),
+        )
+    }
+    fn heap_node_by_sql(&self, id: &str) -> Result<Option<HeapNode>> {
         let mut query=self.native.conn.prepare("SELECT content_length,reserved,etag,promoted,julianday(promoted) IS NOT NULL,revision,freed,marked,context FROM userspace_nodes WHERE id=?1")?;
         query.bind_at(
             NonZeroUsize::new(1).unwrap(),
@@ -44,7 +31,7 @@ impl State {
         match ready_step(&*self.native.io, || query.step())? {
             StepResult::Row => {
                 let row = query.row().unwrap();
-                Ok(Some(HeapNode {
+                let node = HeapNode {
                     context: serde_json::from_str(&row.get::<String>(8)?)?,
                     length: u64::try_from(row.get::<i64>(0)?)?,
                     revision: row.get(5)?,
@@ -53,14 +40,25 @@ impl State {
                     reserved: row.get(1)?,
                     etag: row.get(2)?,
                     promoted: row.get(3)?,
-                    promoted_valid: row.get::<i64>(4)? != 0,
-                }))
+                };
+                ensure!(
+                    (row.get::<i64>(4)? != 0) == node.is_promoted(),
+                    "another date"
+                );
+                Ok(Some(node))
             }
             StepResult::Done => Ok(None),
             other => anyhow::bail!("unexpected heap lookup: {other:?}"),
         }
     }
     pub fn heap_edge(&self, node: &str, retainer: &str) -> Result<bool> {
+        same(
+            "heap_edge",
+            rule::retains(&self.rows(), node, retainer),
+            self.heap_edge_by_sql(node, retainer),
+        )
+    }
+    fn heap_edge_by_sql(&self, node: &str, retainer: &str) -> Result<bool> {
         let mut query = self
             .native
             .conn
@@ -98,6 +96,13 @@ impl State {
         Ok(counts)
     }
     pub fn heap_children(&self, id: &str) -> Result<std::collections::BTreeSet<String>> {
+        same(
+            "heap_children",
+            rule::children(&self.rows(), id),
+            self.heap_children_by_sql(id),
+        )
+    }
+    fn heap_children_by_sql(&self, id: &str) -> Result<std::collections::BTreeSet<String>> {
         let mut query = self
             .native
             .conn
@@ -114,6 +119,17 @@ impl State {
         Ok(children)
     }
     pub(crate) fn inspect_heap(&self, request: &mut Request) -> Result<()> {
+        let mut ruled = Request {
+            retainers: vec![],
+            nodes: request.nodes.clone(),
+            proofs: request.proofs.clone(),
+        };
+        rule::inspect(&self.rows(), &mut ruled)?;
+        self.inspect_heap_by_sql(request)?;
+        let [rule, sql] = [&ruled, request].map(|one| Ok(format!("{:?}", one.proofs)));
+        same("inspect", rule, sql).map(drop)
+    }
+    fn inspect_heap_by_sql(&self, request: &mut Request) -> Result<()> {
         for rooted in request.nodes.iter().filter_map(|n| n.as_ref().ok()) {
             let parent = &rooted.node;
             if rooted.known {
@@ -175,6 +191,18 @@ impl State {
         stated: &Stated,
         proofs: &crate::heap::Proofs,
     ) -> Result<Option<NodeError>> {
+        same(
+            "check_children",
+            rule::check_children(&self.rows(), edges, stated, proofs),
+            self.check_children_by_sql(edges, stated, proofs),
+        )
+    }
+    fn check_children_by_sql(
+        &self,
+        edges: &std::collections::BTreeSet<String>,
+        stated: &Stated,
+        proofs: &crate::heap::Proofs,
+    ) -> Result<Option<NodeError>> {
         if let Some(error) = self.check_stated(stated)? {
             return Ok(Some(error));
         }
@@ -206,6 +234,13 @@ impl State {
     }
     /// What is staged for the Flow's next Viewpoint, if anything is.
     pub fn staging_area(&self, flow: &str) -> Result<Option<StagingArea>> {
+        same(
+            "staging_area",
+            rule::staging_area(&self.rows(), flow),
+            self.staging_area_by_sql(flow),
+        )
+    }
+    fn staging_area_by_sql(&self, flow: &str) -> Result<Option<StagingArea>> {
         let mut query = (self.native.conn)
             .prepare("SELECT viewpoint,opened,heartbeat FROM staging_areas WHERE flow=?1")?;
         let first = NonZeroUsize::new(1).unwrap();
@@ -240,7 +275,15 @@ impl State {
     }
 
     pub(crate) fn plan_heap(&self, request: &Request) -> Result<(Option<Command>, Outcome)> {
-        let reserved = crate::cleanup::now()?;
+        let at = crate::cleanup::now()?;
+        let rule = rule::plan(&self.rows(), request, &at);
+        same_plan(rule, self.plan_heap_by_sql(request, at))
+    }
+    fn plan_heap_by_sql(
+        &self,
+        request: &Request,
+        reserved: String,
+    ) -> Result<(Option<Command>, Outcome)> {
         let mut outcome = Outcome::default();
         let mut planned = BTreeMap::<String, (HeapNode, std::collections::BTreeSet<String>)>::new();
         let mut nodes = BTreeMap::<String, Allocation>::new();
@@ -371,7 +414,6 @@ impl State {
                 etag: String::new(),
                 promoted: String::new(),
                 marked: String::new(),
-                promoted_valid: false,
             });
             outcome.results.insert(
                 index,
@@ -381,7 +423,7 @@ impl State {
                     revision: current.revision.clone(),
                     length: node.length,
                     write: current.etag.is_empty(),
-                    preview: !current.promoted_valid,
+                    preview: !current.is_promoted(),
                 },
             );
             let allocation = nodes.entry(node.id.clone()).or_insert_with(|| Allocation {
@@ -530,7 +572,6 @@ impl State {
                 etag: String::new(),
                 promoted: String::new(),
                 marked: String::new(),
-                promoted_valid: false,
             });
             if let Some(child) = command.children.get(&node.id) {
                 expected.etag = child.etag.clone();
