@@ -2112,13 +2112,13 @@
     "name": "releasing: markers go while their events can be read",
     "edits": [["src/erasure.rs", "        !readable(rows, flow, &erasure.span)?\n            && first.first()", "        first.first()"]],
     "cargo": ["test", "--locked", "--lib", "turso::compaction::tests::compaction_leaves_what_branches_need_and_no_more"],
-    "replay": "turso::compaction::mbt::rounds::"
+    "replay": "turso::compaction::mbt::leases::"
   },
   {
     "name": "releasing: a marker goes that still retains nodes",
     "edits": [["src/erasure.rs", "if release_from(draft, &owner, &mut budget, at)? {", "if release_from(draft, &owner, &mut budget, at)? || true {"]],
-    "cargo": ["test", "--locked", "--lib", "turso::compaction::tests::compaction_leaves_what_branches_need_and_no_more"],
-    "replay": "turso::compaction::mbt::rounds::"
+    "cargo": ["test", "--locked", "--lib", "turso::compaction::tests::a_later_request_follows_a_round"],
+    "replay": "turso::compaction::mbt::leases::"
   },
   {
     "name": "releasing: what a kept range relies on goes",

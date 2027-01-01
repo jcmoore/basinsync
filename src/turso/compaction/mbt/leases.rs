@@ -186,9 +186,18 @@ impl LeasesDriver {
         let about = self.world.task(FLOW, r)?;
         let through = erasure::markers(&Rows::of(self.conn().clone()), FLOW, &about, 1)?;
         let through = through.into_iter().next().context("no marker is left")?;
-        let erasure = about.viewpoint;
-        let step = Step::Markers { erasure, through };
-        self.world.take(FLOW, NODES.count(), step)
+        // An event may release no more than one edge, so a marker with more takes some.
+        let mut steps = 0;
+        while self.world.db().location(FLOW, &through)?.is_some() {
+            let (erasure, through) = (about.viewpoint.clone(), through.clone());
+            let step = Step::Markers { erasure, through };
+            if !self.world.take(FLOW, 1, step)? {
+                ensure!(steps == 0, "a marker is only half retired");
+                return Ok(false);
+            }
+            steps += 1;
+        }
+        Ok(true)
     }
     fn finish(&mut self, r: &Range) -> Result<bool> {
         let (erasure, recheck) = (at(r.first), LATER.into());
