@@ -57,7 +57,7 @@ impl Planned {
             etag: String::new(),
         }
     }
-    pub(super) fn start(&self) -> End {
+    fn start(&self) -> End {
         End {
             milestone: &self.order.lowest - 1u8,
             coordinate: self.coordinate.clone(),
@@ -73,7 +73,7 @@ impl Planned {
     }
 }
 
-pub(super) fn milestone(text: &str) -> Result<BigUint> {
+fn milestone(text: &str) -> Result<BigUint> {
     lexidecimal::decode(text)?
         .to_biguint()
         .context("negative Milestone in a BulkOrder's row")

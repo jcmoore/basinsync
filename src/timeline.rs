@@ -381,37 +381,34 @@ impl Stager {
             let mut kernels = vec![];
             let upstream = &state.milestone + 1u8;
             let kernel = state.kernel_database.as_mut().unwrap();
-            crate::kernel::by_sql::same_reads(kernel.connection())?;
-            let rows = kernel.rows();
-            let mut draft = crate::store::Draft::over(&rows);
-            let ported = (|draft: &mut crate::store::Draft<_>| -> Result<()> {
-                use crate::kernel::{self, Operation};
-                match &operation {
-                    Operation::Promote(change) => kernel::promotion::decide(draft, change),
-                    Operation::Compact(step) => kernel::compaction::decide(draft, step, &upstream),
-                    Operation::Reserve(graph) => {
-                        ensure!(
-                            graph.milestone.parse::<BigUint>()? <= state.milestone,
-                            "backup prefix is not durable"
-                        );
-                        kernel::reserve(draft, graph, &viewpoint, &at)
-                    }
-                    Operation::Orders(change) => kernel::orders::decide(draft, change, &upstream),
-                    Operation::Commit { command, etags } => {
-                        ensure!(
-                            command.graph.milestone.parse::<BigUint>()? < upstream,
-                            "invalid backup prefix"
-                        );
-                        kernel::commit(draft, command, etags, &upstream, &at)
-                    }
-                }
-            })(&mut draft)
-            .map(|()| draft.finish());
             let companion = kernel.transaction(&state.milestone, |conn| {
-                crate::kernel::by_sql::make(conn, &operation, &state.milestone, &viewpoint)
-            });
-            crate::kernel::by_sql::same_changes(&ported, &companion)?;
-            let companion = companion?;
+                crate::turso::rows::decide(crate::kernel::ID, conn, |draft| {
+                    use crate::kernel::{self, Operation};
+                    match &operation {
+                        Operation::Promote(change) => kernel::promotion::decide(draft, change),
+                        Operation::Compact(step) => {
+                            kernel::compaction::decide(draft, step, &upstream)
+                        }
+                        Operation::Reserve(graph) => {
+                            ensure!(
+                                graph.milestone.parse::<BigUint>()? <= state.milestone,
+                                "backup prefix is not durable"
+                            );
+                            kernel::reserve(draft, graph, &viewpoint, &at)
+                        }
+                        Operation::Orders(change) => {
+                            kernel::orders::decide(draft, change, &upstream)
+                        }
+                        Operation::Commit { command, etags } => {
+                            ensure!(
+                                command.graph.milestone.parse::<BigUint>()? < upstream,
+                                "invalid backup prefix"
+                            );
+                            kernel::commit(draft, command, etags, &upstream, &at)
+                        }
+                    }
+                })
+            })?;
             let database = state.database.as_mut().unwrap();
             let mut changes = database.transaction(&state.milestone, |conn| match &operation {
                 crate::kernel::Operation::Orders(change) => crate::archive::apply(conn, change),

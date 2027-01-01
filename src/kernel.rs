@@ -14,7 +14,6 @@ use s3::Bucket;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-pub(crate) mod by_sql;
 pub mod compaction;
 pub mod orders;
 pub mod promotion;
@@ -493,6 +492,105 @@ mod tests {
             parent: digest,
             databases,
         }
+    }
+
+    /// A backup covers more than the last, when all BulkOrders before it are there, and names only what was
+    /// reserved for it and is uploaded. Then it alone keeps its nodes.
+    #[test]
+    fn backups_need_all_that_they_name() -> Result<()> {
+        use crate::{analogue::Order, archive::Change, checksum::Run, turso::rows::decide};
+        let state = turso::State::genesis_schema(ID, &schema())?.writable()?;
+        let (conn, rows) = (state.connection(), state.rows());
+        let at = crate::cleanup::now()?;
+        let covering = |milestone: u32| Graph {
+            milestone: milestone.to_string(),
+            ..graph()
+        };
+        let reserve = |graph: &Graph| {
+            let viewpoint = next(&rows)?;
+            decide(ID, conn, |draft| {
+                super::reserve(draft, graph, &viewpoint, &at)
+            })
+        };
+        let uploaded = |graph: &Graph, etag: &str| -> BTreeMap<String, String> {
+            let nodes = graph.databases.values();
+            nodes.map(|node| (node.id.clone(), etag.into())).collect()
+        };
+        let commit = |viewpoint: u32, graph: &Graph, etag: &str| {
+            let command = Commit::new(viewpoint.to_string(), graph.clone())?;
+            let (etags, upstream) = (uploaded(graph, etag), 20u8.into());
+            decide(ID, conn, |draft| {
+                super::commit(draft, &command, &etags, &upstream, &at)
+            })
+        };
+        let order = |lowest: u32, highest: u32| orders::Planned {
+            order: Order {
+                lowest: lowest.into(),
+                highest: highest.into(),
+            },
+            coordinate: (100 * (lowest - 1)).into(),
+            length: (100 * (highest - lowest)) as usize,
+            run: Run {
+                before: 0,
+                after: 0,
+            },
+            etag: String::new(),
+        };
+        let change = |change: Change| {
+            decide(ID, conn, |draft| {
+                orders::decide(draft, &change, &20u8.into())
+            })
+        };
+        let plan = |planned| {
+            change(Change::Plan {
+                basin: vec![planned],
+                flows: vec![],
+            })
+        };
+        let complete = |lowest: u32| {
+            change(Change::Complete {
+                basin: vec![(lowest.into(), "e".into())],
+                flows: vec![],
+            })
+        };
+
+        let (first, left) = (covering(5), covering(5));
+        reserve(&first)?;
+        reserve(&left)?;
+        plan(order(1, 4))?;
+        assert!(commit(1, &first, "e").is_err(), "a BulkOrder is not there");
+        assert!(complete(2).is_err(), "no such BulkOrder");
+        complete(1)?;
+        assert!(plan(order(5, 6)).is_err() && plan(order(3, 6)).is_err());
+        plan(order(4, 8))?;
+        complete(4)?;
+        assert!(commit(1, &first, "e").is_err(), "a BulkOrder goes past it");
+        let covers =
+            |event: u32| -> Result<usize> { Ok(orders::after(&rows, &event.into())?.len()) };
+        for (event, orders) in [(0, 2), (2, 2), (3, 1), (6, 1), (7, 0)] {
+            assert_eq!(covers(event)?, orders, "after {event}");
+        }
+
+        let (first, more) = (covering(7), covering(9));
+        reserve(&first)?;
+        assert!(commit(1, &more, "e").is_err(), "not reserved");
+        assert!(commit(1, &first, "").is_err(), "not uploaded");
+        assert!(commit(2, &first, "e").is_err(), "not the next");
+        commit(1, &first, "e")?;
+        assert_eq!(covered(&rows)?, Some(7u8.into()));
+        let mut kept = Scan::of("kernelspace_edges", "retainer node")?;
+        kept = kept.with(texts([&retainer("m", &Viewpoint::first())]));
+        assert_eq!(rows.first(&kept, 9)?.len(), first.databases.len());
+        // What else was reserved meanwhile is no longer kept.
+        let idle = KERNELSPACE.idle(&rows, "", 9)?;
+        assert_eq!(idle.len(), 2 * left.databases.len());
+
+        assert!(reserve(&covering(7)).is_err(), "it covers no more");
+        reserve(&more)?;
+        commit(2, &more, "e")?;
+        assert_eq!(next(&rows)?.decimal(), "3");
+        // Where the archive goes on after a backup that has every event before it.
+        plan(order(10, 12))
     }
 
     /// The same map as another FlexBuffers writer might lay it out: fields

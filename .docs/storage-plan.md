@@ -259,10 +259,11 @@ Of the fourth, these rules are done:
 | No lease is released, and no marker forgotten, while a read can still find what relies on it | The steps of a Flow's compaction that release or end something (`src/erasure.rs`) | `leases_server.qnt`, `compaction_server.qnt` |
 | No node is marked, or promoted, before all that it retains is, and no commit's or backup's task ends before all its nodes are promoted | The steps of promotion (`src/promotion.rs`, `src/kernel/promotion.rs`) | `heap_server.qnt`, which also asks for steps too early. Nothing asks the Basin's own so but its unit tests |
 | Which changes of keys and grants hold, what they make of both, and who has a grant | `src/auth.rs` | No replay, as `auth.qnt` is about when a change shows, not what one may be. Random changes replayed from every prefix, and random pages of grants |
+| What a backup of the Basin needs, which BulkOrders it has, and which steps of its compaction are due | `src/kernel.rs`, `src/kernel/orders.rs`, and `src/kernel/compaction.rs`. No SQL of `kernel.turso` is left | `kernel_server.qnt` |
 
 Each goes in two steps. First SQL still decides, and an event fails if the rule differs, while every suite runs. Then the SQL goes, so that
 planted bugs are caught by the tests and the replays alone. For the first rule the two were compared 15,166 times, 4,429 of them with something to decide, and
-for the second 78,055 and 37,454 times, for the third 15,912 and 4,758 times, and for the fourth 41,990 and 8,546 times. They never differed.
+for the second 78,055 and 37,454 times, for the third 15,912 and 4,758 times, for the fourth 41,990 and 8,546 times, and for the fifth 163,958 and 98,342 times. They never differed.
 
 The third comes before the port because it guards it: the port rewrites the rules that delete data, and the *specs of
 those*[~][diy/0zgf/261230-test-suite-audit] weren't tied to the server before.

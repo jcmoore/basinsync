@@ -25,10 +25,10 @@ pub struct Progress {
     /// Which backup covers `through`.
     pub viewpoint: Viewpoint,
     /// When to look for late uploads once more, or empty.
-    pub(super) recheck: String,
+    recheck: String,
 }
 impl Progress {
-    pub(super) fn begun(&self) -> bool {
+    fn begun(&self) -> bool {
         self.through != self.finished
     }
 }
@@ -126,18 +126,14 @@ pub(crate) fn decide(draft: &mut Draft<impl Read>, step: &Step, upstream: &BigUi
 }
 
 /// Whether a marking task is left for this backup or one before it.
-pub(super) fn unmarked(rows: &impl Read, viewpoint: &Viewpoint) -> Result<bool> {
+fn unmarked(rows: &impl Read, viewpoint: &Viewpoint) -> Result<bool> {
     let tasks = Scan::of("kernel_marking_tasks", "flow viewpoint")?;
     let through = texts([&viewpoint.lexidecimal()]);
     let tasks = tasks.with(texts(["basin"])).through(through);
     Ok(!rows.first(&tasks, 1)?.is_empty())
 }
 /// The oldest of the backups before this one.
-pub(super) fn before(
-    rows: &impl Read,
-    viewpoint: &Viewpoint,
-    limit: usize,
-) -> Result<Vec<Viewpoint>> {
+fn before(rows: &impl Read, viewpoint: &Viewpoint, limit: usize) -> Result<Vec<Viewpoint>> {
     let oldest = rows.first(&Scan::of("kernel_commits", "viewpoint")?, limit)?;
     let mut found = vec![];
     for root in &oldest {

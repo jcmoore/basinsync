@@ -21,7 +21,7 @@ impl Index {
         result.validate()?;
         Ok(result)
     }
-    pub(super) fn validate(&self) -> Result<()> {
+    fn validate(&self) -> Result<()> {
         ensure!(
             self.covered > 0u8.into() && self.covered < self.upstream,
             "invalid kernel root prefix"
