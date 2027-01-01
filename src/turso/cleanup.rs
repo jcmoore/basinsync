@@ -284,11 +284,39 @@ mod tests {
             current.revision,
             work.freed.iter().find(|n| n.id == *id).unwrap().revision
         );
-        assert!(
-            writer.prepare_cleanup(command)?.is_none(),
-            "stale acknowledgments cannot remove the new allocation"
-        );
-        assert!(replay.database.as_ref().unwrap().heap_node(id)?.is_some());
+        // Whether or not something retains that.
+        for viewpoint in ["4", "5"] {
+            assert!(
+                writer.prepare_cleanup(command.clone())?.is_none(),
+                "stale acknowledgments cannot remove the new allocation"
+            );
+            apply(&mut replay, writer.prepare(vec![commit("f", viewpoint)])?)?;
+            let prepared = writer.prepare_cleanup(sweep(vec![task("f", viewpoint)], 1))?;
+            apply(&mut replay, prepared.unwrap())?;
+        }
+        let row = replay.database.as_ref().unwrap().heap_node(id)?.unwrap();
+        assert!(!row.freed.is_empty());
+        Ok(())
+    }
+    /// Nodes that were freed at one time are all found, and as many at once as are asked for.
+    #[test]
+    fn nodes_freed_together_are_found() -> Result<()> {
+        let mut writer = timeline::State::default().into_stager();
+        let mut replay = timeline::State::default();
+        initialize(&mut writer, &mut replay, &["f"])?;
+        let request = reserve("f", &[1, 2, 3, 4, 5]);
+        apply(&mut replay, writer.prepare_heap(&request)?.0.unwrap())?;
+        apply(&mut replay, writer.prepare(vec![commit("f", "2")])?)?;
+        let prepared = writer.prepare_cleanup(sweep(vec![task("f", "2")], 5))?;
+        let snapshot = prepared.as_ref().unwrap().snapshot();
+        let ids = request.nodes.iter().flatten().map(|it| it.node.id.clone());
+        let mut ids: Vec<_> = ids.collect();
+        ids.sort();
+        for limit in [1, 2, 3, 5, 6] {
+            let found = cleanup::scan(&snapshot, 1, limit)?.freed;
+            let found: Vec<_> = found.into_iter().map(|node| node.id).collect();
+            assert_eq!(found, ids[..limit.min(5)]);
+        }
         Ok(())
     }
     /// A sweep releases what was staged, but not what is leased.
