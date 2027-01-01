@@ -573,7 +573,8 @@ fn a_damaged_backup_is_passed_over() -> Result<()> {
         one.start().await?;
         let asked = json!(format!("{last:#x}"));
         assert_eq!(compact(&one, asked).await?.0, 202);
-        let held = tokio::time::timeout(PATIENCE, one.next_held()).await?;
+        // That takes a whole round, as `finished` does.
+        let held = tokio::time::timeout(PATIENCE * 2, one.next_held()).await?;
         for (key, bytes) in archive {
             one.fake.store().place(key, bytes);
         }
