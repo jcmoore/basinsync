@@ -1,3 +1,4 @@
+[api-key]: <../docs/glossary/api-key.md>
 [backup-spike]: <https://github.com/jcmoore/basinsync/blob/backup-spike/spike/images/REPORT.md>
 [basin-backup]: <../docs/basin-backup.md>
 [basin-rows]: <../docs/basin-rows.md>
@@ -6,6 +7,7 @@
 [development]: <development.md>
 [diy/0zgf/261230-test-suite-audit]: <diy/0zgf/261230-test-suite-audit/README.md>
 [flexbuffers]: <../docs/glossary/flexbuffers.md>
+[grant]: <../docs/glossary/grant.md>
 [heap-protocol]: <../docs/heap-protocol.md>
 [iceberg]: <https://iceberg.apache.org/spec/#schema-evolution>
 [neutral-events]: <neutral-events.md>
@@ -258,7 +260,7 @@ Of the fourth, these rules are done:
 | No node is freed, or forgotten, while something retains it, or while it retains others | Cleanups (`src/cleanup.rs`), and the steps of compactions that release edges | `heap_server.qnt`, `leases_server.qnt`, `kernel_server.qnt` |
 | No lease is released, and no marker forgotten, while a read can still find what relies on it | The steps of a Flow's compaction that release or end something (`src/erasure.rs`) | `leases_server.qnt`, `compaction_server.qnt` |
 | No node is marked, or promoted, before all that it retains is, and no commit's or backup's task ends before all its nodes are promoted | The steps of promotion (`src/promotion.rs`, `src/kernel/promotion.rs`) | `heap_server.qnt`, which also asks for steps too early. Nothing asks the Basin's own so but its unit tests |
-| Which changes of keys and grants hold, what they make of both, and who has a grant | `src/auth.rs` | No replay, as `auth.qnt` is about when a change shows, not what one may be. Random changes replayed from every prefix, and random pages of grants |
+| Which changes of *keys*[~][api-key] and *grants*[~][grant] hold, what they make of both, and who has a grant | `src/auth.rs` | No replay, as `auth.qnt` is about when a change shows, not what one may be. Random changes replayed from every prefix, and random pages of grants |
 
 Each goes in two steps. First SQL still decides, and an event fails if the rule differs, while every suite runs. Then the SQL goes, so that
 planted bugs are caught by the tests and the replays alone. For the first rule the two were compared 15,166 times, 4,429 of them with something to decide, and
