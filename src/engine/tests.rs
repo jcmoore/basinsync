@@ -74,6 +74,10 @@ proptest! {
             agree(&*engine.version().unwrap(), &all, &asked);
         }
     }
+}
+proptest! {
+    // No files, so more of them are quick.
+    #![proptest_config(ProptestConfig::with_cases(std::env::var("PROPTEST_CASES").ok().and_then(|c| c.parse().ok()).unwrap_or(256)))]
     /// Edits that wait read as they will once an engine has them.
     #[test]
     fn what_waits_reads_as_made(
