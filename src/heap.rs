@@ -1051,7 +1051,7 @@ pub(crate) mod tests {
         }
 
         // A Flow that has been compacted tells how strong a lease must be.
-        let raised = Table::of(state);
+        let raised = Table::of(&state)?;
         raised.decide(|draft| {
             let mut floor = Record::new("flow_compactions", texts(["f"]))?;
             floor.set("viewpoint", "0")?;

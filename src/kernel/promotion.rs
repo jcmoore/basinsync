@@ -460,7 +460,7 @@ mod tests {
     #[test]
     fn task_identity_is_bound_to_index_and_source_checksum() -> Result<()> {
         let (_, events, mut task) = initial()?;
-        let rows = crate::testing::Table::of(events.last().unwrap().snapshot().rows);
+        let rows = crate::testing::Table::of(&events.last().unwrap().snapshot().rows)?;
         queued(&rows, &task)?;
         task.blob.insert(0, 0);
         assert!(queued(&rows, &task).is_err());

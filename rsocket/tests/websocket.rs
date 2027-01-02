@@ -613,8 +613,9 @@ async fn long_messages_take_turns() -> Result {
         let url = public(policy(&memory), gate).await?;
         let mut first = Slow::start(&url, 60_000, LENGTH, LENGTH / 2).await?;
         tokio::time::sleep(Duration::from_millis(100)).await;
-        let mut second = Slow::start(&url, 200, LENGTH, usize::MAX).await?;
-        let early = timeout(Duration::from_millis(1000), second.answer()).await;
+        // Far less than it waits, and far more than a busy machine keeps it from answering.
+        let mut second = Slow::start(&url, 500, LENGTH, usize::MAX).await?;
+        let early = timeout(Duration::from_millis(2000), second.answer()).await;
         assert!(early.is_err(), "answered out of turn: {early:?}");
         let short = connect(&url).await?;
         let answer = short.request_response(Payload::new("short")).await?;
@@ -637,7 +638,8 @@ async fn a_turn_waits_for_room() -> Result {
         let url = public(policy(&memory), gate).await?;
         let mut first = Slow::start(&url, 60_000, LENGTH, LENGTH / 2).await?;
         tokio::time::sleep(Duration::from_millis(100)).await;
-        let mut second = Slow::start(&url, 200, LENGTH, usize::MAX).await?;
+        // Far less than it waits, and far more than a busy machine keeps it from answering.
+        let mut second = Slow::start(&url, 500, LENGTH, usize::MAX).await?;
         let socket = connect(&url).await?;
         let (mut output, _input) = socket.request_channel(Payload::default(), 1)?;
         while !memory.full() {
@@ -646,7 +648,7 @@ async fn a_turn_waits_for_room() -> Result {
         }
         first.write(usize::MAX).await?;
         assert_eq!(first.answer().await?, LENGTH.to_string());
-        let early = timeout(Duration::from_millis(1000), second.answer()).await;
+        let early = timeout(Duration::from_millis(2000), second.answer()).await;
         assert!(early.is_err(), "answered without room: {early:?}");
         open.send_replace(true);
         assert_eq!(second.answer().await?, LENGTH.to_string());
