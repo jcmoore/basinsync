@@ -2430,7 +2430,7 @@
   },
   {
     "name": "backups: only the latest events' rows are in one",
-    "edits": [["src/backup.rs", "            files.push(Later::of(&snapshot.rows, some)?);", "            files = vec![Later::of(&snapshot.rows, some)?];"]],
+    "edits": [["src/backup.rs", "            files.push(file);\n", "            files = vec![file];\n"]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_replay_from_every_prefix"]
   },
   {
@@ -2454,8 +2454,18 @@
     "scenarios": ["kernel-backup-integration", "a backup shares the files"]
   },
   {
+    "name": "backups: damage hides that another file is gone",
+    "edits": [["src/kernel.rs", "        (Err(damaged), Err(error)) if damaged.is::<CorruptImage>() => Err(error),\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "kernel::tests::damage_matters_only"]
+  },
+  {
+    "name": "backups: what is too much is written first",
+    "edits": [["src/backup.rs", "            if bytes > most {\n", "            if false {\n"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::changes_replay_from_every_prefix"]
+  },
+  {
     "name": "backups: one has its changes even where there is no room",
-    "edits": [["src/backup.rs", "if length == 0 || all * 100 >", "if length == 0 || all >"]],
+    "edits": [["src/backup.rs", ".checked_sub(before.iter().sum());", ".checked_add(before.iter().sum());"]],
     "scenarios": ["kernel-backup-integration", "a backup shares the files"]
   },
   {

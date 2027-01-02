@@ -241,9 +241,11 @@ async fn node(path: &Path) -> Result<(kernel::Node, String)> {
 }
 /// How many changed rows a file has at once, so that few of their keys wait in memory.
 const TOUCHED: usize = if cfg!(test) { 4 } else { 1 << 16 };
-/// Every row that events changed from a coordinate until this snapshot, unless one changed a schema.
-fn recent(snapshot: &Snapshot, mut from: BigUint) -> Result<Option<Vec<Later>>> {
+/// Every row that events changed from a coordinate until this snapshot, unless one changed a schema or they take
+/// more than `most` bytes.
+fn recent(snapshot: &Snapshot, mut from: BigUint, most: u64) -> Result<Option<Vec<Later>>> {
     let (prefix, mut keys, mut files) = (&snapshot.prefix, BTreeSet::<At>::new(), vec![]);
+    let mut bytes = 0;
     while from < *prefix.coordinate() {
         let (_, event) = snapshot.spool.event(&from)?;
         from += event.len();
@@ -254,7 +256,12 @@ fn recent(snapshot: &Snapshot, mut from: BigUint) -> Result<Option<Vec<Later>>> 
         keys.extend(some);
         if keys.len() >= TOUCHED || from == *prefix.coordinate() {
             let some = std::mem::take(&mut keys).into_iter().map(Ok);
-            files.push(Later::of(&snapshot.rows, some)?);
+            let file = Later::of(&snapshot.rows, some)?;
+            bytes += std::fs::metadata(file.path())?.len();
+            if bytes > most {
+                return Ok(None);
+            }
+            files.push(file);
         }
     }
     Ok(Some(files))
@@ -285,23 +292,27 @@ async fn changes(
     base: kernel::Graph,
     most: u64,
 ) -> Result<Option<(kernel::Graph, Part, String)>> {
+    let before = base.changes.iter().map(|changed| changed.node.length);
+    let before: Vec<_> = before.collect();
+    let room = u128::from(base.image.node.length) * u128::from(most) / 100;
+    let room = u64::try_from(room)?.checked_sub(before.iter().sum());
+    let Some(room) = room.filter(|room| *room > 0) else {
+        return Ok(None);
+    };
     let (of, from) = (snapshot.clone(), base.coordinate.parse()?);
     let new = tokio::task::spawn_blocking(move || {
         // A new image counts every row too.
         of.recount()?;
-        recent(&of, from)
+        recent(&of, from, room)
     });
     let Some(mut new) = new.await?? else {
         return Ok(None);
     };
-    let before = base.changes.iter().map(|changed| changed.node.length);
-    let before: Vec<_> = before.collect();
     let lengths = new
         .iter()
         .map(|file| Ok(std::fs::metadata(file.path())?.len()));
     let length = lengths.sum::<Result<u64>>()?;
-    let all = u128::from(before.iter().sum::<u64>() + length);
-    if length == 0 || all * 100 > u128::from(base.image.node.length) * u128::from(most) {
+    if length == 0 {
         return Ok(None);
     }
     let mut changes = base.changes;
@@ -579,9 +590,16 @@ pub(crate) fn load_over(
     earlier: &Snapshot,
     snapshot: &Snapshot,
 ) -> Result<Option<timeline::State>> {
-    let Some(files) = recent(snapshot, earlier.prefix.coordinate().clone())? else {
+    let from = earlier.prefix.coordinate();
+    let Some(files) = recent(snapshot, from.clone(), u64::MAX)? else {
         return Ok(None);
     };
+    // With room for one byte less, there is none for these.
+    let lengths = files.iter();
+    let lengths = lengths.map(|file| Ok(std::fs::metadata(file.path())?.len()));
+    if let Some(less) = lengths.sum::<Result<u64>>()?.checked_sub(1) {
+        ensure!(recent(snapshot, from.clone(), less)?.is_none());
+    }
     let image = earlier.image()?;
     let node = || kernel::Node::new(1 << 14, event::digest(b"a file"));
     let mut graph = kernel::Graph::whole(snapshot, image.kind(), node())?;

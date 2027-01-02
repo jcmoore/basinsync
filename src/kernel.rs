@@ -499,7 +499,16 @@ pub async fn restore(bucket: &Bucket, graph: &Graph) -> Result<(engine::Image, V
         anyhow::Ok(image)
     };
     let changes = graph.changes.iter().map(|changed| &changed.node);
-    futures_util::try_join!(image, changes_in(bucket, changes))
+    let (image, changes) = tokio::join!(image, changes_in(bucket, changes));
+    both(image, changes)
+}
+/// If either failed, why. That one is damaged only matters if nothing else is wrong: the other may be gone since
+/// there is a later backup, or may be there when it is asked for again.
+fn both<A, B>(one: Result<A>, other: Result<B>) -> Result<(A, B)> {
+    match (one, other) {
+        (Err(damaged), Err(error)) if damaged.is::<CorruptImage>() => Err(error),
+        (one, other) => Ok((one?, other?)),
+    }
 }
 /// Changes that a backup has.
 pub(crate) async fn changes_in(
@@ -511,7 +520,15 @@ pub(crate) async fn changes_in(
         fetch(bucket, node, &file.path()).await?;
         anyhow::Ok(file)
     });
-    futures_util::future::try_join_all(fetched).await
+    let fetched = futures_util::future::join_all(fetched).await;
+    let mut all = Ok(vec![]);
+    for one in fetched {
+        all = both(all, one).map(|(mut all, one)| {
+            all.push(one);
+            all
+        });
+    }
+    all
 }
 /// Have a file for the bytes of a node, from whichever generation holds them.
 /// The server reclaims objects by this state, so other bytes are never used.
@@ -569,6 +586,19 @@ pub async fn upload(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    /// Whichever is found first.
+    #[test]
+    fn damage_matters_only_if_nothing_else_is_wrong() {
+        let damaged = || Err::<(), _>(CorruptImage.into());
+        let gone = || Err::<(), _>(crate::sequence::Evicted("backup image".into()).into());
+        for found in [both(damaged(), gone()), both(gone(), damaged())] {
+            assert!(found.unwrap_err().is::<crate::sequence::Evicted>());
+        }
+        for found in [both(damaged(), Ok(())), both(Ok(()), damaged())] {
+            assert!(found.unwrap_err().is::<CorruptImage>());
+        }
+    }
 
     /// An image, and then what changed until each of these Milestones.
     pub(super) fn graph(milestones: &[u32]) -> Graph {
