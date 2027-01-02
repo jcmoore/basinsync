@@ -856,6 +856,26 @@
     "cargo": ["test", "--locked", "--lib", "engine::tests::what_waits_reads_as_made"]
   },
   {
+    "name": "files: rows stay in the engine that wrote their image",
+    "edits": [["src/collections.rs", "    if image.kind() == kind {\n", "    if image.kind() == kind || true {\n"]],
+    "cargo": ["test", "--locked", "--lib", "collections::tests::rows_move_between_engines"]
+  },
+  {
+    "name": "files: an image is taken for one of the server's own engine",
+    "edits": [["src/kernel.rs", "(engine::Kind::of(&graph.engine)?, &graph.image)", "(engine::Kind::chosen()?, &graph.image)"]],
+    "scenarios": ["kernel-backup-integration", "a server with any engine"]
+  },
+  {
+    "name": "files: a version in SQLite changes with the next",
+    "edits": [["src/engine/sqlite.rs", "    conn.execute_batch(\"BEGIN\")?;\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "engine::tests::engines_keep_entries_in_order"]
+  },
+  {
+    "name": "files: the latest version keeps the log of SQLite",
+    "edits": [["src/engine/sqlite.rs", "        if all == done\n", "        if false && all == done\n"]],
+    "cargo": ["test", "--locked", "--lib", "engine::tests::files_stay_small"]
+  },
+  {
     "name": "files: the engine syncs its logs",
     "edits": [["src/engine/turso/cow.rs", "Ok(Arc::new(Sidecar(inner)))", "Ok(inner)"]],
     "cargo": ["test", "--locked", "--lib", "engine::turso::cow::tests::the_engine_syncs_no_file"]

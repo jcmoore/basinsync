@@ -5,7 +5,7 @@ use crate::{
     collections::{self, Rows},
     commits::{self, Location},
     database::Database,
-    engine::{self, Image},
+    engine::Image,
     event,
     feeds::{Index, Recent, Touched},
     follower::{Author, Lost, Site, author},
@@ -78,7 +78,7 @@ impl State {
         crc32c: u32,
         head: String,
     ) -> Result<Self> {
-        let database = Database::over(engine::open(image)?)?;
+        let database = collections::load(image)?;
         let rows = Rows::of(database.layers().clone());
         ensure!(
             rows.changed(collections::BASIN)?.as_ref() == Some(&milestone),
@@ -1543,8 +1543,10 @@ mod group_tests {
         let mut stager = State::default().into_stager();
         let first = stager.prepare(vec![command("1")])?;
         let snapshot = first.snapshot();
-        let node = crate::kernel::Node::new(engine::PAGE_SIZE as u64, event::digest(b"image"));
-        let graph = crate::kernel::Graph::new(&snapshot.prefix, node)?;
+        let node =
+            crate::kernel::Node::new(crate::engine::PAGE_SIZE as u64, event::digest(b"image"));
+        let graph =
+            crate::kernel::Graph::new(&snapshot.prefix, crate::engine::Kind::chosen()?, node)?;
         let (reserved, vp) =
             stager.prepare_kernel(crate::kernel::Operation::Reserve(graph.clone()))?;
         let command = crate::kernel::Commit::new(vp.decimal(), graph.clone())?;

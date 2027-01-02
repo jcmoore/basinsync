@@ -120,7 +120,7 @@ mod tests {
         mismatch.nodes = vec![rooted(&changed)];
         // As whoever loads a backup has them.
         let (image, _) = collections::copy(&state.rows())?;
-        let reopened = crate::database::Database::over(crate::engine::open(image)?)?;
+        let reopened = crate::database::Database::over(image.open()?)?;
         let reopened = Table::of(Rows::of(reopened.layers().clone()));
         for candidate in [state, reopened] {
             let (mutation, result) = plan(&candidate, &mismatch)?;

@@ -9,7 +9,7 @@ import {eventTuples,entriesAt,manifestRange,trimMargins,withRows} from "./events
 import {append,hex} from "./crc32c";
 import {Basin,replay,rowsAt,sameRows,tablesIn,type Named} from "./rows";
 import { objectKeys } from "./object-keys";
-import { passed } from "./scenarios";
+import { report, scenario } from "./scenarios";
 import { committedObjects } from "./listing";
 
 type Node={id:string;revision:string;length:number;sha384:string};
@@ -20,6 +20,22 @@ async function latest(bucket:string){const l=await committedObjects(f.s3,bucket,
 function nodeKey(n:Node,generation="young"){return `${objectKeys.kernelHeap}${generation}/${n.id}/${n.revision}`;}
 async function nodeObject(bucket:string,n:Node){for(const generation of ["old","young"]){const key=nodeKey(n,generation);try{return {...await object(bucket,key),key};}catch(error){if((error as {$metadata?:{httpStatusCode?:number}}).$metadata?.httpStatusCode!==404)throw error;}}throw Error("missing database node");}
 try {
+  await scenario("0zg7","a server with any engine goes on from a backup of any other, and then makes its own",async()=>{
+    const bucket=await f.bucket();let viewpoint=0n;
+    for(const name of ["turso","redb","sqlite","turso","sqlite","redb","turso"]){
+      const app=await f.server(bucket,{BASINSYNC_ENGINE:name,BASINSYNC_BACKUP_INTERVAL_MS:"30"});
+      if(viewpoint)assert.equal((await epilogueStatus(app.url,"engines")).latest!.viewpoint,viewpoint);
+      const milestone=await f.committed(app.url,"engines",new Uint8Array([Number(viewpoint)]),++viewpoint);
+      const root=await eventually(()=>latest(bucket),root=>!!root&&BigInt(root.graph.milestone)>=milestone);assert(root);await f.stop(app.process);
+      assert.equal(root.graph.engine.split("/")[0],name);
+      // The next has to use this backup.
+      for(const {Key} of await committedObjects(f.s3,bucket,objectKeys.timeline))if(fromKey(Key!)<=BigInt(root.graph.milestone))await f.s3.send(new DeleteObjectCommand({Bucket:bucket,Key}));
+    }
+    const [one,...others]=await Promise.all(["turso","redb","sqlite"].map(name=>f.recover(bucket,"sequential",undefined,false,{BASINSYNC_ENGINE:name})));
+    for(const other of others)assert.deepEqual([other.state,other.milestone,other.crc32c,other.flows],[one.state,one.milestone,one.crc32c,one.flows]);
+    assert.equal(one.flows.engines,String(viewpoint));
+  });
+  await scenario("0zg7","backup nodes, internal reservations, commitkernel, foreground progress, prefix-only eviction, interrupted root repair, and catch-up cost thresholds",async()=>{
   // Export and PUTs run outside preparation; foreground writes pass a paused backup.
   const bucket=await f.bucket(),entered=Promise.withResolvers<void>(),release=Promise.withResolvers<void>();let held=false;
   const proxy=f.relay(async(request,next)=>{
@@ -189,5 +205,6 @@ try {
     await eventually(()=>latest(bucket),cp=>!!cp&&BigInt(cp.graph.milestone)>=2n);
     await f.stop(app.process);
   }
-  passed("0zg7 backup nodes", `KernelSpace backup nodes, published internal reservations, commitkernel, foreground progress, prefix-only eviction, interrupted root repair, and catch-up cost thresholds; ${f.artifacts}`);
+  });
 }finally{await f.close();}
+if(!report())process.exitCode=1;
