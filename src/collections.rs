@@ -11,6 +11,7 @@ use anyhow::{Context, Result, ensure};
 use num_bigint::BigUint;
 use std::{
     collections::{BTreeMap, BTreeSet},
+    hash::{Hash, Hasher},
     sync::{Arc, LazyLock},
 };
 
@@ -493,7 +494,15 @@ impl Known {
             let value = record.value(field.id)?;
             let sound = match value {
                 Value::Null => self.nullable.contains(&field.id),
-                Value::Int(n) => field.kind == "int" && *n >= 0,
+                Value::Int(n) => {
+                    let least = match &*field.name {
+                        // Of a collection with one row.
+                        "id" => 1..=1,
+                        "bulkmanifest_start" => 1..=i64::MAX,
+                        _ => 0..=i64::MAX,
+                    };
+                    field.kind == "int" && least.contains(n)
+                }
                 Value::Text(text) => {
                     field.kind == "text" && !(text.is_empty() && field.name == "revision")
                 }
@@ -517,8 +526,13 @@ fn count(rows: &Rows, mut take: impl FnMut(Vec<u8>, Vec<u8>) -> bool) -> Result<
             summary = summary.with(schemas(group))?;
         }
     }
-    // How many entries of indexes the rows so far lack.
-    let mut lacking = 0;
+    // Sums of digests, of the entries that the rows should have and of those that there are.
+    let (mut due, mut found) = (0u64, 0u64);
+    let digest = |key: &[u8]| {
+        let mut hasher = std::hash::DefaultHasher::new();
+        key.hash(&mut hasher);
+        hasher.finish()
+    };
     let all = (&[][..], &[0xff][..]);
     rows.0.pass(all.0..all.1, |key, value| {
         let [id, order, rest @ ..] = &*key else {
@@ -526,14 +540,22 @@ fn count(rows: &Rows, mut take: impl FnMut(Vec<u8>, Vec<u8>) -> bool) -> Result<
         };
         if *id != META && *order == 0 {
             let of = &known(u32::from(*id))?.collection;
-            summary.count(of, &Tuple::read(rest)?, &read(&value)?);
-            lacking += of.indexes.len();
+            let (key, row) = (Tuple::read(rest)?, read(&value)?);
+            summary.count(of, &key, &row);
+            let record = Record { of, key, row };
+            for index in &of.indexes {
+                let entry = at(
+                    prefix(of, index.id)?,
+                    &record.place(&whole(of, &index.fields))?,
+                );
+                due = due.wrapping_add(digest(&entry));
+            }
         } else if *id != META {
-            lacking = lacking.checked_sub(1).context("an entry of no row")?;
+            found = found.wrapping_add(digest(&key));
         }
         Ok(take(key, value))
     })?;
-    ensure!(lacking == 0, "rows that an index lacks");
+    ensure!(due == found, "an index that doesn't have just its rows");
     Ok(summary)
 }
 pub(crate) fn summarize(rows: &Rows) -> Result<Summary> {
@@ -651,6 +673,20 @@ mod tests {
             changed(flow()?, &|flow| flow.set("revision", ""))?,
             edge("a", "b")?,
             edge("a", "a")?,
+            // It can have but one row, and an order can't start before what comes first in it.
+            changed(
+                Record::new("kernel_state", vec![Value::Int(2)])?,
+                &|state| {
+                    state.set("next_viewpoint", "1")?;
+                    state.set("activity", "0")
+                },
+            )?,
+            changed(Record::new("kernel_bulk_orders", texts(["1"]))?, &|order| {
+                for field in ["highest", "coordinate", "base_crc32c", "crc32c"] {
+                    order.set(field, "1")?;
+                }
+                order.set_int("bulkmanifest_start", 0)
+            })?,
         ];
         table.decide(|draft| {
             draft.put(key("a", "1")?)?;
@@ -688,11 +724,10 @@ mod tests {
         let entry = |values: [&str; 2]| -> Result<_> {
             Ok(at(prefix(edge.of, edge.of.indexes[0].id)?, &texts(values)))
         };
-        for (at, value) in [
-            (entry(["a", "b"])?, None),
-            (entry(["a", "c"])?, Some(vec![])),
-        ] {
-            let altered = rows.with(Arc::new([(at, value)].into()));
+        let lacks = (entry(["a", "b"])?, None);
+        let has = (entry(["a", "c"])?, Some(vec![]));
+        for edits in [vec![lacks.clone()], vec![has.clone()], vec![lacks, has]] {
+            let altered = rows.with(Arc::new(edits.into_iter().collect()));
             assert!(copy(&altered).is_err());
         }
         Ok(())

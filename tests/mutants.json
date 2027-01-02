@@ -739,7 +739,7 @@
   },
   {
     "name": "auth: replay takes any change of auth rows",
-    "edits": [["src/timeline.rs", ".map_or(Ok(true), |change| before.led_to(change, after))?,", ".is_none_or(|_| true),"]],
+    "edits": [["src/timeline.rs", "Some(change) => before.led_to(change, after)?,", "Some(_) => true,"]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::replay_refuses_rows_that_are_not_the_change"]
   },
   {
@@ -2041,8 +2041,28 @@
     "cargo": ["test", "--locked", "--lib", "collections::tests::no_rule_can_put_a_row_that_its_collection_cant_have"]
   },
   {
+    "name": "rows: an index may have an entry in place of another",
+    "edits": [["src/collections.rs", "        hasher.finish()\n", "        hasher.finish() | u64::MAX\n"]],
+    "cargo": ["test", "--locked", "--lib", "collections::tests::an_index_that_lacks_a_row_is_no_copy"]
+  },
+  {
+    "name": "rows: a collection of one row can have another",
+    "edits": [["src/collections.rs", "least.contains(n)", "(least.contains(n) || *n >= 0)"]],
+    "cargo": ["test", "--locked", "--lib", "collections::tests::no_rule_can_put_a_row_that_its_collection_cant_have"]
+  },
+  {
+    "name": "replay: a change of keys has to change something",
+    "edits": [["src/timeline.rs", "Some(change) => before.led_to(change, after)?,", "Some(change) => after.milestone == *self.milestone && before.led_to(change, after)?,"]],
+    "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::a_change_that_changes_nothing_replays"]
+  },
+  {
+    "name": "files: a write that failed counts as done",
+    "edits": [["src/engine/turso.rs", "execute(\"COMMIT\")?;\n        self.checkpoint()\n", "execute(\"COMMIT\")?;\n        self.checkpoint().or(Ok(()))\n"]],
+    "cargo": ["test", "--locked", "--lib", "engine::turso::tests::what_fails_can_be_made_again"]
+  },
+  {
     "name": "rows: an index may lack an entry",
-    "edits": [["src/collections.rs", "    ensure!(lacking == 0, \"rows that an index lacks\");\n", ""]],
+    "edits": [["src/collections.rs", "    ensure!(due == found, \"an index that doesn't have just its rows\");\n", ""]],
     "cargo": ["test", "--locked", "--lib", "collections::tests::an_index_that_lacks_a_row_is_no_copy"]
   },
   {
@@ -2057,7 +2077,7 @@
   },
   {
     "name": "rows: an event may have rows of a group that it doesn't change",
-    "edits": [["src/timeline.rs", "            changed == self.change.is_some()\n", "            true\n"]],
+    "edits": [["src/timeline.rs", "None => after.milestone != *self.milestone,", "None => true,"]],
     "cargo": ["test", "--locked", "--lib", "timeline::auth_tests::replay_refuses_rows_that_are_not_the_event"]
   },
   {

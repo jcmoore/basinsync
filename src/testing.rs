@@ -2,8 +2,10 @@
 use crate::{
     collections::{self, Rows},
     commits,
+    database::Database,
+    engine,
     lexidecimal::Viewpoint,
-    rows::Value,
+    rows::{Changes, Value},
     store::{Draft, Read, Record, Scan},
 };
 use anyhow::{Result, ensure};
@@ -19,33 +21,38 @@ mod heap;
 mod mbt;
 
 /// Rows that a test has rules change, without events.
-pub(crate) struct Table(Mutex<Rows>);
+pub(crate) struct Table(Mutex<Database>);
 impl Table {
     /// Those that the first events add, whatever else they do.
     pub(crate) fn new() -> Result<Self> {
-        let mut rows = Rows::default();
+        let it = Self(Mutex::default());
         for group in collections::groups(true) {
-            let changes = collections::genesis(group)?;
-            let edits = collections::edits(&rows, &1u8.into(), &changes)?;
-            rows = rows.with(Arc::new(edits));
+            it.make(&collections::genesis(group)?)?;
         }
-        Ok(Self::of(rows))
+        Ok(it)
     }
-    pub(crate) fn of(rows: Rows) -> Self {
-        Self(Mutex::new(rows))
+    /// Those that are somewhere else, in a file of its own.
+    pub(crate) fn of(rows: &Rows) -> Result<Self> {
+        let (image, _) = collections::copy(rows)?;
+        let database = Database::over(engine::open(image)?)?;
+        Ok(Self(Mutex::new(database)))
+    }
+    fn make(&self, changes: &Changes) -> Result<()> {
+        let edits = collections::edits(&self.rows(), &1u8.into(), changes)?;
+        let mut database = self.0.lock().unwrap();
+        database.push(Arc::new(edits));
+        database.settle(0)
     }
     /// Those that it has now.
     pub(crate) fn rows(&self) -> Rows {
-        self.0.lock().unwrap().clone()
+        Rows::of(self.0.lock().unwrap().layers().clone())
     }
     /// Make what a rule changes, or if it fails nothing.
     pub(crate) fn decide(&self, rule: impl FnOnce(&mut Draft<Rows>) -> Result<()>) -> Result<()> {
         let rows = self.rows();
         let mut draft = Draft::over(&rows);
         rule(&mut draft)?;
-        let edits = collections::edits(&rows, &1u8.into(), &draft.finish())?;
-        *self.0.lock().unwrap() = rows.with(Arc::new(edits));
-        Ok(())
+        self.make(&draft.finish())
     }
     /// Change every row of a collection.
     pub(crate) fn each(&self, of: &str, change: impl Fn(&mut Record) -> Result<()>) -> Result<()> {

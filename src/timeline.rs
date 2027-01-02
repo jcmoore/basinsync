@@ -887,14 +887,12 @@ impl Checks<'_> {
             let stated = crate::kernel::roots::Index::from_command(command, self.milestone)?;
             ensure!(index == Some(stated), "recovered commitkernel mismatch");
         }
-        let changed = after.milestone == *self.milestone;
-        ensure!(
-            changed == self.change.is_some()
-                && self
-                    .change
-                    .map_or(Ok(true), |change| before.led_to(change, after))?,
-            "recovered auth state mismatch"
-        );
+        let sound = match self.change {
+            // It may say what is there already, and then changes nothing.
+            Some(change) => before.led_to(change, after)?,
+            None => after.milestone != *self.milestone,
+        };
+        ensure!(sound, "recovered auth state mismatch");
         Ok(())
     }
 }
@@ -1465,7 +1463,7 @@ mod group_tests {
         milestone: &BigUint,
         change: impl Fn(&Table) -> Result<()>,
     ) -> Result<State> {
-        let table = Table::of(stager.state.rows());
+        let table = Table::of(&stager.state.rows())?;
         change(&table)?;
         let rows = table.rows();
         let later = collections::edits(&rows, milestone, &Default::default())?;
@@ -1763,6 +1761,22 @@ mod auth_tests {
             }
             basin.replays().unwrap();
         }
+    }
+
+    /// Whoever makes a key what it is already publishes an event as good as any other.
+    #[test]
+    fn a_change_that_changes_nothing_replays() -> Result<()> {
+        let mut basin = History::new();
+        let change = toggle(&mut Expected::new(), true, 1, 1, "made");
+        let again = Change {
+            keys: change.keys.clone(),
+            ..Default::default()
+        };
+        for change in [&change, &again] {
+            let prepared = basin.stager.prepare_change(change)?;
+            basin.add(prepared);
+        }
+        basin.replays().map(drop)
     }
 
     /// An event is not applied if its rows weren't there before, don't do what it says, or don't come to

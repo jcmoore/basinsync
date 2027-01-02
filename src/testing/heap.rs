@@ -82,7 +82,7 @@ mod tests {
     use super::*;
     /// Those of Flows that each have a marker.
     fn seeded(flows: &[&str]) -> Result<Table> {
-        Ok(Table::of(crate::heap::tests::seeded(flows)?.rows()))
+        Table::of(&crate::heap::tests::seeded(flows)?.rows())
     }
     fn plan(table: &Table, request: &Request) -> Result<(Option<Command>, Outcome)> {
         table.rows().plan_heap(request)
@@ -119,9 +119,7 @@ mod tests {
         let mut mismatch = request("other", b"immutable-context-token", 4);
         mismatch.nodes = vec![rooted(&changed)];
         // As whoever loads a backup has them.
-        let (image, _) = collections::copy(&state.rows())?;
-        let reopened = crate::database::Database::over(crate::engine::open(image)?)?;
-        let reopened = Table::of(Rows::of(reopened.layers().clone()));
+        let reopened = Table::of(&state.rows())?;
         for candidate in [state, reopened] {
             let (mutation, result) = plan(&candidate, &mismatch)?;
             assert!(mutation.is_none() && result.results.is_empty());
