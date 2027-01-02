@@ -250,7 +250,10 @@ impl Checkpoint {
             sha384: field("sha384")?,
             engine: field("engine")?,
         };
-        engine::Kind::of(&result.engine)?;
+        ensure!(
+            engine::Kind::is_format(&result.engine),
+            "invalid image engine"
+        );
         for digest in [&result.digest, &result.sha384] {
             ensure!(
                 digest.len() == 96

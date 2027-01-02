@@ -13,22 +13,31 @@ const ENTRIES: TableDefinition<Bytes, Bytes> = TableDefinition::new("entries");
 
 /// A file that nobody syncs, as whoever loses it makes another.
 #[derive(Debug)]
-struct Unsynced(fs::File);
+struct Unsynced {
+    file: fs::File,
+    /// Have writes fail.
+    #[cfg(test)]
+    full: Arc<std::sync::atomic::AtomicBool>,
+}
 impl StorageBackend for Unsynced {
     fn len(&self) -> Result<u64, BackendError> {
-        Ok(self.0.metadata()?.len())
+        Ok(self.file.metadata()?.len())
     }
     fn read(&self, offset: u64, out: &mut [u8]) -> Result<(), BackendError> {
-        Ok(self.0.read_exact_at(out, offset)?)
+        Ok(self.file.read_exact_at(out, offset)?)
     }
     fn set_len(&self, len: u64) -> Result<(), BackendError> {
-        Ok(self.0.set_len(len)?)
+        Ok(self.file.set_len(len)?)
     }
     fn sync_data(&self) -> Result<(), BackendError> {
         Ok(())
     }
     fn write(&self, offset: u64, data: &[u8]) -> Result<(), BackendError> {
-        Ok(self.0.write_all_at(data, offset)?)
+        #[cfg(test)]
+        if self.full.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(std::io::Error::from(std::io::ErrorKind::StorageFull).into());
+        }
+        Ok(self.file.write_all_at(data, offset)?)
     }
 }
 
@@ -36,6 +45,10 @@ pub struct Redb {
     /// It is closed once nobody has it, and its versions can't be read then.
     database: Arc<Database>,
     image: Image,
+    /// Once a write has failed, it refuses every other.
+    failed: bool,
+    #[cfg(test)]
+    full: Arc<std::sync::atomic::AtomicBool>,
 }
 impl Redb {
     /// In a file that has nothing yet.
@@ -56,18 +69,23 @@ impl Redb {
         builder
             .set_page_size(PAGE_SIZE)
             .set_cache_size(super::CACHE_KB * 1024);
-        let database = Arc::new(builder.create_with_backend(Unsynced(file))?);
-        Ok(Self { database, image })
+        #[cfg(test)]
+        let full = Arc::default();
+        let file = Unsynced {
+            file,
+            #[cfg(test)]
+            full: Arc::clone(&full),
+        };
+        let database = Arc::new(builder.create_with_backend(file)?);
+        Ok(Self {
+            database,
+            image,
+            failed: false,
+            #[cfg(test)]
+            full,
+        })
     }
-}
-impl Engine for Redb {
-    fn version(&self) -> Result<Arc<dyn Version>> {
-        Ok(Arc::new(Held {
-            entries: self.database.begin_read()?.open_table(ENTRIES)?,
-            _database: self.database.clone(),
-        }))
-    }
-    fn apply(&mut self, edits: &Edits) -> Result<()> {
+    fn change(&self, edits: &Edits) -> Result<()> {
         let changing = self.database.begin_write()?;
         let mut entries = changing.open_table(ENTRIES)?;
         for (key, value) in edits {
@@ -79,8 +97,26 @@ impl Engine for Redb {
         drop(entries);
         Ok(changing.commit()?)
     }
+}
+impl Engine for Redb {
+    fn version(&self) -> Result<Arc<dyn Version>> {
+        Ok(Arc::new(Held {
+            entries: self.database.begin_read()?.open_table(ENTRIES)?,
+            _database: self.database.clone(),
+        }))
+    }
+    fn apply(&mut self, edits: &Edits) -> Result<()> {
+        let done = self.change(edits);
+        self.failed |= done.is_err();
+        done
+    }
+    fn usable(&self) -> bool {
+        !self.failed
+    }
     fn close(self: Box<Self>) -> Result<Image> {
-        let Self { database, image } = *self;
+        let Self {
+            database, image, ..
+        } = *self;
         let database = Arc::into_inner(database).context("a file that is still read")?;
         // This also notes which pages are free, or whoever opens it would have to read all of it.
         database.close()?;
@@ -115,5 +151,31 @@ impl Version for Held {
         }
         let found = self.entries.range(range)?;
         found.rev().take(limit).map(entry).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::Kind;
+    use std::sync::atomic::Ordering;
+
+    /// Once the disk is full, it says that it can't go on, but what it had can still be read.
+    #[test]
+    fn a_write_that_failed_is_the_last() -> Result<()> {
+        let edits = |value: u8| -> Edits {
+            let keys = (0..=255u8).map(|key| vec![key]);
+            keys.map(|key| (key, Some(vec![value; 999]))).collect()
+        };
+        let mut engine = Redb::create(Image::new(Kind::Redb)?)?;
+        engine.apply(&edits(1))?;
+        engine.full.store(true, Ordering::Relaxed);
+        assert!(engine.usable() && engine.apply(&edits(2)).is_err() && !engine.usable());
+        engine.full.store(false, Ordering::Relaxed);
+        // It is for whoever has it to make another.
+        assert!(engine.apply(&edits(2)).is_err() && !engine.usable());
+        let left = engine.version()?.first(&[]..&[255, 255], usize::MAX)?;
+        assert!(left.len() == 256 && left.iter().all(|(_, value)| value[0] == 1));
+        Ok(())
     }
 }

@@ -35,6 +35,17 @@ try {
     for(const other of others)assert.deepEqual([other.state,other.milestone,other.crc32c,other.flows],[one.state,one.milestone,one.crc32c,one.flows]);
     assert.equal(one.flows.engines,String(viewpoint));
   });
+  await scenario("0zg2","a server that can't write its rows any more stops, and the next goes on with all that it took",async()=>{
+    // redb takes no more writes once one has failed, and no file of this server can pass 1,200 KB.
+    const bucket=await f.bucket(),limited=["bash","-c",`trap '' XFSZ; ulimit -f 1200; exec "$0"`];
+    const app=await f.server(bucket,{BASINSYNC_ENGINE:"redb",BASINSYNC_SCRATCH_DIR:`${f.artifacts}/limited`,RUST_LOG:"warn"},undefined,undefined,limited);
+    let taken=0;const more=async(url:string)=>(await commit(url,`flow-${taken}-${"x".repeat(140)}`,new Uint8Array(),1n)).status;
+    while(await more(app.url)===201)assert(++taken<5000,"it never fills its disk");
+    assert.equal(await within(app.process.exited,"it to stop",10000),1);
+    // What was answered with an error may be there too.
+    const {flows}=await f.recover(bucket,"sequential");assert([taken,taken+1].includes(Object.keys(flows).length));
+    const next=await f.server(bucket);taken+=2;assert.equal(await more(next.url),201);await f.stop(next.process);
+  });
   await scenario("0zg7","backup nodes, internal reservations, commitkernel, foreground progress, prefix-only eviction, interrupted root repair, and catch-up cost thresholds",async()=>{
   // Export and PUTs run outside preparation; foreground writes pass a paused backup.
   const bucket=await f.bucket(),entered=Promise.withResolvers<void>(),release=Promise.withResolvers<void>();let held=false;

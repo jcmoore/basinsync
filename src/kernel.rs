@@ -125,7 +125,11 @@ impl Graph {
         Ok(result)
     }
     pub fn validate(&self) -> Result<()> {
-        engine::Kind::of(&self.engine)?;
+        // Whoever replays this needs no such engine. Only whoever opens the image does.
+        ensure!(
+            engine::Kind::is_format(&self.engine),
+            "invalid image engine"
+        );
         for text in [&self.milestone, &self.coordinate] {
             let n: BigUint = text.parse()?;
             ensure!(n.to_string() == *text, "noncanonical backup prefix");
@@ -594,9 +598,12 @@ mod tests {
         builder.take_buffer()
     }
 
+    /// The writer may have had another engine too, as only whoever opens the image needs that.
     #[test]
     fn commitkernel_keeps_another_writers_layout() -> Result<()> {
-        let graph = graph();
+        let mut graph = graph();
+        graph.engine = "another/9".into();
+        assert!(engine::Kind::of(&graph.engine).is_err());
         let blob = foreign(&graph);
         assert_ne!(
             blob,

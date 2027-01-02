@@ -33,6 +33,10 @@ impl Database {
     pub fn layers(&self) -> &Layers {
         &self.layers
     }
+    /// Whether its engine can go on. If not, nothing more gets into its file.
+    pub fn usable(&self) -> bool {
+        self.engine.as_ref().is_none_or(|engine| engine.usable())
+    }
     /// How many events' edits wait.
     pub fn waiting(&self) -> usize {
         self.layers.waiting().len()
@@ -67,7 +71,7 @@ impl Database {
             Some(engine) => engine,
             none => none.insert(Kind::chosen()?.create()?),
         };
-        // If this fails they wait still, and making them again does no harm.
+        // If this fails they wait still, and making them again does no harm, if that is possible.
         engine.apply(&net)?;
         let done = published.len();
         self.layers = self.layers.rebased(engine.version()?, done);

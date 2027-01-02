@@ -831,6 +831,21 @@
     "cargo": ["test", "--locked", "--lib", "engine::turso::cow::tests::versions_stay_as_they_were"]
   },
   {
+    "name": "files: redb doesn't say that it can't go on",
+    "edits": [["src/engine/redb.rs", "        self.failed |= done.is_err();\n", ""]],
+    "cargo": ["test", "--locked", "--lib", "engine::redb::tests::a_write_that_failed"]
+  },
+  {
+    "name": "files: a server that can't write goes on",
+    "edits": [["src/server_pipeline.rs", "                    stager.usable()?;\n", "                    let _ = stager.usable();\n"]],
+    "scenarios": ["kernel-backup-integration", "a server that can't write"]
+  },
+  {
+    "name": "backups: whoever replays one needs its engine",
+    "edits": [["src/kernel.rs", "            engine::Kind::is_format(&self.engine),", "            engine::Kind::of(&self.engine).is_ok(),"]],
+    "cargo": ["test", "--locked", "--lib", "kernel::tests::commitkernel_keeps"]
+  },
+  {
     "name": "files: what is published waits however much it is",
     "edits": [["src/database.rs", "        if edits < EDITS && published.len() < EVENTS {\n", "        if edits < EDITS || published.len() < EVENTS {\n"]],
     "cargo": ["test", "--locked", "--lib", "database::tests::what_fails_leaves_nothing"]

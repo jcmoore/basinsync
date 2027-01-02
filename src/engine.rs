@@ -41,8 +41,13 @@ pub trait Version: Send + Sync {
 pub trait Engine: Send + Sync {
     /// What it has now.
     fn version(&self) -> Result<Arc<dyn Version>>;
-    /// Make all of these edits. If it fails it may have made some, and can make all of them again.
+    /// Make all of these edits. If it fails it may have made some, and if it is `usable` still, it can make all of
+    /// them again.
     fn apply(&mut self, edits: &Edits) -> Result<()>;
+    /// Whether it may still make edits, now that some failed. Its versions stay readable.
+    fn usable(&self) -> bool {
+        true
+    }
     /// Its file, once nobody reads a version of it.
     fn close(self: Box<Self>) -> Result<Image>;
 }
@@ -84,6 +89,11 @@ impl Kind {
         let found = Self::ALL.iter().find(|kind| kind.format() == format);
         let found = found.with_context(|| format!("this build has no engine for {format}"))?;
         Ok(*found)
+    }
+    /// Whether this can be one's name and its version, whether or not this process has it.
+    pub fn is_format(text: &str) -> bool {
+        let parts = text.split_once('/');
+        parts.is_some_and(|(name, version)| !name.is_empty() && !version.is_empty())
     }
     fn name(self) -> &'static str {
         let format = self.format();
