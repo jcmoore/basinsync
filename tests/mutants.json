@@ -615,8 +615,18 @@
     "cargo": ["test", "--locked", "--bin", "basinsync", "server_kernel::tests::a_damaged_backup"]
   },
   {
+    "name": "rsocket: silence counts from before a peer's turn",
+    "edits": [["rsocket/src/memory.rs", "(input.waiting, input.waited) = (true, true);", "input.waiting = true;"]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "a_turn_starts_the_lifetime_anew"]
+  },
+  {
+    "name": "rsocket: silence counts from before there was room",
+    "edits": [["rsocket/src/memory.rs", "            self.input().waited = true;\n", ""]],
+    "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "room_starts_the_lifetime_anew"]
+  },
+  {
     "name": "rsocket: a peer whose turn has not come is taken for silent",
-    "edits": [["rsocket/src/memory.rs", "self.input().waiting ||", "self.input().waiting && false ||"]],
+    "edits": [["rsocket/src/memory.rs", "waited || input.waiting || self.memory.full()", "self.memory.full()"]],
     "cargo": ["test", "--locked", "-p", "basinsync-rsocket", "--test", "websocket", "long_messages_take_turns"]
   },
   {
